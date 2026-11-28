@@ -231,9 +231,10 @@ export async function init() {
   // come late (median interval over 24 ms, or clearly over the pace the page was last found to keep anyway) is put to
   // the test: six frames skip the draw, six draw, and only if the bare ones came clearly sooner is the hero the cost;
   // if not, that pace is the page's own, and is left alone once a second test running says so (one may have caught a
-  // hitch), or at once when a spell just over 24 ms came alone (frames that only now and then come in late would be
-  // put to the test for good). A rung that costs detail waits for two slow spells in a row, and nothing counts until
-  // the intro has settled (shaders warming up). The hero's own work (its script and the submission) counts at once
+  // hitch), or at once when a late spell came alone and its test found the page's frames just over 24 ms (frames that
+  // only now and then come in late would be put to the test for good). A rung that costs detail waits for two slow
+  // spells in a row, and nothing counts until the intro has settled (shaders warming up). The hero's own work (its
+  // script and the submission) counts at once
   // when it fills most of a 60 Hz frame, outside a check, as a test that pinned would: on a 90 or 120 Hz screen frames
   // held back by the hero may never come late enough for a test.
   // The test can't tell where in the draw the cost is: on a slow CPU with a capable GPU it is the submission, and
@@ -243,7 +244,8 @@ export async function init() {
   // as at least the quarter of a frame a pin implies). A check asks for a test after every spell, but one after a
   // spell that wasn't late pins nothing. A run that paid ends there, unless the hero pinned the second test, or the
   // first with the second late all the same (a load arriving between them would hide the hero's cost, and pass for the
-  // page's own pace): then the next step is taken (a rung once a second spell pins it). Unpaid, with both pinned, the
+  // page's own pace): then the pixel ratio's next step is taken (a rung waits for two new spells to pin it). Unpaid,
+  // with both pinned, the
   // next step is taken at once against the same baseline: a GPU paced in whole frames may need more than one before a
   // frame comes a vsync sooner (the thinning saves GPU work too, the moss's layers most). If it pins one or neither,
   // two more tests are taken, once (a build or a hitch slows the page's own frames too), and then the run ends as it
@@ -261,8 +263,8 @@ export async function init() {
       grass.geometry.instanceCount = Math.round(grass.geometry.instanceCount * 0.45);   // placed at random: thins evenly
       clumpsMesh.count = Math.round(CLUMPS * 0.6);
     },
-    // (below 1 only for a cost the test has pinned on the hero, after the thinning: pixels are what the stone and
-    // moss shaders cost most by, and the antialiasing keeps 0.75 clean)
+    // (below 1 only for a cost pinned on the hero, by a test or by its own work, after the thinning: pixels are what
+    // the stone and moss shaders cost most by, and the antialiasing keeps 0.75 clean)
     () => setDpr(Math.min(quality.dpr, 0.75)),
     // (a shadow map built at 1024 has no rung)
     ...(low ? [] : [() => { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; }]),
@@ -317,7 +319,7 @@ export async function init() {
       const due = quality.late > Math.max(24, quality.pace * 1.25), pinned = due && full > 24 && bare < full * 0.75;
       const seen = [quality.late, ...quality.tested.slice(2, 6)];
       if (pinned) { quality.slow++; quality.pins.push(seen); } else fresh();
-      let more = false;   // (a paid run: its first test's pin, when the second came late without one, still steps)
+      let more = false;   // (a paid run: its first test's pin, when the second came late without one, still steps the pixel ratio)
       if (c) {
         if (c.after.push(seen) < 2) { c.first = pinned; return false; }   // (a check is judged on two tests)
         const paid = paceOf(c.after) < c.frame && share(c.after) < c.share;
@@ -328,7 +330,8 @@ export async function init() {
         else if (!c.again) { c.again = true; return false; }   // two more tests, once
         else quality.check = null;   // still no telling: the run ends as it stands
       }
-      // own: the second test running to find the page's own pace (a check's tests aside: they follow its steps)
+      // own: the second test running, or the first after a lone late spell, finds the page's own pace (a check's tests
+      // aside: they follow its steps)
       const own = !more && !pinned && due && full > 24 && (quality.free || (quality.lone && !c && full < 26.4));
       quality.free = !more && !pinned && due && full > 24;
       if (pinned) stepDown();
