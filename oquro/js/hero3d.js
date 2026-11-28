@@ -231,25 +231,28 @@ export async function init() {
   // come late (median interval over 24 ms, or clearly over the pace the page was last found to keep anyway) is put to
   // the test: six frames skip the draw, six draw, and only if the bare ones came clearly sooner is the hero the cost;
   // if not, that pace is the page's own, and is left alone once a second test running says so (one may have caught a
-  // hitch). A rung that costs detail waits for two slow spells in a row, and nothing counts until the intro has
-  // settled (shaders warming up). The hero's own work (its script and the submission) counts at once when it fills
-  // most of a 60 Hz frame, for the one rung that saves any of it, the thinning.
+  // hitch), or at once when a spell just over 24 ms came alone (frames that only now and then come in late would be
+  // put to the test for good). A rung that costs detail waits for two slow spells in a row, and nothing counts until
+  // the intro has settled (shaders warming up). The hero's own work (its script and the submission) counts at once
+  // when it fills most of a 60 Hz frame, outside a check, as a test that pinned would: on a 90 or 120 Hz screen frames
+  // held back by the hero may never come late enough for a test.
   // The test can't tell where in the draw the cost is: on a slow CPU with a capable GPU it is the submission, and
   // fewer pixels save nothing there. So a step a test took is checked on the two tests after it: the frames (the pace
   // of the spells before them, every frame drawn) and the hero's share of them (that less their bare frames, pooled)
   // must both come in a twentieth of a frame under what they were in the tests that pinned the step (that share taken
   // as at least the quarter of a frame a pin implies). A check asks for a test after every spell, but one after a
   // spell that wasn't late pins nothing. A run that paid ends there, unless the hero pinned the second test, or the
-  // first with the second late all the same (a load arriving between them would hide the hero's cost, and pass for
-  // the page's own pace): then the next step is taken. Unpaid, with both pinned, the next step is taken at once
-  // against the same baseline: a GPU paced in whole frames may need more than one before a frame comes a vsync sooner
-  // (the thinning saves GPU work too, the moss's layers most). If it pins one or neither, two more tests are taken,
-  // once (a build or a hitch slows the page's own frames too), and then the run ends as it stands. Nothing is taken
-  // back, not even a step that saved nothing: such a step costs detail, but taking one back on the word of a few
-  // tests costs frames for good whenever a load landed on them, and a load reads just like a step that saved
-  // nothing. A new size (over a twentieth more or fewer pixels) voids what was measured at the old one: an open
-  // check ends, and the spell or test under way starts over.
-  const quality = { dpr: dpr(low ? 1.25 : 1.75), rung: 0, on: false, slow: 0, pins: [], at: 0, iv: [], sum: 0, work: [], testing: false, tested: [], pace: 0, free: false, late: 0, check: null, area: 0 };
+  // first with the second late all the same (a load arriving between them would hide the hero's cost, and pass for the
+  // page's own pace): then the next step is taken (a rung once a second spell pins it). Unpaid, with both pinned, the
+  // next step is taken at once against the same baseline: a GPU paced in whole frames may need more than one before a
+  // frame comes a vsync sooner (the thinning saves GPU work too, the moss's layers most). If it pins one or neither,
+  // two more tests are taken, once (a build or a hitch slows the page's own frames too), and then the run ends as it
+  // stands. Nothing is taken back, not even a step that saved nothing: such a step costs detail, but taking one back
+  // on the word of a few tests costs frames for good whenever a load landed on them, and a load reads just like a step
+  // that saved nothing. A new size (over a twentieth more or fewer pixels) voids what the hero's cost was measured at:
+  // an open check ends, and the spell or test under way starts over (the page's own pace, which pixels don't set,
+  // stands).
+  const quality = { dpr: dpr(low ? 1.25 : 1.75), rung: 0, on: false, slow: 0, pins: [], at: 0, iv: [], sum: 0, work: [], testing: false, tested: [], pace: 0, free: false, late: 0, check: null, area: 0, prev: true, lone: false };
   once('intro:done', () => setTimeout(() => { quality.on = true; }, 2500));
   const setDpr = (v) => { quality.dpr = v; fit(); };
   const rungs = [
@@ -283,14 +286,14 @@ export async function init() {
       // (what the run must come in under: the frame, and the hero's share of it, in the tests that pinned the step,
       // less a twentieth of that frame)
       const p = quality.pins, pace = paceOf(p), cut = pace / 20;
-      quality.check = { frame: pace - cut, share: Math.max(share(p), pace / 4) - cut, after: [], again: false };
+      quality.check = { frame: pace - cut, share: Math.max(share(p), pace / 4) - cut, after: [], again: false, first: false };
     }
     fresh();
     return true;
   };
   const restart = () => { quality.at = 0; quality.iv.length = 0; quality.sum = 0; quality.work.length = 0; quality.testing = false; };
-  // a new size (over a twentieth more or fewer pixels) voids what was measured at the old one: an open check ends,
-  // and the spell or test under way starts over
+  // a new size (over a twentieth more or fewer pixels): an open check ends, and the spell or test under way starts
+  // over
   const resized = () => {
     quality.area = W * H; quality.check = null; fresh();
     quality.iv.length = 0; quality.sum = 0; quality.work.length = 0; quality.testing = false;
@@ -326,7 +329,7 @@ export async function init() {
         else quality.check = null;   // still no telling: the run ends as it stands
       }
       // own: the second test running to find the page's own pace (a check's tests aside: they follow its steps)
-      const own = !more && !pinned && due && full > 24 && quality.free;
+      const own = !more && !pinned && due && full > 24 && (quality.free || (quality.lone && !c && full < 26.4));
       quality.free = !more && !pinned && due && full > 24;
       if (pinned) stepDown();
       else if (more && !stepDown()) fresh();
@@ -338,8 +341,14 @@ export async function init() {
     const late = median(quality.iv), work = quality.work.length ? median(quality.work) : 0;
     quality.iv.length = 0; quality.sum = 0; quality.work.length = 0;
     if (quality.pace && late < quality.pace * 0.8) quality.pace = 0;   // the page is quicker again: forget its old pace
-    if (work > 12 && !quality.rung && !quality.check) { if (++quality.slow >= 2) { rungs[quality.rung++](); fresh(); } return false; }
-    if ((quality.check || late > Math.max(24, quality.pace * 1.25)) && !wheel.dragging) { quality.testing = true; quality.tested.length = 0; quality.late = late; return true; }
+    if (work > 12 && !quality.check) {   // (the hero's own work: a step as a pinned test takes, unchecked)
+      const ratio = renderer.getPixelRatio();
+      if (ratio > 1) { const d = Math.min(quality.dpr, ratio) - 0.35; setDpr(d < 1.25 ? 1 : d); fresh(); }
+      else if (quality.rung < rungs.length && ++quality.slow >= 2) { rungs[quality.rung++](); fresh(); }
+      return false;
+    }
+    const isLate = late > Math.max(24, quality.pace * 1.25); quality.lone = !quality.prev; quality.prev = isLate;   // (lone: late after a spell that wasn't)
+    if ((quality.check || isLate) && !wheel.dragging) { quality.testing = true; quality.tested.length = 0; quality.late = late; return true; }
     quality.free = false; fresh();
     return false;
   };
