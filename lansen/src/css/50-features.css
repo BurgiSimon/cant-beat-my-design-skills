@@ -523,7 +523,7 @@
   color: var(--muted);
 }
 /* a narrow card (phones, two-column tablets): the three fields become even tiles, lined up from the top */
-@container (max-width: 319px) {
+@container (max-width: 339px) {
   .features .f-focus__btns {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1556,8 +1556,9 @@
   .features .f-inbox__row {
     grid-template-columns: 32px minmax(0, 1fr) auto;
     gap: 12px;
-    height: 62px;
-    padding: 0 10px;
+    height: auto;
+    min-height: 62px;
+    padding: 9px 10px;
   }
   .features .f-inbox__row + .f-inbox__row::before {
     left: 54px;
@@ -1583,6 +1584,12 @@
   }
   .features .f-inbox__text {
     grid-column: 2 / span 2;
+    /* the notes are the joke: two lines rather than an ellipsis */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    text-wrap: pretty;
   }
   .features .f-inbox__via {
     grid-column: 2;

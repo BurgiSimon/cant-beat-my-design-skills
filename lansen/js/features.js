@@ -175,6 +175,11 @@ function focus(root) {
 
   let seen = false; // is the visualizer itself on screen (the section may be while it is not)
   onScreen(el, (vis) => (seen = vis), "0px");
+  // at rest: the resting contour, breathing while the card is on screen (still under calm); the play loop takes over
+  // while a field sounds
+  let playing = false;
+  if (calm) viz.still(false);
+  else loopWhileVisible(el, (t, dt) => !playing && viz.draw(null, dt, true));
   let ctx = null;
   let input = null; // where every soundscape plugs in (the analyser)
   let buffers = null;
@@ -222,6 +227,7 @@ function focus(root) {
   const stopper = () => {
     stopLoop?.();
     stopLoop = null;
+    playing = false;
   };
 
   const play = (name) => {
@@ -237,6 +243,7 @@ function focus(root) {
     note.textContent = `${LABEL[name]}, playing softly. Press it again to stop.`;
     if (calm) viz.still(true);
     stopLoop ??= loop(tick);
+    playing = true;
   };
   const stop = (quiet) => {
     if (!current) return;
@@ -477,6 +484,13 @@ function visualizer(canvas) {
   let levels = new Float32Array(0);
   let data = null;
   let still = null; // calm: a fixed shape instead of motion
+  let clock = 0;
+  // at rest the field still breathes: a low contour, slowly rolling, so the card never reads as an empty placeholder
+  const rest = (c, t = clock) => {
+    const mid = (cols - 1) / 2;
+    const d = Math.abs(c - mid) / (mid || 1);
+    return (0.14 + 0.06 * Math.sin(c * 0.42 - t * 0.7) + 0.04 * Math.sin(c * 0.17 + t * 0.41)) * (1 - d * d * 0.7);
+  };
 
   const size = () => {
     const r = canvas.getBoundingClientRect();
@@ -529,10 +543,11 @@ function visualizer(canvas) {
     /** one frame: follow the analyser (or fall quiet). Returns true once everything rests at zero. */
     draw(analyser, dt, visible = true) {
       if (!cols) return true;
+      clock += dt;
       if (!visible) {
-        // off screen: no drawing while it plays; once the sound is gone, rest at the quiet line
+        // off screen: no drawing while it plays; once the sound is gone, rest at the resting contour
         if (analyser) return false;
-        levels.fill(0);
+        for (let c = 0; c < cols; c++) levels[c] = rest(c);
         paint();
         return true;
       }
@@ -552,24 +567,24 @@ function visualizer(canvas) {
           busy = true;
         }
       } else {
+        // the sound has gone (or never came): settle back into the resting contour
         for (let c = 0; c < cols; c++) {
-          levels[c] = damp(levels[c], 0, 4, dt);
-          if (levels[c] > 0.004) busy = true;
-          else levels[c] = 0;
+          const target = rest(c);
+          levels[c] = damp(levels[c], target, 4, dt);
+          if (Math.abs(levels[c] - target) > 0.004) busy = true;
         }
       }
       paint();
       return !busy;
     },
-    /** calm: show a still shape for "playing", the quiet line for "stopped" */
+    /** calm: show a still shape for "playing", the resting contour (held still) for "stopped" */
     still(on) {
       still = on
         ? (c) => {
             const d = Math.abs(c - (cols - 1) / 2) / ((cols - 1) / 2 || 1);
             return 0.6 * (1 - d * d);
           }
-        : null;
-      if (!on) levels.fill(0);
+        : (c) => rest(c, 0);
       paint();
     },
   };

@@ -1025,13 +1025,31 @@ html {
     height: 52px;
     border-radius: 15px;
   }
+  /* phones keep the main action too, a size smaller, once the hero's own has gone under the bar */
+  .header__end {
+    gap: 6px;
+  }
   .header__start {
-    display: none;
+    --h: 36px;
+    padding: 0 13px;
+    font-size: 15px;
   }
   .header__progress {
     top: 59px;
     left: 20px;
     right: 20px;
+  }
+}
+
+/* the smallest phones: "Start", said in full to a screen reader */
+@media (max-width: 350px) {
+  .header__more {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -2099,6 +2117,15 @@ html {
   }
   .product.is-pinned .product__fine {
     display: none;
+  }
+}
+/* and under 690px the steps close up a little, so the call to action keeps a breath of room above the screen's edge */
+@media (min-width: 900px) and (max-height: 690px) {
+  .product__step {
+    padding: 6px 0 8px;
+  }
+  .product.is-pinned .product__cta {
+    margin-top: 10px;
   }
 }
 @media (min-width: 900px) and (max-height: 640px), (min-width: 900px) and (max-width: 1240px) and (max-height: 700px), (min-width: 900px) and (max-width: 1100px) and (max-height: 740px) {
@@ -4288,7 +4315,7 @@ html {
   color: var(--muted);
 }
 /* a narrow card (phones, two-column tablets): the three fields become even tiles, lined up from the top */
-@container (max-width: 319px) {
+@container (max-width: 339px) {
   .features .f-focus__btns {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5321,8 +5348,9 @@ html {
   .features .f-inbox__row {
     grid-template-columns: 32px minmax(0, 1fr) auto;
     gap: 12px;
-    height: 62px;
-    padding: 0 10px;
+    height: auto;
+    min-height: 62px;
+    padding: 9px 10px;
   }
   .features .f-inbox__row + .f-inbox__row::before {
     left: 54px;
@@ -5348,6 +5376,12 @@ html {
   }
   .features .f-inbox__text {
     grid-column: 2 / span 2;
+    /* the notes are the joke: two lines rather than an ellipsis */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    text-wrap: pretty;
   }
   .features .f-inbox__via {
     grid-column: 2;
@@ -5899,6 +5933,31 @@ html {
 @media (max-height: 760px) and (min-width: 721px) {
   .night {
     --hz: 0.5;
+  }
+}
+
+/* short landscape screens (a phone on its side): the horizon goes lower and every caption keeps to a line or two, so
+   the type stays on the night sky instead of running onto the afterglow and the meadow */
+@media (max-height: 520px) and (orientation: landscape) {
+  .night {
+    --hz: 0.7;
+  }
+  .js:not(.is-calm) .night__head {
+    max-width: none;
+    font-size: min(clamp(30px, 4.6vw, 44px), 10vh);
+  }
+  .js:not(.is-calm) .night__title {
+    font-size: min(clamp(32px, 5vw, 46px), 10.5vh);
+  }
+  .js:not(.is-calm) .night__line {
+    font-size: 14.5px;
+    max-width: 34em;
+  }
+  .js:not(.is-calm) .night__list .night__line {
+    margin-top: 10px;
+  }
+  .js:not(.is-calm) .night__cta {
+    margin-top: 16px;
   }
 }
 

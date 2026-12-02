@@ -219,13 +219,31 @@
     height: 52px;
     border-radius: 15px;
   }
+  /* phones keep the main action too, a size smaller, once the hero's own has gone under the bar */
+  .header__end {
+    gap: 6px;
+  }
   .header__start {
-    display: none;
+    --h: 36px;
+    padding: 0 13px;
+    font-size: 15px;
   }
   .header__progress {
     top: 59px;
     left: 20px;
     right: 20px;
+  }
+}
+
+/* the smallest phones: "Start", said in full to a screen reader */
+@media (max-width: 350px) {
+  .header__more {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

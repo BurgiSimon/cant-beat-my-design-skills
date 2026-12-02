@@ -507,3 +507,28 @@
     --hz: 0.5;
   }
 }
+
+/* short landscape screens (a phone on its side): the horizon goes lower and every caption keeps to a line or two, so
+   the type stays on the night sky instead of running onto the afterglow and the meadow */
+@media (max-height: 520px) and (orientation: landscape) {
+  .night {
+    --hz: 0.7;
+  }
+  .js:not(.is-calm) .night__head {
+    max-width: none;
+    font-size: min(clamp(30px, 4.6vw, 44px), 10vh);
+  }
+  .js:not(.is-calm) .night__title {
+    font-size: min(clamp(32px, 5vw, 46px), 10.5vh);
+  }
+  .js:not(.is-calm) .night__line {
+    font-size: 14.5px;
+    max-width: 34em;
+  }
+  .js:not(.is-calm) .night__list .night__line {
+    margin-top: 10px;
+  }
+  .js:not(.is-calm) .night__cta {
+    margin-top: 16px;
+  }
+}

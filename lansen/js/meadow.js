@@ -281,7 +281,9 @@ void main() {
     // the night closes in at the edges
     vec2 vq = vUv - 0.5;
     n *= 1.0 - dot(vq, vq) * 0.55 * wNight;
-    n = mix(n, moonc, disc * mOn * mOn * smoothstep(0.3, 0.7, sky));   // only the trees hide it, not the haze
+    // the disc comes in as light (a screen blend, so it never passes through grey), then takes the moon's own face
+    vec3 glowDisc = 1.0 - (1.0 - n) * (1.0 - moonc * mOn);
+    n = mix(n, mix(glowDisc, moonc, mOn * mOn), disc * smoothstep(0.3, 0.7, sky)); // only the trees hide it, not the haze
     col = n;
   }
 
