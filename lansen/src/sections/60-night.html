@@ -1,1 +1,69 @@
-    <!-- 60-night: to come -->
+    <!-- 60-night: after hours. The hero's meadow again, on its own canvas (js/night.js + js/meadow.js): as the section
+         scrolls past, a sticky stage takes it from golden hour through the afterglow into night (stars, the moon coming
+         up over the trees, fireflies over the irises, a moonlit river) while four captions cross-fade over the sky and
+         a clock in the corner rolls from 6:40 PM to 2:12 AM. Without scripts, under reduced motion or without WebGL
+         the night rests complete: one still frame (or a painted CSS night), every caption shown, stacked. -->
+    <section class="section night" id="after-hours" aria-labelledby="night-title" data-module="night" data-cursor-dark>
+      <!-- the header turns dark over this marker: the whole section at rest, only once the sky has gone when live -->
+      <span class="night__dark-zone" data-header-dark aria-hidden="true"></span>
+      <div class="night__stage" data-night-stage>
+        <div class="night__art" aria-hidden="true">
+          <picture class="night__still">
+            <source media="(max-width: 899px)" srcset="assets/img/meadow-1280.webp" type="image/webp" />
+            <img src="assets/img/meadow.webp" width="2000" height="1155" alt="" loading="lazy" decoding="async" />
+          </picture>
+          <div class="night__dusk"></div>
+          <div class="night__sky"><span class="night__stars"></span><span class="night__moon"></span></div>
+          <canvas class="night__canvas" data-night-canvas></canvas>
+          <div class="night__scrim"></div>
+          <div class="night__foot"></div>
+        </div>
+
+        <p class="night__clock" data-night-clock aria-hidden="true">
+          <svg class="night__phase" viewBox="0 0 16 16" focusable="false">
+            <defs>
+              <mask id="night-phase-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16">
+                <rect width="16" height="16" fill="#fff" />
+                <circle data-night-shade cx="11.2" cy="6.2" r="5.4" fill="#000" />
+              </mask>
+            </defs>
+            <circle cx="8" cy="8" r="5.5" fill="currentColor" mask="url(#night-phase-mask)" />
+          </svg>
+          <span class="night__time tnum"><span class="night__hh" data-night-hh>2</span><span class="night__colon">:</span><span class="night__digit" data-night-m1>1</span><span class="night__digit" data-night-m2>2</span><span class="night__ap" data-night-ap>AM</span></span>
+        </p>
+
+        <div class="night__copy">
+          <header class="night__panel night__intro" data-night-panel data-tone="day">
+            <p class="eyebrow night__eyebrow">After hours</p>
+            <h2 class="title night__title" id="night-title" data-split>For the <em>late-night</em> hours.</h2>
+            <p class="night__line">Side projects happen after the day job. Lansen was made for those hours.</p>
+          </header>
+
+          <ol class="night__list" role="list">
+            <li class="night__panel" data-night-panel data-tone="day">
+              <h3 class="night__head">The best ideas arrive <em>late.</em></h3>
+              <p class="night__line">Somewhere between dinner and sleep, the thing you have been circling finally makes sense.</p>
+            </li>
+            <li class="night__panel" data-night-panel>
+              <h3 class="night__head">Lansen dims with <em>your sky.</em></h3>
+              <p class="night__line">Night mode follows the sunset where you are, so the screen softens as the light goes.</p>
+            </li>
+            <li class="night__panel" data-night-panel>
+              <h3 class="night__head">Capture without <em>waking up.</em></h3>
+              <p class="night__line">One tap, a whispered voice note, a dark screen. Lansen writes it down while you sleep.</p>
+            </li>
+            <li class="night__panel night__panel--last" data-night-panel>
+              <h3 class="night__head">Morning brings a <em>tidy desk.</em></h3>
+              <p class="night__line">At 8 a.m. the Morning brief sorts what you caught in the night, ready with your coffee.</p>
+              <div class="night__cta">
+                <button class="btn btn--iris btn--lg night__btn" type="button" data-open="start" data-magnetic data-cursor="Start" data-night-cta>
+                  <span class="roll"><span>Start building tonight</span><span aria-hidden="true">Start building tonight</span></span>
+                  <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12.2M11 5.2 15.8 10 11 14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <p class="night__note">14 days of Maker, free. No card.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>

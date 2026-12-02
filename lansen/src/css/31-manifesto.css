@@ -1,0 +1,282 @@
+/* Manifesto: the page's statement, large in the serif, lit word by word as it is read; a pressed iris in the margin
+   that draws itself alongside; three facts below. Resting state (no scripts, reduced motion): lit, drawn, final. */
+
+.manifesto {
+  --m-dim: #d5d9df;      /* a word not yet read: fog over ink */
+  --m-dim-key: #d9d7f5;  /* a key word not yet read: a breath of iris */
+  --m-lit: var(--ink);
+  --m-key: var(--iris);
+  --m-stem: #5b7d48;     /* pressed greens and violets: a little faded */
+  --m-bract: #8c8a5f;
+  --m-petal: #5b52d6;
+  --spec-w: clamp(176px, 17vw, 236px);
+  padding-top: clamp(72px, 7.5vw, 116px);
+  overflow: clip;
+  background: var(--paper);
+}
+
+.manifesto__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--spec-w);
+  grid-template-areas:
+    "eyebrow   spec"
+    "statement spec"
+    "facts     spec";
+  grid-template-rows: auto auto 1fr;
+  column-gap: clamp(48px, 7vw, 116px);
+}
+.manifesto__eyebrow {
+  grid-area: eyebrow;
+  margin-bottom: clamp(26px, 2.8vw, 40px);
+}
+
+/* ── the statement ── */
+.manifesto__statement {
+  grid-area: statement;
+  max-width: 15.5em;
+  font-family: var(--serif);
+  font-size: clamp(36px, 4.1vw, 60px);
+  line-height: 1.1;
+  letter-spacing: -0.014em;
+  color: var(--m-lit);
+  font-kerning: normal;
+}
+.manifesto__statement em {
+  font-style: italic;
+  color: var(--m-key);
+  /* the italic leans out of its box: give it room so the next word never touches it */
+  padding-right: 0.04em;
+}
+.manifesto.is-scrub .manifesto__w {
+  color: var(--m-dim);
+}
+.manifesto.is-scrub .manifesto__w.is-key {
+  color: var(--m-dim-key);
+}
+
+/* ── the pressed iris ── */
+.manifesto__specimen {
+  grid-area: spec;
+  align-self: start;
+  position: relative;
+  margin-top: -6px;
+}
+/* a little light around the flower, and a breath of meadow at its foot */
+.manifesto__specimen::before {
+  content: "";
+  position: absolute;
+  inset: -12% -70% -6%;
+  z-index: -1;
+  background:
+    radial-gradient(closest-side at 50% 26%, rgba(125, 92, 242, 0.075), transparent),
+    radial-gradient(closest-side at 50% 88%, rgba(134, 189, 60, 0.06), transparent 80%);
+  pointer-events: none;
+}
+.manifesto__iris {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.manifesto__iris .ln {
+  stroke-width: 1.05;
+}
+.manifesto__iris :is(.ln--leaf, .ln--stem, .ln--branch) {
+  stroke: var(--m-stem);
+}
+.manifesto__iris .ln--rib {
+  stroke: var(--m-stem);
+  stroke-opacity: 0.45;
+  stroke-width: 0.8;
+}
+.manifesto__iris .ln--bract {
+  stroke: var(--m-bract);
+}
+.manifesto__iris :is(.ln--std, .ln--fall, .ln--bud) {
+  stroke: var(--m-petal);
+  stroke-width: 1;
+}
+.manifesto__iris .ln--vein {
+  stroke: var(--m-petal);
+  stroke-opacity: 0.5;
+  stroke-width: 0.75;
+}
+.manifesto__iris .wash--leaf {
+  fill: url(#manifesto-leaf-wash);
+}
+.manifesto__iris .wash--bract {
+  fill: #f5f2e4;
+}
+.manifesto__iris :is(.wash--std, .wash--fall) {
+  fill: url(#manifesto-iris-wash);
+}
+.manifesto__iris .wash--bud {
+  fill: #ebe5ff;
+}
+.manifesto__iris .signal {
+  fill: var(--sun);
+  opacity: 0.85;
+}
+/* two strips of paper tape, torn at the ends: warm, a little see-through, so the leaf shows beneath */
+.manifesto__iris .tape {
+  fill: rgba(246, 242, 231, 0.84);
+  stroke: rgba(120, 108, 76, 0.2);
+  stroke-width: 0.5;
+}
+/* drawing (js/manifesto.js scrubs these back to rest) */
+.manifesto.is-drawing .manifesto__iris .ln {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.02;
+}
+.manifesto.is-drawing .manifesto__iris :is(.wash, .signal, .tape) {
+  fill-opacity: 0;
+}
+.manifesto.is-drawing .manifesto__iris .tape {
+  stroke-opacity: 0;
+}
+
+/* the herbarium label: the name in italic, as botanists write it; the time it was pressed */
+.manifesto__label {
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  margin: 18px auto 0;
+  text-align: center;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-strong);
+}
+.manifesto__label span:first-child {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.1;
+  word-spacing: 0.06em; /* the serif's own space is tight at this size */
+  color: var(--ink-2);
+}
+.manifesto__label span:last-child {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* ── the facts ── */
+.manifesto__facts {
+  grid-area: facts;
+  align-self: start;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(24px, 3vw, 48px);
+  margin-top: clamp(64px, 7.5vw, 116px);
+}
+.manifesto__fact {
+  position: relative;
+  padding-top: clamp(20px, 2vw, 28px);
+}
+/* a hairline that draws itself in, led by one pixel of the mark */
+.manifesto__fact::before,
+.manifesto__fact::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.manifesto__fact::before {
+  right: 0;
+  height: 1px;
+  background: var(--line-strong);
+  transform-origin: 0 50%;
+}
+.manifesto__fact::after {
+  top: -2px;
+  width: 5px;
+  height: 5px;
+  background: var(--iris-mark);
+}
+.js:not(.is-calm) .manifesto__fact::before {
+  transform: scaleX(0);
+  transition: transform 1.6s var(--ease-out) calc(var(--d, 0s) + 0.1s);
+}
+.js:not(.is-calm) .manifesto__fact.is-in::before {
+  transform: none;
+}
+.manifesto__num {
+  font-family: var(--serif);
+  font-size: clamp(50px, 4.9vw, 72px);
+  line-height: 1;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+.manifesto__num i {
+  font-style: italic;
+}
+.manifesto__what {
+  max-width: 25ch;
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* ── narrower: the iris keeps the margin beside the facts ── */
+@media (max-width: 1100px) {
+  .manifesto__facts {
+    gap: 24px;
+  }
+  .manifesto__what {
+    font-size: 14.5px;
+  }
+}
+@media (max-width: 899.98px) {
+  .manifesto {
+    --spec-w: clamp(104px, 29vw, 172px);
+  }
+  .manifesto__grid {
+    grid-template-columns: minmax(0, 1fr) var(--spec-w);
+    grid-template-areas:
+      "eyebrow   eyebrow"
+      "statement statement"
+      "facts     spec";
+    grid-template-rows: auto auto auto;
+    column-gap: clamp(20px, 5vw, 48px);
+  }
+  .manifesto__statement {
+    max-width: 17em;
+    font-size: clamp(31px, 7vw, 48px);
+    line-height: 1.12;
+  }
+  .manifesto__facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+    margin-top: clamp(56px, 12vw, 88px);
+  }
+  .manifesto__specimen {
+    align-self: center;
+    margin-top: clamp(56px, 12vw, 88px);
+  }
+  .manifesto__num {
+    font-size: clamp(46px, 11vw, 64px);
+  }
+  .manifesto__what {
+    margin-top: 10px;
+  }
+  .manifesto__label {
+    width: auto;
+    max-width: 100%;
+    margin-top: 12px;
+  }
+  .manifesto__label span:first-child {
+    font-size: 15px;
+  }
+  .manifesto__label span:last-child {
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    line-height: 1.45;
+  }
+}
+@media (max-width: 380px) {
+  .manifesto__statement {
+    font-size: 29px;
+  }
+}

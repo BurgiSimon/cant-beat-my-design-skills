@@ -149,44 +149,139 @@ void main() {
     col += vec3(1.0, 0.98, 0.86) * mote * 0.45 * inLight * uDetail;
   }
 
-  // ── night: the same meadow after hours ──
+  // ── after hours: the same meadow from golden hour through the afterglow into night (the after-hours section) ──
   if (uNight > 0.001) {
-    float sky = (1.0 - ground) * smoothstep(0.82, 0.97, luma(col)) * (1.0 - clamp((col.g - col.b) * 6.0, 0.0, 1.0));
-    float skyGrad = clamp(uv.y / HORIZON, 0.0, 1.0);
-    vec3 nightSky = mix(vec3(0.02, 0.025, 0.08), vec3(0.11, 0.12, 0.28), skyGrad * skyGrad);
-    // moonlight on the land: dark, blue, the brightest things keep a little of their colour
-    vec3 land = col * vec3(0.16, 0.19, 0.36) + vec3(0.0, 0.004, 0.02);
-    land += vec3(0.06, 0.05, 0.14) * violet;              // the irises hold the moonlight
-    vec3 n = mix(land, nightSky, sky);
-    // the moon and its halo
-    vec2 moon = vec2(0.71, 0.17);
-    vec2 mv = (uv - moon) * vec2(uImgSize.x / uImgSize.y, 1.0);
-    float md = length(mv);
-    n += vec3(0.75, 0.78, 1.0) * smoothstep(0.028, 0.024, md) * sky;
-    n += vec3(0.2, 0.22, 0.45) * exp(-md * 9.0) * 0.6 * sky;
-    // stars
-    vec2 sp = frag / max(uRes.y, 1.0) * 140.0;
+    float nt = uNight;
+    float wGold = smoothstep(0.0, 0.2, nt);     // the fog warms, the light goes low and gold
+    float wDusk = smoothstep(0.25, 0.37, nt);   // the sun is down: rose on the horizon, violet above
+    float wDim = smoothstep(0.15, 0.4, nt);     // the land cools and dims (with the sun, not after the sky)
+    float wNight = smoothstep(0.52, 0.86, nt);  // night: deep blue, stars, the moon up
+    float sink = smoothstep(0.36, 0.64, nt);    // the afterglow sinks toward the horizon
+
+    float lum = luma(col);
+    // which of it is sky: the bright, not-green fog above the horizon, read a little blurred so its soft edges stay
+    // soft. Where the fog is smooth and nearly white (the faintest trees dissolving into it) it is read through a wider
+    // blur than the picture's compression blocks, so those dissolve into the sky instead of turning into blocky ghosts;
+    // anything with substance or a drawn edge (a crown, a deer) keeps its crisp outline
+    // (no branch around these taps: lookups in non-uniform control flow are undefined in GLSL ES and smear on some GPUs)
+    float sky = 0.0;
+    float lumS = lum;
+    {
+      vec2 b1 = vec2(6.0) / uImgSize;
+      vec2 b2 = vec2(14.0, 0.0) / uImgSize;
+      vec2 b3 = vec2(0.0, 14.0) / uImgSize;
+      vec3 cn = (sampleImg(uv + b1) + sampleImg(uv - b1) + sampleImg(uv + vec2(b1.x, -b1.y)) + sampleImg(uv + vec2(-b1.x, b1.y))) * 0.25;
+      vec3 cw = (cn * 4.0 + sampleImg(uv + b2) + sampleImg(uv - b2) + sampleImg(uv + b3) + sampleImg(uv - b3)) * 0.125;
+      float lw = luma(cw);
+      float faint = smoothstep(0.8, 0.86, min(lum, lw)) * (1.0 - smoothstep(0.02, 0.07, abs(lum - lw)));
+      lumS = mix(mix(lum, luma(cn), 0.65), lw, faint);
+      sky = (1.0 - ground) * smoothstep(0.78, 0.96, lumS) * (1.0 - clamp((col.g - col.b) * 6.0, 0.0, 1.0));
+    }
+    float hz = uOffset.y + HORIZON * uScale * uImgSize.y;        // the horizon on the canvas, px
+    float alt = clamp((hz - frag.y) / max(hz, 1.0), 0.0, 1.0);   // height in the sky: 0 horizon .. 1 top
+    float sx = frag.x / uRes.x;                                 // 0 west, where the sun went .. 1 east
+    float px1 = uRes.y / 900.0;                                 // about a css px at the shot's size
+    float tall = step(uRes.x, uRes.y * 1.05);                   // portrait screens
+
+    // ── the sky: cream and gold, then rose under violet, then night ──
+    float a = alt * mix(1.0, 1.85, sink);
+    vec3 gold = mix(vec3(1.0, 0.86, 0.71), vec3(0.99, 0.93, 0.85), smoothstep(0.0, 0.28, alt));
+    gold = mix(gold, vec3(0.87, 0.87, 0.97), smoothstep(0.3, 0.95, alt));
+    vec3 dusk = mix(vec3(1.0, 0.75, 0.57), vec3(0.9, 0.55, 0.59), smoothstep(0.0, 0.09, a));
+    dusk = mix(dusk, vec3(0.5, 0.36, 0.64), smoothstep(0.06, 0.25, a));
+    dusk = mix(dusk, vec3(0.19, 0.15, 0.4), smoothstep(0.2, 0.56, a));
+    dusk = mix(dusk, vec3(0.08, 0.075, 0.22), smoothstep(0.52, 1.05, a));
+    dusk *= mix(vec3(1.0), vec3(1.05, 1.0, 0.95), (1.0 - sx) * (1.0 - smoothstep(0.0, 0.3, a)));  // the west holds it longer
+    vec3 nightSky = mix(vec3(0.105, 0.11, 0.28), vec3(0.03, 0.036, 0.1), smoothstep(0.0, 0.7, alt));
+    nightSky = mix(nightSky, vec3(0.014, 0.018, 0.058), smoothstep(0.65, 1.0, alt));
+    vec3 s = mix(col, gold * (0.55 + 0.47 * lumS), wGold);
+    s = mix(s, dusk, wDusk);
+    s = mix(s, nightSky, wNight);
+    float midT = wDusk * (1.0 - wDusk) * 4.0;                     // halfway from gold to violet: keep it rosy, not grey
+    s = mix(vec3(luma(s)), s, 1.0 + 0.9 * midT) * mix(vec3(1.0), vec3(1.05, 0.97, 1.0), midT);
+    float stroke = fbm(vec2(sx * 2.6 + t * 0.004, alt * 7.0 + 2.0));  // the sky is painted too
+    s *= 1.0 + (0.08 * stroke - 0.04) * wGold;
+    // a few long clouds low over the horizon, lit from below while the light lasts
+    float cl = smoothstep(0.55, 0.8, fbm(vec2(sx * 1.8 + t * 0.005, a * 9.0 + 5.0)))
+             * smoothstep(0.06, 0.16, a) * (1.0 - smoothstep(0.38, 0.6, a));
+    vec3 clc = mix(vec3(1.0, 0.83, 0.75), vec3(0.98, 0.64, 0.62), wDusk);
+    clc = mix(clc, vec3(0.13, 0.13, 0.28), wNight);
+    s = mix(s, clc, cl * 0.4 * wGold);
+    vec3 skyBase = s;                                            // what stands behind the trees
+    // the evening star, low in the west as the glow fades
+    vec2 vp = vec2(uRes.x * mix(0.17, 0.2, tall), hz * (1.0 - mix(0.5, 0.18, tall)));
+    float vd = length(frag - vp);
+    float venus = (1.0 - smoothstep(0.0, 2.2 * px1, vd)) + exp(-vd / (7.0 * px1)) * 0.35;
+    s += vec3(1.0, 0.96, 0.88) * venus * smoothstep(0.32, 0.44, nt) * (0.85 + 0.15 * sin(t * 1.7));
+    // stars, the brightest first
+    vec2 sp = frag / max(uRes.y, 1.0) * 150.0;
     vec2 sc = floor(sp);
     float sh = hash(sc);
-    float star = step(0.985, sh) * smoothstep(0.35, 0.0, length(fract(sp) - 0.5)) * (0.55 + 0.45 * sin(t * (1.0 + sh * 3.0) + sh * 40.0));
-    n += vec3(0.85, 0.88, 1.0) * star * sky * (1.0 - skyGrad * 0.6);
-    // the river carries the moon
-    n += vec3(0.5, 0.55, 0.9) * water * (0.12 + 0.25 * smoothstep(0.6, 0.95, noise(vec2(uv.x * 90.0, uv.y * 180.0 - t * 2.0))));
-    // fireflies over the meadow, thickest by the irises
+    vec2 so = vec2(hash(sc + 2.7), hash(sc + 6.1)) * 0.6 + 0.2;
+    float sd = length(fract(sp) - so);
+    float thr = mix(0.997, 0.982, smoothstep(0.5, 0.95, nt));
+    float sr = 0.12 + 0.16 * fract(sh * 53.0);
+    float tw = 0.6 + 0.4 * sin(t * (0.7 + fract(sh * 17.0) * 2.4) + sh * 60.0);
+    float star = smoothstep(thr, thr + 0.002, sh) * (1.0 - smoothstep(0.0, sr, sd)) * tw;
+    s += vec3(0.86, 0.89, 1.0) * star * smoothstep(0.42, 0.62, nt) * smoothstep(0.06, 0.3, alt);
+    // the moon comes up over the trees in the east (on tall screens it is already high)
+    float rise = smoothstep(0.42, 1.0, nt);
+    vec2 mp = mix(vec2(uRes.x * 0.79, hz * (1.0 - mix(0.1, 0.64, rise))), vec2(uRes.x * 0.83, hz * 0.2), tall);
+    float mr = min(uRes.y * 0.021, uRes.x * 0.045);
+    vec2 mv = frag - mp;
+    float md = length(mv);
+    float disc = 1.0 - smoothstep(mr - px1, mr + px1, md);
+    vec3 moonc = mix(vec3(1.0, 0.87, 0.7), vec3(1.0, 0.99, 0.95), smoothstep(0.05, 0.45, rise));
+    moonc *= 0.93 + 0.09 * noise(mv / mr * 2.2 + 4.0);
+    float mOn = smoothstep(0.47, 0.62, nt);
+    float halo = exp(-md / (mr * 2.2)) * 0.32 + exp(-md / (mr * 9.0)) * 0.13;
+    s += vec3(0.42, 0.44, 0.75) * halo * mOn;                    // over the disc too: while it fades in it is a glow, not a dark hole
+
+    // ── the land: warm low light, then cooling and dimming, then moonlit blue ──
+    vec3 land = mix(col, col * vec3(1.05, 0.95, 0.8) + vec3(0.03, 0.012, 0.0), wGold);
+    float far = 1.0 - smoothstep(HORIZON, HORIZON + 0.2, uv.y);
+    vec3 dl = mix(col, vec3(lum), 0.3) * vec3(0.46, 0.42, 0.6);
+    dl += vec3(0.2, 0.09, 0.08) * far * 0.6 * (1.0 - 0.6 * sink);  // the far meadow keeps a little rose
+    vec3 rd = mix(vec3(0.98, 0.67, 0.6), vec3(0.46, 0.37, 0.67), smoothstep(0.25, 0.85, depth)) * (0.62 + 0.4 * lum);
+    dl = mix(dl, rd, water * 0.7 * (1.0 - 0.5 * sink));           // the river mirrors the afterglow
+    land = mix(land, dl, wDim);
+    vec3 nl = col * vec3(0.18, 0.21, 0.39) + vec3(0.0, 0.005, 0.024);
+    nl += vec3(0.06, 0.05, 0.14) * violet;                       // the irises hold the moonlight
+    land = mix(land, nl, wNight);
+    // trees stand dark against the glow, then against the night: never lighter than the sky behind them, so the ones
+    // fading into the fog fade into the sky (no pale ghosts)
+    vec3 silc = mix(vec3(0.2, 0.17, 0.3), vec3(0.05, 0.055, 0.12), wNight);
+    silc = min(silc, skyBase * mix(vec3(0.5, 0.44, 0.56), vec3(0.42, 0.44, 0.5), wNight)) * (0.8 + 0.3 * lum);
+    land = mix(land, silc, (1.0 - ground) * smoothstep(0.2, 0.42, nt));
+
+    vec3 n = mix(land, s, sky);
+    // the river carries the moon: a soft sheen, brightest under it
+    float glit = smoothstep(0.6, 0.95, noise(vec2(uv.x * 90.0, uv.y * 180.0 - t * 2.0)));
+    float path = exp(-pow((frag.x - mp.x) / (uRes.x * 0.07 + 24.0 * px1), 2.0));
+    n += vec3(0.5, 0.56, 0.92) * water * (0.07 + glit * (0.1 + 0.45 * path)) * wNight;
+    // fireflies, thickest over the irises, and drawn to the pointer
     {
-      vec2 fp = frag / max(uRes.y, 1.0) * 11.0;
-      fp += vec2(sin(t * 0.21) * 0.6, t * 0.05);
+      vec2 drift = vec2(sin(t * 0.21) * 0.6, t * 0.05);
+      vec2 fp = frag / max(uRes.y, 1.0) * 11.0 + drift;
       vec2 fc = floor(fp); vec2 ff = fract(fp) - 0.5;
       float fh = hash(fc + 3.3);
       vec2 fo = vec2(hash(fc + 5.1), hash(fc + 8.7)) - 0.5;
       fo += 0.22 * vec2(sin(t * (0.5 + fh) + fh * 9.0), cos(t * (0.7 + fh * 0.5) + fh * 3.0));
+      vec2 at = (fc + 0.5 + fo * 0.6 - drift) / 11.0 * uRes.y;   // where this one hovers, canvas px
+      vec3 under = sampleImg((at - uOffset) / (uScale * uImgSize) + vec2(0.0, 0.012));
+      float iris = clamp((under.b - under.g - 0.06) * 4.0, 0.0, 1.0);
       float fr = length(ff - fo * 0.6);
-      float blink = smoothstep(0.55, 1.0, sin(t * (0.9 + fh * 1.4) + fh * 30.0));
-      float fly = (smoothstep(0.09, 0.0, fr) * 0.4 + smoothstep(0.025, 0.0, fr)) * blink * step(0.62, fh);
-      float zone = smoothstep(HORIZON - 0.02, HORIZON + 0.12, uv0.y);
-      n += vec3(1.0, 0.95, 0.55) * fly * zone * 0.9;
+      float blink = smoothstep(0.5, 1.0, sin(t * (0.9 + fh * 1.4) + fh * 30.0));
+      float fly = ((1.0 - smoothstep(0.0, 0.13, fr)) * 0.3 + (1.0 - smoothstep(0.0, 0.03, fr))) * blink;
+      fly *= step(0.74 - 0.42 * iris - 0.45 * near, fh) * (1.0 + 0.5 * near);
+      float zone = smoothstep(HORIZON - 0.01, HORIZON + 0.1, uv0.y);
+      n += vec3(1.0, 0.94, 0.58) * fly * zone * 0.95 * smoothstep(0.55, 0.85, nt);
     }
-    col = mix(col, n, uNight);
+    // the night closes in at the edges
+    vec2 vq = vUv - 0.5;
+    n *= 1.0 - dot(vq, vq) * 0.55 * wNight;
+    n = mix(n, moonc, disc * mOn * smoothstep(0.3, 0.7, sky));   // only the trees hide it, not the haze
+    col = n;
   }
 
   // ── mist: the intro lifts it from the foot of the painting up; uFog lays it back over everything ──

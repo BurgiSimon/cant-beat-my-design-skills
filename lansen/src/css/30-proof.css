@@ -1,0 +1,275 @@
+/* Proof: a quiet band under the hero's fog. One serif line, then the products built with Lansen as a row of small
+   wordmarks in ink and greys, each set its own way. Resting state (no scripts, reduced motion): a wrapped, centred
+   row. js/proof.js turns it into an endless marquee (.is-running). */
+
+.proof {
+  --wm: #5c6168; /* the wordmarks' grey (AA on white; logotypes are exempt anyway) */
+  --wm-hi: var(--ink);
+  --k: 1; /* the wordmarks' scale */
+  padding-block: clamp(64px, 7.5vw, 112px) clamp(40px, 4.5vw, 72px);
+  background: var(--paper);
+}
+
+/* the hero ends in white fog; once you scroll, let it settle onto the page rather than stop at an edge. (Invisible at
+   the top of the page, so the hero's first frame stays as it is; js/proof.js sets --veil with the scroll.) */
+.proof::before {
+  opacity: var(--veil, 0);
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: clamp(80px, 12vh, 140px);
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.72) 62%, var(--paper));
+  pointer-events: none;
+  z-index: 1;
+}
+
+.proof__line {
+  max-width: 21em;
+  margin-inline: auto;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: clamp(25px, 2.3vw, 33px);
+  line-height: 1.2;
+  letter-spacing: -0.008em;
+  color: var(--ink);
+}
+.proof__line em {
+  font-style: italic;
+}
+/* the number keeps the width of its final value while it counts, so the line never shifts */
+.proof__num {
+  position: relative;
+  display: inline-grid;
+  color: var(--iris);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.proof__num-sizer,
+.proof__num-val {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.proof__num-sizer {
+  visibility: hidden;
+}
+/* the serif has no tabular figures, so a count is a little narrower than its final value: centre it, so the slack
+   is shared by the spaces either side instead of opening a hole before it */
+.proof__num-val {
+  text-align: center;
+}
+
+/* ── the row ── */
+.proof__marquee {
+  position: relative;
+  margin-top: clamp(40px, 4.4vw, 60px);
+}
+.proof .proof__list {
+  /* (.proof raises it over the base list reset) */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 26px clamp(36px, 4.4vw, 64px);
+  width: 100%;
+  max-width: calc(1080px + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.proof__item {
+  display: flex;
+  align-items: center;
+  height: calc(44px * var(--k));
+  flex: none;
+}
+
+/* marquee on */
+.proof.is-running .proof__marquee {
+  overflow: clip;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%);
+}
+.proof.is-running .proof__track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+.proof.is-running .proof__list {
+  flex-wrap: nowrap;
+  gap: 0;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.proof.is-running .proof__item {
+  padding-inline: clamp(26px, 2.9vw, 46px);
+}
+
+/* ── the wordmarks: one family of greys, twelve hands (sizes × --k, so one number scales the wall) ── */
+.wm {
+  --g: calc(9px * var(--k));
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g);
+  color: var(--wm);
+  white-space: nowrap;
+  line-height: 1;
+  transition: color 500ms var(--ease-out), opacity 500ms var(--ease-out);
+}
+.wm__glyph {
+  --s: 20px;
+  width: calc(var(--s) * var(--k));
+  height: calc(var(--s) * var(--k));
+  flex: none;
+}
+.wm__name {
+  display: block;
+}
+.wm i {
+  font-style: italic;
+}
+
+.wm--fieldnote {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: calc(31px * var(--k));
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+}
+.wm--tidepool {
+  --g: calc(8px * var(--k));
+  font-size: calc(22px * var(--k));
+  font-weight: 680;
+  letter-spacing: -0.045em;
+  font-variation-settings: "opsz" 28;
+}
+.wm--tidepool .wm__glyph,
+.wm--moth .wm__glyph {
+  --s: 22px;
+}
+.wm--moth {
+  --g: calc(11px * var(--k));
+  font-size: calc(12.5px * var(--k));
+  font-weight: 460;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  margin-right: -0.34em; /* the tracking's trailing space */
+}
+.wm--slowcraft {
+  font-family: var(--serif);
+  font-size: calc(31px * var(--k));
+  letter-spacing: -0.012em;
+  color: var(--ink-2);
+}
+.wm--northlight {
+  --g: calc(8px * var(--k));
+  font-size: calc(21px * var(--k));
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  font-variation-settings: "opsz" 32;
+}
+.wm--northlight .wm__glyph {
+  --s: 15px;
+}
+.wm--kettle {
+  font-size: calc(24px * var(--k));
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  font-variation-settings: "opsz" 32; /* (grey, not ink: at this weight it would outshout the wall) */
+}
+.wm--moss {
+  font-family: var(--serif);
+  font-size: calc(29px * var(--k));
+}
+.wm--moss i {
+  margin-inline: 0.04em;
+  font-size: 1.16em;
+  line-height: 0.8;
+}
+.wm--driftwood .wm__stack {
+  display: grid;
+  gap: calc(2px * var(--k));
+  padding-left: calc(10px * var(--k));
+  border-left: 1.5px solid currentColor;
+  font-size: calc(11.5px * var(--k));
+  font-weight: 720;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.wm--hours {
+  --g: calc(8px * var(--k));
+  font-family: var(--mono);
+  font-size: calc(15px * var(--k));
+  letter-spacing: -0.01em;
+}
+.wm--hours .wm__glyph {
+  --s: 16px;
+}
+.wm--haybale {
+  height: calc(28px * var(--k));
+  padding: 0 calc(12px * var(--k)) 0 calc(14px * var(--k));
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-size: calc(11.5px * var(--k));
+  font-weight: 640;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.wm--lumen {
+  --g: calc(7px * var(--k));
+  font-family: var(--serif);
+  font-size: calc(19px * var(--k));
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.wm--lumen i {
+  text-transform: none;
+  letter-spacing: 0;
+  margin-right: 0.12em;
+  font-size: 1.15em;
+}
+.wm--lumen .wm__glyph {
+  --s: 17px;
+  margin-top: -0.15em;
+}
+.wm--quietpost {
+  --g: calc(8px * var(--k));
+  font-size: calc(20px * var(--k));
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  font-variation-settings: "opsz" 24;
+}
+
+/* the pointer reads one name at a time: the rest step back (across the loop's copies too) */
+@media (hover: hover) and (pointer: fine) {
+  .proof__track:has(.proof__item:hover) .wm {
+    opacity: 0.55;
+  }
+  .proof__track .proof__item:hover .wm {
+    opacity: 1;
+    color: var(--wm-hi);
+  }
+}
+
+@media (max-width: 720px) {
+  .proof__line {
+    max-width: 17em;
+  }
+  .proof {
+    --k: 0.8;
+  }
+  .proof .proof__list {
+    gap: 10px 28px;
+  }
+  .proof.is-running .proof__item {
+    padding-inline: 22px;
+  }
+}
+@media (max-width: 380px) {
+  .proof__line {
+    font-size: 23px;
+  }
+}

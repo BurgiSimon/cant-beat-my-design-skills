@@ -1,1 +1,195 @@
-    <!-- 80-pricing: to come -->
+    <!-- 80-pricing: "Simple pricing. Quiet by default." Three plans on fog: Seedling and Studio on plain paper, Maker (most
+         loved) on white with a fine iris border; a beam of light travels the border and leans toward the pointer. A billing
+         switch (native radios: works without scripts) rolls the prices digit by digit like an odometer (js/pricing.js
+         builds the wheels; under reduced motion the values simply change). Under the cards: the fine print and a
+         "Compare plans" disclosure with the full table. Without scripts the table is simply shown. -->
+    <section class="section pricing" id="pricing" aria-labelledby="pricing-title" data-module="pricing">
+      <div class="pricing__wash" aria-hidden="true"></div>
+
+      <div class="container">
+        <header class="section-head section-head--center pricing__head">
+          <p class="eyebrow" data-reveal>Pricing</p>
+          <h2 class="title pricing__title" id="pricing-title" data-split>Simple pricing. <em>Quiet</em> by default.</h2>
+          <p class="lede pricing__lede" data-reveal>Start free and stay as long as you like. When an idea outgrows its notebook, Maker is yours for 14&nbsp;days, no card.</p>
+        </header>
+
+        <fieldset class="pricing__billing" data-reveal>
+          <legend class="visually-hidden">Billing period</legend>
+          <div class="pricing__seg">
+            <input class="pricing__radio" type="radio" name="billing" id="billing-monthly" value="monthly" checked />
+            <label class="pricing__opt" for="billing-monthly">Monthly</label>
+            <input class="pricing__radio" type="radio" name="billing" id="billing-yearly" value="yearly" />
+            <label class="pricing__opt" for="billing-yearly">Yearly <span class="pricing__save" data-save>Save 17%</span></label>
+            <span class="pricing__thumb" aria-hidden="true"></span>
+          </div>
+        </fieldset>
+        <p class="visually-hidden" aria-live="polite" data-billing-live></p>
+
+        <ul class="pricing__plans" role="list" data-reveal-stagger="0.1">
+          <!-- Seedling -->
+          <li class="pricing__plan" data-reveal>
+            <article class="pricing__card" aria-labelledby="plan-seedling">
+              <div class="pricing__top">
+                <svg class="pricing__glyph" viewBox="0 0 4 4" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path class="pricing__glyph-grid" d="M0 0h1v1H0zM2 0h1v1H2zM1 1h1v1H1zM3 1h1v1H3zM0 2h1v1H0zM2 2h1v1H2zM1 3h1v1H1zM3 3h1v1H3z"/><path d="M0 2h1v1H0zM1 3h1v1H1z"/></svg>
+                <h3 class="pricing__name" id="plan-seedling">Seedling</h3>
+              </div>
+              <p class="pricing__for">For a first idea, to see where it goes. Free for as long as you like.</p>
+              <div class="pricing__price">
+                <p class="pricing__figure">
+                  <span class="pricing__visual" aria-hidden="true"><span class="pricing__cur">$</span><span class="pricing__amount" data-amount data-monthly="0" data-yearly="0">0</span><span class="pricing__per">/month</span></span>
+                  <span class="visually-hidden">Free</span>
+                </p>
+                <p class="pricing__note">Free, forever</p>
+              </div>
+              <div class="pricing__cta">
+                <button class="btn btn--line btn--block" type="button" data-open="start">Start free</button>
+                <p class="pricing__fine">No card, no time limit.</p>
+              </div>
+              <div class="pricing__features">
+                <p class="pricing__lead">What you get</p>
+                <ul class="pricing__list" role="list">
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>1 project</li>
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>Up to 100 ideas</li>
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>A launch page, with a small Lansen badge</li>
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>A waitlist of up to 100</li>
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>Every app, offline too</li>
+                </ul>
+              </div>
+            </article>
+          </li>
+
+          <!-- Maker: most loved -->
+          <li class="pricing__plan pricing__plan--featured" data-reveal>
+            <article class="pricing__card pricing__card--featured" aria-labelledby="plan-maker" data-featured>
+              <span class="pricing__ring" aria-hidden="true"><i class="pricing__beam" data-beam></i></span>
+              <div class="pricing__top">
+                <svg class="pricing__glyph" viewBox="0 0 4 4" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M0 0h1v1H0zM2 0h1v1H2zM1 1h1v1H1zM3 1h1v1H3zM0 2h1v1H0zM2 2h1v1H2zM1 3h1v1H1zM3 3h1v1H3z"/></svg>
+                <h3 class="pricing__name" id="plan-maker">Maker</h3>
+                <span class="chip pricing__chip"><svg class="pricing__heart" viewBox="0 0 5 4" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M0 0h2v1H0zM3 0h2v1H3zM0 1h5v1H0zM1 2h3v1H1zM2 3h1v1H2z"/></svg>Most loved</span>
+              </div>
+              <p class="pricing__for">For one person building something real, after hours and on Sundays.</p>
+              <div class="pricing__price">
+                <p class="pricing__figure">
+                  <span class="pricing__visual" aria-hidden="true"><span class="pricing__cur">$</span><span class="pricing__amount" data-amount data-monthly="12" data-yearly="10"><span data-when="monthly">12</span><span data-when="yearly">10</span></span><span class="pricing__per">/month</span></span>
+                  <span class="visually-hidden"><span data-when="monthly">$12 a month, billed monthly</span><span data-when="yearly">$10 a month, billed yearly</span></span>
+                </p>
+                <p class="pricing__note"><span data-when="monthly">or $10 a month, billed yearly</span><span data-when="yearly">$120, billed once a year</span></p>
+              </div>
+              <div class="pricing__cta">
+                <button class="btn btn--iris btn--block" type="button" data-open="start" data-cursor="Start">
+                  <span class="roll"><span>Start 14-day trial</span><span aria-hidden="true">Start 14-day trial</span></span>
+                  <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12.2M11 5.2 15.8 10 11 14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <p class="pricing__fine">14 days free. No card needed.</p>
+              </div>
+              <div class="pricing__features">
+                <p class="pricing__lead">Everything in Seedling, and</p>
+                <ul class="pricing__list" role="list">
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>Unlimited ideas</li>
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>5 projects</li>
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>Wren, the assistant who asks good questions</li>
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>Focus fields: River, Rain, Night meadow</li>
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>Your own domain, no badge</li>
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>A waitlist of up to 5,000</li>
+                </ul>
+              </div>
+            </article>
+          </li>
+
+          <!-- Studio -->
+          <li class="pricing__plan" data-reveal>
+            <article class="pricing__card" aria-labelledby="plan-studio">
+              <div class="pricing__top">
+                <svg class="pricing__glyph pricing__glyph--full" viewBox="0 0 4 4" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M0 0h1v1H0zM2 0h1v1H2zM1 1h1v1H1zM3 1h1v1H3zM0 2h1v1H0zM2 2h1v1H2zM1 3h1v1H1zM3 3h1v1H3z"/><path class="pricing__glyph-alt" d="M1 0h1v1H1zM3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1zM3 2h1v1H3zM0 3h1v1H0zM2 3h1v1H2z"/></svg>
+                <h3 class="pricing__name" id="plan-studio">Studio</h3>
+              </div>
+              <p class="pricing__for">For a small team that builds side&nbsp;by&nbsp;side, in one calm place.</p>
+              <div class="pricing__price">
+                <p class="pricing__figure">
+                  <span class="pricing__visual" aria-hidden="true"><span class="pricing__cur">$</span><span class="pricing__amount" data-amount data-monthly="29" data-yearly="24"><span data-when="monthly">29</span><span data-when="yearly">24</span></span><span class="pricing__per">/month</span></span>
+                  <span class="visually-hidden"><span data-when="monthly">$29 a month, billed monthly</span><span data-when="yearly">$24 a month, billed yearly</span></span>
+                </p>
+                <p class="pricing__note"><span data-when="monthly">or $24 a month, billed yearly</span><span data-when="yearly">$288, billed once a year</span></p>
+              </div>
+              <div class="pricing__cta">
+                <button class="btn btn--line btn--block" type="button" data-open="start">Start with your team</button>
+                <p class="pricing__fine">For up to 5 people.</p>
+              </div>
+              <div class="pricing__features">
+                <p class="pricing__lead">Everything in Maker, and</p>
+                <ul class="pricing__list" role="list">
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>Up to 5 people</li>
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>Unlimited projects</li>
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>Shared spaces</li>
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>Calm analytics letters for the whole team</li>
+                  <li><svg class="pricing__check" viewBox="0 0 4 3" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg>Priority support</li>
+                </ul>
+              </div>
+            </article>
+          </li>
+        </ul>
+
+        <div class="pricing__after" data-reveal>
+          <p class="pricing__print">
+            <span>Prices in USD.</span><i aria-hidden="true"></i><span>Cancel any time.</span><i aria-hidden="true"></i><span>Your ideas leave with you, as Markdown.</span>
+          </p>
+          <button class="pricing__toggle" type="button" aria-expanded="false" aria-controls="pricing-compare" data-compare-toggle>
+            <span>Compare plans</span>
+            <span class="pixplus" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          </button>
+        </div>
+
+        <div class="pricing__compare" id="pricing-compare" data-compare>
+          <div class="pricing__compare-clip">
+            <div class="pricing__compare-body">
+              <table class="pricing__table">
+                <caption class="pricing__caption">
+                  <span class="pricing__caption-title">Every plan, <em>side by side.</em></span>
+                  <span class="pricing__caption-note">Prices in USD, per month.</span>
+                </caption>
+                <colgroup>
+                  <col class="pricing__col-name" />
+                  <col />
+                  <col />
+                  <col />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <td class="pricing__corner"></td>
+                    <th scope="col">Seedling<span class="pricing__th-price">Free</span></th>
+                    <th scope="col">Maker<span class="pricing__th-price"><span data-when="monthly">$12</span><span data-when="yearly">$10</span></span></th>
+                    <th scope="col">Studio<span class="pricing__th-price"><span data-when="monthly">$29</span><span data-when="yearly">$24</span></span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="pricing__group"><th scope="rowgroup">Your space</th><td></td><td></td><td></td></tr>
+                  <tr><th scope="row">Projects</th><td>1</td><td>5</td><td>Unlimited</td></tr>
+                  <tr><th scope="row">Ideas</th><td>100</td><td>Unlimited</td><td>Unlimited</td></tr>
+                  <tr><th scope="row">People</th><td>1</td><td>1</td><td>Up to 5</td></tr>
+                  <tr><th scope="row">Shared spaces</th><td><span class="pricing__no" role="img" aria-label="Not included"></span></td><td><span class="pricing__no" role="img" aria-label="Not included"></span></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td></tr>
+                </tbody>
+                <tbody>
+                  <tr class="pricing__group"><th scope="rowgroup">Shape and build</th><td></td><td></td><td></td></tr>
+                  <tr><th scope="row">Wren, the quiet assistant</th><td><span class="pricing__no" role="img" aria-label="Not included"></span></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td></tr>
+                  <tr><th scope="row">Focus fields</th><td><span class="pricing__no" role="img" aria-label="Not included"></span></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td></tr>
+                </tbody>
+                <tbody>
+                  <tr class="pricing__group"><th scope="rowgroup">Launch</th><td></td><td></td><td></td></tr>
+                  <tr><th scope="row">Launch page</th><td>With badge</td><td>No badge</td><td>No badge</td></tr>
+                  <tr><th scope="row">Custom domain</th><td><span class="pricing__no" role="img" aria-label="Not included"></span></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td></tr>
+                  <tr><th scope="row">Waitlist</th><td>100</td><td>5,000</td><td>5,000</td></tr>
+                  <tr><th scope="row">Analytics letters for the team</th><td><span class="pricing__no" role="img" aria-label="Not included"></span></td><td><span class="pricing__no" role="img" aria-label="Not included"></span></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td></tr>
+                </tbody>
+                <tbody>
+                  <tr class="pricing__group"><th scope="rowgroup">Yours alone</th><td></td><td></td><td></td></tr>
+                  <tr><th scope="row">End-to-end encryption</th><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td></tr>
+                  <tr><th scope="row">Export everything as Markdown</th><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td></tr>
+                  <tr><th scope="row">Never used to train AI</th><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td></tr>
+                  <tr><th scope="row">Priority support</th><td><span class="pricing__no" role="img" aria-label="Not included"></span></td><td><span class="pricing__no" role="img" aria-label="Not included"></span></td><td><svg class="pricing__check" viewBox="0 0 4 3" role="img" aria-label="Included" focusable="false" shape-rendering="crispEdges"><path d="M3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z"/></svg></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>

@@ -347,8 +347,16 @@ function serve() {
       status = 404;
       file = path.join(OUT, "404.html");
     }
+    // a request can land while dist/ is being rebuilt: answer it, don't fall over
+    let body;
+    try {
+      body = await fs.readFile(file);
+    } catch {
+      res.writeHead(503, { "Content-Type": "text/plain", "Retry-After": "1", "Cache-Control": "no-store" }).end("Rebuilding, try again.");
+      return;
+    }
     res.writeHead(status, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
-    res.end(await fs.readFile(file));
+    res.end(body);
   });
   server.listen(PORT, () => console.log(`→ serving ${path.relative(ROOT, OUT)} on http://localhost:${PORT}`));
 

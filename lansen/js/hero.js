@@ -101,8 +101,8 @@ export default async function init(root) {
         m.u.pointerVel = [cur.vx, cur.vy];
         m.u.push = damp(m.u.push, state.push, 8, dt);
         m.u.fog = state.fog;
+        m.adapt(dt); // first: a resolution step clears the canvas, so it must come before the frame, not after
         m.render(t - t0 + 3.0);
-        m.adapt(dt);
         wings?.(t, dt, r);
       },
       "0px",

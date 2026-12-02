@@ -20,9 +20,15 @@ async function boot() {
   await run("intro", document);
 
   if (ScrollTrigger) {
-    // fonts and late images change heights: measure again once they are in
-    document.fonts?.ready.then(() => ScrollTrigger.refresh());
-    addEventListener("load", () => ScrollTrigger.refresh(), { once: true });
+    // fonts and late images change heights: measure again once they are in. The sections start in parallel, so a
+    // pin is not guaranteed to be made before the triggers below it: sort them into page order first.
+    const refresh = () => {
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    };
+    refresh();
+    document.fonts?.ready.then(refresh);
+    addEventListener("load", refresh, { once: true });
   }
   if (calm) html.classList.add("is-ready");
 }
