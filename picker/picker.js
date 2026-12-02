@@ -569,6 +569,61 @@ TRACES.crestora = (() => {
   };
 })();
 
+// Lansen: the pointer walks through its meadow. Iris petals (square pixels, the logo's own) lift off round it and
+// drift away on the breeze, and the logo's 4 × 4 checker glows faintly under it. Lit with no pointer on it, the walker
+// wanders along the river.
+TRACES.lansen = (() => {
+  const at = { x: 0, y: 0, on: false, px: 0, py: 0 };
+  const PETALS = ['95 95 228', '125 92 242', '185 168 255', '255 255 255'];
+  const live = [];
+  let seed = 0;
+  return {
+    reset() { at.on = false; live.length = 0; },
+    draw(r, o, on, dt) {
+      if (o < 0.01 && !live.length) return false;
+      const want_ = on && inside(r, ptr) ? ptr : { x: r.left + r.width * (0.5 + 0.2 * Math.sin(clock * 0.41)), y: r.top + r.height * (0.68 + 0.1 * Math.sin(clock * 0.67)) };
+      if (!at.on) { at.x = at.px = want_.x; at.y = at.py = want_.y; at.on = true; }
+      const ease = 1 - Math.exp(-dt * 7);
+      at.x += (want_.x - at.x) * ease; at.y += (want_.y - at.y) * ease;
+      // petals: more when the walker moves, a few always
+      const moved = Math.hypot(at.x - at.px, at.y - at.py);
+      at.px = at.x; at.py = at.y;
+      let n = o * (moved * 0.35 + dt * 10);
+      while (n > 0 && live.length < 160) {
+        if (n < 1 && rnd(seed * 7.3 + 11) > n) break;
+        seed++;
+        const a = rnd(seed * 3.1) * 6.2832; const d = 6 + 26 * rnd(seed * 5.7);
+        live.push({ x: at.x + Math.cos(a) * d, y: at.y + Math.sin(a) * d * 0.6, vx: 10 + 30 * rnd(seed * 1.9), vy: -12 - 26 * rnd(seed * 2.3),
+          s: [3, 4, 4, 5][Math.floor(rnd(seed * 4.1) * 4)], c: PETALS[Math.floor(rnd(seed * 6.7) * PETALS.length)], life: 0, max: 1.4 + 1.6 * rnd(seed * 8.9), ph: rnd(seed) * 6.2832 });
+        n -= 1;
+      }
+      within(r);
+      // the logo's checker, faint, under the walker
+      const C = 7; const R = 3;
+      for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+        if ((i + j) & 1) continue;
+        const dd = Math.hypot(i, j) / (R + 0.5);
+        if (dd > 1) continue;
+        g.fillStyle = `rgb(95 95 228 / ${(0.32 * (1 - dd) * o).toFixed(3)})`;
+        g.fillRect(Math.round(at.x / C + i) * C, Math.round(at.y / C + j) * C, C - 1, C - 1);
+      }
+      for (let k = live.length - 1; k >= 0; k--) {
+        const p = live[k];
+        p.life += dt;
+        if (p.life > p.max) { live.splice(k, 1); continue; }
+        // the breeze carries them right and up, with a flutter
+        p.vx += (24 - p.vx) * dt * 0.8; p.vy += (-8 - p.vy) * dt * 0.6;
+        p.x += (p.vx + Math.sin(clock * 3 + p.ph) * 14) * dt; p.y += (p.vy + Math.cos(clock * 2.4 + p.ph) * 8) * dt;
+        const f = p.life / p.max; const alpha = Math.min(1, p.life * 6) * (1 - f) ** 1.4 * Math.max(o, 0.25);
+        g.fillStyle = `rgb(${p.c} / ${(0.9 * alpha).toFixed(3)})`;
+        g.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
+      }
+      g.restore();
+      return true;
+    },
+  };
+})();
+
 function within(r) { g.save(); g.beginPath(); g.roundRect(r.left, r.top, r.width, r.height, 14); g.clip(); }
 
 function draw(dt) {

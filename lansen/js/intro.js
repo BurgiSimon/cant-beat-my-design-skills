@@ -52,26 +52,30 @@ export default async function init() {
       ease: "back.out(2.4)",
       stagger: { each: 0.045, grid: [4, 4], from: "start", axis: null },
     });
+    // what the count waits for: the type and the painting itself (its WebGL can finish while the mark flies)
     const progress = { v: 0 };
     let loaded = false;
-    hero.ready.then(() => (loaded = true));
-    document.fonts?.ready.then(() => {});
+    const still = $(".hero__still img");
+    Promise.all([document.fonts?.ready, still?.decode?.().catch(() => {})]).then(() => (loaded = true));
+    const started = performance.now();
     await new Promise((resolve) => {
-      const tick = () => {
-        // ease toward 90% while loading, then run to 100
-        const target = loaded ? 100 : 90;
-        progress.v += (target - progress.v) * (loaded ? 0.12 : 0.03);
+      let prev = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(0.05, (now - prev) / 1000);
+        prev = now;
+        // ease toward 88% while loading, then run to 100 — never shorter than a breath (1.1 s)
+        const ok = loaded && now - started > 1100;
+        const target = ok ? 100 : 88;
+        progress.v += (target - progress.v) * (1 - Math.exp(-dt * (ok ? 7 : 1.6)));
         pct.textContent = String(Math.min(100, Math.round(progress.v)));
-        if (loaded && progress.v > 99.4) {
+        if (ok && progress.v > 99.4) {
           pct.textContent = "100";
           resolve();
         } else requestAnimationFrame(tick);
       };
-      // never shorter than a breath, never longer than five seconds
-      setTimeout(() => requestAnimationFrame(tick), 350);
-      setTimeout(() => {
-        loaded = true;
-      }, 5000);
+      requestAnimationFrame(tick);
+      // never longer than four seconds
+      setTimeout(() => (loaded = true), 4000);
     });
 
     // the mark flies to the header
@@ -113,8 +117,11 @@ export default async function init() {
     meadow.u.reveal = first ? 0 : 0.35;
     tl.to(meadow.u, { reveal: 1, duration: first ? 3.2 : 1.8, ease: "power2.inOut" }, 0);
   } else {
-    // the painting is late (slow network): lift its mist whenever it arrives
-    hero.ready.then((m) => m && gsap.to(m.u, { reveal: 1, duration: 2, ease: "power2.inOut" }));
+    // WebGL is late (or absent): the still picture comes up out of the white instead, and when the live painting
+    // arrives it takes over already clear, so nothing flashes back to white
+    const still = $(".hero__still");
+    if (still) tl.fromTo(still, { opacity: 0 }, { opacity: 1, duration: first ? 2.4 : 1.4, ease: "power2.inOut", clearProps: "opacity" }, 0);
+    hero.ready.then((m) => m && (m.u.reveal = 1));
   }
   const allChars = chars.flat();
   if (allChars.length) {

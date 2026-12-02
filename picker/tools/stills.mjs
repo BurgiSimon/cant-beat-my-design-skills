@@ -16,7 +16,7 @@
  * photographs, rules and ring, the tall one cut from a wide render around the sprinter; OQURO's is its 3D garden (the
  * stone ring, the vault, the mound) on the water, without its giant word, the tall one cut likewise; Crestora's is
  * its night (the road of light, the car, its dust) with the type taken off, the tall one cut from a wider render
- * round the car.
+ * round the car; Lansen's is its painted meadow with the type painted out.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
 import { promises as fs } from "node:fs";
@@ -156,7 +156,16 @@ const crestora = async (page, viewport) => {
   return tall ? { x: 618, y: 0, width: 900, height: 1600 } : undefined;
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, vizen, unorouter, offform, oquro, crestora })) {
+// Lansen: its painted meadow with the type painted out (the picture its WebGL hero draws), the foot of the river and
+// the irises in the wide still, the river's bend in the tall one.
+const meadow = `data:image/webp;base64,${(await fs.readFile(path.join(ROOT, "lansen", "assets", "img", "meadow.webp"))).toString("base64")}`;
+const lansen = async (page, viewport) => {
+  const tall = viewport.height > viewport.width;
+  await page.setContent(`<body style="margin:0;height:100vh;background:url(${meadow}) ${tall ? "46% 50%" : "50% 78%"} / cover no-repeat"></body>`);
+  await page.evaluate(() => new Promise((ok) => { const i = new Image(); i.onload = ok; i.src = getComputedStyle(document.body).backgroundImage.slice(5, -2); }));
+};
+
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, vizen, unorouter, offform, oquro, crestora, lansen })) {
   if (only.length && !only.includes(name)) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go);
   await shoot(TALL, `stills/${name}-tall.jpg`, go);
