@@ -20,8 +20,7 @@
   <link rel="preload" href="assets/fonts/instrument-serif-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/instrument-serif-italic-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/inter-latin-opsz-wght.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="assets/img/meadow.webp" as="image" type="image/webp" media="(min-width: 900px)" />
-  <link rel="preload" href="assets/img/meadow-1280.webp" as="image" type="image/webp" media="(max-width: 899px)" />
+  <link rel="preload" href="assets/img/meadow.webp" as="image" type="image/webp" />
   <link rel="stylesheet" href="vendor/lenis.css" />
   <link rel="stylesheet" href="css/lansen.css?v={{VERSION}}" />
   <script>
@@ -31,7 +30,8 @@
       try { if (sessionStorage.getItem("lansen:seen")) h.classList.add("is-repeat"); } catch (e) {}
       if (matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]reduced/.test(location.search)) h.classList.add("is-calm");
       if (location.hash.length > 1) h.classList.add("is-repeat", "is-deep");
-      setTimeout(function () { h.classList.add("is-ready"); }, 6000); // if the scripts never get there, show the page anyway
+      // if the scripts never get there, show the page anyway (intro.js cancels this once it is playing: it owns the timing)
+      window.__lansenFallback = setTimeout(function () { h.classList.add("is-ready"); }, 6000);
     })(document.documentElement);
   </script>
   <script defer src="vendor/gsap.min.js"></script>
@@ -39,6 +39,15 @@
   <script defer src="vendor/SplitText.min.js"></script>
   <script defer src="vendor/lenis.min.js"></script>
   <script type="module" src="js/main.js?v={{VERSION}}"></script>
+  <!-- the modules main.js needs first, fetched at once rather than one after another -->
+  <link rel="modulepreload" href="js/core.js" />
+  <link rel="modulepreload" href="js/ui.js" />
+  <link rel="modulepreload" href="js/header.js" />
+  <link rel="modulepreload" href="js/dialogs.js" />
+  <link rel="modulepreload" href="js/reveals.js" />
+  <link rel="modulepreload" href="js/hero.js" />
+  <link rel="modulepreload" href="js/meadow.js" />
+  <link rel="modulepreload" href="js/intro.js" />
   <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Lansen","applicationCategory":"BusinessApplication","operatingSystem":"Web, macOS, Windows, iOS, Android","description":"The calm workspace for founders and creators turning late-night ideas into products.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
   </script>
@@ -64,8 +73,8 @@
       <a href="#faq" data-nav="faq"><span class="roll"><span>FAQ</span><span aria-hidden="true">FAQ</span></span></a>
     </nav>
     <div class="header__end">
-      <button class="btn btn--iris btn--sm header__start" type="button" data-open="start" tabindex="-1">Start building</button>
-      <button class="btn btn--soft header__signin" type="button" data-open="signin">Sign in</button>
+      <button class="btn btn--iris btn--sm header__start" type="button" data-open="start" command="show-modal" commandfor="dialog-start">Start building</button>
+      <button class="btn btn--soft header__signin" type="button" data-open="signin" command="show-modal" commandfor="dialog-signin">Sign in</button>
     </div>
     <span class="header__progress" aria-hidden="true"></span>
   </header>
@@ -77,7 +86,6 @@
     <section class="hero" id="top" data-module="hero" aria-labelledby="hero-title">
       <div class="hero__art" aria-hidden="true">
         <picture class="hero__still">
-          <source media="(max-width: 899px)" srcset="assets/img/meadow-1280.webp" type="image/webp" />
           <img src="assets/img/meadow.webp" width="2000" height="1155" alt="" decoding="async" fetchpriority="high" />
         </picture>
         <canvas class="hero__canvas" data-meadow></canvas>
@@ -91,7 +99,7 @@
         </h1>
         <p class="hero__sub" data-hero-sub>The calm workspace for founders and creators <br class="hero__br" />turning late-night ideas into products.</p>
         <div class="hero__cta" data-hero-cta>
-          <button class="btn btn--iris hero__btn" type="button" data-open="start" data-magnetic data-cursor="Start">
+          <button class="btn btn--iris hero__btn" type="button" data-open="start" command="show-modal" commandfor="dialog-start" data-magnetic data-cursor="Start">
             <span class="roll"><span>Start Building</span><span aria-hidden="true">Start Building</span></span>
             <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12.2M11 5.2 15.8 10 11 14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
@@ -104,7 +112,7 @@
     <section class="section proof" id="proof" aria-labelledby="proof-title" data-module="proof">
       <div class="container">
         <h2 class="proof__line" id="proof-title">
-          Trusted by <span class="proof__num"><span class="visually-hidden">14,000</span><span class="proof__num-sizer" aria-hidden="true">14,000</span><span class="proof__num-val" aria-hidden="true" data-count="14000">14,000</span></span> founders and creators who would rather <em>build</em> than broadcast.
+          Home to <span class="proof__num"><span class="visually-hidden">14,000+</span><span class="proof__num-sizer" aria-hidden="true">14,000+</span><span class="proof__num-val" aria-hidden="true" data-count="14000" data-suffix="+">14,000+</span></span> founders and creators who would rather <em>build</em> than broadcast.
         </h2>
       </div>
 
@@ -167,7 +175,7 @@
         <h2 class="eyebrow manifesto__eyebrow" id="manifesto-title" data-reveal="fade">Why Lansen</h2>
 
         <p class="manifesto__statement" data-statement>
-          Most tools are built for noise: pings, dashboards, streaks, a hundred open tabs. Lansen is built for the <em>quiet hour</em> after everyone has gone to sleep, when an idea finally has room to <em>grow.</em>
+          Most tools are built for noise: pings, dashboards, streaks, a hundred open tabs. Lansen is built for the quiet hour after everyone has gone to sleep, when an idea finally has room to <em>grow.</em>
         </p>
 
         <figure class="manifesto__specimen" aria-hidden="true" data-specimen>
@@ -214,25 +222,25 @@
 
         <ul class="manifesto__facts" role="list" data-reveal-stagger="0.12">
           <li class="manifesto__fact" data-reveal>
-            <p class="manifesto__num"><span class="visually-hidden">14,000+</span><span aria-hidden="true" data-count="14000" data-suffix="+">14,000+</span></p>
-            <p class="manifesto__what">founders and creators, building on the side and at night</p>
+            <p class="manifesto__num"><span class="visually-hidden">120,000</span><span aria-hidden="true" data-count="120000">120,000</span></p>
+            <p class="manifesto__what">ideas captured each week, many of them at night</p>
           </li>
           <li class="manifesto__fact" data-reveal>
             <p class="manifesto__num"><span class="visually-hidden">2,300</span><span aria-hidden="true" data-count="2300">2,300</span></p>
             <p class="manifesto__what">products launched, from newsletters to candle shops</p>
           </li>
           <li class="manifesto__fact" data-reveal>
-            <p class="manifesto__num"><span class="visually-hidden">6 weeks</span><span aria-hidden="true"><span data-count="6">6</span> <i>weeks</i></span></p>
+            <p class="manifesto__num"><span class="visually-hidden">6 weeks</span><span aria-hidden="true"><span data-count="6">6</span> weeks</span></p>
             <p class="manifesto__what">from first note to launch, at the median</p>
           </li>
         </ul>
       </div>
     </section>
-    <!-- Product: one idea followed through the four movements. On desktop the stage pins and the app window beside the
-         steps is scrubbed from a 2 a.m. note to a launch (js/product.js); on phones, under reduced motion and without
-         scripts, each step gets its own small window, resting complete. The window is HTML, not a picture. -->
+    <!-- Product: one idea followed through the four movements. Each step carries its own small window, resting complete
+         (phones, reduced motion, no scripts). On desktop js/product.js moves the four screens into the one app window
+         beside the steps, pins the stage and scrubs it from a 2 a.m. note to a launch. The windows are HTML, not pictures. -->
     <section class="section product" id="product" aria-labelledby="product-title" data-module="product">
-      <div class="container container--wide product__head">
+      <div class="container product__head">
         <div class="section-head">
           <p class="eyebrow">How it works</p>
           <h2 class="title" id="product-title" data-split>From a 2 a.m. note <br class="product__br" />to a <em>launch page.</em></h2>
@@ -241,7 +249,7 @@
       </div>
 
       <div class="product__stage" data-product-stage>
-        <div class="container container--wide product__grid">
+        <div class="container product__grid">
           <div class="product__aside">
             <ol class="product__steps" role="list" data-reveal-stagger="0.08">
               <li class="product__step" data-reveal>
@@ -250,6 +258,71 @@
                 <h3 class="product__name">Capture</h3>
                 <p class="product__desc">Catch it before it fades, with <kbd class="product__keys" aria-hidden="true">⌘⇧L</kbd><span class="visually-hidden">Command Shift L</span> from anywhere, your phone, email or a voice note.</p>
                 <button class="product__go" type="button" data-go="0" hidden><span class="visually-hidden">Show step 1, Capture</span></button>
+                <div class="product__mini pm-mini">
+                  <div class="pm-bar" aria-hidden="true"><span class="pm-dots"><i></i><i></i><i></i></span><span class="pm-bar__title">Idea inbox</span></div>
+                  <div class="pm-mini__area">
+                    <div class="pm-screen pm-screen--capture" data-pm-screen>
+                      <p class="visually-hidden">Capture: the quick-capture palette, opened with Command Shift L, where a note is typed at 2:04 a.m.: “an app that pairs pressed flowers with the stories behind them?” Behind it, the idea inbox holds the night’s earlier notes from 11:58 p.m., 12:41 a.m. and 1:47 a.m.</p>
+                      <div class="pm-ui" aria-hidden="true">
+                        <div class="pm-inbox">
+                          <div class="pm-group">
+                            <p class="pm-group__label">Tonight</p>
+                            <p class="pm-group__note">The Morning brief sorts these at 8 a.m.</p>
+                          </div>
+                          <ul class="pm-rows">
+                            <li class="pm-row">
+                              <i class="pm-row__px"></i>
+                              <span class="pm-row__text">A map of benches with a good view</span>
+                              <span class="pm-row__meta"><span>11:58 PM</span><span class="pm-row__src">Phone</span></span>
+                            </li>
+                            <li class="pm-row">
+                              <i class="pm-row__px"></i>
+                              <span class="pm-row__text">What if the changelog were a letter? <span class="pm-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                              <span class="pm-row__meta"><span>12:41 AM</span><span class="pm-row__src">Voice · 0:21</span></span>
+                            </li>
+                            <li class="pm-row">
+                              <i class="pm-row__px"></i>
+                              <span class="pm-row__text">Price prints by paper weight, not by size</span>
+                              <span class="pm-row__meta"><span>1:47 AM</span><span class="pm-row__src">Email</span></span>
+                            </li>
+                            <li class="pm-row pm-row--new" data-pm-newrow>
+                              <i class="pm-row__px"></i>
+                              <span class="pm-row__text">an app that pairs pressed flowers with the stories behind them?</span>
+                              <span class="pm-row__meta"><span>2:04 AM</span><span class="pm-row__src">Quick capture</span></span>
+                            </li>
+                          </ul>
+                          <div class="pm-group pm-group--earlier">
+                            <p class="pm-group__label">Earlier this week</p>
+                          </div>
+                          <ul class="pm-rows pm-rows--earlier">
+                            <li class="pm-row">
+                              <i class="pm-row__px"></i>
+                              <span class="pm-row__text">A newsletter about small, good tools</span>
+                              <span class="pm-row__meta"><span>Mon</span><span class="pm-row__src">Phone</span></span>
+                            </li>
+                            <li class="pm-row">
+                              <i class="pm-row__px"></i>
+                              <span class="pm-row__text">Photograph every door on our street</span>
+                              <span class="pm-row__meta"><span>Sun</span><span class="pm-row__src">Voice · 0:12</span></span>
+                            </li>
+                          </ul>
+                        </div>
+                        <div class="pm-veil" data-pm-veil></div>
+                        <div class="pm-pal" data-pm-pal>
+                          <div class="pm-pal__top">
+                            <span class="pm-pal__label">Quick capture</span>
+                            <span class="pm-pal__keys"><span class="kbd">⌘</span><span class="kbd">⇧</span><span class="kbd">L</span></span>
+                          </div>
+                          <p class="pm-pal__input"><span data-pm-typed>an app that pairs pressed flowers with the stories behind them?</span><span class="pm-caret"></span></p>
+                          <div class="pm-pal__foot">
+                            <span class="pm-pal__to"><i></i>Idea inbox</span>
+                            <span class="pm-pal__save">Save <span class="kbd" data-pm-enter>↵</span></span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </li>
               <li class="product__step" data-reveal>
                 <span class="product__rail" aria-hidden="true"><span class="product__fill"></span></span>
@@ -257,6 +330,48 @@
                 <h3 class="product__name">Shape</h3>
                 <p class="product__desc">Turn the note into a one-page brief; Wren asks good questions instead of writing it for you.</p>
                 <button class="product__go" type="button" data-go="1" hidden><span class="visually-hidden">Show step 2, Shape</span></button>
+                <div class="product__mini pm-mini">
+                  <div class="pm-bar" aria-hidden="true"><span class="pm-dots"><i></i><i></i><i></i></span><span class="pm-bar__title"><span class="pm-bar__crumb">Fieldnote</span> Brief</span></div>
+                  <div class="pm-mini__area">
+                    <div class="pm-screen pm-screen--shape" data-pm-screen>
+                      <p class="visually-hidden">Shape: the note has become a one-page brief titled “Pressed flowers, and the stories behind them”, with a problem, who it is for and a first version. Wren, the quiet assistant, asks two questions inline: who would pay for this first, and what people do with their pressed flowers today.</p>
+                      <div class="pm-ui" aria-hidden="true">
+                        <div class="pm-brief" data-pm-brief>
+                          <p class="pm-brief__meta"><span class="pm-tag">Brief</span> From a note at 2:04 AM · one page</p>
+                          <p class="pm-brief__title">Pressed flowers, and the stories behind them</p>
+                          <div class="pm-brief__sec">
+                            <p class="pm-brief__label">Problem</p>
+                            <p class="pm-brief__text">Pressed flowers outlive the memory of where they were picked.</p>
+                          </div>
+                          <div class="pm-brief__sec">
+                            <p class="pm-brief__label">For whom</p>
+                            <p class="pm-brief__text">People who keep flowers from walks, gardens and weddings.</p>
+                            <div class="pm-wren" data-pm-wren>
+                              <span class="pm-wren__av"><svg viewBox="0 0 7 7" shape-rendering="crispEdges"><path d="M4 1h2v1H4zM0 2h1v1H0zM3 2h4v1H3zM0 3h6v1H0zM1 4h5v1H1zM2 5h3v1H2z" fill="currentColor"/><path d="M5 2h1v1H5z" fill="#fff"/></svg></span>
+                              <span class="pm-wren__body">
+                                <span class="pm-wren__who">Wren asks</span>
+                                <span class="pm-wren__dots" data-pm-dots><i></i><i></i><i></i></span>
+                                <span class="pm-wren__q" data-pm-q>Who would pay for this first?</span>
+                              </span>
+                            </div>
+                          </div>
+                          <div class="pm-brief__sec">
+                            <p class="pm-brief__label">First version</p>
+                            <p class="pm-brief__text">Photograph a flower, write two lines, print it as a card.</p>
+                            <div class="pm-wren" data-pm-wren>
+                              <span class="pm-wren__av"><svg viewBox="0 0 7 7" shape-rendering="crispEdges"><path d="M4 1h2v1H4zM0 2h1v1H0zM3 2h4v1H3zM0 3h6v1H0zM1 4h5v1H1zM2 5h3v1H2z" fill="currentColor"/><path d="M5 2h1v1H5z" fill="#fff"/></svg></span>
+                              <span class="pm-wren__body">
+                                <span class="pm-wren__who">Wren asks</span>
+                                <span class="pm-wren__dots" data-pm-dots><i></i><i></i><i></i></span>
+                                <span class="pm-wren__q" data-pm-q>Where do those flowers live today?</span>
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </li>
               <li class="product__step" data-reveal>
                 <span class="product__rail" aria-hidden="true"><span class="product__fill"></span></span>
@@ -264,21 +379,166 @@
                 <h3 class="product__name">Build</h3>
                 <p class="product__desc">A small board, gentle timeboxes and a Focus field to keep the room quiet while you work.</p>
                 <button class="product__go" type="button" data-go="2" hidden><span class="visually-hidden">Show step 3, Build</span></button>
+                <div class="product__mini pm-mini">
+                  <div class="pm-bar" aria-hidden="true"><span class="pm-dots"><i></i><i></i><i></i></span><span class="pm-bar__title"><span class="pm-bar__crumb">Fieldnote</span> Board</span></div>
+                  <div class="pm-mini__area">
+                    <div class="pm-screen pm-screen--build" data-pm-screen>
+                      <p class="visually-hidden">Build: a small board with Now, Next and Later. The card “Photograph ten flowers” moves from Next to Now, while a Focus field plays River with 24 minutes left on its timer.</p>
+                      <div class="pm-ui" aria-hidden="true">
+                        <div class="pm-board" data-pm-board>
+                          <div class="pm-board__head">
+                            <p class="pm-h">Fieldnote</p>
+                            <span class="pm-views"><span class="is-on">Board</span><span>Brief</span><span>Notes</span></span>
+                            <span class="pm-focus" data-pm-focus>
+                              <svg class="pm-focus__ring" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="2"/><circle class="pm-focus__arc" cx="9" cy="9" r="6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="40.84" stroke-dashoffset="1.31" data-pm-arc/></svg>
+                              <span>River</span><span class="pm-focus__sep">·</span><span class="pm-focus__time" data-pm-time>24:12</span>
+                              <span class="pm-focus__bars"><i></i><i></i><i></i></span>
+                            </span>
+                          </div>
+                          <div class="pm-cols">
+                            <div class="pm-col">
+                              <p class="pm-col__head"><span><i class="pm-col__px" style="--c: var(--iris-mark)"></i>Now</span><span class="pm-col__n" data-pm-n-now>3</span></p>
+                              <div class="pm-col__cards">
+                                <div class="pm-card">
+                                  <p class="pm-card__t">Sketch the capture screen</p>
+                                  <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--iris-mark)"></i>Design</span><span>2 × 25 min</span></p>
+                                  <p class="pm-card__sub"><span class="pm-card__cells"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i></i><i></i></span>3 of 5</p>
+                                </div>
+                                <div class="pm-card">
+                                  <p class="pm-card__t">Write the waitlist note</p>
+                                  <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--dusk)"></i>Words</span><span>25 min</span></p>
+                                </div>
+                                <div class="pm-slot" data-pm-slot>
+                                  <span class="pm-slot__ghost" data-pm-ghost></span>
+                                  <div class="pm-card pm-card--moving" data-pm-moving>
+                                    <span class="pm-card__lift" data-pm-lift></span>
+                                    <p class="pm-card__t">Photograph ten flowers</p>
+                                    <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--meadow)"></i>Content</span><span>50 min</span></p>
+                                  </div>
+                                </div>
+                                <p class="pm-add">+ Add a card</p>
+                              </div>
+                            </div>
+                            <div class="pm-col">
+                              <p class="pm-col__head"><span><i class="pm-col__px" style="--c: var(--river)"></i>Next</span><span class="pm-col__n" data-pm-n-next>2</span></p>
+                              <div class="pm-col__cards" data-pm-next>
+                                <div class="pm-col__rest" data-pm-follower>
+                                  <div class="pm-card">
+                                    <p class="pm-card__t">Ask three friends for their stories</p>
+                                    <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--river)"></i>Research</span><span>25 min</span></p>
+                                  </div>
+                                  <div class="pm-card">
+                                    <p class="pm-card__t">Choose a paper stock</p>
+                                    <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--sun)"></i>Print</span><span>25 min</span></p>
+                                  </div>
+                                  <p class="pm-add">+ Add a card</p>
+                                </div>
+                              </div>
+                            </div>
+                            <div class="pm-col pm-col--later">
+                              <p class="pm-col__head"><span><i class="pm-col__px" style="--c: var(--lilac)"></i>Later</span><span class="pm-col__n">3</span></p>
+                              <div class="pm-col__cards">
+                                <div class="pm-card">
+                                  <p class="pm-card__t">Find a card printer</p>
+                                  <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--faint)"></i>Ops</span></p>
+                                </div>
+                                <div class="pm-card">
+                                  <p class="pm-card__t">A gift edition, maybe</p>
+                                  <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--lilac)"></i>Idea</span></p>
+                                </div>
+                                <div class="pm-card">
+                                  <p class="pm-card__t">One card, or a set of five?</p>
+                                  <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--lilac)"></i>Idea</span></p>
+                                </div>
+                                <p class="pm-add">+ Add a card</p>
+                              </div>
+                            </div>
+                          </div>
+                          <p class="pm-boxes"><span>Gentle timeboxes</span><span class="pm-boxes__cells"><i class="is-on"></i><i class="is-on"></i><i></i><i></i></span><span>2 of 4 today</span></p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </li>
               <li class="product__step" data-reveal>
                 <span class="product__rail" aria-hidden="true"><span class="product__fill"></span></span>
                 <span class="product__num" aria-hidden="true">04</span>
                 <h3 class="product__name">Launch</h3>
-                <p class="product__desc">A launch page with a waitlist on your own domain, and one calm letter a week about how it went.</p>
+                <p class="product__desc">A launch page with a waitlist, a changelog and one calm letter a week about how it went.</p>
                 <button class="product__go" type="button" data-go="3" hidden><span class="visually-hidden">Show step 4, Launch</span></button>
+                <div class="product__mini pm-mini">
+                  <div class="pm-bar" aria-hidden="true"><span class="pm-dots"><i></i><i></i><i></i></span><span class="pm-bar__title"><span class="pm-bar__crumb">Fieldnote</span> Launch page</span></div>
+                  <div class="pm-mini__area">
+                    <div class="pm-screen pm-screen--launch" data-pm-screen>
+                      <p class="visually-hidden">Launch: the launch page for Fieldnote, with a waitlist field, goes live. The waitlist has grown from 248 to 1,204 people, and the Launch button has been pressed.</p>
+                      <div class="pm-ui" aria-hidden="true">
+                        <div class="pm-launch is-live" data-pm-launch>
+                          <div class="pm-site">
+                            <p class="pm-site__url">
+                              <svg viewBox="0 0 12 12"><rect x="2.5" y="5.25" width="7" height="5" rx="1.2" fill="currentColor"/><path d="M4 5.25V4a2 2 0 0 1 4 0v1.25" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>
+                              fieldnote.lansen.app
+                            </p>
+                            <div class="pm-site__hero">
+                              <p class="pm-site__nav"><span class="pm-site__brand"><i></i>Fieldnote</span><span class="pm-site__link">Journal</span></p>
+                              <p class="pm-site__h">Every pressed flower <br />keeps <em>its story.</em></p>
+                              <p class="pm-site__p">A field journal for the flowers you keep. Coming this spring.</p>
+                              <div class="pm-site__form">
+                                <span class="pm-site__input">Your email</span>
+                                <span class="pm-site__join">Join the waitlist</span>
+                              </div>
+                              <!-- a meadow in the morning, the way the hero paints it: fog on the horizon, a river winding out of it, irises as pixels -->
+                              <svg class="pm-site__band" viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice">
+                                <defs>
+                                  <linearGradient id="pmb-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3efc9" stop-opacity=".5"/><stop offset=".4" stop-color="#dcebb6"/><stop offset="1" stop-color="#c4e06a"/></linearGradient>
+                                  <linearGradient id="pmb-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bddb6c"/><stop offset="1" stop-color="#86bd3c"/></linearGradient>
+                                  <linearGradient id="pmb-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cb23c"/><stop offset="1" stop-color="#4f8a2a"/></linearGradient>
+                                  <linearGradient id="pmb-river" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf6fb"/><stop offset=".42" stop-color="#a6d9f1"/><stop offset="1" stop-color="#4fb2e4"/></linearGradient>
+                                </defs>
+                                <g fill="#a3c486" opacity=".6"><ellipse cx="4" cy="50" rx="11" ry="12"/><ellipse cx="18" cy="47" rx="9" ry="11"/><ellipse cx="31" cy="53" rx="8" ry="8"/><ellipse cx="41" cy="57" rx="5" ry="5"/><ellipse cx="359" cy="57" rx="5" ry="5"/><ellipse cx="369" cy="52" rx="8" ry="8"/><ellipse cx="382" cy="46" rx="9" ry="11"/><ellipse cx="396" cy="49" rx="11" ry="12"/></g>
+                                <path d="M0 60C40 55 80 58 120 56C170 53 220 57 260 55C310 52 360 56 400 53V140H0Z" fill="url(#pmb-far)"/>
+                                <path d="M0 86C60 76 120 84 180 79C240 74 300 82 340 78C365 76 385 74 400 75V140H0Z" fill="url(#pmb-mid)"/>
+                                <path d="M211 56C205 60 194 64 199 70C205 77 219 80 213 88C206 98 176 108 158 140H252C238 118 232 104 242 94C252 84 226 76 216 70C210 66 214 60 217 56Z" fill="url(#pmb-river)"/>
+                                <g fill="none" stroke="#fff" stroke-linecap="round" stroke-opacity=".85" stroke-width="1.2"><path d="M209 81l7-2"/><path d="M220 100l10-3"/><path d="M200 120l12-4"/><path d="M222 132l14-4"/></g>
+                                <path d="M0 108C40 102 90 104 128 114C146 119 156 128 160 140H0Z" fill="url(#pmb-near)"/>
+                                <path d="M400 104C356 100 300 104 266 116C254 121 249 130 248 140H400Z" fill="url(#pmb-near)"/>
+                                <g shape-rendering="crispEdges"><g fill="#7d5cf2"><rect x="7.5" y="121.5" width="5" height="5"/><rect x="48" y="118" width="4" height="4"/><rect x="90" y="126" width="4" height="4"/><rect x="138.5" y="124.5" width="3" height="3"/><rect x="14.5" y="106.5" width="3" height="3"/><rect x="274.5" y="118.5" width="3" height="3"/><rect x="319" y="127" width="6" height="6"/><rect x="366" y="116" width="4" height="4"/><rect x="308.5" y="106.5" width="3" height="3"/><rect x="149" y="85" width="2" height="2"/><rect x="299" y="83" width="2" height="2"/></g><g fill="#5f5fe4"><rect x="22" y="114" width="4" height="4"/><rect x="61.5" y="129.5" width="5" height="5"/><rect x="106.5" y="120.5" width="3" height="3"/><rect x="119.5" y="129.5" width="5" height="5"/><rect x="260" y="128" width="4" height="4"/><rect x="304" y="120" width="4" height="4"/><rect x="349.5" y="123.5" width="5" height="5"/><rect x="394.5" y="114.5" width="3" height="3"/><rect x="117" y="89" width="2" height="2"/><rect x="329" y="85" width="2" height="2"/></g><g fill="#b9a8ff"><rect x="31" y="127" width="6" height="6"/><rect x="76.5" y="116.5" width="3" height="3"/><rect x="42.5" y="106.5" width="3" height="3"/><rect x="287.5" y="129.5" width="5" height="5"/><rect x="336.5" y="114.5" width="3" height="3"/><rect x="381" y="127" width="6" height="6"/><rect x="364.5" y="104.5" width="3" height="3"/><rect x="267" y="87" width="2" height="2"/><rect x="83" y="91" width="2" height="2"/></g></g>
+                              </svg>
+                            </div>
+                          </div>
+                          <div class="pm-stats">
+                            <p class="pm-stats__head">
+                              <span class="pm-stats__label">Waitlist</span>
+                              <span class="pm-status"><span class="pm-status__draft">Draft</span><span class="pm-status__live"><i></i>Live</span></span>
+                            </p>
+                            <p class="pm-odo tnum" data-pm-odo>1,204</p>
+                            <p class="pm-stats__sub">people waiting, quietly</p>
+                            <p class="pm-cells" data-pm-cells><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></p>
+                            <p class="pm-stats__of">of 5,000 on Maker</p>
+                            <ul class="pm-ready">
+                              <li><i></i><span>Waitlist note</span><span class="pm-ready__v">Written</span></li>
+                              <li><i></i><span>Changelog</span><span class="pm-ready__v">First entry</span></li>
+                              <li><i></i><span>Weekly letter</span><span class="pm-ready__v">Sundays</span></li>
+                            </ul>
+                            <span class="pm-go" data-pm-go>
+                              <span class="pm-go__a">Launch Fieldnote</span>
+                              <span class="pm-go__b"><svg viewBox="0 0 12 12"><path d="m2.75 6.25 2.1 2.1 4.4-4.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Launched</span>
+                            </span>
+                            <p class="pm-stats__note"><span class="pm-stats__note-a">Sends one quiet note to everyone waiting.</span><span class="pm-stats__note-b">Sent to 1,204 people. Your letter comes Sunday.</span></p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </li>
             </ol>
             <div class="product__cta" data-reveal>
               <button class="btn btn--iris" type="button" data-open="start" data-magnetic="0.18" data-cursor="Start">
-                <span class="roll"><span>Start with tonight's idea</span><span aria-hidden="true">Start with tonight's idea</span></span>
+                <span class="roll"><span>Start with tonight’s idea</span><span aria-hidden="true">Start with tonight’s idea</span></span>
                 <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12.2M11 5.2 15.8 10 11 14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
-              <p class="product__fine">14 days of Maker, no card.</p>
+              <p class="product__fine">14 days of Maker, free. No card.</p>
             </div>
           </div>
 
@@ -324,7 +584,6 @@
 
               <div class="pm-main">
                 <div class="pm-bar" aria-hidden="true">
-                  <span class="pm-dots pm-dots--bar"><i></i><i></i><i></i></span>
                   <span class="pm-bar__titles">
                     <span class="pm-bar__title" data-pm-title>Idea inbox</span>
                     <span class="pm-bar__title" data-pm-title><span class="pm-bar__crumb">Fieldnote</span> Brief</span>
@@ -337,247 +596,7 @@
                   </span>
                 </div>
 
-                <div class="pm-area" data-pm-area>
-                  <!-- 1 · Capture -->
-                  <div class="pm-screen pm-screen--capture" data-pm-screen>
-                    <p class="visually-hidden">Capture: the quick-capture palette, opened with Command Shift L, where a note is typed at 2:04 a.m.: “an app that pairs pressed flowers with the stories behind them?” Behind it, the idea inbox holds the night’s earlier notes from 11:58 p.m., 12:41 a.m. and 1:47 a.m.</p>
-                    <div class="pm-ui" aria-hidden="true">
-                      <div class="pm-inbox">
-                        <div class="pm-group">
-                          <p class="pm-group__label">Tonight</p>
-                          <p class="pm-group__note">The Morning brief sorts these at 8 a.m.</p>
-                        </div>
-                        <ul class="pm-rows">
-                          <li class="pm-row">
-                            <i class="pm-row__px"></i>
-                            <span class="pm-row__text">A map of benches with a good view</span>
-                            <span class="pm-row__meta"><span>11:58 PM</span><span class="pm-row__src">Phone</span></span>
-                          </li>
-                          <li class="pm-row">
-                            <i class="pm-row__px"></i>
-                            <span class="pm-row__text">What if the changelog were a letter? <span class="pm-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
-                            <span class="pm-row__meta"><span>12:41 AM</span><span class="pm-row__src">Voice · 0:21</span></span>
-                          </li>
-                          <li class="pm-row">
-                            <i class="pm-row__px"></i>
-                            <span class="pm-row__text">Price prints by paper weight, not by size</span>
-                            <span class="pm-row__meta"><span>1:47 AM</span><span class="pm-row__src">Email</span></span>
-                          </li>
-                          <li class="pm-row pm-row--new" data-pm-newrow>
-                            <i class="pm-row__px"></i>
-                            <span class="pm-row__text">an app that pairs pressed flowers with the stories behind them?</span>
-                            <span class="pm-row__meta"><span>2:04 AM</span><span class="pm-row__src">Quick capture</span></span>
-                          </li>
-                        </ul>
-                        <div class="pm-group pm-group--earlier">
-                          <p class="pm-group__label">Earlier this week</p>
-                        </div>
-                        <ul class="pm-rows pm-rows--earlier">
-                          <li class="pm-row">
-                            <i class="pm-row__px"></i>
-                            <span class="pm-row__text">A newsletter about small, good tools</span>
-                            <span class="pm-row__meta"><span>Mon</span><span class="pm-row__src">Phone</span></span>
-                          </li>
-                          <li class="pm-row">
-                            <i class="pm-row__px"></i>
-                            <span class="pm-row__text">Photograph every door on our street</span>
-                            <span class="pm-row__meta"><span>Sun</span><span class="pm-row__src">Voice · 0:12</span></span>
-                          </li>
-                        </ul>
-                      </div>
-                      <div class="pm-veil" data-pm-veil></div>
-                      <div class="pm-pal" data-pm-pal>
-                        <div class="pm-pal__top">
-                          <span class="pm-pal__label">Quick capture</span>
-                          <span class="pm-pal__keys"><span class="kbd">⌘</span><span class="kbd">⇧</span><span class="kbd">L</span></span>
-                        </div>
-                        <p class="pm-pal__input"><span data-pm-typed>an app that pairs pressed flowers with the stories behind them?</span><span class="pm-caret"></span></p>
-                        <div class="pm-pal__foot">
-                          <span class="pm-pal__to"><i></i>Idea inbox</span>
-                          <span class="pm-pal__save">Save <span class="kbd" data-pm-enter>↵</span></span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- 2 · Shape -->
-                  <div class="pm-screen pm-screen--shape" data-pm-screen>
-                    <p class="visually-hidden">Shape: the note has become a one-page brief titled “Pressed flowers, and the stories behind them”, with a problem, who it is for and a first version. Wren, the quiet assistant, asks two questions inline: who would pay for this first, and what people do with their pressed flowers today.</p>
-                    <div class="pm-ui" aria-hidden="true">
-                      <div class="pm-brief" data-pm-brief>
-                        <p class="pm-brief__meta"><span class="pm-tag">Brief</span> From a note at 2:04 AM · one page</p>
-                        <p class="pm-brief__title">Pressed flowers, and the stories behind them</p>
-                        <div class="pm-brief__sec">
-                          <p class="pm-brief__label">Problem</p>
-                          <p class="pm-brief__text">Pressed flowers outlive the memory of where they were picked.</p>
-                        </div>
-                        <div class="pm-brief__sec">
-                          <p class="pm-brief__label">For whom</p>
-                          <p class="pm-brief__text">People who keep flowers from walks, gardens and weddings.</p>
-                          <div class="pm-wren" data-pm-wren>
-                            <span class="pm-wren__av"><svg viewBox="0 0 7 7" shape-rendering="crispEdges"><path d="M4 1h2v1H4zM0 2h1v1H0zM3 2h4v1H3zM0 3h6v1H0zM1 4h5v1H1zM2 5h3v1H2z" fill="currentColor"/><path d="M5 2h1v1H5z" fill="#fff"/></svg></span>
-                            <span class="pm-wren__body">
-                              <span class="pm-wren__who">Wren asks</span>
-                              <span class="pm-wren__dots" data-pm-dots><i></i><i></i><i></i></span>
-                              <span class="pm-wren__q" data-pm-q>Who would pay for this first?</span>
-                            </span>
-                          </div>
-                        </div>
-                        <div class="pm-brief__sec">
-                          <p class="pm-brief__label">First version</p>
-                          <p class="pm-brief__text">Photograph a flower, write two lines, print it as a card.</p>
-                          <div class="pm-wren" data-pm-wren>
-                            <span class="pm-wren__av"><svg viewBox="0 0 7 7" shape-rendering="crispEdges"><path d="M4 1h2v1H4zM0 2h1v1H0zM3 2h4v1H3zM0 3h6v1H0zM1 4h5v1H1zM2 5h3v1H2z" fill="currentColor"/><path d="M5 2h1v1H5z" fill="#fff"/></svg></span>
-                            <span class="pm-wren__body">
-                              <span class="pm-wren__who">Wren asks</span>
-                              <span class="pm-wren__dots" data-pm-dots><i></i><i></i><i></i></span>
-                              <span class="pm-wren__q" data-pm-q>Where do those flowers live today?</span>
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- 3 · Build -->
-                  <div class="pm-screen pm-screen--build" data-pm-screen>
-                    <p class="visually-hidden">Build: a small board with Now, Next and Later. The card “Photograph ten flowers” moves from Next to Now, while a Focus field plays River with 24 minutes left on its timer.</p>
-                    <div class="pm-ui" aria-hidden="true">
-                      <div class="pm-board" data-pm-board>
-                        <div class="pm-board__head">
-                          <p class="pm-h">Fieldnote</p>
-                          <span class="pm-views"><span class="is-on">Board</span><span>Brief</span><span>Notes</span></span>
-                          <span class="pm-focus" data-pm-focus>
-                            <svg class="pm-focus__ring" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="2"/><circle class="pm-focus__arc" cx="9" cy="9" r="6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="40.84" stroke-dashoffset="1.31" data-pm-arc/></svg>
-                            <span>River</span><span class="pm-focus__sep">·</span><span class="pm-focus__time" data-pm-time>24:12</span>
-                            <span class="pm-focus__bars"><i></i><i></i><i></i></span>
-                          </span>
-                        </div>
-                        <div class="pm-cols">
-                          <div class="pm-col">
-                            <p class="pm-col__head"><span><i class="pm-col__px" style="--c: var(--iris-mark)"></i>Now</span><span class="pm-col__n" data-pm-n-now>3</span></p>
-                            <div class="pm-col__cards">
-                              <div class="pm-card">
-                                <p class="pm-card__t">Sketch the capture screen</p>
-                                <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--iris-mark)"></i>Design</span><span>2 × 25 min</span></p>
-                                <p class="pm-card__sub"><span class="pm-card__cells"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i></i><i></i></span>3 of 5</p>
-                              </div>
-                              <div class="pm-card">
-                                <p class="pm-card__t">Write the waitlist note</p>
-                                <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--dusk)"></i>Words</span><span>25 min</span></p>
-                              </div>
-                              <div class="pm-slot" data-pm-slot>
-                                <span class="pm-slot__ghost" data-pm-ghost></span>
-                                <div class="pm-card pm-card--moving" data-pm-moving>
-                                  <span class="pm-card__lift" data-pm-lift></span>
-                                  <p class="pm-card__t">Photograph ten flowers</p>
-                                  <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--meadow)"></i>Content</span><span>50 min</span></p>
-                                </div>
-                              </div>
-                              <p class="pm-add">+ Add a card</p>
-                            </div>
-                          </div>
-                          <div class="pm-col">
-                            <p class="pm-col__head"><span><i class="pm-col__px" style="--c: var(--river)"></i>Next</span><span class="pm-col__n" data-pm-n-next>2</span></p>
-                            <div class="pm-col__cards" data-pm-next>
-                              <div class="pm-col__rest" data-pm-follower>
-                                <div class="pm-card">
-                                  <p class="pm-card__t">Ask three friends for their stories</p>
-                                  <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--river)"></i>Research</span><span>25 min</span></p>
-                                </div>
-                                <div class="pm-card">
-                                  <p class="pm-card__t">Choose a paper stock</p>
-                                  <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--sun)"></i>Print</span><span>25 min</span></p>
-                                </div>
-                                <p class="pm-add">+ Add a card</p>
-                              </div>
-                            </div>
-                          </div>
-                          <div class="pm-col pm-col--later">
-                            <p class="pm-col__head"><span><i class="pm-col__px" style="--c: var(--lilac)"></i>Later</span><span class="pm-col__n">3</span></p>
-                            <div class="pm-col__cards">
-                              <div class="pm-card">
-                                <p class="pm-card__t">Find a card printer</p>
-                                <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--faint)"></i>Ops</span></p>
-                              </div>
-                              <div class="pm-card">
-                                <p class="pm-card__t">A gift edition, maybe</p>
-                                <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--lilac)"></i>Idea</span></p>
-                              </div>
-                              <div class="pm-card">
-                                <p class="pm-card__t">One card, or a set of five?</p>
-                                <p class="pm-card__m"><span class="pm-card__tag"><i style="--c: var(--lilac)"></i>Idea</span></p>
-                              </div>
-                              <p class="pm-add">+ Add a card</p>
-                            </div>
-                          </div>
-                        </div>
-                        <p class="pm-boxes"><span>Gentle timeboxes</span><span class="pm-boxes__cells"><i class="is-on"></i><i class="is-on"></i><i></i><i></i></span><span>2 of 4 today</span></p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- 4 · Launch -->
-                  <div class="pm-screen pm-screen--launch" data-pm-screen>
-                    <p class="visually-hidden">Launch: the launch page for Fieldnote, with a waitlist field, goes live. The waitlist has grown from 248 to 1,204 people, and the Launch button has been pressed.</p>
-                    <div class="pm-ui" aria-hidden="true">
-                      <div class="pm-launch is-live" data-pm-launch>
-                        <div class="pm-site">
-                          <p class="pm-site__url">
-                            <svg viewBox="0 0 12 12"><rect x="2.5" y="5.25" width="7" height="5" rx="1.2" fill="currentColor"/><path d="M4 5.25V4a2 2 0 0 1 4 0v1.25" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>
-                            fieldnote.lansen.app
-                          </p>
-                          <div class="pm-site__hero">
-                            <p class="pm-site__nav"><span class="pm-site__brand"><i></i>Fieldnote</span><span class="pm-site__link">Journal</span></p>
-                            <p class="pm-site__h">Every pressed flower <br />keeps <em>its story.</em></p>
-                            <p class="pm-site__p">A field journal for the flowers you keep. Coming this spring.</p>
-                            <div class="pm-site__form">
-                              <span class="pm-site__input">Your email</span>
-                              <span class="pm-site__join">Join the waitlist</span>
-                            </div>
-                            <!-- a meadow in the morning, the way the hero paints it: fog on the horizon, a river winding out of it, irises as pixels -->
-                            <svg class="pm-site__band" viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice">
-                              <defs>
-                                <linearGradient id="pmb-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3efc9" stop-opacity=".5"/><stop offset=".4" stop-color="#dcebb6"/><stop offset="1" stop-color="#c4e06a"/></linearGradient>
-                                <linearGradient id="pmb-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bddb6c"/><stop offset="1" stop-color="#86bd3c"/></linearGradient>
-                                <linearGradient id="pmb-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cb23c"/><stop offset="1" stop-color="#4f8a2a"/></linearGradient>
-                                <linearGradient id="pmb-river" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf6fb"/><stop offset=".42" stop-color="#a6d9f1"/><stop offset="1" stop-color="#4fb2e4"/></linearGradient>
-                              </defs>
-                              <g fill="#a3c486" opacity=".6"><ellipse cx="4" cy="50" rx="11" ry="12"/><ellipse cx="18" cy="47" rx="9" ry="11"/><ellipse cx="31" cy="53" rx="8" ry="8"/><ellipse cx="41" cy="57" rx="5" ry="5"/><ellipse cx="359" cy="57" rx="5" ry="5"/><ellipse cx="369" cy="52" rx="8" ry="8"/><ellipse cx="382" cy="46" rx="9" ry="11"/><ellipse cx="396" cy="49" rx="11" ry="12"/></g>
-                              <path d="M0 60C40 55 80 58 120 56C170 53 220 57 260 55C310 52 360 56 400 53V140H0Z" fill="url(#pmb-far)"/>
-                              <path d="M0 86C60 76 120 84 180 79C240 74 300 82 340 78C365 76 385 74 400 75V140H0Z" fill="url(#pmb-mid)"/>
-                              <path d="M211 56C205 60 194 64 199 70C205 77 219 80 213 88C206 98 176 108 158 140H252C238 118 232 104 242 94C252 84 226 76 216 70C210 66 214 60 217 56Z" fill="url(#pmb-river)"/>
-                              <g fill="none" stroke="#fff" stroke-linecap="round" stroke-opacity=".85" stroke-width="1.2"><path d="M209 81l7-2"/><path d="M220 100l10-3"/><path d="M200 120l12-4"/><path d="M222 132l14-4"/></g>
-                              <path d="M0 108C40 102 90 104 128 114C146 119 156 128 160 140H0Z" fill="url(#pmb-near)"/>
-                              <path d="M400 104C356 100 300 104 266 116C254 121 249 130 248 140H400Z" fill="url(#pmb-near)"/>
-                              <g shape-rendering="crispEdges"><g fill="#7d5cf2"><rect x="7.5" y="121.5" width="5" height="5"/><rect x="48" y="118" width="4" height="4"/><rect x="90" y="126" width="4" height="4"/><rect x="138.5" y="124.5" width="3" height="3"/><rect x="14.5" y="106.5" width="3" height="3"/><rect x="274.5" y="118.5" width="3" height="3"/><rect x="319" y="127" width="6" height="6"/><rect x="366" y="116" width="4" height="4"/><rect x="308.5" y="106.5" width="3" height="3"/><rect x="149" y="85" width="2" height="2"/><rect x="299" y="83" width="2" height="2"/></g><g fill="#5f5fe4"><rect x="22" y="114" width="4" height="4"/><rect x="61.5" y="129.5" width="5" height="5"/><rect x="106.5" y="120.5" width="3" height="3"/><rect x="119.5" y="129.5" width="5" height="5"/><rect x="260" y="128" width="4" height="4"/><rect x="304" y="120" width="4" height="4"/><rect x="349.5" y="123.5" width="5" height="5"/><rect x="394.5" y="114.5" width="3" height="3"/><rect x="117" y="89" width="2" height="2"/><rect x="329" y="85" width="2" height="2"/></g><g fill="#b9a8ff"><rect x="31" y="127" width="6" height="6"/><rect x="76.5" y="116.5" width="3" height="3"/><rect x="42.5" y="106.5" width="3" height="3"/><rect x="287.5" y="129.5" width="5" height="5"/><rect x="336.5" y="114.5" width="3" height="3"/><rect x="381" y="127" width="6" height="6"/><rect x="364.5" y="104.5" width="3" height="3"/><rect x="267" y="87" width="2" height="2"/><rect x="83" y="91" width="2" height="2"/></g></g>
-                            </svg>
-                          </div>
-                        </div>
-                        <div class="pm-stats">
-                          <p class="pm-stats__head">
-                            <span class="pm-stats__label">Waitlist</span>
-                            <span class="pm-status"><span class="pm-status__draft">Draft</span><span class="pm-status__live"><i></i>Live</span></span>
-                          </p>
-                          <p class="pm-odo tnum" data-pm-odo>1,204</p>
-                          <p class="pm-stats__sub">people waiting, quietly</p>
-                          <p class="pm-cells" data-pm-cells><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></p>
-                          <p class="pm-stats__of">of 5,000 on Maker</p>
-                          <ul class="pm-ready">
-                            <li><i></i><span>Waitlist note</span><span class="pm-ready__v">Written</span></li>
-                            <li><i></i><span>Changelog</span><span class="pm-ready__v">First entry</span></li>
-                            <li><i></i><span>Weekly letter</span><span class="pm-ready__v">Mondays</span></li>
-                          </ul>
-                          <span class="pm-go" data-pm-go>
-                            <span class="pm-go__a">Launch Fieldnote</span>
-                            <span class="pm-go__b"><svg viewBox="0 0 12 12"><path d="m2.75 6.25 2.1 2.1 4.4-4.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Launched</span>
-                          </span>
-                          <p class="pm-stats__note"><span class="pm-stats__note-a">Sends one quiet note to everyone waiting.</span><span class="pm-stats__note-b">Sent to 1,204 people. Your letter comes Monday.</span></p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <div class="pm-area" data-pm-area><!-- js moves the four screens in here on desktop --></div>
               </div>
             </div>
             <div class="pm-burst" data-pm-burst aria-hidden="true"></div>
@@ -588,13 +607,14 @@
     <!-- 50-features: a bento of six white cards on fog, each with one small living demo (js/features.js): notes arrive
          in the idea inbox, Focus fields play soundscapes generated live with WebAudio, the day's pings fold into one
          evening letter, a launch page recolours, a weekly hill draws in and can be scrubbed, an encrypted line decrypts.
-         Without scripts and under reduced motion every card rests complete, in its final state. -->
+         Without scripts and under reduced motion every card rests complete, in its final state; the controls that only a
+         script can work (the Focus fields, the week's slider, the lock) are not offered without one. -->
     <section class="section features" id="features" aria-labelledby="features-title" data-module="features">
       <div class="container container--wide">
         <div class="section-head section-head--center features__head">
           <p class="eyebrow">The details</p>
-          <h2 class="title" id="features-title" data-split>Everything you need. <br class="features__br" /><em>Nothing that shouts.</em></h2>
-          <p class="lede features__lede" data-reveal>Six small things, made with care. Each one does its job, then gets out of your way.</p>
+          <h2 class="title" id="features-title" data-split>Six small things. <br class="features__br" /><em>Nothing that shouts.</em></h2>
+          <p class="lede features__lede" data-reveal>Each one is made with care. It does its job, then gets out of your way.</p>
         </div>
 
         <ul class="features__grid" role="list" data-reveal-stagger="0.07">
@@ -691,7 +711,7 @@
             <div class="features__card" data-card>
               <div class="features__text">
                 <h3 class="features__title">Focus fields</h3>
-                <p class="features__desc">Soundscapes generated live while you work, never a loop. Press one to listen.</p>
+                <p class="features__desc">Soundscapes generated live while you work, never&nbsp;a&nbsp;loop.<span class="f-focus__hint"> Press one to listen.</span></p>
               </div>
               <div class="features__demo f-focus" data-focus>
                 <div class="f-focus__screen" aria-hidden="true"><canvas class="f-focus__viz" data-viz></canvas></div>
@@ -809,7 +829,7 @@
                   <p class="f-stats__sum"><strong>Up 12% this week.</strong> No need to check again until Sunday.</p>
                   <p class="f-stats__read mono tnum" aria-hidden="true"><span data-stats-day>Sunday</span><b data-stats-val>226</b> visitors</p>
                 </div>
-                <div class="f-stats__plot" data-plot tabindex="0" role="slider" aria-label="Launch page visitors this week, by day" aria-valuemin="1" aria-valuemax="7" aria-valuenow="7" aria-valuetext="Sunday, 226 visitors">
+                <div class="f-stats__plot" data-plot>
                   <svg class="f-stats__ghost" viewBox="0 0 600 180" preserveAspectRatio="none" aria-hidden="true">
                     <path d="M-60 161.8C-41.7 160 17.8 155.9 50 150.8C82.2 145.7 105.5 139.9 133.3 131.4C161.1 122.9 188.9 109.2 216.7 100C244.5 90.8 272.2 78.6 300 76C327.8 73.4 355.5 78 383.3 84.3C411.1 90.6 438.9 111.5 466.7 113.8C494.5 116.1 517.8 101.9 550 98.2C582.2 94.5 641.7 92.8 660 91.7" />
                   </svg>
@@ -844,7 +864,7 @@
               </div>
               <div class="features__demo f-vault" data-vault>
                 <div class="f-vault__note">
-                  <button class="f-vault__lock" type="button" aria-pressed="true" data-lock><span class="visually-hidden">Decrypt the note</span><svg viewBox="0 0 20 20" aria-hidden="true"><path class="f-vault__shackle" d="M6.5 9V6.6a3.5 3.5 0 0 1 7 0V9" /><rect x="4" y="9" width="12" height="8.5" rx="2.4" /><path class="f-vault__hole" d="M10 12.2v2" /></svg></button>
+                  <button class="f-vault__lock" type="button" aria-pressed="true" data-lock inert aria-hidden="true"><span class="visually-hidden">Decrypt the note</span><svg viewBox="0 0 20 20" aria-hidden="true"><path class="f-vault__shackle" d="M6.5 9V6.6a3.5 3.5 0 0 1 7 0V9" /><rect x="4" y="9" width="12" height="8.5" rx="2.4" /><path class="f-vault__hole" d="M10 12.2v2" /></svg></button>
                   <span class="f-vault__meta mono" aria-hidden="true"><span class="f-vault__state f-vault__state--locked">Encrypted on your device</span><span class="f-vault__state f-vault__state--open">Readable only by you</span></span>
                   <span class="visually-hidden">An idea, end-to-end encrypted: a tiny app for pressed flowers.</span>
                   <span class="f-vault__line mono" data-cipher aria-hidden="true">a tiny app for pressed flowers</span>
@@ -922,14 +942,13 @@
                   <span class="roll"><span>Start building tonight</span><span aria-hidden="true">Start building tonight</span></span>
                   <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12.2M11 5.2 15.8 10 11 14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <p class="night__note">14 days of Maker, free. No card.</p>
               </div>
             </li>
           </ol>
         </div>
       </div>
     </section>
-    <!-- 70-voices: notes from the quiet hours. The night above runs on into morning here: a tall sky (night, deep violet,
+    <!-- 70-voices: notes from before dawn. The night above runs on into morning here: a sky (night, deep violet,
          a peach glow on the horizon, white morning fog) and, on the fog, seven people's notes laid out like index cards
          in the order they were written, 11:48 PM to 5:52 AM. js/voices.js: the dawn comes up with the scroll; the row
          drags and throws with inertia (fine pointers), swipes natively (touch), steps with the buttons and the arrow
@@ -950,7 +969,7 @@
       <div class="container voices__top">
         <header class="section-head section-head--center voices__head">
           <p class="eyebrow voices__eyebrow" data-reveal>In their words</p>
-          <h2 class="title voices__title" id="voices-title" data-split>Notes from the <em>quiet hours.</em></h2>
+          <h2 class="title voices__title" id="voices-title" data-split>Notes from <em>before dawn.</em></h2>
           <p class="lede voices__lede" data-reveal>Seven people who build after the day is done, on what Lansen changed about their nights.</p>
         </header>
       </div>
@@ -1095,7 +1114,7 @@
         <header class="section-head section-head--center pricing__head">
           <p class="eyebrow" data-reveal>Pricing</p>
           <h2 class="title pricing__title" id="pricing-title" data-split>Simple pricing. <em>Quiet</em> by default.</h2>
-          <p class="lede pricing__lede" data-reveal>Start free and stay as long as you like. When an idea outgrows its notebook, Maker is yours for 14&nbsp;days, no card.</p>
+          <p class="lede pricing__lede" data-reveal>Start free and stay as long as you like. When&nbsp;an&nbsp;idea outgrows its notebook, there’s&nbsp;Maker.</p>
         </header>
 
         <fieldset class="pricing__billing" data-reveal>
@@ -1118,7 +1137,7 @@
                 <svg class="pricing__glyph" viewBox="0 0 4 4" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path class="pricing__glyph-grid" d="M0 0h1v1H0zM2 0h1v1H2zM1 1h1v1H1zM3 1h1v1H3zM0 2h1v1H0zM2 2h1v1H2zM1 3h1v1H1zM3 3h1v1H3z"/><path d="M0 2h1v1H0zM1 3h1v1H1z"/></svg>
                 <h3 class="pricing__name" id="plan-seedling">Seedling</h3>
               </div>
-              <p class="pricing__for">For a first idea, to see where it goes. Free for as long as you like.</p>
+              <p class="pricing__for">For a first idea, to see where it goes.</p>
               <div class="pricing__price">
                 <p class="pricing__figure">
                   <span class="pricing__visual" aria-hidden="true"><span class="pricing__cur">$</span><span class="pricing__amount" data-amount data-monthly="0" data-yearly="0">0</span><span class="pricing__per">/month</span></span>
@@ -1128,7 +1147,7 @@
               </div>
               <div class="pricing__cta">
                 <button class="btn btn--line btn--block" type="button" data-open="start">Start free</button>
-                <p class="pricing__fine">No card, no time limit.</p>
+                <p class="pricing__fine">No card needed.</p>
               </div>
               <div class="pricing__features">
                 <p class="pricing__lead">What you get</p>
@@ -1165,7 +1184,7 @@
                   <span class="roll"><span>Start 14-day trial</span><span aria-hidden="true">Start 14-day trial</span></span>
                   <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12.2M11 5.2 15.8 10 11 14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <p class="pricing__fine">14 days free. No card needed.</p>
+                <p class="pricing__fine">Nothing is charged when it ends.</p>
               </div>
               <div class="pricing__features">
                 <p class="pricing__lead">Everything in Seedling, and</p>
@@ -1278,7 +1297,7 @@
         </div>
       </div>
     </section>
-    <!-- 85-faq: "Questions, answered quietly." Two columns on desktop: the title and a short note on the left (sticky, with a
+    <!-- 85-faq: "Questions, answered plainly." Two columns on desktop: the title and a short note on the left (sticky, with a
          row of eight pixels that marks the open question), the accordion on the right. Each question is a button
          (aria-expanded / aria-controls); its pixel plus slides into a minus, the answer grows open and the open item sits
          in a faint iris wash. One open at a time. js/faq.js collapses the answers (.is-enhanced) and adds arrow keys;
@@ -1289,7 +1308,7 @@
         <div class="faq__aside">
           <div class="faq__sticky">
             <p class="eyebrow" data-reveal>FAQ</p>
-            <h2 class="title faq__title" id="faq-title" data-split>Questions, <em>answered quietly.</em></h2>
+            <h2 class="title faq__title" id="faq-title" data-split>Questions, <em>answered plainly.</em></h2>
             <p class="faq__note" data-reveal>The short version: your ideas stay yours, the price stays simple, and nothing pings you at midnight.</p>
             <p class="faq__ask" data-reveal>Something we missed? <button class="link faq__start" type="button" data-open="start">Start free</button> and ask from inside Lansen. One of the nine of us in Copenhagen will write back.</p>
             <div class="faq__index" aria-hidden="true" data-reveal>
@@ -1455,7 +1474,7 @@
             <span class="roll"><span>Start building</span><span aria-hidden="true">Start building</span></span>
             <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12.2M11 5.2 15.8 10 11 14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
-          <p class="cta__note">Free for your first project. No card, no streaks.</p>
+          <p class="cta__note">On the web, macOS, Windows, iOS and Android.</p>
         </div>
       </div>
 
@@ -1473,7 +1492,7 @@
     </section>
   </main>
 
-  <!-- 99-footer: a sheet of paper slid over the last meadow. A live line in the serif ("It’s 11:42 PM where you are. A
+  <!-- 99-footer: a sheet of paper slid over the last meadow. A live line in the serif ("It’s 11:42 p.m. where you are. A
        good hour to build.", the visitor's own time, a new minute rolling in; the second sentence follows the hour),
        three short columns of real links (in-page anchors, the two dialogs, the picker), the fine print, and the giant
        "Lansen" across the full width, sized in container units so it fits exactly, its pixel mark as the full stop.
@@ -1484,7 +1503,6 @@
       <div class="footer__top">
         <div class="footer__lead" data-reveal>
           <p class="footer__now" data-footer-now>Whatever the hour where you are, <em class="footer__mood">it’s a good one to build.</em></p>
-          <p class="footer__sky">After sunset, Lansen dims gently to match your sky.</p>
         </div>
 
         <nav class="footer__nav" aria-label="Footer" data-reveal-stagger="0.07">
@@ -1532,14 +1550,14 @@
   <!-- Start building and Sign in. Native dialogs: focus stays inside, Escape closes, focus returns to the opener. -->
   <dialog class="sheet" id="dialog-start" data-dialog="start" aria-labelledby="start-title">
     <form class="sheet__panel" method="dialog" data-auth="start" novalidate>
-      <button class="sheet__close" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <button class="sheet__close" type="button" data-close command="close" commandfor="dialog-start" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
       <div class="sheet__art" aria-hidden="true"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
       <div class="sheet__body" data-step="form">
         <h2 class="sheet__title" id="start-title">Start building, <em>quietly.</em></h2>
-        <p class="sheet__lede">Your first project is free for as long as you like. No card, no streaks, no noise.</p>
+        <p class="sheet__lede" data-plan-lede>Your first project is free for as long as you like. No card, no streaks, no noise.</p>
         <div class="field">
           <label class="field__label" for="start-email">Email</label>
-          <input class="input" id="start-email" name="email" type="email" autocomplete="email" placeholder="you@yourstudio.com" required aria-describedby="start-email-error" />
+          <input class="input" id="start-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="start-email-error" />
           <p class="field__error" id="start-email-error" aria-live="polite"></p>
         </div>
         <div class="field">
@@ -1549,26 +1567,26 @@
         <button class="btn btn--iris btn--block btn--lg" type="submit">Send my link
           <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12.2M11 5.2 15.8 10 11 14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
-        <p class="sheet__fine">We'll email a sign-in link. By continuing you agree to the quiet terms: we never sell your ideas and never use them to train anything.</p>
+        <p class="sheet__fine">We’ll email a sign-in link. By continuing you agree to the quiet terms: we never sell your ideas and never use them to train anything.</p>
       </div>
       <div class="sheet__body sheet__done" data-step="done" hidden>
         <h2 class="sheet__title" tabindex="-1">Check your inbox.</h2>
-        <p class="sheet__lede">A link is on its way to <strong data-email>you</strong>. <span data-idea-line hidden>We've made a space for <em data-idea></em>.</span> The meadow will be here when you're ready.</p>
-        <button class="btn btn--soft" type="button" data-close>Close</button>
+        <p class="sheet__lede">A link is on its way to <strong data-email>you</strong>. <span data-idea-line hidden>We’ve made a space for <em data-idea></em>.</span> <span data-plan-done hidden></span> The meadow will be here when you’re ready.</p>
+        <button class="btn btn--soft" type="button" data-close command="close" commandfor="dialog-start">Close</button>
       </div>
     </form>
   </dialog>
 
   <dialog class="sheet" id="dialog-signin" data-dialog="signin" aria-labelledby="signin-title">
     <form class="sheet__panel" method="dialog" data-auth="signin" novalidate>
-      <button class="sheet__close" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <button class="sheet__close" type="button" data-close command="close" commandfor="dialog-signin" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
       <div class="sheet__art" aria-hidden="true"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
       <div class="sheet__body" data-step="form">
         <h2 class="sheet__title" id="signin-title">Welcome back.</h2>
         <p class="sheet__lede">Your ideas are where you left them.</p>
         <div class="field">
           <label class="field__label" for="signin-email">Email</label>
-          <input class="input" id="signin-email" name="email" type="email" autocomplete="email" placeholder="you@yourstudio.com" required aria-describedby="signin-email-error" />
+          <input class="input" id="signin-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="signin-email-error" />
           <p class="field__error" id="signin-email-error" aria-live="polite"></p>
         </div>
         <button class="btn btn--ink btn--block btn--lg" type="submit">Email me a sign-in link</button>
@@ -1577,12 +1595,13 @@
           <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="7.5" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 16.5c.6-3 2.6-4.6 5-4.6 1.2 0 2.3.4 3.1 1M14.5 9.5a2 2 0 1 1 0 4v3l-1 .8-1-.8v-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Sign in with a passkey
         </button>
-        <p class="sheet__fine">New here? <button class="link" type="button" data-swap="start">Start building</button></p>
+        <p class="sheet__fine sheet__note" role="status" data-passkey-note></p>
+        <p class="sheet__fine">New here? <button class="link" type="button" data-swap="start" command="show-modal" commandfor="dialog-start">Start building</button></p>
       </div>
       <div class="sheet__body sheet__done" data-step="done" hidden>
         <h2 class="sheet__title" tabindex="-1">A link is on its way.</h2>
-        <p class="sheet__lede">Open it on this device to pick up where you left off, at <strong data-email>your inbox</strong>.</p>
-        <button class="btn btn--soft" type="button" data-close>Close</button>
+        <p class="sheet__lede">We’ve sent it to <strong data-email>your inbox</strong>. Open it on this device to pick up where you left off.</p>
+        <button class="btn btn--soft" type="button" data-close command="close" commandfor="dialog-signin">Close</button>
       </div>
     </form>
   </dialog>

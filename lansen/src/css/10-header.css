@@ -23,7 +23,7 @@
   inset: 10px 14px auto;
   height: 60px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.84); /* enough white that the links keep 4.5:1 over the painted bands */
   box-shadow: inset 0 0 0 1px rgba(24, 28, 52, 0.06), 0 10px 30px -14px rgba(23, 25, 60, 0.18);
   backdrop-filter: blur(18px) saturate(1.4);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
@@ -36,6 +36,11 @@
   z-index: -1;
 }
 .header.is-scrolled::before {
+  opacity: 1;
+  transform: none;
+}
+/* a keyboard in the header (it is first in the page, so only met at the top) brings the bar and the links out */
+.header:has(:focus-visible)::before {
   opacity: 1;
   transform: none;
 }
@@ -74,19 +79,24 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  /* hidden over the hero, but still in the tab order: focus brings it out (below) */
   opacity: 0;
-  visibility: hidden;
+  pointer-events: none;
   transform: translateY(-4px);
   transition:
     opacity 400ms var(--ease-out),
-    transform 500ms var(--ease-out),
-    visibility 0s 500ms;
+    transform 500ms var(--ease-out);
 }
 .header.is-scrolled .header__nav {
   opacity: 1;
-  visibility: visible;
+  pointer-events: auto;
   transform: none;
-  transition-delay: 80ms, 80ms, 0s;
+  transition-delay: 80ms;
+}
+.header:has(:focus-visible) .header__nav {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
 }
 .header__nav a {
   position: relative;
@@ -114,6 +124,9 @@
 .header.is-dark .header__nav a {
   color: var(--night-muted);
 }
+.header.is-dark .header__nav a[aria-current="true"]::after {
+  background: var(--lilac);
+}
 .header.is-dark .header__nav a:hover,
 .header.is-dark .header__nav a[aria-current="true"] {
   color: #fff;
@@ -126,22 +139,40 @@
   gap: 8px;
 }
 .header__start {
+  /* the Sign in pill's twin: only the colour differs */
+  --h: 38px;
+  padding: 0 16px;
+  border-radius: var(--r-sm);
+  font-size: 16px;
+  font-weight: 450;
+  /* it arrives once the hero's own Start Building has gone under the bar (header.js: .has-start), so the two never
+     share the screen; until then it is hidden but still in the tab order, and focus brings it out */
   opacity: 0;
-  visibility: hidden;
+  pointer-events: none;
   transform: translateX(8px);
   transition:
     opacity 400ms var(--ease-out),
-    transform 500ms var(--ease-out),
-    visibility 0s 500ms;
+    transform 500ms var(--ease-out);
 }
-.header.is-scrolled .header__start {
+.header.is-scrolled.has-start .header__start {
   opacity: 1;
-  visibility: visible;
+  pointer-events: auto;
   transform: none;
-  transition-delay: 120ms, 120ms, 0s;
+  transition-delay: 120ms;
+}
+.header:has(:focus-visible) .header__start {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
 }
 .header__signin {
   font-family: var(--sans);
+}
+.header__signin::after {
+  /* a 44px touch target round the 38px pill */
+  content: "";
+  position: absolute;
+  inset: -3px;
 }
 .header.is-dark .header__signin {
   background: rgba(255, 255, 255, 0.12);
@@ -162,6 +193,11 @@
 }
 .header.is-scrolled .header__progress {
   opacity: 0.55;
+}
+
+/* without scripts nothing gathers the bar: the header stays at the top of the page instead of floating over it */
+.no-js .header {
+  position: absolute;
 }
 
 @media (max-width: 980px) {

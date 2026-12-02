@@ -130,15 +130,27 @@
 }
 .night__scrim {
   /* a soft dark breath behind the captions once the type is light: centred on them, even across the block of text,
-     and gone before the horizon so the afterglow keeps its light */
+     and gone before the horizon so the afterglow keeps its light. It keeps a clearing round the moon, so the moon
+     shines at its own white with its halo: here the painted moon's place; js moves it with the moon of the painting */
+  --moon-r: clamp(13px, 1.3vw, 20px);
+  --moon-x: calc(87% - var(--moon-r));
+  --moon-y: calc(var(--hz) * 30% + var(--moon-r));
+  --moon-clear: radial-gradient(
+    circle at var(--moon-x) var(--moon-y),
+    transparent calc(var(--moon-r) * 2.4),
+    #000 calc(var(--moon-r) * 6)
+  );
+  --scrim-fall: linear-gradient(to bottom, #000 calc(var(--hz) * 100% - 11%), transparent calc(var(--hz) * 100% - 1%));
   background: radial-gradient(
     72% 36% at 50% calc(var(--hz) * 60%),
     rgba(9, 11, 29, 0.56),
     rgba(9, 11, 29, 0.46) 42%,
     rgba(9, 11, 29, 0) 100%
   );
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(var(--hz) * 100% - 11%), transparent calc(var(--hz) * 100% - 1%));
-  mask-image: linear-gradient(to bottom, #000 calc(var(--hz) * 100% - 11%), transparent calc(var(--hz) * 100% - 1%));
+  -webkit-mask-image: var(--moon-clear), var(--scrim-fall);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--moon-clear), var(--scrim-fall);
+  mask-composite: intersect;
   opacity: 0;
 }
 .night__foot {
@@ -296,9 +308,9 @@
   gap: 14px 20px;
   margin-top: 26px;
 }
-.night__note {
-  font-size: 14px;
-  color: var(--night-line);
+/* the page's iris ring is too faint on the night sky: lilac, as the italic words here */
+.night :focus-visible {
+  outline-color: var(--lilac);
 }
 
 /* resting: the captions as a quiet list over the dark meadow */

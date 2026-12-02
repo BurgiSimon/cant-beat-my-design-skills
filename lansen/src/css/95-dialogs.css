@@ -113,6 +113,19 @@
 .sheet__fine .link {
   font-size: inherit;
 }
+/* the passkey's answer (dialogs.js): a status line under the button; empty, it takes no room */
+.sheet__note {
+  color: var(--ink-2);
+}
+/* (a grid track can't shrink below 0, so the line after it takes back the second gap) */
+.sheet__note:empty + .sheet__fine {
+  margin-top: -18px;
+}
+/* the busy ring on a light button needs ink, not white */
+.sheet .btn--line[aria-busy="true"]::after {
+  border-color: rgba(37, 37, 37, 0.16);
+  border-top-color: var(--ink);
+}
 .sheet__or {
   display: flex;
   align-items: center;

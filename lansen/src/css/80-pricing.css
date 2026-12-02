@@ -831,3 +831,26 @@
     padding: 11px 4px;
   }
 }
+
+/* forced colours (Windows contrast themes) drop backgrounds and shadows: the switch keeps its edge and the chosen
+   period a Highlight frame on the thumb (so the choice still slides across), the toggle keeps its edge, and the pixels
+   drawn with backgrounds (the plus, the "not included" dash) keep their ink */
+@media (forced-colors: active) {
+  .pricing__seg {
+    border: 1px solid CanvasText;
+  }
+  .pricing__thumb {
+    border: 2px solid Highlight;
+  }
+  .pricing__toggle {
+    border: 1px solid ButtonText;
+  }
+  .pricing .pixplus i {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  .pricing__no {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

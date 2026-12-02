@@ -198,6 +198,10 @@ p {
   outline-offset: 3px;
   border-radius: 4px;
 }
+/* a section an in-page link moved focus to (ui.js) is a place, not a control: no ring round all of it */
+:is(main, section, footer)[tabindex="-1"]:focus {
+  outline: none;
+}
 html {
   scrollbar-color: rgba(75, 74, 217, 0.45) transparent;
 }
@@ -495,6 +499,12 @@ html {
 .btn--block {
   width: 100%;
 }
+/* forced colours drop backgrounds and shadows: keep an edge so a button still reads as one */
+@media (forced-colors: active) {
+  .btn {
+    border: 1px solid ButtonText;
+  }
+}
 .btn[aria-busy="true"] {
   pointer-events: none;
   color: transparent;
@@ -664,6 +674,13 @@ html {
     opacity 1s var(--ease-out) var(--d, 0s),
     transform 1.1s var(--ease-out) var(--d, 0s);
 }
+/* focus never lands on something still waiting to reveal (reveals.js also marks it in for good) */
+.js:not(.is-calm) [data-reveal]:focus-within {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+  transition-duration: 0.45s;
+}
 .js:not(.is-calm) [data-split] {
   visibility: hidden;
 }
@@ -812,7 +829,7 @@ html {
   inset: 10px 14px auto;
   height: 60px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.84); /* enough white that the links keep 4.5:1 over the painted bands */
   box-shadow: inset 0 0 0 1px rgba(24, 28, 52, 0.06), 0 10px 30px -14px rgba(23, 25, 60, 0.18);
   backdrop-filter: blur(18px) saturate(1.4);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
@@ -825,6 +842,11 @@ html {
   z-index: -1;
 }
 .header.is-scrolled::before {
+  opacity: 1;
+  transform: none;
+}
+/* a keyboard in the header (it is first in the page, so only met at the top) brings the bar and the links out */
+.header:has(:focus-visible)::before {
   opacity: 1;
   transform: none;
 }
@@ -863,19 +885,24 @@ html {
   display: flex;
   align-items: center;
   gap: 4px;
+  /* hidden over the hero, but still in the tab order: focus brings it out (below) */
   opacity: 0;
-  visibility: hidden;
+  pointer-events: none;
   transform: translateY(-4px);
   transition:
     opacity 400ms var(--ease-out),
-    transform 500ms var(--ease-out),
-    visibility 0s 500ms;
+    transform 500ms var(--ease-out);
 }
 .header.is-scrolled .header__nav {
   opacity: 1;
-  visibility: visible;
+  pointer-events: auto;
   transform: none;
-  transition-delay: 80ms, 80ms, 0s;
+  transition-delay: 80ms;
+}
+.header:has(:focus-visible) .header__nav {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
 }
 .header__nav a {
   position: relative;
@@ -903,6 +930,9 @@ html {
 .header.is-dark .header__nav a {
   color: var(--night-muted);
 }
+.header.is-dark .header__nav a[aria-current="true"]::after {
+  background: var(--lilac);
+}
 .header.is-dark .header__nav a:hover,
 .header.is-dark .header__nav a[aria-current="true"] {
   color: #fff;
@@ -915,22 +945,40 @@ html {
   gap: 8px;
 }
 .header__start {
+  /* the Sign in pill's twin: only the colour differs */
+  --h: 38px;
+  padding: 0 16px;
+  border-radius: var(--r-sm);
+  font-size: 16px;
+  font-weight: 450;
+  /* it arrives once the hero's own Start Building has gone under the bar (header.js: .has-start), so the two never
+     share the screen; until then it is hidden but still in the tab order, and focus brings it out */
   opacity: 0;
-  visibility: hidden;
+  pointer-events: none;
   transform: translateX(8px);
   transition:
     opacity 400ms var(--ease-out),
-    transform 500ms var(--ease-out),
-    visibility 0s 500ms;
+    transform 500ms var(--ease-out);
 }
-.header.is-scrolled .header__start {
+.header.is-scrolled.has-start .header__start {
   opacity: 1;
-  visibility: visible;
+  pointer-events: auto;
   transform: none;
-  transition-delay: 120ms, 120ms, 0s;
+  transition-delay: 120ms;
+}
+.header:has(:focus-visible) .header__start {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
 }
 .header__signin {
   font-family: var(--sans);
+}
+.header__signin::after {
+  /* a 44px touch target round the 38px pill */
+  content: "";
+  position: absolute;
+  inset: -3px;
 }
 .header.is-dark .header__signin {
   background: rgba(255, 255, 255, 0.12);
@@ -951,6 +999,11 @@ html {
 }
 .header.is-scrolled .header__progress {
   opacity: 0.55;
+}
+
+/* without scripts nothing gathers the bar: the header stays at the top of the page instead of floating over it */
+.no-js .header {
+  position: absolute;
 }
 
 @media (max-width: 980px) {
@@ -1153,7 +1206,8 @@ html {
     padding: calc(var(--header-h) + clamp(40px, 9vh, 96px)) 20px 0;
   }
   .hero__title {
-    font-size: clamp(46px, 11.6vw, 64px);
+    /* capped at the 900–1180 floor, so crossing 900px never makes the headline jump */
+    font-size: clamp(46px, 11.6vw, 54px);
     line-height: 1.02;
   }
   .hero__sub {
@@ -1168,10 +1222,10 @@ html {
     margin-top: 24px;
   }
   .hero__btn {
-    --h: 48px;
+    --h: 44px;
     min-width: 0;
-    padding: 0 24px;
-    font-size: 15.5px;
+    padding: 0 22px;
+    font-size: 15px;
     border-radius: 12px;
   }
   .hero__btn .arrow {
@@ -1183,6 +1237,35 @@ html {
   .hero__line {
     white-space: normal;
   }
+}
+/* a phone held sideways: the block tightens so the button and a band of meadow under it fit the first screen */
+@media (max-width: 899px) and (max-height: 520px) and (orientation: landscape) {
+  .hero {
+    min-height: 360px;
+  }
+  .hero__content {
+    padding-top: calc(var(--header-h) + 2px);
+  }
+  .hero__title {
+    font-size: clamp(34px, 10.5vh, 46px);
+  }
+  .hero__sub {
+    margin-top: 10px;
+    max-width: none;
+    font-size: 15px;
+  }
+  .hero__br {
+    display: inline; /* the shot's own break, not one at "late-night" */
+  }
+  .hero__cta {
+    margin-top: 14px;
+  }
+}
+/* room under the button for its glow: hero.js masks this box while the type passes under the header's bar, and a
+   mask clips at the box's edge (the extra room is taken back, so the layout doesn't move) */
+.hero__content {
+  padding-bottom: 48px;
+  margin-bottom: -48px;
 }
 
 /* butterflies (hero.js) */
@@ -1252,16 +1335,17 @@ html {
   background: var(--paper);
 }
 
-/* the hero ends in white fog; once you scroll, let it settle onto the page rather than stop at an edge. (Invisible at
-   the top of the page, so the hero's first frame stays as it is; js/proof.js sets --veil with the scroll.) */
+/* the hero ends in white fog; once you scroll, let it settle onto the page rather than stop at an edge. The ramp grows
+   up from the page (it grows, never fades, so it always ends in solid paper and the painting never stops on a line;
+   its height rather than a scale, so its foot stays on whole pixels and never leaves a hairline). At --veil 0 it has
+   no height, so the hero's first frame stays as it is; js/proof.js sets --veil in the first breath of scroll. */
 .proof::before {
-  opacity: var(--veil, 0);
   content: "";
   position: absolute;
   left: 0;
   right: 0;
   bottom: 100%;
-  height: clamp(80px, 12vh, 140px);
+  height: calc(var(--veil, 0) * clamp(120px, 16vh, 180px));
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.72) 62%, var(--paper));
   pointer-events: none;
   z-index: 1;
@@ -1279,12 +1363,12 @@ html {
 }
 .proof__line em {
   font-style: italic;
+  color: var(--iris);
 }
 /* the number keeps the width of its final value while it counts, so the line never shifts */
 .proof__num {
   position: relative;
   display: inline-grid;
-  color: var(--iris);
   font-variant-numeric: tabular-nums lining-nums;
 }
 .proof__num-sizer,
@@ -1521,8 +1605,8 @@ html {
    that draws itself alongside; three facts below. Resting state (no scripts, reduced motion): lit, drawn, final. */
 
 .manifesto {
-  --m-dim: #d5d9df;      /* a word not yet read: fog over ink */
-  --m-dim-key: #d9d7f5;  /* a key word not yet read: a breath of iris */
+  --m-dim: #8c9097;      /* a word not yet read: fog over ink (still 3.2:1 on white, so it can be read while it waits) */
+  --m-dim-key: #8886e2;  /* a key word not yet read: a breath of iris (3.2:1) */
   --m-lit: var(--ink);
   --m-key: var(--iris);
   --m-stem: #5b7d48;     /* pressed greens and violets: a little faded */
@@ -1727,9 +1811,6 @@ html {
   font-variant-numeric: lining-nums;
   white-space: nowrap;
 }
-.manifesto__num i {
-  font-style: italic;
-}
 .manifesto__what {
   max-width: 25ch;
   margin-top: 14px;
@@ -1801,11 +1882,12 @@ html {
 }
 
 /* ── 40-product.css ── */
-/* Product: one idea, four movements. A white app window floats on soft fog with a faint iris light behind it; beside
-   it the four steps, the active one in ink with a hairline of iris filling as you read. js/product.js pins the stage on
-   desktop and scrubs the window from a 2 a.m. note to a launch; on phones, under reduced motion and without scripts
-   every step gets its own small window (.is-stacked), resting complete. Everything inside the window is HTML.
-   Classes: .product__* for the section, .pm-* for the mock app (always under .product). */
+/* Product: one idea, four movements. At rest (phones, reduced motion, no scripts, short screens) every step carries
+   its own small window, complete. On desktop js/product.js moves the four screens into one white app window floating
+   on soft fog with a faint iris light behind it (.is-pinned), pins the stage and scrubs the window from a 2 a.m. note
+   to a launch; beside it the four steps, the active one in ink with a hairline of iris filling as you read.
+   Everything inside the windows is HTML. Classes: .product__* for the section, .pm-* for the mock app (always under
+   .product). */
 
 .product {
   --pm-ink: var(--ink);
@@ -1815,6 +1897,7 @@ html {
   --pm-win-h: clamp(500px, calc(100svh - 250px), 620px);
   padding-bottom: clamp(40px, 5vw, 80px);
   background: linear-gradient(180deg, var(--paper) 0, var(--fog) 300px, var(--fog) calc(100% - 300px), var(--paper) 100%);
+  overflow-x: clip; /* the launch pixels fly wide; on phones they would widen the page (the pinned stage is fixed: not clipped) */
 }
 
 /* ── head ── */
@@ -2001,10 +2084,11 @@ html {
     line-height: 1.45;
   }
   .product__grid {
-    padding-block: 64px 40px;
+    padding-block: 80px 40px; /* clear of the header's bar (it returns on the way up) */
   }
 }
-/* short laptop screens: the call to action stays (without its fine print) as long as the four steps leave room for it */
+/* short laptop screens: the call to action stays (without its fine print) as long as the four steps leave room for it
+   (below 620px tall the stage does not pin: js/product.js keeps the small windows) */
 @media (min-width: 900px) and (max-height: 800px) {
   .product.is-pinned .product__cta {
     margin-top: 14px;
@@ -2013,14 +2097,14 @@ html {
     display: none;
   }
 }
-@media (min-width: 900px) and (max-height: 640px), (min-width: 900px) and (max-width: 1100px) and (max-height: 740px) {
+@media (min-width: 900px) and (max-height: 700px), (min-width: 900px) and (max-width: 1100px) and (max-height: 740px) {
   .product.is-pinned .product__cta {
     display: none;
   }
 }
 @media (min-width: 900px) and (max-width: 1100px) {
   .product__grid {
-    grid-template-columns: minmax(250px, 0.95fr) minmax(0, 2fr);
+    grid-template-columns: minmax(270px, 1fr) minmax(0, 2fr); /* room for three lines a step, so the four fit 620px */
     gap: 40px;
   }
 }
@@ -2243,9 +2327,6 @@ html {
   padding: 0 16px 0 26px;
   box-shadow: inset 0 -1px 0 var(--pm-hair);
 }
-.product .pm-dots--bar {
-  display: none;
-}
 .product .pm-bar__titles {
   display: grid;
   min-width: 0;
@@ -2296,7 +2377,7 @@ html {
   overflow: hidden;
   background: var(--paper);
 }
-/* without scripts the window rests on the first movement */
+/* the app window shows one movement at a time (js fades the others in) */
 .product .pm-screen:not(:first-child) > .pm-ui {
   visibility: hidden;
 }
@@ -2438,7 +2519,7 @@ html {
 }
 .product .pm-pal {
   position: absolute;
-  top: clamp(44px, 18%, 120px);
+  top: clamp(44px, 18%, 82px); /* its foot in the gap above "Earlier this week", not across it */
   left: 0;
   right: 0;
   width: min(470px, calc(100% - 36px));
@@ -3493,7 +3574,8 @@ html {
   }
 }
 
-/* ── stacked: phones, reduced motion, no scripts on small screens (js adds .is-stacked; screens move into minis) ── */
+/* ── at rest: one small window per step (everything but the pinned desktop story; js moves the screens out of the
+   small windows into the app window when it pins) ── */
 .product .pm-mini {
   position: relative;
   margin-top: 22px;
@@ -3545,74 +3627,77 @@ html {
 .product .pm-mini .pm-launch {
   height: auto;
 }
+.product.is-pinned .pm-mini {
+  display: none;
+}
 
-.product.is-stacked .product__grid {
+.product:not(.is-pinned) .product__grid {
   display: block;
   min-height: 0;
   padding-block: clamp(48px, 7vw, 88px) 0;
 }
-.product.is-stacked .product__mock {
+.product:not(.is-pinned) .product__mock {
   display: none;
 }
-.product.is-stacked .product__steps {
+.product:not(.is-pinned) .product__steps {
   gap: clamp(48px, 7vw, 72px);
 }
-.product.is-stacked .product__step {
+.product:not(.is-pinned) .product__step {
   display: block;
   padding: 0;
 }
-.product.is-stacked .product__rail {
+.product:not(.is-pinned) .product__rail {
   display: none;
 }
-.product.is-stacked .product__num {
+.product:not(.is-pinned) .product__num {
   display: block;
   padding: 0;
   line-height: 1.4;
   color: var(--iris);
 }
-.product.is-stacked .product__name {
+.product:not(.is-pinned) .product__name {
   margin-top: 6px;
   line-height: 1.05;
 }
-.product.is-stacked .product__desc {
+.product:not(.is-pinned) .product__desc {
   max-width: 44ch;
 }
-.product.is-stacked .product__cta {
+.product:not(.is-pinned) .product__cta {
   padding-left: 0;
   margin-top: clamp(48px, 7vw, 72px);
 }
 @media (min-width: 900px) {
-  .product.is-stacked .product__steps {
+  .product:not(.is-pinned) .product__steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 80px clamp(40px, 5vw, 72px);
   }
-  .product.is-stacked .product__step {
+  .product:not(.is-pinned) .product__step {
     display: flex;
     flex-direction: column;
   }
-  .product.is-stacked .product__desc {
+  .product:not(.is-pinned) .product__desc {
     min-height: 3em;
   }
-  .product.is-stacked .product__step .pm-mini {
+  .product:not(.is-pinned) .product__step .pm-mini {
     flex: 1;
     display: flex;
     flex-direction: column;
     margin-top: 26px;
   }
-  .product.is-stacked .pm-mini__area,
-  .product.is-stacked .pm-mini .pm-screen,
-  .product.is-stacked .pm-mini .pm-ui {
+  .product:not(.is-pinned) .pm-mini__area,
+  .product:not(.is-pinned) .pm-mini .pm-screen,
+  .product:not(.is-pinned) .pm-mini .pm-ui {
     flex: 1;
     display: flex;
     flex-direction: column;
   }
-  .product.is-stacked .pm-mini .pm-ui > * {
+  .product:not(.is-pinned) .pm-mini .pm-ui > * {
     flex: 1;
   }
-  .product.is-stacked .pm-mini .pm-ui {
+  .product:not(.is-pinned) .pm-mini .pm-ui {
     min-height: 400px;
   }
-  .product.is-stacked .product__cta {
+  .product:not(.is-pinned) .product__cta {
     justify-content: center;
   }
 }
@@ -3658,28 +3743,6 @@ html {
   .product__cta {
     padding-left: 0;
   }
-  /* (without scripts the big window stays, sized to its first movement) */
-  .product .pm-win {
-    grid-template-columns: minmax(0, 1fr);
-    height: auto;
-  }
-  .product .pm-screen:first-child,
-  .product .pm-screen:first-child > .pm-ui {
-    position: relative;
-    inset: auto;
-  }
-  .product .pm-screen:first-child > .pm-ui {
-    min-height: 340px;
-  }
-  .product .pm-side {
-    display: none;
-  }
-  .product .pm-dots--bar {
-    display: flex;
-  }
-  .product .pm-bar {
-    padding-left: 16px;
-  }
 }
 @media (max-width: 560px) {
   .product__desc {
@@ -3716,7 +3779,7 @@ html {
   max-width: 820px;
 }
 .features__lede {
-  max-width: 42ch;
+  max-width: 34ch; /* two lines that break after "its job," */
 }
 
 /* ── the grid ── */
@@ -4208,6 +4271,10 @@ html {
 .features .f-focus__btn:disabled {
   cursor: default;
   opacity: 0.55;
+}
+/* without a script the fields can't play: they (and the invitation to press one) are not offered */
+.no-js .features :is(.f-focus__btns, .f-focus__hint) {
+  display: none;
 }
 .features .f-focus__note {
   min-height: 1.5em;
@@ -4907,6 +4974,11 @@ html {
   margin-top: 12px;
   border-radius: 10px;
   touch-action: pan-y;
+  /* focused from the keyboard, the page keeps the summary and the day's readout above it (up to three lines on a
+     narrow card) and the days below it in view, clear of the header */
+  scroll-margin: 108px 0 40px;
+}
+.features .f-stats__plot[role="slider"] {
   cursor: ew-resize;
 }
 .features .f-stats__plot:focus-visible {
@@ -5083,6 +5155,9 @@ html {
   box-shadow: inset 0 0 0 1px var(--line), 0 4px 12px -6px rgba(40, 40, 120, 0.25);
   color: var(--iris);
 }
+.features .f-vault__lock[inert] {
+  cursor: default; /* without a script it is only the picture of a lock */
+}
 .features .f-vault__lock svg {
   width: 22px;
   height: 22px;
@@ -5141,9 +5216,6 @@ html {
   }
   .features .f-vault__lock {
     grid-row: 1;
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
   }
   .features .f-vault__line {
     grid-column: 1 / -1;
@@ -5447,15 +5519,27 @@ html {
 }
 .night__scrim {
   /* a soft dark breath behind the captions once the type is light: centred on them, even across the block of text,
-     and gone before the horizon so the afterglow keeps its light */
+     and gone before the horizon so the afterglow keeps its light. It keeps a clearing round the moon, so the moon
+     shines at its own white with its halo: here the painted moon's place; js moves it with the moon of the painting */
+  --moon-r: clamp(13px, 1.3vw, 20px);
+  --moon-x: calc(87% - var(--moon-r));
+  --moon-y: calc(var(--hz) * 30% + var(--moon-r));
+  --moon-clear: radial-gradient(
+    circle at var(--moon-x) var(--moon-y),
+    transparent calc(var(--moon-r) * 2.4),
+    #000 calc(var(--moon-r) * 6)
+  );
+  --scrim-fall: linear-gradient(to bottom, #000 calc(var(--hz) * 100% - 11%), transparent calc(var(--hz) * 100% - 1%));
   background: radial-gradient(
     72% 36% at 50% calc(var(--hz) * 60%),
     rgba(9, 11, 29, 0.56),
     rgba(9, 11, 29, 0.46) 42%,
     rgba(9, 11, 29, 0) 100%
   );
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(var(--hz) * 100% - 11%), transparent calc(var(--hz) * 100% - 1%));
-  mask-image: linear-gradient(to bottom, #000 calc(var(--hz) * 100% - 11%), transparent calc(var(--hz) * 100% - 1%));
+  -webkit-mask-image: var(--moon-clear), var(--scrim-fall);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--moon-clear), var(--scrim-fall);
+  mask-composite: intersect;
   opacity: 0;
 }
 .night__foot {
@@ -5613,9 +5697,9 @@ html {
   gap: 14px 20px;
   margin-top: 26px;
 }
-.night__note {
-  font-size: 14px;
-  color: var(--night-line);
+/* the page's iris ring is too faint on the night sky: lilac, as the italic words here */
+.night :focus-visible {
+  outline-color: var(--lilac);
 }
 
 /* resting: the captions as a quiet list over the dark meadow */
@@ -5814,15 +5898,16 @@ html {
 }
 
 /* ── 70-voices.css ── */
-/* Voices: "Notes from the quiet hours." The night of the section above runs on into morning: a tall sky (night, deep
-   violet, a peach glow on the horizon, white morning fog), the title where the light has come, and seven notes laid on
-   the fog like index cards, in the order they were written. Resting state (no scripts, reduced motion): morning has
-   come, the row is a still strip that scrolls. js/voices.js sets --dawn (0..1) with the scroll, deals the cards in,
-   drags/throws the row (.can-drag, .is-dragging, .is-free while it glides), and leans and tilts the cards.
-   Text colour by region: light text only in the top of the sky (above ~45% of --sky), ink from the glow down. */
+/* Voices: "Notes from before dawn." The night of the section above runs on into morning: a sky (a short band of night
+   under the meadow's foot, deep violet, a peach glow on the horizon, white morning fog), the title where the light has
+   come, and seven notes laid on the fog like index cards, in the order they were written. Resting state (no scripts,
+   reduced motion): morning has come, the row is a still strip that scrolls. js/voices.js sets --dawn (0..1) with the
+   scroll, deals the cards in, drags/throws the row (.can-drag, .is-dragging, .is-free while it glides), and leans and
+   tilts the cards. Text colour by region: light text only in the top of the sky (above ~34% of --sky), ink from the
+   glow down. */
 
 .voices {
-  --sky: clamp(760px, 112vh, 1180px); /* the height of the sky; the head sits at 62% of it, where it is light */
+  --sky: clamp(620px, 91vh, 960px); /* the height of the sky; the head sits at 53% of it, where it is light */
   --edge: max(var(--gutter), calc((100% - var(--container)) / 2)); /* the container's left edge */
   --card-w: clamp(286px, 27.5vw, 410px);
   --gap: clamp(14px, 1.9vw, 28px);
@@ -5837,7 +5922,9 @@ html {
   background: linear-gradient(to bottom, var(--fog) 0, var(--fog) calc(100% - 320px), var(--paper) 100%);
 }
 
-/* ── the sky: night → violet → a dawn glow on the horizon → fog ── */
+/* ── the sky: night → violet → a dawn glow on the horizon → fog ──
+   The night above has already sunk the meadow into the dark, so the night here is short: the violet starts about
+   150px down, before the two darks add up to a dead band. */
 .voices__sky {
   --dawn: 1; /* resting: morning has come (js scrubs it from 0 as the section arrives) */
   position: absolute;
@@ -5848,26 +5935,26 @@ html {
   background: linear-gradient(
     to bottom,
     var(--night) 0%,
-    #0d1031 8%,
-    #161a47 17%,
-    #262463 26%,
-    #3f3379 34%,
-    #684e8f 41%,
-    #a06d9d 47%,
-    #d6919f 52%,
-    #f0b3a0 56%,
-    #f8d0bd 60%,
-    #fbe5d9 64.5%,
-    #f8eff0 70%,
-    #f5f5fa 78%,
-    var(--fog) 88%
+    #0d1031 4.4%,
+    #161a47 9.3%,
+    #262463 14.3%,
+    #3f3379 18.7%,
+    #684e8f 27.3%,
+    #a06d9d 34.7%,
+    #d6919f 40.9%,
+    #f0b3a0 45.8%,
+    #f8d0bd 50.7%,
+    #fbe5d9 56.3%,
+    #f8eff0 63%,
+    #f5f5fa 72.9%,
+    var(--fog) 85.2%
   );
 }
 /* before the light comes, the upper sky is a little deeper (lifts with --dawn; never reaches the title) */
 .voices__sky::after {
   content: "";
   position: absolute;
-  inset: 0 0 40%;
+  inset: 0 0 49.3%;
   background: var(--night);
   opacity: calc((1 - var(--dawn)) * 0.55);
   -webkit-mask: linear-gradient(to bottom, #000 30%, transparent);
@@ -5877,41 +5964,44 @@ html {
 .voices__night {
   position: absolute;
   inset: 0 0 auto;
-  height: 44%;
+  height: 31%;
   pointer-events: auto;
 }
 .voices__stars {
+  /* a band of stars over the violet: none on the dark just under the meadow's foot (that is still ground), and none
+     beside the "first light" line (only the edges of the band reach down that far) */
   position: absolute;
-  inset: 0 0 auto;
-  height: 46%;
+  inset: 10% 0 auto;
+  height: 22%;
   opacity: calc(0.95 - var(--dawn) * 0.55);
-  -webkit-mask: linear-gradient(to bottom, #000 40%, transparent);
-  mask: linear-gradient(to bottom, #000 40%, transparent);
+  -webkit-mask: linear-gradient(to bottom, transparent, #000 25%, #000 50%, transparent);
+  mask: linear-gradient(to bottom, transparent, #000 25%, #000 50%, transparent);
   background:
-    radial-gradient(1.3px 1.3px at 6% 18%, #fff 60%, transparent 100%),
-    radial-gradient(1px 1px at 13% 44%, #e8e9ff 60%, transparent 100%),
-    radial-gradient(1.4px 1.4px at 21% 9%, #fff 60%, transparent 100%),
-    radial-gradient(1px 1px at 27% 31%, #cfd2ff 60%, transparent 100%),
-    radial-gradient(1px 1px at 35% 58%, #e8e9ff 60%, transparent 100%),
-    radial-gradient(1.2px 1.2px at 42% 14%, #fff 60%, transparent 100%),
-    radial-gradient(1px 1px at 52% 36%, #e8e9ff 60%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 59% 6%, #fff 60%, transparent 100%),
-    radial-gradient(1px 1px at 66% 27%, #cfd2ff 60%, transparent 100%),
-    radial-gradient(1.1px 1.1px at 73% 50%, #e8e9ff 60%, transparent 100%),
-    radial-gradient(1.3px 1.3px at 81% 12%, #fff 60%, transparent 100%),
-    radial-gradient(1px 1px at 88% 38%, #e8e9ff 60%, transparent 100%),
-    radial-gradient(1.2px 1.2px at 94% 21%, #fff 60%, transparent 100%),
-    radial-gradient(1px 1px at 3% 62%, #cfd2ff 60%, transparent 100%),
-    radial-gradient(1px 1px at 47% 66%, #e8e9ff 60%, transparent 100%),
-    radial-gradient(1px 1px at 97% 64%, #cfd2ff 60%, transparent 100%);
+    radial-gradient(1.3px 1.3px at 6% 22%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 13% 40%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 21% 12%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 28% 30%, #cfd2ff 60%, transparent 100%),
+    radial-gradient(1px 1px at 36% 44%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 42% 18%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 51% 33%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 58% 10%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 65% 26%, #cfd2ff 60%, transparent 100%),
+    radial-gradient(1.1px 1.1px at 72% 42%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1.3px 1.3px at 80% 16%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 88% 36%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 94% 24%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 4% 62%, #cfd2ff 60%, transparent 100%),
+    radial-gradient(1px 1px at 17% 76%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1px 1px at 85% 68%, #cfd2ff 60%, transparent 100%),
+    radial-gradient(1px 1px at 97% 54%, #e8e9ff 60%, transparent 100%);
 }
 /* the sun, still under the horizon: a warm glow that rises and opens as the section arrives */
 .voices__sun {
   position: absolute;
   left: 50%;
-  top: 56%;
+  top: 45.8%;
   width: max(1500px, 150vw);
-  height: 80%;
+  height: 98.5%;
   translate: -50% calc(-50% + (1 - var(--dawn)) * 17%);
   scale: calc(0.8 + var(--dawn) * 0.2) calc(0.75 + var(--dawn) * 0.25);
   opacity: calc(0.35 + var(--dawn) * 0.65);
@@ -5939,15 +6029,15 @@ html {
   position: absolute;
   left: -15%;
   right: -15%;
-  top: 55%;
-  height: 26%;
+  top: 44.6%;
+  height: 32%;
   background: radial-gradient(50% 50% at 50% 50%, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.35) 55%, rgba(255, 255, 255, 0));
 }
 .voices__first {
   position: absolute;
   left: 0;
   right: 0;
-  top: 36%;
+  top: 23%;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -5984,7 +6074,7 @@ html {
   pointer-events: auto;
 }
 .voices__head {
-  padding-top: calc(var(--sky) * 0.62);
+  padding-top: calc(var(--sky) * 0.532);
   max-width: 720px;
   gap: 18px;
 }
@@ -6341,7 +6431,7 @@ html {
 }
 @media (max-width: 720px) {
   .voices {
-    --sky: clamp(700px, 104vh, 920px);
+    --sky: clamp(570px, 84vh, 750px);
     --card-w: min(calc(100vw - var(--gutter) * 2 - 34px), 360px);
     --np: 22px;
     --lh: 29px;
@@ -7233,8 +7323,31 @@ html {
   }
 }
 
+/* forced colours (Windows contrast themes) drop backgrounds and shadows: the switch keeps its edge and the chosen
+   period a Highlight frame on the thumb (so the choice still slides across), the toggle keeps its edge, and the pixels
+   drawn with backgrounds (the plus, the "not included" dash) keep their ink */
+@media (forced-colors: active) {
+  .pricing__seg {
+    border: 1px solid CanvasText;
+  }
+  .pricing__thumb {
+    border: 2px solid Highlight;
+  }
+  .pricing__toggle {
+    border: 1px solid ButtonText;
+  }
+  .pricing .pixplus i {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  .pricing__no {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
 /* ── 85-faq.css ── */
-/* FAQ: "Questions, answered quietly." Desktop: the title and a short note on the left, sticky, with a row of eight
+/* FAQ: "Questions, answered plainly." Desktop: the title and a short note on the left, sticky, with a row of eight
    pixels marking the open question; the accordion on the right. Each row is a button; its pixel plus slides into a
    minus (the top and bottom pixels move out to the sides), the answer grows open (grid rows 0fr → 1fr) and the open
    item rests in a faint iris wash that bleeds a little past the hairlines. Resting state without scripts: every answer
@@ -7591,6 +7704,31 @@ html {
   color: var(--muted);
 }
 
+/* forced colours (Windows contrast themes) drop backgrounds and shadows: the plus keeps its edge and its pixels their
+   ink, the row of eight marks the open question in Highlight, and the open item's wash (now plain Canvas, which would
+   only hide its hairlines) steps aside */
+@media (forced-colors: active) {
+  .faq__item::before {
+    display: none;
+  }
+  .faq .pixplus {
+    border: 1px solid ButtonText;
+  }
+  .faq .pixplus i {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  .faq__cells i {
+    forced-color-adjust: none;
+    background: Canvas;
+    box-shadow: inset 0 0 0 1px GrayText;
+  }
+  .faq__cells i.is-on {
+    background: Highlight;
+    box-shadow: none;
+  }
+}
+
 /* ── 90-cta.css ── */
 /* CTA: the last word, set like the hero (two serif lines, the second in iris italic, one glossy button), and under it
    the hero's meadow again: a wide band cropped to the irises and the river, rising out of white fog. The band is
@@ -7784,7 +7922,7 @@ html {
     font-size: 14px;
   }
 }
-@media (max-width: 374px) {
+@media (max-width: 379px) {
   .cta__note {
     max-width: 24ch;
     text-wrap: balance;
@@ -7910,6 +8048,19 @@ html {
 .sheet__fine .link {
   font-size: inherit;
 }
+/* the passkey's answer (dialogs.js): a status line under the button; empty, it takes no room */
+.sheet__note {
+  color: var(--ink-2);
+}
+/* (a grid track can't shrink below 0, so the line after it takes back the second gap) */
+.sheet__note:empty + .sheet__fine {
+  margin-top: -18px;
+}
+/* the busy ring on a light button needs ink, not white */
+.sheet .btn--line[aria-busy="true"]::after {
+  border-color: rgba(37, 37, 37, 0.16);
+  border-top-color: var(--ink);
+}
 .sheet__or {
   display: flex;
   align-items: center;
@@ -7978,7 +8129,6 @@ html {
 }
 .footer__lead {
   display: grid;
-  gap: 22px;
   justify-items: start;
 }
 .footer__now {
@@ -8018,26 +8168,6 @@ html {
   /* each sentence on a line of its own, as the headlines have */
   display: block;
 }
-.footer__sky {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 14.5px;
-  line-height: 1.5;
-  color: var(--muted);
-  text-wrap: balance; /* on a phone it breaks into two even lines, not a line and "your sky." */
-}
-.footer__sky::before {
-  /* a small moon: a disc with a bite out of it */
-  content: "";
-  width: 10px;
-  height: 10px;
-  flex: none;
-  margin-top: calc((1.5em - 10px) / 2); /* centred on the first line */
-  border-radius: 50%;
-  background: radial-gradient(circle at 72% 32%, transparent 0 3.4px, var(--iris-mark) 3.9px);
-}
-
 .footer__nav {
   display: grid;
   grid-template-columns: repeat(3, max-content);
@@ -8197,6 +8327,20 @@ html {
   transition: scale 700ms var(--ease-back) calc(620ms + var(--j, 0) * 45ms);
 }
 
+/* ── touch: every link a 44px target, the rows touching (the label steps 6px closer, so its distance to the first
+   link stays as it was) ── */
+@media (max-width: 720px), (pointer: coarse) {
+  .footer__head {
+    margin-bottom: 12px;
+  }
+  .footer__list {
+    gap: 0;
+  }
+  .footer__link {
+    min-height: 44px;
+  }
+}
+
 /* ── smaller screens ── */
 @media (max-width: 1100px) {
   .footer__top {
@@ -8220,11 +8364,11 @@ html {
   }
   .footer__nav {
     /* Explore on the left; Begin and Wander stacked on the right, Wander's label on the row of Explore's last link
-       (the label's line and margin 35.8px, then rows of 32px + 4px: FAQ's middle is 159.8px down, Begin ends at
-       103.8px, the label's middle is 8.9px under its top) */
+       (the label's line and margin 29.8px, then rows of 44px: FAQ's middle is 183.8px down, Begin ends at 117.8px,
+       the label's middle is 8.9px under its top) */
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 24px;
-    row-gap: 47px;
+    row-gap: 57.1px;
   }
   .footer__col:first-child {
     grid-row: span 2;

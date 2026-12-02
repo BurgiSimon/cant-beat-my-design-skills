@@ -1,12 +1,13 @@
-/* Voices: "Notes from the quiet hours." The night of the section above runs on into morning: a tall sky (night, deep
-   violet, a peach glow on the horizon, white morning fog), the title where the light has come, and seven notes laid on
-   the fog like index cards, in the order they were written. Resting state (no scripts, reduced motion): morning has
-   come, the row is a still strip that scrolls. js/voices.js sets --dawn (0..1) with the scroll, deals the cards in,
-   drags/throws the row (.can-drag, .is-dragging, .is-free while it glides), and leans and tilts the cards.
-   Text colour by region: light text only in the top of the sky (above ~45% of --sky), ink from the glow down. */
+/* Voices: "Notes from before dawn." The night of the section above runs on into morning: a sky (a short band of night
+   under the meadow's foot, deep violet, a peach glow on the horizon, white morning fog), the title where the light has
+   come, and seven notes laid on the fog like index cards, in the order they were written. Resting state (no scripts,
+   reduced motion): morning has come, the row is a still strip that scrolls. js/voices.js sets --dawn (0..1) with the
+   scroll, deals the cards in, drags/throws the row (.can-drag, .is-dragging, .is-free while it glides), and leans and
+   tilts the cards. Text colour by region: light text only in the top of the sky (above ~34% of --sky), ink from the
+   glow down. */
 
 .voices {
-  --sky: clamp(760px, 112vh, 1180px); /* the height of the sky; the head sits at 62% of it, where it is light */
+  --sky: clamp(620px, 91vh, 960px); /* the height of the sky; the head sits at 53% of it, where it is light */
   --edge: max(var(--gutter), calc((100% - var(--container)) / 2)); /* the container's left edge */
   --card-w: clamp(286px, 27.5vw, 410px);
   --gap: clamp(14px, 1.9vw, 28px);
@@ -21,7 +22,9 @@
   background: linear-gradient(to bottom, var(--fog) 0, var(--fog) calc(100% - 320px), var(--paper) 100%);
 }
 
-/* ── the sky: night → violet → a dawn glow on the horizon → fog ── */
+/* ── the sky: night → violet → a dawn glow on the horizon → fog ──
+   The night above has already sunk the meadow into the dark, so the night here is short: the violet starts about
+   150px down, before the two darks add up to a dead band. */
 .voices__sky {
   --dawn: 1; /* resting: morning has come (js scrubs it from 0 as the section arrives) */
   position: absolute;
@@ -32,26 +35,26 @@
   background: linear-gradient(
     to bottom,
     var(--night) 0%,
-    #0d1031 8%,
-    #161a47 17%,
-    #262463 26%,
-    #3f3379 34%,
-    #684e8f 41%,
-    #a06d9d 47%,
-    #d6919f 52%,
-    #f0b3a0 56%,
-    #f8d0bd 60%,
-    #fbe5d9 64.5%,
-    #f8eff0 70%,
-    #f5f5fa 78%,
-    var(--fog) 88%
+    #0d1031 4.4%,
+    #161a47 9.3%,
+    #262463 14.3%,
+    #3f3379 18.7%,
+    #684e8f 27.3%,
+    #a06d9d 34.7%,
+    #d6919f 40.9%,
+    #f0b3a0 45.8%,
+    #f8d0bd 50.7%,
+    #fbe5d9 56.3%,
+    #f8eff0 63%,
+    #f5f5fa 72.9%,
+    var(--fog) 85.2%
   );
 }
 /* before the light comes, the upper sky is a little deeper (lifts with --dawn; never reaches the title) */
 .voices__sky::after {
   content: "";
   position: absolute;
-  inset: 0 0 40%;
+  inset: 0 0 49.3%;
   background: var(--night);
   opacity: calc((1 - var(--dawn)) * 0.55);
   -webkit-mask: linear-gradient(to bottom, #000 30%, transparent);
@@ -61,41 +64,44 @@
 .voices__night {
   position: absolute;
   inset: 0 0 auto;
-  height: 44%;
+  height: 31%;
   pointer-events: auto;
 }
 .voices__stars {
+  /* a band of stars over the violet: none on the dark just under the meadow's foot (that is still ground), and none
+     beside the "first light" line (only the edges of the band reach down that far) */
   position: absolute;
-  inset: 0 0 auto;
-  height: 46%;
+  inset: 10% 0 auto;
+  height: 22%;
   opacity: calc(0.95 - var(--dawn) * 0.55);
-  -webkit-mask: linear-gradient(to bottom, #000 40%, transparent);
-  mask: linear-gradient(to bottom, #000 40%, transparent);
+  -webkit-mask: linear-gradient(to bottom, transparent, #000 25%, #000 50%, transparent);
+  mask: linear-gradient(to bottom, transparent, #000 25%, #000 50%, transparent);
   background:
-    radial-gradient(1.3px 1.3px at 6% 18%, #fff 60%, transparent 100%),
-    radial-gradient(1px 1px at 13% 44%, #e8e9ff 60%, transparent 100%),
-    radial-gradient(1.4px 1.4px at 21% 9%, #fff 60%, transparent 100%),
-    radial-gradient(1px 1px at 27% 31%, #cfd2ff 60%, transparent 100%),
-    radial-gradient(1px 1px at 35% 58%, #e8e9ff 60%, transparent 100%),
-    radial-gradient(1.2px 1.2px at 42% 14%, #fff 60%, transparent 100%),
-    radial-gradient(1px 1px at 52% 36%, #e8e9ff 60%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 59% 6%, #fff 60%, transparent 100%),
-    radial-gradient(1px 1px at 66% 27%, #cfd2ff 60%, transparent 100%),
-    radial-gradient(1.1px 1.1px at 73% 50%, #e8e9ff 60%, transparent 100%),
-    radial-gradient(1.3px 1.3px at 81% 12%, #fff 60%, transparent 100%),
-    radial-gradient(1px 1px at 88% 38%, #e8e9ff 60%, transparent 100%),
-    radial-gradient(1.2px 1.2px at 94% 21%, #fff 60%, transparent 100%),
-    radial-gradient(1px 1px at 3% 62%, #cfd2ff 60%, transparent 100%),
-    radial-gradient(1px 1px at 47% 66%, #e8e9ff 60%, transparent 100%),
-    radial-gradient(1px 1px at 97% 64%, #cfd2ff 60%, transparent 100%);
+    radial-gradient(1.3px 1.3px at 6% 22%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 13% 40%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 21% 12%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 28% 30%, #cfd2ff 60%, transparent 100%),
+    radial-gradient(1px 1px at 36% 44%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 42% 18%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 51% 33%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 58% 10%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 65% 26%, #cfd2ff 60%, transparent 100%),
+    radial-gradient(1.1px 1.1px at 72% 42%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1.3px 1.3px at 80% 16%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 88% 36%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 94% 24%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 4% 62%, #cfd2ff 60%, transparent 100%),
+    radial-gradient(1px 1px at 17% 76%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1px 1px at 85% 68%, #cfd2ff 60%, transparent 100%),
+    radial-gradient(1px 1px at 97% 54%, #e8e9ff 60%, transparent 100%);
 }
 /* the sun, still under the horizon: a warm glow that rises and opens as the section arrives */
 .voices__sun {
   position: absolute;
   left: 50%;
-  top: 56%;
+  top: 45.8%;
   width: max(1500px, 150vw);
-  height: 80%;
+  height: 98.5%;
   translate: -50% calc(-50% + (1 - var(--dawn)) * 17%);
   scale: calc(0.8 + var(--dawn) * 0.2) calc(0.75 + var(--dawn) * 0.25);
   opacity: calc(0.35 + var(--dawn) * 0.65);
@@ -123,15 +129,15 @@
   position: absolute;
   left: -15%;
   right: -15%;
-  top: 55%;
-  height: 26%;
+  top: 44.6%;
+  height: 32%;
   background: radial-gradient(50% 50% at 50% 50%, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.35) 55%, rgba(255, 255, 255, 0));
 }
 .voices__first {
   position: absolute;
   left: 0;
   right: 0;
-  top: 36%;
+  top: 23%;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -168,7 +174,7 @@
   pointer-events: auto;
 }
 .voices__head {
-  padding-top: calc(var(--sky) * 0.62);
+  padding-top: calc(var(--sky) * 0.532);
   max-width: 720px;
   gap: 18px;
 }
@@ -525,7 +531,7 @@
 }
 @media (max-width: 720px) {
   .voices {
-    --sky: clamp(700px, 104vh, 920px);
+    --sky: clamp(570px, 84vh, 750px);
     --card-w: min(calc(100vw - var(--gutter) * 2 - 34px), 360px);
     --np: 22px;
     --lh: 29px;

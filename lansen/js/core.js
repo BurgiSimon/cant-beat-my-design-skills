@@ -24,7 +24,7 @@ const loops = new Set();
 let last = performance.now();
 let running = false;
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // never backwards after a long task
   last = now;
   const t = now / 1000;
   for (const fn of loops) fn(t, dt);

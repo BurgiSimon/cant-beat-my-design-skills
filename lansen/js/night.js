@@ -4,7 +4,7 @@
 // sky), the clock in the corner (6:40 PM to 2:12 AM, its minutes rolling like an odometer), and the tone of the type
 // and the cursor. Under calm: one still frame of the night, every caption stacked and complete. Without WebGL the CSS
 // night underneath does the work (the still, an afterglow and a painted night, faded by the same progress).
-import { $, $$, calm, fine, clamp, smooth, damp, lerp, loopWhileVisible, onScreen, pointer, scrollTo } from "./core.js";
+import { $, $$, calm, fine, clamp, smooth, damp, lerp, lenis, loopWhileVisible, onScreen, pointer } from "./core.js";
 import { Meadow } from "./meadow.js";
 
 const START = 18 * 60 + 40; // 6:40 PM, in minutes
@@ -29,6 +29,7 @@ export default function init(root) {
   const panels = $$("[data-night-panel]", root);
   const kids = panels.map((p) => [...p.children]);
   const cta = $("[data-night-cta]", root);
+  const clockEl = $("[data-night-clock]", root);
   const layer = (cls) => $(`.night__${cls}`, root);
   const scrim = layer("scrim");
   const foot = layer("foot");
@@ -45,6 +46,8 @@ export default function init(root) {
     meadow.ready = false;
     root.classList.remove("has-gl");
     root.classList.add("no-gl");
+    // the scrim's clearing goes back to the painted moon (its place in 60-night.css)
+    for (const k of ["--moon-x", "--moon-y", "--moon-r"]) scrim?.style.removeProperty(k);
     redraw();
   });
   const start = () =>
@@ -61,6 +64,9 @@ export default function init(root) {
         return null;
       }));
 
+  // the moon the painting draws (meadow.js, night branch: the same path, size and portrait rule), css px of the stage
+  const moon = { w: 0, h: 0, hz: 0, x: -1, y: -1 };
+
   // where the horizon goes: --hz of the always-visible screen height (the captions sit in the sky above it)
   const place = () => {
     if (!meadow.ready) return;
@@ -73,6 +79,25 @@ export default function init(root) {
       meadow.horizon = c.bottom - s.top;
     }
     meadow.resize();
+    if (calm || !scrim) return;
+    moon.w = canvas.clientWidth;
+    moon.h = canvas.clientHeight;
+    moon.hz = meadow.horizon;
+    moon.x = moon.y = -1;
+    scrim.style.setProperty("--moon-r", `${Math.min(moon.h * 0.021, moon.w * 0.045).toFixed(1)}px`);
+  };
+  // the scrim behind the captions keeps a clearing round the moon, so it shines at its own white, halo and all
+  const clearMoon = (nt) => {
+    if (!moon.w) return;
+    const rise = smooth(clamp((nt - 0.42) / 0.58));
+    const tall = moon.w <= moon.h * 1.05;
+    const x = moon.w * (tall ? 0.83 : 0.79);
+    const y = moon.hz * (tall ? 0.2 : 1 - lerp(0.1, 0.64, rise));
+    if (Math.abs(x - moon.x) < 0.5 && Math.abs(y - moon.y) < 0.5) return;
+    moon.x = x;
+    moon.y = y;
+    scrim.style.setProperty("--moon-x", `${x.toFixed(1)}px`);
+    scrim.style.setProperty("--moon-y", `${y.toFixed(1)}px`);
   };
 
   // ── under calm: one frame of the night, and nothing moves ──
@@ -97,8 +122,8 @@ export default function init(root) {
 
   // ── live ──
   root.classList.add("is-live");
-  const tick = clock($("[data-night-clock]", root));
-  const state = { p: 0, mins: START, dark: null };
+  const tick = clock(clockEl);
+  const state = { p: 0, mins: START, dark: null, arrive: -1 };
   // the painting is made a screen and a half early, and drawn once, so it is there before it is seen
   const off = onScreen(
     root,
@@ -128,11 +153,24 @@ export default function init(root) {
   });
   document.fonts?.ready.then(() => (stageH = stage.offsetHeight));
 
-  // the button in the last caption: reaching it from the keyboard brings the night on
+  // the button in the last caption: reaching it from the keyboard brings the night on at once. Not a glide: the next
+  // Tab would come while it still ran, and it would carry the page away from wherever focus had gone. Only from the
+  // keyboard: a press of the mouse focuses it too, and a jump then would move the button out from under the pointer
+  const keyed = () => {
+    try {
+      return cta.matches(":focus-visible");
+    } catch {
+      return true; // a browser that cannot tell: as before
+    }
+  };
   cta?.addEventListener("focus", () => {
-    if (state.p > WINDOWS[4][1]) return;
-    const travel = root.offsetHeight - stageH;
-    scrollTo(root.getBoundingClientRect().top + scrollY + travel * 0.96, { duration: 1.6 });
+    if (!keyed()) return;
+    const r = root.getBoundingClientRect();
+    const travel = r.height - stageH;
+    if (-r.top / travel > WINDOWS[4][1]) return;
+    const y = r.top + scrollY + travel * 0.96;
+    if (lenis) lenis.scrollTo(y, { immediate: true });
+    else window.scrollTo({ top: y, behavior: "instant" });
   });
 
   // everything that follows the scroll (only written when the progress moves)
@@ -194,6 +232,12 @@ export default function init(root) {
       const target = Math.round(START + (END - START) * Math.pow(p, 1.5));
       state.mins = Math.abs(target - state.mins) < 0.002 ? target : damp(state.mins, target, 9, dt);
       tick?.(state.mins, p);
+      // and it comes in with the stage as it settles under the header, not before (alone over the fog it is a stray)
+      const arrive = 1 - ss(0, 0.2, s.top / stageH);
+      if (clockEl && Math.abs(arrive - state.arrive) > 0.004) {
+        state.arrive = arrive;
+        clockEl.style.opacity = arrive.toFixed(3);
+      }
 
       const m = meadow.ready ? meadow : null;
       if (!m) return;
@@ -223,6 +267,7 @@ export default function init(root) {
       m.u.pointerVel = [cur.vx, cur.vy];
       m.u.night = damp(m.u.night, p, 10, dt);
       m.u.push = damp(m.u.push, 0.16 * smooth(p), 10, dt);
+      clearMoon(m.u.night);
       // adapt first: a change of resolution clears the canvas, and this frame's drawing then fills it again
       m.adapt(dt);
       m.render(t - t0 + 3.0);

@@ -1,4 +1,4 @@
-// Voices: notes from the quiet hours.
+// Voices: notes from before dawn.
 //   · the dawn comes up as the section arrives (--dawn on the sky, scrubbed by the scroll)
 //   · the notes are dealt onto the fog the first time the row is seen; a highlighter passes over each
 //   · the row is a native scroll strip with snap points (touch swipes it natively); on fine pointers it also drags and

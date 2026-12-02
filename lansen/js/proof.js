@@ -1,4 +1,4 @@
-// Proof: "Trusted by 14,000 …" counts up the first time it arrives; the products built with Lansen drift past in an
+// Proof: "Home to 14,000+ …" counts up the first time it arrives; the products built with Lansen drift past in an
 // endless row that hurries and leans with the scroll and slows under the pointer. Under reduced motion (and without
 // scripts) the number is final and the row is a still, wrapped list.
 import { $, $$, calm, fine, gsap, ScrollTrigger, once, loopWhileVisible, damp, clamp, countUp } from "./core.js";
@@ -7,29 +7,30 @@ const BASE = 30; // px per second, at rest
 
 export default function init(root) {
   counter(root);
-  if (calm) return;
   veil(root);
+  if (calm) return;
   marquee(root);
 }
 
-// the soft fog over the foot of the hero comes in as you begin to scroll (never on the hero's first frame)
+// the soft fog over the foot of the hero grows up from the page in the first breath of scroll (never on the hero's
+// first frame). It eases out, so the painting's foot is softened almost at once; under reduced motion it is simply
+// there as soon as you have scrolled (no scrub)
 function veil(root) {
   if (!ScrollTrigger) return;
-  ScrollTrigger.create({
-    trigger: root,
-    start: "top bottom",
-    end: "top 72%",
-    onUpdate: (st) => root.style.setProperty("--veil", st.progress.toFixed(3)),
-    onRefresh: (st) => root.style.setProperty("--veil", st.progress.toFixed(3)),
-  });
+  const set = (st) => {
+    const p = st.progress;
+    root.style.setProperty("--veil", (calm ? (p > 0 ? 1 : 0) : 1 - (1 - p) ** 2).toFixed(3));
+  };
+  ScrollTrigger.create({ trigger: root, start: "top bottom", end: "top 92%", onUpdate: set, onRefresh: set });
 }
 
 function counter(root) {
   const el = $("[data-count]", root);
   if (!el || calm || !gsap) return;
   const to = +el.dataset.count;
-  el.textContent = "0";
-  once(el, () => countUp(el, to, { duration: 2.4 }), "0px 0px -18% 0px");
+  const suffix = el.dataset.suffix || "";
+  el.textContent = `0${suffix}`;
+  once(el, () => countUp(el, to, { duration: 2.4, suffix }), "0px 0px -18% 0px");
 }
 
 function marquee(root) {

@@ -88,6 +88,10 @@ p {
   outline-offset: 3px;
   border-radius: 4px;
 }
+/* a section an in-page link moved focus to (ui.js) is a place, not a control: no ring round all of it */
+:is(main, section, footer)[tabindex="-1"]:focus {
+  outline: none;
+}
 html {
   scrollbar-color: rgba(75, 74, 217, 0.45) transparent;
 }
@@ -385,6 +389,12 @@ html {
 .btn--block {
   width: 100%;
 }
+/* forced colours drop backgrounds and shadows: keep an edge so a button still reads as one */
+@media (forced-colors: active) {
+  .btn {
+    border: 1px solid ButtonText;
+  }
+}
 .btn[aria-busy="true"] {
   pointer-events: none;
   color: transparent;
@@ -553,6 +563,13 @@ html {
   transition:
     opacity 1s var(--ease-out) var(--d, 0s),
     transform 1.1s var(--ease-out) var(--d, 0s);
+}
+/* focus never lands on something still waiting to reveal (reveals.js also marks it in for good) */
+.js:not(.is-calm) [data-reveal]:focus-within {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+  transition-duration: 0.45s;
 }
 .js:not(.is-calm) [data-split] {
   visibility: hidden;

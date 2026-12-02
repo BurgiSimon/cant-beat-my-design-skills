@@ -1,4 +1,4 @@
-// Footer: the live line ("It’s 11:42 PM where you are. A good hour to build.": the visitor's own time, each new
+// Footer: the live line ("It’s 11:42 p.m. where you are. A good hour to build.": the visitor's own time, each new
 // minute rolling in digit by digit, the second sentence following the hour), and the giant wordmark: its letters rise
 // one by one as it enters, the pixel mark gathers as their full stop, and the letters lean, very slightly, toward the
 // pointer, like stalks toward the light (a shear on their feet, so the baseline stays true). Under calm: the time still keeps up (no roll), the wordmark simply stands.
@@ -18,9 +18,10 @@ const MOODS = [
   [24, "A good hour to build."], // late night
 ];
 const mood = (h) => MOODS.find(([until]) => h < until)[1];
+// written as the page's prose writes the hour ("a 2 a.m. note", "At 8 a.m."); PM is for the mono labels of the mock UIs
 const clockText = (d) => {
   const h = d.getHours();
-  return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "a.m." : "p.m."}`;
 };
 
 function liveLine(p) {
