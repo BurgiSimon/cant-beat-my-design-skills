@@ -5,6 +5,22 @@ import { $, $$, html, calm, gsap, split, stopScroll, resumeScroll, emit } from "
 import { hero } from "./hero.js";
 
 export default async function init() {
+  // from here the intro owns the timing: the page's 6 s fallback (page.html) must not show everything mid-count and
+  // have the entrance blank it again. Its own caps end it within seconds; if it ever fails, the page shows anyway.
+  clearTimeout(window.__lansenFallback);
+  try {
+    await play();
+  } catch (err) {
+    $(".loader")?.style.setProperty("display", "none");
+    if (gsap) gsap.set([$("[data-mark]"), $(".header__word"), $(".header__signin")].filter(Boolean), { clearProps: "opacity,transform" });
+    resumeScroll();
+    hero.ready.then((m) => m && (m.u.reveal = 1));
+    html.classList.add("is-ready");
+    throw err;
+  }
+}
+
+async function play() {
   const title = $("[data-hero-title]");
   const sub = $("[data-hero-sub]");
   const cta = $("[data-hero-cta]");
@@ -32,7 +48,6 @@ export default async function init() {
   // split the headline into characters (the hero's "beautifully." ripple uses them too)
   const lines = $$(".hero__line", title);
   const chars = lines.map((l) => split(l, "chars")?.chars ?? []);
-  title.style.visibility = "visible";
 
   if (ready) {
     hero.ready.then((m) => m && (m.u.reveal = 1));
@@ -59,15 +74,16 @@ export default async function init() {
     Promise.all([document.fonts?.ready, still?.decode?.().catch(() => {})]).then(() => (loaded = true));
     const started = performance.now();
     await new Promise((resolve) => {
-      let prev = performance.now();
+      let prev = null;
       const tick = (now) => {
-        const dt = Math.min(0.05, (now - prev) / 1000);
+        // a frame's stamp can be older than the last one seen after a long task: never step backwards
+        const dt = prev === null ? 0 : Math.max(0, Math.min(0.05, (now - prev) / 1000));
         prev = now;
         // ease toward 88% while loading, then run to 100 — never shorter than a breath (1.1 s)
         const ok = loaded && now - started > 1100;
         const target = ok ? 100 : 88;
         progress.v += (target - progress.v) * (1 - Math.exp(-dt * (ok ? 7 : 1.6)));
-        pct.textContent = String(Math.min(100, Math.round(progress.v)));
+        pct.textContent = String(Math.max(0, Math.min(100, Math.round(progress.v))));
         if (ok && progress.v > 99.4) {
           pct.textContent = "100";
           resolve();
@@ -111,7 +127,10 @@ export default async function init() {
 
   // ── the meadow clears and the type rises ──
   const meadow = await Promise.race([hero.ready, new Promise((r) => setTimeout(() => r(null), 2500))]);
+  // the headline shows only as its letters start to rise (not in the wait above, or it would sit there whole and
+  // then vanish into the entrance)
   html.classList.add("is-ready");
+  title.style.visibility = "visible";
   const tl = gsap.timeline({ onComplete: done });
   if (meadow) {
     meadow.u.reveal = first ? 0 : 0.35;

@@ -306,6 +306,24 @@ function loadImage(src) {
   });
 }
 
+// The painting and its data map are decoded once and shared by every meadow on the page (the hero, After hours, the
+// closing call): the later ones only upload them, instead of decoding the same picture again in the middle of a
+// scroll. A bitmap carries its own colour handling (the data map must stay exact); without one, the image itself.
+const sources = new Map();
+function source(src, color) {
+  const key = `${color ? "c" : "d"}:${src}`;
+  if (!sources.has(key)) {
+    const p = loadImage(src).then((img) =>
+      window.createImageBitmap
+        ? createImageBitmap(img, { premultiplyAlpha: "none", colorSpaceConversion: color ? "default" : "none" }).catch(() => img)
+        : img,
+    );
+    p.catch(() => sources.delete(key));
+    sources.set(key, p);
+  }
+  return sources.get(key);
+}
+
 export class Meadow {
   /** canvas: where to draw; opts.image / opts.data: urls; opts.maxDpr caps the resolution. */
   constructor(canvas, opts = {}) {
@@ -359,8 +377,8 @@ export class Meadow {
     for (const n of ["uImg", "uData", "uRes", "uImgSize", "uScale", "uOffset", "uTime", "uParallax", "uPointer", "uPointerVel", "uPush", "uReveal", "uFog", "uNight", "uWind", "uDetail"])
       this.loc[n] = gl.getUniformLocation(prog, n);
 
-    const [img, data] = await Promise.all([loadImage(this.opts.image), loadImage(this.opts.data)]);
-    this.imgSize = [img.naturalWidth, img.naturalHeight];
+    const [img, data] = await Promise.all([source(this.opts.image, true), source(this.opts.data, false)]);
+    this.imgSize = [img.naturalWidth || img.width, img.naturalHeight || img.height];
     this.texture(0, img, true);
     this.texture(1, data, false);
     gl.uniform1i(this.loc.uImg, 0);

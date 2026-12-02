@@ -37,7 +37,6 @@
 }
 .footer__lead {
   display: grid;
-  gap: 22px;
   justify-items: start;
 }
 .footer__now {
@@ -77,26 +76,6 @@
   /* each sentence on a line of its own, as the headlines have */
   display: block;
 }
-.footer__sky {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 14.5px;
-  line-height: 1.5;
-  color: var(--muted);
-  text-wrap: balance; /* on a phone it breaks into two even lines, not a line and "your sky." */
-}
-.footer__sky::before {
-  /* a small moon: a disc with a bite out of it */
-  content: "";
-  width: 10px;
-  height: 10px;
-  flex: none;
-  margin-top: calc((1.5em - 10px) / 2); /* centred on the first line */
-  border-radius: 50%;
-  background: radial-gradient(circle at 72% 32%, transparent 0 3.4px, var(--iris-mark) 3.9px);
-}
-
 .footer__nav {
   display: grid;
   grid-template-columns: repeat(3, max-content);
@@ -256,6 +235,20 @@
   transition: scale 700ms var(--ease-back) calc(620ms + var(--j, 0) * 45ms);
 }
 
+/* ── touch: every link a 44px target, the rows touching (the label steps 6px closer, so its distance to the first
+   link stays as it was) ── */
+@media (max-width: 720px), (pointer: coarse) {
+  .footer__head {
+    margin-bottom: 12px;
+  }
+  .footer__list {
+    gap: 0;
+  }
+  .footer__link {
+    min-height: 44px;
+  }
+}
+
 /* ── smaller screens ── */
 @media (max-width: 1100px) {
   .footer__top {
@@ -279,11 +272,11 @@
   }
   .footer__nav {
     /* Explore on the left; Begin and Wander stacked on the right, Wander's label on the row of Explore's last link
-       (the label's line and margin 35.8px, then rows of 32px + 4px: FAQ's middle is 159.8px down, Begin ends at
-       103.8px, the label's middle is 8.9px under its top) */
+       (the label's line and margin 29.8px, then rows of 44px: FAQ's middle is 183.8px down, Begin ends at 117.8px,
+       the label's middle is 8.9px under its top) */
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 24px;
-    row-gap: 47px;
+    row-gap: 57.1px;
   }
   .footer__col:first-child {
     grid-row: span 2;

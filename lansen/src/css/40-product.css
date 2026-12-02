@@ -1,8 +1,9 @@
-/* Product: one idea, four movements. A white app window floats on soft fog with a faint iris light behind it; beside
-   it the four steps, the active one in ink with a hairline of iris filling as you read. js/product.js pins the stage on
-   desktop and scrubs the window from a 2 a.m. note to a launch; on phones, under reduced motion and without scripts
-   every step gets its own small window (.is-stacked), resting complete. Everything inside the window is HTML.
-   Classes: .product__* for the section, .pm-* for the mock app (always under .product). */
+/* Product: one idea, four movements. At rest (phones, reduced motion, no scripts, short screens) every step carries
+   its own small window, complete. On desktop js/product.js moves the four screens into one white app window floating
+   on soft fog with a faint iris light behind it (.is-pinned), pins the stage and scrubs the window from a 2 a.m. note
+   to a launch; beside it the four steps, the active one in ink with a hairline of iris filling as you read.
+   Everything inside the windows is HTML. Classes: .product__* for the section, .pm-* for the mock app (always under
+   .product). */
 
 .product {
   --pm-ink: var(--ink);
@@ -12,6 +13,7 @@
   --pm-win-h: clamp(500px, calc(100svh - 250px), 620px);
   padding-bottom: clamp(40px, 5vw, 80px);
   background: linear-gradient(180deg, var(--paper) 0, var(--fog) 300px, var(--fog) calc(100% - 300px), var(--paper) 100%);
+  overflow-x: clip; /* the launch pixels fly wide; on phones they would widen the page (the pinned stage is fixed: not clipped) */
 }
 
 /* ── head ── */
@@ -198,10 +200,11 @@
     line-height: 1.45;
   }
   .product__grid {
-    padding-block: 64px 40px;
+    padding-block: 80px 40px; /* clear of the header's bar (it returns on the way up) */
   }
 }
-/* short laptop screens: the call to action stays (without its fine print) as long as the four steps leave room for it */
+/* short laptop screens: the call to action stays (without its fine print) as long as the four steps leave room for it
+   (below 620px tall the stage does not pin: js/product.js keeps the small windows) */
 @media (min-width: 900px) and (max-height: 800px) {
   .product.is-pinned .product__cta {
     margin-top: 14px;
@@ -210,14 +213,14 @@
     display: none;
   }
 }
-@media (min-width: 900px) and (max-height: 640px), (min-width: 900px) and (max-width: 1100px) and (max-height: 740px) {
+@media (min-width: 900px) and (max-height: 700px), (min-width: 900px) and (max-width: 1100px) and (max-height: 740px) {
   .product.is-pinned .product__cta {
     display: none;
   }
 }
 @media (min-width: 900px) and (max-width: 1100px) {
   .product__grid {
-    grid-template-columns: minmax(250px, 0.95fr) minmax(0, 2fr);
+    grid-template-columns: minmax(270px, 1fr) minmax(0, 2fr); /* room for three lines a step, so the four fit 620px */
     gap: 40px;
   }
 }
@@ -440,9 +443,6 @@
   padding: 0 16px 0 26px;
   box-shadow: inset 0 -1px 0 var(--pm-hair);
 }
-.product .pm-dots--bar {
-  display: none;
-}
 .product .pm-bar__titles {
   display: grid;
   min-width: 0;
@@ -493,7 +493,7 @@
   overflow: hidden;
   background: var(--paper);
 }
-/* without scripts the window rests on the first movement */
+/* the app window shows one movement at a time (js fades the others in) */
 .product .pm-screen:not(:first-child) > .pm-ui {
   visibility: hidden;
 }
@@ -635,7 +635,7 @@
 }
 .product .pm-pal {
   position: absolute;
-  top: clamp(44px, 18%, 120px);
+  top: clamp(44px, 18%, 82px); /* its foot in the gap above "Earlier this week", not across it */
   left: 0;
   right: 0;
   width: min(470px, calc(100% - 36px));
@@ -1690,7 +1690,8 @@
   }
 }
 
-/* ── stacked: phones, reduced motion, no scripts on small screens (js adds .is-stacked; screens move into minis) ── */
+/* ── at rest: one small window per step (everything but the pinned desktop story; js moves the screens out of the
+   small windows into the app window when it pins) ── */
 .product .pm-mini {
   position: relative;
   margin-top: 22px;
@@ -1742,74 +1743,77 @@
 .product .pm-mini .pm-launch {
   height: auto;
 }
+.product.is-pinned .pm-mini {
+  display: none;
+}
 
-.product.is-stacked .product__grid {
+.product:not(.is-pinned) .product__grid {
   display: block;
   min-height: 0;
   padding-block: clamp(48px, 7vw, 88px) 0;
 }
-.product.is-stacked .product__mock {
+.product:not(.is-pinned) .product__mock {
   display: none;
 }
-.product.is-stacked .product__steps {
+.product:not(.is-pinned) .product__steps {
   gap: clamp(48px, 7vw, 72px);
 }
-.product.is-stacked .product__step {
+.product:not(.is-pinned) .product__step {
   display: block;
   padding: 0;
 }
-.product.is-stacked .product__rail {
+.product:not(.is-pinned) .product__rail {
   display: none;
 }
-.product.is-stacked .product__num {
+.product:not(.is-pinned) .product__num {
   display: block;
   padding: 0;
   line-height: 1.4;
   color: var(--iris);
 }
-.product.is-stacked .product__name {
+.product:not(.is-pinned) .product__name {
   margin-top: 6px;
   line-height: 1.05;
 }
-.product.is-stacked .product__desc {
+.product:not(.is-pinned) .product__desc {
   max-width: 44ch;
 }
-.product.is-stacked .product__cta {
+.product:not(.is-pinned) .product__cta {
   padding-left: 0;
   margin-top: clamp(48px, 7vw, 72px);
 }
 @media (min-width: 900px) {
-  .product.is-stacked .product__steps {
+  .product:not(.is-pinned) .product__steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 80px clamp(40px, 5vw, 72px);
   }
-  .product.is-stacked .product__step {
+  .product:not(.is-pinned) .product__step {
     display: flex;
     flex-direction: column;
   }
-  .product.is-stacked .product__desc {
+  .product:not(.is-pinned) .product__desc {
     min-height: 3em;
   }
-  .product.is-stacked .product__step .pm-mini {
+  .product:not(.is-pinned) .product__step .pm-mini {
     flex: 1;
     display: flex;
     flex-direction: column;
     margin-top: 26px;
   }
-  .product.is-stacked .pm-mini__area,
-  .product.is-stacked .pm-mini .pm-screen,
-  .product.is-stacked .pm-mini .pm-ui {
+  .product:not(.is-pinned) .pm-mini__area,
+  .product:not(.is-pinned) .pm-mini .pm-screen,
+  .product:not(.is-pinned) .pm-mini .pm-ui {
     flex: 1;
     display: flex;
     flex-direction: column;
   }
-  .product.is-stacked .pm-mini .pm-ui > * {
+  .product:not(.is-pinned) .pm-mini .pm-ui > * {
     flex: 1;
   }
-  .product.is-stacked .pm-mini .pm-ui {
+  .product:not(.is-pinned) .pm-mini .pm-ui {
     min-height: 400px;
   }
-  .product.is-stacked .product__cta {
+  .product:not(.is-pinned) .product__cta {
     justify-content: center;
   }
 }
@@ -1854,28 +1858,6 @@
   }
   .product__cta {
     padding-left: 0;
-  }
-  /* (without scripts the big window stays, sized to its first movement) */
-  .product .pm-win {
-    grid-template-columns: minmax(0, 1fr);
-    height: auto;
-  }
-  .product .pm-screen:first-child,
-  .product .pm-screen:first-child > .pm-ui {
-    position: relative;
-    inset: auto;
-  }
-  .product .pm-screen:first-child > .pm-ui {
-    min-height: 340px;
-  }
-  .product .pm-side {
-    display: none;
-  }
-  .product .pm-dots--bar {
-    display: flex;
-  }
-  .product .pm-bar {
-    padding-left: 16px;
   }
 }
 @media (max-width: 560px) {

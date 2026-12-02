@@ -18,7 +18,7 @@
   max-width: 820px;
 }
 .features__lede {
-  max-width: 42ch;
+  max-width: 34ch; /* two lines that break after "its job," */
 }
 
 /* ── the grid ── */
@@ -510,6 +510,10 @@
 .features .f-focus__btn:disabled {
   cursor: default;
   opacity: 0.55;
+}
+/* without a script the fields can't play: they (and the invitation to press one) are not offered */
+.no-js .features :is(.f-focus__btns, .f-focus__hint) {
+  display: none;
 }
 .features .f-focus__note {
   min-height: 1.5em;
@@ -1209,6 +1213,11 @@
   margin-top: 12px;
   border-radius: 10px;
   touch-action: pan-y;
+  /* focused from the keyboard, the page keeps the summary and the day's readout above it (up to three lines on a
+     narrow card) and the days below it in view, clear of the header */
+  scroll-margin: 108px 0 40px;
+}
+.features .f-stats__plot[role="slider"] {
   cursor: ew-resize;
 }
 .features .f-stats__plot:focus-visible {
@@ -1385,6 +1394,9 @@
   box-shadow: inset 0 0 0 1px var(--line), 0 4px 12px -6px rgba(40, 40, 120, 0.25);
   color: var(--iris);
 }
+.features .f-vault__lock[inert] {
+  cursor: default; /* without a script it is only the picture of a lock */
+}
 .features .f-vault__lock svg {
   width: 22px;
   height: 22px;
@@ -1443,9 +1455,6 @@
   }
   .features .f-vault__lock {
     grid-row: 1;
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
   }
   .features .f-vault__line {
     grid-column: 1 / -1;

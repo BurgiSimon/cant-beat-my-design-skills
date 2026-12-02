@@ -34,7 +34,8 @@ export default function init(root) {
       0,
     );
     const total = tl.duration();
-    const read = { trigger: statement, start: "top 82%", end: "bottom 42%", scrub: 0.7 };
+    // fully lit by the time the statement sits in the middle of the screen, where it is read
+    const read = { trigger: statement, start: "top 82%", end: "bottom 70%", scrub: 0.7 };
 
     if (ctx.conditions.wide) {
       // the iris stands beside the statement: it is drawn over the same reading

@@ -11,6 +11,7 @@ export default async function init(root) {
   const canvas = $("[data-meadow]", root);
   const cta = $("[data-hero-cta]", root);
   const content = $(".hero__content", root);
+  const title = $("[data-hero-title]", root);
 
   // ── the painting ──
   const meadow = new Meadow(canvas, { maxDpr: fine ? 1.5 : 1.25 });
@@ -27,16 +28,32 @@ export default async function init(root) {
       return null;
     });
 
+  // the button's foot at rest, from the hero's top: offsets ignore transforms, so the scroll drift (and the entrance)
+  // never move the horizon, whenever this is measured (a deep link, a reload mid-page, a resize while scrolled)
+  const top = (el) => {
+    let y = 0;
+    for (; el; el = el.offsetParent) y += el.offsetTop;
+    return y;
+  };
   const place = () => {
     if (!meadow.ready) return;
-    const r = root.getBoundingClientRect();
-    const b = cta.getBoundingClientRect();
     const u = innerWidth / 1440;
     // in the shot the horizon is 12 shot-px under the button; on phones a little more air
-    meadow.horizon = b.bottom - r.top + (innerWidth >= 900 ? 12 * u : 18);
+    meadow.horizon = top(cta) + cta.offsetHeight - top(root) + (innerWidth >= 900 ? 12 * u : 18);
     meadow.focusX = innerWidth < 600 ? 0.5 : 0.5;
     meadow.resize();
   };
+  // where the header's frosted bar ends (its ::before: 10 + 60px, on phones 8 + 52px)
+  let barBottom = 70;
+  let titleTop = 0; // the title's top in the content's own px (padding; offsets ignore the drift)
+  const measureBar = () => {
+    titleTop = title?.offsetTop ?? 0;
+    const header = $("[data-header]");
+    if (!header) return;
+    const cs = getComputedStyle(header, "::before");
+    barBottom = parseFloat(cs.top) + parseFloat(cs.height) || barBottom;
+  };
+  measureBar();
   hero.ready.then(() => {
     place();
     meadow.render(0);
@@ -44,7 +61,10 @@ export default async function init(root) {
   let rt;
   addEventListener("resize", () => {
     clearTimeout(rt);
-    rt = setTimeout(place, 80);
+    rt = setTimeout(() => {
+      measureBar();
+      place();
+    }, 80);
   });
   document.fonts?.ready.then(place);
 
@@ -57,10 +77,26 @@ export default async function init(root) {
       end: "bottom top",
       onUpdate: (st) => {
         const p = st.progress;
+        const ty = -p * 90;
         state.push = p;
         state.fog = clamp((p - 0.45) / 0.55) ** 1.4 * 0.9;
-        content.style.transform = `translate3d(0, ${(-p * 90).toFixed(2)}px, 0)`;
+        content.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0)`;
         content.style.opacity = String(1 - clamp((p - 0.25) / 0.6) * 0.85);
+        // the frosted bar arrives at 40px: the type dissolves into its lower edge rather than showing through it
+        // half-cut. The mask's clear edge sits on the bar's bottom (in the content's own px), eased in over 60px. It
+        // starts only as far above the bar as it must for the title not to fade at once when the bar arrives (none on
+        // a desktop, a little on a phone, where the title sits closer), so on a phone too the title never lingers
+        // under the bar while the edge catches up.
+        const s = st.scroll() - st.start;
+        const e = clamp((s - 40) / 60);
+        let mask = "";
+        if (e > 0) {
+          const lag = clamp(barBottom + 96 + (40 * 90) / (st.end - st.start || 1) - titleTop, 0, 160);
+          const edge = barBottom + s - ty - (1 - e) * lag;
+          mask = `linear-gradient(to bottom, transparent ${edge.toFixed(1)}px, #000 ${(edge + 56).toFixed(1)}px)`;
+        }
+        content.style.webkitMaskImage = mask;
+        content.style.maskImage = mask;
       },
     });
   }

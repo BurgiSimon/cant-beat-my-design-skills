@@ -3,8 +3,9 @@
 // night's inbox; its row opens into a one-page brief where Wren asks two questions; a card crosses the board while a
 // Focus field counts down; the waitlist rolls up and the Launch button is pressed, letting go of a few iris pixels
 // (once each time you arrive there). The steps beside it follow along and take you to their stage.
-// Under 900px, under reduced motion and without GSAP every step gets its own small window instead (each screen is
-// moved into it); on phones each one plays its little moment once as it comes into view. Under calm: all at rest.
+// At rest every step has its own small window (the HTML: what phones, reduced motion, short screens and no scripts get);
+// the pin moves the four screens out of them into the one app window. On phones each small window plays its little
+// moment once as it comes into view. Under calm: all at rest.
 import { $, $$, calm, gsap, ScrollTrigger, scrollTo, onScreen, once, loopWhileVisible, clamp, damp } from "./core.js";
 
 const NOTE = "an app that pairs pressed flowers with the stories behind them?";
@@ -73,7 +74,9 @@ export default function init(root) {
   if (!el.stage || el.screens.length !== 4 || el.steps.length !== 4) return;
   const uis = el.screens.map((s) => $(".pm-ui", s));
   const stageReveals = qa(".product__stage [data-reveal]");
-  const homes = el.screens.map((s) => s.parentNode);
+  const area = q("[data-pm-area]");
+  const minis = el.steps.map((li) => $(".pm-mini", li));
+  const homes = el.screens.map((s) => s.parentNode); // each screen lives in its step's small window
   const state = { st: null, active: -1, focusOn: false, remaining: FOCUS_START, armed: true, pressed: true, typed: -1, want: 0, shown: null };
 
   // CSS loops (the caret, Wren's dots, the Focus field's bars, the live dot) only run while the section is on screen
@@ -90,10 +93,11 @@ export default function init(root) {
     clearTimeout(typingTimer);
     typingTimer = setTimeout(() => el.pal.classList.remove("is-typing"), 420);
   };
-  const setInbox = (n) => (el.inboxCount.textContent = String(n));
+  const text = (node, v) => node.textContent !== v && (node.textContent = v);
+  const setInbox = (n) => text(el.inboxCount, String(n));
   const setCounts = (moved) => {
-    el.nNow.textContent = moved ? "3" : "2";
-    el.nNext.textContent = moved ? "2" : "3";
+    text(el.nNow, moved ? "3" : "2");
+    text(el.nNext, moved ? "2" : "3");
   };
   const drawFocus = () => {
     const s = Math.max(0, Math.ceil(state.remaining));
@@ -156,7 +160,7 @@ export default function init(root) {
     if (!host) return;
     const hr = host.getBoundingClientRect();
     const br = el.go.getBoundingClientRect();
-    if (!br.width) return;
+    if (!br.width || br.bottom < 0 || br.top > innerHeight) return; // not for a button the reader has left behind
     const cx = br.left + br.width / 2 - hr.left;
     const cy = br.top + br.height * 0.3 - hr.top;
     const colors = ["var(--iris-mark)", "var(--iris-hi)", "var(--violet)", "var(--iris-mark)", "var(--lilac)", "var(--iris)"];
@@ -184,10 +188,14 @@ export default function init(root) {
   }
 
   // ── each movement's own motion, written once: (timeline, where it starts, time scale: 1 = timeline units) ──
+  // What a tween cannot draw by itself (the typed note, the counts, the waitlist) is read off its values by a reader.
+  // The readers also run after a jump: a refresh (a deep link, a resize) moves the scrubbed timeline without callbacks.
+  let readers = [];
+  const reader = (fn) => (readers.push(fn), fn);
   function captureMotion(tl, at, k) {
     const p = { n: 0 };
     showTyped(0);
-    tl.fromTo(p, { n: 0 }, { n: NOTE.length, duration: 0.5 * k, ease: typing, onUpdate: () => showTyped(p.n) }, at);
+    tl.fromTo(p, { n: 0 }, { n: NOTE.length, duration: 0.5 * k, ease: typing, onUpdate: reader(() => showTyped(p.n)) }, at);
     return tl;
   }
   // ↵, the palette drops away and the note lands under the night's earlier notes; the week's older ones make room
@@ -200,7 +208,7 @@ export default function init(root) {
       .fromTo(el.veil, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.16 * k, ease: "power1.out" }, at + 0.1 * k)
       .fromTo(el.earlier, { y: () => -el.newRow.offsetHeight }, { y: 0, duration: 0.18 * k, ease: "power2.inOut" }, at + 0.12 * k)
       .fromTo(el.newRow, { autoAlpha: 0, y: -18 }, { autoAlpha: 1, y: 0, duration: 0.18 * k, ease: "back.out(1.6)" }, at + 0.14 * k)
-      .fromTo(inbox, { n: 3 }, { n: 4, duration: 0.01 * k, ease: "none", onUpdate: () => setInbox(inbox.n > 3.5 ? 4 : 3) }, at + 0.18 * k);
+      .fromTo(inbox, { n: 3 }, { n: 4, duration: 0.01 * k, ease: "none", onUpdate: reader(() => setInbox(inbox.n > 3.5 ? 4 : 3)) }, at + 0.18 * k);
     return tl;
   }
   function shapeMotion(tl, at, k) {
@@ -235,7 +243,7 @@ export default function init(root) {
       .fromTo(el.ghost, { opacity: 0 }, { opacity: 1, duration: 0.08 * k, ease: "none" }, at + 0.06 * k)
       .fromTo(el.moving, { x: () => from().x, y: () => from().y }, { x: 0, y: 0, duration: 0.3 * k, ease: "power2.inOut" }, at + 0.05 * k)
       .fromTo(el.follower, { y: push }, { y: 0, duration: 0.2 * k, ease: "power2.inOut" }, at + 0.14 * k)
-      .fromTo(c, { moved: 0 }, { moved: 1, duration: 0.01 * k, ease: "none", onUpdate: () => setCounts(c.moved > 0.5) }, at + 0.2 * k)
+      .fromTo(c, { moved: 0 }, { moved: 1, duration: 0.01 * k, ease: "none", onUpdate: reader(() => setCounts(c.moved > 0.5)) }, at + 0.2 * k)
       .to(el.ghost, { opacity: 0, duration: 0.05 * k, ease: "none" }, at + 0.33 * k)
       .to(el.moving, { scale: 1, rotation: 0, duration: 0.09 * k, ease: "power2.inOut" }, at + 0.33 * k)
       .to(el.lift, { opacity: 0, duration: 0.1 * k, ease: "power2.inOut" }, at + 0.33 * k);
@@ -245,13 +253,15 @@ export default function init(root) {
   function launchMotion(tl, at, k) {
     const c = { v: WAIT[0] };
     setWaitlist(WAIT[0]);
-    tl.fromTo(c, { v: WAIT[0] }, { v: WAIT[1], duration: 0.42 * k, ease: "power1.inOut", onUpdate: () => setWaitlist(c.v) }, at);
+    tl.fromTo(c, { v: WAIT[0] }, { v: WAIT[1], duration: 0.42 * k, ease: "power1.inOut", onUpdate: reader(() => setWaitlist(c.v)) }, at);
     return tl;
   }
 
   // ── desktop: the pinned, scrubbed story ──
   function pinMode() {
+    el.screens.forEach((s) => area.appendChild(s));
     root.classList.add("is-pinned");
+    readers = [];
     state.shown = null;
     el.gos.forEach((b) => (b.hidden = false));
     odo = odometer(el.odo);
@@ -304,7 +314,9 @@ export default function init(root) {
       launchMotion(tl, 3.16, 1);
       tl.set({}, {}, 4);
 
-      tl.eventCallback("onUpdate", () => {
+      // everything around the tweens follows the timeline's time; after a jump (jumped = true) it lands on the frame
+      // as it is: the readers catch up, the reels stand on the number, and a launch already made is not made again
+      const sync = (jumped) => {
         const t = tl.time();
         let idx = 0;
         while (idx < 3 && t >= BOUNDS[idx + 1]) idx++;
@@ -314,8 +326,21 @@ export default function init(root) {
         state.focusOn = idx === 2;
         if (t < BOUNDS[3]) state.armed = true; // the pixels fly once per arrival at Launch
         const live = t >= PRESS;
+        if (jumped) {
+          readers.forEach((r) => r());
+          state.shown = Math.round(state.want);
+          odo?.set(state.shown);
+          if (live !== state.pressed) {
+            state.pressed = live;
+            state.armed = !live;
+            gsap.killTweensOf(el.go);
+            gsap.set(el.go, { scale: 1 });
+            el.launch.classList.toggle("is-live", live);
+          }
+        }
         if (live !== state.pressed) press(live, el.burst);
-      });
+      };
+      tl.eventCallback("onUpdate", () => sync(false));
 
       state.st = ScrollTrigger.create({
         trigger: el.stage,
@@ -330,8 +355,9 @@ export default function init(root) {
         // while pinned nothing in the stage moves up any further, so whatever has not faded in yet does so now
         // (on a short screen the call to action sits below the reveal line and would otherwise never appear)
         onToggle: (self) => self.isActive && stageReveals.forEach((r) => r.classList.add("is-in")),
+        onRefresh: () => sync(true),
       });
-      follow(0, 0);
+      sync(true);
       ScrollTrigger.sort();
     }, root);
 
@@ -351,6 +377,7 @@ export default function init(root) {
       gsap.set(el.go, { clearProps: "transform" });
       odo?.revert();
       odo = null;
+      el.screens.forEach((s, i) => homes[i].appendChild(s));
     };
   }
   function swapTitle(tl, a, b, at) {
@@ -382,17 +409,10 @@ export default function init(root) {
     }),
   );
 
-  // ── phones, reduced motion, no GSAP: one small window per step ──
+  // ── phones, reduced motion, short screens, no GSAP: the small window in each step (as the HTML has it) ──
   function stackMode() {
     root.classList.add("is-stacked");
-    const minis = el.steps.map((li, i) => {
-      const mini = document.createElement("div");
-      mini.className = "product__mini pm-mini";
-      mini.innerHTML = `<div class="pm-bar" aria-hidden="true"><span class="pm-dots"><i></i><i></i><i></i></span><span class="pm-bar__title">${el.titles[i].innerHTML}</span></div><div class="pm-mini__area"></div>`;
-      mini.lastElementChild.appendChild(el.screens[i]);
-      li.appendChild(mini);
-      return mini;
-    });
+    readers = [];
     let ctx = null;
     let dead = false;
     if (!calm && gsap) {
@@ -419,8 +439,6 @@ export default function init(root) {
     return () => {
       dead = true;
       ctx?.revert();
-      el.screens.forEach((s, i) => homes[i].appendChild(s));
-      minis.forEach((m) => m.remove());
       root.classList.remove("is-stacked", "is-lively");
       if (gsap) {
         gsap.killTweensOf(el.go);
@@ -449,7 +467,7 @@ export default function init(root) {
     $$(".pm-px", root).forEach((p) => p.remove());
   }
 
-  const wide = matchMedia("(min-width: 900px)");
+  const wide = matchMedia("(min-width: 900px) and (min-height: 620px)"); // the stage fits the screen (see the css)
   const pinnable = () => wide.matches && !calm && !!gsap && !!ScrollTrigger;
   let teardown = null;
   let mode = null;

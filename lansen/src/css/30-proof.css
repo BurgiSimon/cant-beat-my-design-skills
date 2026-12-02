@@ -10,16 +10,17 @@
   background: var(--paper);
 }
 
-/* the hero ends in white fog; once you scroll, let it settle onto the page rather than stop at an edge. (Invisible at
-   the top of the page, so the hero's first frame stays as it is; js/proof.js sets --veil with the scroll.) */
+/* the hero ends in white fog; once you scroll, let it settle onto the page rather than stop at an edge. The ramp grows
+   up from the page (it grows, never fades, so it always ends in solid paper and the painting never stops on a line;
+   its height rather than a scale, so its foot stays on whole pixels and never leaves a hairline). At --veil 0 it has
+   no height, so the hero's first frame stays as it is; js/proof.js sets --veil in the first breath of scroll. */
 .proof::before {
-  opacity: var(--veil, 0);
   content: "";
   position: absolute;
   left: 0;
   right: 0;
   bottom: 100%;
-  height: clamp(80px, 12vh, 140px);
+  height: calc(var(--veil, 0) * clamp(120px, 16vh, 180px));
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.72) 62%, var(--paper));
   pointer-events: none;
   z-index: 1;
@@ -37,12 +38,12 @@
 }
 .proof__line em {
   font-style: italic;
+  color: var(--iris);
 }
 /* the number keeps the width of its final value while it counts, so the line never shifts */
 .proof__num {
   position: relative;
   display: inline-grid;
-  color: var(--iris);
   font-variant-numeric: tabular-nums lining-nums;
 }
 .proof__num-sizer,

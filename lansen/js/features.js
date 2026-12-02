@@ -72,7 +72,7 @@ const NOTES = [
   ["phone", "Photograph the river from the same rock every week"],
   ["voice", "A soft alarm that fades in with birdsong", "0:21"],
   ["email", "Fwd: notes from the woodworking fair"],
-  ["menu", "Rename Settings to Your corner?"],
+  ["menu", "Rename Settings to “Your corner”?"],
   ["phone", "Workshop idea: one bench in one weekend"],
   ["voice", "A newsletter that only arrives when it has something to say", "0:34"],
   ["menu", "Print the waitlist names on the launch poster"],
@@ -641,6 +641,17 @@ function stats(root) {
   const val = $("[data-stats-val]", el);
   const ticks = $$(".f-stats__days li", el);
   let index = 6;
+  // a slider only once there is a script to move it (without one, the summary above says it all)
+  const attrs = {
+    role: "slider",
+    tabindex: "0",
+    "aria-label": "Launch page visitors this week, by day",
+    "aria-valuemin": "1",
+    "aria-valuemax": "7",
+    "aria-valuenow": "7",
+    "aria-valuetext": `${DAYS[6]}, ${VISITORS[6]} visitors`,
+  };
+  for (const [k, v] of Object.entries(attrs)) plot.setAttribute(k, v);
 
   const select = (i) => {
     i = clamp(i, 0, 6);
@@ -698,6 +709,9 @@ function vault(root) {
   const card = el.closest("[data-card]");
   const plain = line.textContent;
   const n = plain.length;
+  // without a script it is only a picture of a lock (inert, and hidden for tools that don't know inert); now it works
+  lock.inert = false;
+  lock.removeAttribute("aria-hidden");
 
   if (calm) {
     // resting: decrypted; the lock still works, without the scramble

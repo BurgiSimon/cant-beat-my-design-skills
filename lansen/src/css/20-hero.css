@@ -128,7 +128,8 @@
     padding: calc(var(--header-h) + clamp(40px, 9vh, 96px)) 20px 0;
   }
   .hero__title {
-    font-size: clamp(46px, 11.6vw, 64px);
+    /* capped at the 900–1180 floor, so crossing 900px never makes the headline jump */
+    font-size: clamp(46px, 11.6vw, 54px);
     line-height: 1.02;
   }
   .hero__sub {
@@ -143,10 +144,10 @@
     margin-top: 24px;
   }
   .hero__btn {
-    --h: 48px;
+    --h: 44px;
     min-width: 0;
-    padding: 0 24px;
-    font-size: 15.5px;
+    padding: 0 22px;
+    font-size: 15px;
     border-radius: 12px;
   }
   .hero__btn .arrow {
@@ -158,6 +159,35 @@
   .hero__line {
     white-space: normal;
   }
+}
+/* a phone held sideways: the block tightens so the button and a band of meadow under it fit the first screen */
+@media (max-width: 899px) and (max-height: 520px) and (orientation: landscape) {
+  .hero {
+    min-height: 360px;
+  }
+  .hero__content {
+    padding-top: calc(var(--header-h) + 2px);
+  }
+  .hero__title {
+    font-size: clamp(34px, 10.5vh, 46px);
+  }
+  .hero__sub {
+    margin-top: 10px;
+    max-width: none;
+    font-size: 15px;
+  }
+  .hero__br {
+    display: inline; /* the shot's own break, not one at "late-night" */
+  }
+  .hero__cta {
+    margin-top: 14px;
+  }
+}
+/* room under the button for its glow: hero.js masks this box while the type passes under the header's bar, and a
+   mask clips at the box's edge (the extra room is taken back, so the layout doesn't move) */
+.hero__content {
+  padding-bottom: 48px;
+  margin-bottom: -48px;
 }
 
 /* butterflies (hero.js) */
