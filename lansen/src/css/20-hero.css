@@ -1,0 +1,215 @@
+/* Hero: the shot. Sizes are the shot's own, in its pixels (--u is 1px of the 1440-wide shot), so from a laptop to a
+   wide screen it keeps its proportions; under 900px it has a layout of its own. The painting is fitted by js so the
+   horizon always lies just under the button, as in the shot. */
+
+.hero {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 600px;
+  overflow: clip;
+  background: var(--paper);
+  isolation: isolate;
+}
+.hero__art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.hero__still,
+.hero__still img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hero__still img {
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+.hero__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 600ms var(--ease-out);
+}
+.hero.has-gl .hero__canvas {
+  opacity: 1;
+}
+.hero.has-gl .hero__still {
+  visibility: hidden;
+}
+.hero__wings {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hero__content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: calc(169 * var(--u));
+}
+.hero__title {
+  font-size: calc(64 * var(--u));
+  line-height: 1.058;
+  letter-spacing: -0.016em;
+  color: var(--ink);
+  font-kerning: normal;
+}
+.hero__line {
+  display: block;
+  white-space: nowrap;
+}
+.hero__line--2 {
+  color: var(--iris);
+  /* the italic's overhang pulls the line's ink left of the shot's; set it back */
+  translate: calc(4.5 * var(--u)) 0;
+}
+.hero__title em {
+  font-style: italic;
+}
+.hero__sub {
+  margin-top: calc(14.5 * var(--u));
+  font-size: calc(17 * var(--u));
+  line-height: 1.353;
+  letter-spacing: 0;
+  color: var(--ink-2);
+  font-weight: 430;
+  font-variation-settings: "opsz" 14;
+}
+.hero__cta {
+  margin-top: calc(22.5 * var(--u));
+}
+.hero__btn {
+  --h: calc(44.6 * var(--u));
+  min-width: calc(170 * var(--u));
+  padding: 0 calc(22 * var(--u));
+  gap: calc(10 * var(--u));
+  border-radius: calc(11 * var(--u));
+  font-size: calc(16 * var(--u));
+  font-weight: 470;
+  font-variation-settings: "opsz" 20;
+}
+.hero__btn .arrow {
+  width: calc(19 * var(--u));
+  height: calc(19 * var(--u));
+}
+
+/* below the shot's frame the type stops shrinking with the screen */
+@media (max-width: 1180px) and (min-width: 900px) {
+  .hero__title {
+    font-size: max(calc(64 * var(--u)), 54px);
+  }
+  .hero__sub {
+    font-size: max(calc(17 * var(--u)), 15.5px);
+  }
+  .hero__btn {
+    --h: max(calc(44.6 * var(--u)), 42px);
+    font-size: max(calc(15.8 * var(--u)), 15px);
+    min-width: max(calc(170 * var(--u)), 160px);
+  }
+  .hero__content {
+    padding-top: max(calc(169 * var(--u)), 128px);
+  }
+}
+
+@media (max-width: 899px) {
+  .hero {
+    min-height: 640px;
+  }
+  .hero__content {
+    padding: calc(var(--header-h) + clamp(40px, 9vh, 96px)) 20px 0;
+  }
+  .hero__title {
+    font-size: clamp(46px, 11.6vw, 64px);
+    line-height: 1.02;
+  }
+  .hero__sub {
+    margin-top: 18px;
+    font-size: 16px;
+    max-width: 30ch;
+  }
+  .hero__br {
+    display: none;
+  }
+  .hero__cta {
+    margin-top: 24px;
+  }
+  .hero__btn {
+    --h: 48px;
+    min-width: 0;
+    padding: 0 24px;
+    font-size: 15.5px;
+    border-radius: 12px;
+  }
+  .hero__btn .arrow {
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (max-width: 360px) {
+  .hero__line {
+    white-space: normal;
+  }
+}
+
+/* butterflies (hero.js) */
+.wing {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 22px;
+  height: 18px;
+  margin: -9px 0 0 -11px;
+  will-change: transform;
+}
+.wing svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.wing .w {
+  transform-box: fill-box;
+  animation: flap 0.26s ease-in-out infinite alternate;
+}
+.wing .w--l {
+  transform-origin: 100% 50%;
+}
+.wing .w--r {
+  transform-origin: 0% 50%;
+}
+.wing.is-gliding .w {
+  animation-duration: 0.9s;
+}
+@keyframes flap {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.18);
+  }
+}
+
+/* the entrance (intro.js) hides what it is about to play */
+.js:not(.is-calm):not(.is-ready) .hero__sub,
+.js:not(.is-calm):not(.is-ready) .hero__cta {
+  opacity: 0;
+}
+.js:not(.is-calm):not(.is-ready) .hero__title {
+  visibility: hidden;
+}
+.hero__title .char {
+  display: inline-block;
+  will-change: transform, opacity, filter;
+}
+.hero__title em .char {
+  padding-right: 0.02em;
+  margin-right: -0.02em;
+}

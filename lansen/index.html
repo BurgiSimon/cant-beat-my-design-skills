@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Lansen — Build quietly. Launch beautifully.</title>
+  <meta name="description" content="Lansen is the calm workspace for founders and creators turning late-night ideas into products: capture the idea, shape it, build it and launch it, without the noise." />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="color-scheme" content="light" />
+  <link rel="canonical" href="{{SITE_URL}}/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{{SITE_URL}}/" />
+  <meta property="og:title" content="Lansen — Build quietly. Launch beautifully." />
+  <meta property="og:description" content="The calm workspace for founders and creators turning late-night ideas into products." />
+  <meta property="og:image" content="{{SITE_URL}}/assets/img/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/instrument-serif-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/instrument-serif-italic-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/inter-latin-opsz-wght.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/img/meadow.webp" as="image" type="image/webp" media="(min-width: 900px)" />
+  <link rel="preload" href="assets/img/meadow-1280.webp" as="image" type="image/webp" media="(max-width: 899px)" />
+  <link rel="stylesheet" href="vendor/lenis.css" />
+  <link rel="stylesheet" href="css/lansen.css?v={{VERSION}}" />
+  <script>
+    // Scripts will run: the page may hide what they are about to animate. A repeat visit in this tab gets the short intro.
+    (function (h) {
+      h.className = h.className.replace("no-js", "js");
+      try { if (sessionStorage.getItem("lansen:seen")) h.classList.add("is-repeat"); } catch (e) {}
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]reduced/.test(location.search)) h.classList.add("is-calm");
+      if (location.hash.length > 1) h.classList.add("is-repeat", "is-deep");
+      setTimeout(function () { h.classList.add("is-ready"); }, 6000); // if the scripts never get there, show the page anyway
+    })(document.documentElement);
+  </script>
+  <script defer src="vendor/gsap.min.js"></script>
+  <script defer src="vendor/ScrollTrigger.min.js"></script>
+  <script defer src="vendor/SplitText.min.js"></script>
+  <script defer src="vendor/lenis.min.js"></script>
+  <script type="module" src="js/main.js?v={{VERSION}}"></script>
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Lansen","applicationCategory":"BusinessApplication","operatingSystem":"Web, macOS, Windows, iOS, Android","description":"The calm workspace for founders and creators turning late-night ideas into products.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- First visit: the mark gathers its pixels on white while the meadow loads, then flies to the header. -->
+  <div class="loader" aria-hidden="true">
+    <div class="loader__mark mark" data-loader-mark><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="loader__line"><span>Gathering the meadow</span> <span class="loader__pct tnum" data-loader-pct>0</span></p>
+  </div>
+
+  <header class="header" data-header>
+    <a class="header__logo" href="./" aria-label="Lansen, home">
+      <span class="mark" data-mark aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="header__word">Lansen</span>
+    </a>
+    <nav class="header__nav" aria-label="Sections">
+      <a href="#product" data-nav="product"><span class="roll"><span>Product</span><span aria-hidden="true">Product</span></span></a>
+      <a href="#after-hours" data-nav="after-hours"><span class="roll"><span>After hours</span><span aria-hidden="true">After hours</span></span></a>
+      <a href="#pricing" data-nav="pricing"><span class="roll"><span>Pricing</span><span aria-hidden="true">Pricing</span></span></a>
+      <a href="#faq" data-nav="faq"><span class="roll"><span>FAQ</span><span aria-hidden="true">FAQ</span></span></a>
+    </nav>
+    <div class="header__end">
+      <button class="btn btn--iris btn--sm header__start" type="button" data-open="start" tabindex="-1">Start building</button>
+      <button class="btn btn--soft header__signin" type="button" data-open="signin">Sign in</button>
+    </div>
+    <span class="header__progress" aria-hidden="true"></span>
+  </header>
+
+  <main id="main">
+    <!-- The shot, live: the painting is drawn by js/meadow.js (wind through the grass and the irises, the river running,
+         cloud shadows, haze on the horizon, the meadow leaning away from the pointer); the picture underneath is what
+         shows without WebGL or scripts. -->
+    <section class="hero" id="top" data-module="hero" aria-labelledby="hero-title">
+      <div class="hero__art" aria-hidden="true">
+        <picture class="hero__still">
+          <source media="(max-width: 899px)" srcset="assets/img/meadow-1280.webp" type="image/webp" />
+          <img src="assets/img/meadow.webp" width="2000" height="1155" alt="" decoding="async" fetchpriority="high" />
+        </picture>
+        <canvas class="hero__canvas" data-meadow></canvas>
+        <div class="hero__wings" data-wings></div>
+      </div>
+
+      <div class="hero__content">
+        <h1 class="hero__title display" id="hero-title" data-hero-title>
+          <span class="hero__line hero__line--1">Build quietly.</span>
+          <span class="hero__line hero__line--2"><span class="iris">Launch</span> <em>beautifully.</em></span>
+        </h1>
+        <p class="hero__sub" data-hero-sub>The calm workspace for founders and creators <br class="hero__br" />turning late-night ideas into products.</p>
+        <div class="hero__cta" data-hero-cta>
+          <button class="btn btn--iris hero__btn" type="button" data-open="start" data-magnetic data-cursor="Start">
+            <span class="roll"><span>Start Building</span><span aria-hidden="true">Start Building</span></span>
+            <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12.2M11 5.2 15.8 10 11 14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+    <!-- 20-proof: to come -->
+    <!-- 30-manifesto: to come -->
+    <!-- 40-product: to come -->
+    <!-- 50-features: to come -->
+    <!-- 60-night: to come -->
+    <!-- 70-voices: to come -->
+    <!-- 80-pricing: to come -->
+    <!-- 85-faq: to come -->
+    <!-- 90-cta: to come -->
+  </main>
+
+    <!-- 99-footer: to come -->
+
+  <!-- Start building and Sign in. Native dialogs: focus stays inside, Escape closes, focus returns to the opener. -->
+  <dialog class="sheet" id="dialog-start" data-dialog="start" aria-labelledby="start-title">
+    <form class="sheet__panel" method="dialog" data-auth="start" novalidate>
+      <button class="sheet__close" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <div class="sheet__art" aria-hidden="true"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="sheet__body" data-step="form">
+        <h2 class="sheet__title" id="start-title">Start building, <em>quietly.</em></h2>
+        <p class="sheet__lede">Your first project is free for as long as you like. No card, no streaks, no noise.</p>
+        <div class="field">
+          <label class="field__label" for="start-email">Email</label>
+          <input class="input" id="start-email" name="email" type="email" autocomplete="email" placeholder="you@yourstudio.com" required aria-describedby="start-email-error" />
+          <p class="field__error" id="start-email-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="start-idea">What are you building? <span class="sheet__opt">Optional</span></label>
+          <input class="input" id="start-idea" name="idea" type="text" autocomplete="off" placeholder="A tiny app for pressed flowers" maxlength="80" />
+        </div>
+        <button class="btn btn--iris btn--block btn--lg" type="submit">Send my link
+          <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12.2M11 5.2 15.8 10 11 14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <p class="sheet__fine">We'll email a sign-in link. By continuing you agree to the quiet terms: we never sell your ideas and never use them to train anything.</p>
+      </div>
+      <div class="sheet__body sheet__done" data-step="done" hidden>
+        <h2 class="sheet__title" tabindex="-1">Check your inbox.</h2>
+        <p class="sheet__lede">A link is on its way to <strong data-email>you</strong>. <span data-idea-line hidden>We've made a space for <em data-idea></em>.</span> The meadow will be here when you're ready.</p>
+        <button class="btn btn--soft" type="button" data-close>Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="dialog-signin" data-dialog="signin" aria-labelledby="signin-title">
+    <form class="sheet__panel" method="dialog" data-auth="signin" novalidate>
+      <button class="sheet__close" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <div class="sheet__art" aria-hidden="true"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="sheet__body" data-step="form">
+        <h2 class="sheet__title" id="signin-title">Welcome back.</h2>
+        <p class="sheet__lede">Your ideas are where you left them.</p>
+        <div class="field">
+          <label class="field__label" for="signin-email">Email</label>
+          <input class="input" id="signin-email" name="email" type="email" autocomplete="email" placeholder="you@yourstudio.com" required aria-describedby="signin-email-error" />
+          <p class="field__error" id="signin-email-error" aria-live="polite"></p>
+        </div>
+        <button class="btn btn--ink btn--block btn--lg" type="submit">Email me a sign-in link</button>
+        <div class="sheet__or"><span>or</span></div>
+        <button class="btn btn--line btn--block" type="button" data-passkey>
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="7.5" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 16.5c.6-3 2.6-4.6 5-4.6 1.2 0 2.3.4 3.1 1M14.5 9.5a2 2 0 1 1 0 4v3l-1 .8-1-.8v-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Sign in with a passkey
+        </button>
+        <p class="sheet__fine">New here? <button class="link" type="button" data-swap="start">Start building</button></p>
+      </div>
+      <div class="sheet__body sheet__done" data-step="done" hidden>
+        <h2 class="sheet__title" tabindex="-1">A link is on its way.</h2>
+        <p class="sheet__lede">Open it on this device to pick up where you left off, at <strong data-email>your inbox</strong>.</p>
+        <button class="btn btn--soft" type="button" data-close>Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="cursor" aria-hidden="true"><span class="cursor__ring"></span><span class="cursor__dot"></span><span class="cursor__label"></span></div>
+</body>
+</html>
