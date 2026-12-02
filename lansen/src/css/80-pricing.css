@@ -1,0 +1,833 @@
+/* Pricing: "Simple pricing. Quiet by default." Three cards on fog; Maker (most loved) on white with a fine iris border,
+   a beam of light that travels it (js moves .pricing__beam by transform only) and a soft iris glow. The billing switch is two native radios
+   styled as one segmented control; everything that depends on it ([data-when]) is switched by :has(), so it works
+   without scripts. js/pricing.js turns the amounts into odometer wheels (.pricing__odo) that roll digit by digit, and
+   collapses the comparison table behind "Compare plans" (.is-enhanced). Resting state: monthly, table open. */
+
+.pricing {
+  --pricing-pad: clamp(24px, 2.4vw, 34px);
+  padding-bottom: calc(var(--section-y) * 0.8);
+  --pricing-check: var(--iris);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: linear-gradient(to bottom, var(--paper) 0, var(--fog) 340px, var(--fog) calc(100% - 300px), var(--paper) 100%);
+}
+.pricing__wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 30% at 50% 52%, rgba(75, 74, 217, 0.085), transparent 72%),
+    radial-gradient(30% 22% at 18% 62%, rgba(134, 189, 60, 0.05), transparent 70%),
+    radial-gradient(30% 22% at 82% 62%, rgba(79, 178, 228, 0.055), transparent 70%);
+}
+
+.pricing__head {
+  max-width: 720px;
+}
+.pricing__lede {
+  max-width: 560px;
+  text-wrap: balance;
+}
+
+/* ── which billing is showing: everything marked [data-when] follows the radios ── */
+.pricing [data-when="yearly"] {
+  display: none;
+}
+.pricing:has(#billing-yearly:checked) [data-when="yearly"] {
+  display: inline;
+}
+.pricing:has(#billing-yearly:checked) [data-when="monthly"] {
+  display: none;
+}
+
+/* ── the billing switch: a segmented control on two radios ── */
+.pricing__billing {
+  display: flex;
+  justify-content: center;
+  margin: clamp(36px, 4vw, 48px) 0 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.pricing__seg {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--fog-2);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 2px rgba(23, 25, 60, 0.05);
+  isolation: isolate;
+}
+.pricing__radio {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+.pricing__opt {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 148px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 520;
+  letter-spacing: -0.01em;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur) var(--ease-out);
+}
+.pricing__opt:hover {
+  color: var(--ink);
+}
+.pricing__radio:checked + .pricing__opt {
+  color: var(--ink);
+}
+.pricing__radio:focus-visible + .pricing__opt {
+  outline: 2px solid var(--iris);
+  outline-offset: 2px;
+}
+.pricing__thumb {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgba(23, 25, 60, 0.08), 0 4px 12px -4px rgba(23, 25, 60, 0.14), inset 0 0 0 1px var(--line);
+  transition: transform 620ms var(--ease-back);
+}
+.pricing__seg:has(#billing-yearly:checked) .pricing__thumb {
+  transform: translateX(100%);
+}
+.pricing__save {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--iris-soft);
+  color: var(--iris);
+  font-size: 12px;
+  font-weight: 560;
+  letter-spacing: -0.005em;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+.pricing__radio:checked + .pricing__opt .pricing__save {
+  background: var(--iris);
+  color: #fff;
+}
+/* the little burst of pixels when yearly is chosen (js) */
+.pricing__spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px;
+  background: var(--iris-mark);
+  pointer-events: none;
+}
+
+/* ── the plans ── */
+.pricing__plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(16px, 1.8vw, 24px);
+  row-gap: 0;
+  margin: clamp(40px, 4.4vw, 60px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pricing__plan {
+  position: relative;
+  z-index: 1; /* the plain cards sit above Maker's deep shadow, so it never greys their edges */
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+}
+.pricing__card {
+  position: relative;
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  padding: var(--pricing-pad);
+  border-radius: var(--r-xl);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
+  transition:
+    transform 700ms var(--ease-out),
+    box-shadow 700ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pricing__card:hover {
+    transform: translateY(-4px);
+    box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-lg);
+  }
+}
+
+/* Maker: white, a fine iris border with a light that travels it, a soft iris glow beneath */
+.pricing__card--featured {
+  border: 1px solid transparent;
+  padding: calc(var(--pricing-pad) - 1px);
+  background:
+    linear-gradient(var(--paper), var(--paper)) padding-box,
+    conic-gradient(
+        from 20deg,
+        rgba(75, 74, 217, 0.3),
+        rgba(125, 92, 242, 0.4) 100deg,
+        rgba(185, 168, 255, 0.62) 180deg,
+        rgba(125, 92, 242, 0.4) 260deg,
+        rgba(75, 74, 217, 0.3)
+      )
+      border-box;
+  box-shadow:
+    0 1px 2px rgba(30, 30, 110, 0.06),
+    0 18px 40px -18px rgba(75, 74, 217, 0.34),
+    0 40px 90px -40px rgba(75, 74, 217, 0.38);
+}
+.pricing__plan--featured {
+  z-index: 0;
+}
+/* the border's light: a soft beam behind a 1px ring mask; js glides it round the edge (transform only, so the card
+   itself never repaints). Without js and under calm it rests near the top-left corner. */
+.pricing__ring {
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  padding: 1px;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.pricing__beam {
+  position: absolute;
+  left: 24%;
+  top: 0;
+  width: 340px;
+  height: 340px;
+  margin: -170px 0 0 -170px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #7072ff, rgba(106, 108, 251, 0.85) 30%, rgba(125, 92, 242, 0.4) 62%, rgba(185, 168, 255, 0) 100%);
+}
+.pricing.is-lit .pricing__beam {
+  left: 0;
+  will-change: transform;
+}
+/* the glow on the fog around Maker (on the list item, so it stays behind the card when the card lifts) */
+.pricing__plan--featured::before {
+  content: "";
+  position: absolute;
+  inset: -12% -16% -8%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(106, 108, 251, 0.16), rgba(185, 168, 255, 0.07) 55%, transparent);
+  pointer-events: none;
+  transition: opacity 700ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pricing__card--featured:hover {
+    box-shadow:
+      0 1px 2px rgba(30, 30, 110, 0.06),
+      0 24px 50px -20px rgba(75, 74, 217, 0.42),
+      0 50px 110px -44px rgba(75, 74, 217, 0.46);
+  }
+}
+
+.pricing__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+}
+.pricing__glyph {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: var(--iris-mark);
+}
+.pricing__glyph .pricing__glyph-grid {
+  fill: var(--lilac);
+  opacity: 0.38;
+}
+.pricing__glyph .pricing__glyph-alt {
+  fill: var(--lilac);
+}
+.pricing__name {
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.pricing__chip {
+  margin-left: auto;
+  gap: 7px;
+  padding: 0 10px 0 9px;
+}
+.pricing__heart {
+  width: 10px;
+  height: 8px;
+  fill: currentColor;
+}
+.pricing__for {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+  max-width: 30ch;
+  text-wrap: pretty;
+}
+
+/* the price: serif numerals, a small dollar, "/month" in the sans */
+.pricing__price {
+  margin-top: clamp(22px, 2.2vw, 30px);
+}
+.pricing__figure {
+  font-family: var(--serif);
+  color: var(--ink);
+  line-height: 1;
+}
+.pricing__visual {
+  display: flex;
+  align-items: flex-start;
+}
+.pricing__cur {
+  margin: 0.1em 0.04em 0 0;
+  font-size: clamp(26px, 2.2vw, 32px);
+  line-height: 1;
+  color: var(--ink-2);
+}
+.pricing__amount {
+  display: inline-flex;
+  font-size: clamp(60px, 5.4vw, 78px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.pricing__per {
+  align-self: flex-end;
+  margin: 0 0 0.6em 0.3em;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 450;
+  letter-spacing: -0.01em;
+  color: var(--muted);
+}
+.pricing__note {
+  display: grid;
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+/* the note crossfades (both stacked in one cell) instead of jumping */
+.pricing .pricing__note > [data-when],
+.pricing:has(#billing-yearly:checked) .pricing__note > [data-when] {
+  display: block;
+  grid-area: 1 / 1;
+  transition:
+    opacity 500ms var(--ease-out),
+    transform 600ms var(--ease-out),
+    visibility 0s;
+}
+.pricing .pricing__note > [data-when="yearly"],
+.pricing:has(#billing-yearly:checked) .pricing__note > [data-when="monthly"] {
+  opacity: 0;
+  transform: translateY(6px);
+  visibility: hidden;
+  transition:
+    opacity 300ms var(--ease-out),
+    transform 400ms var(--ease-out),
+    visibility 0s 400ms;
+}
+.pricing:has(#billing-yearly:checked) .pricing__note > [data-when="yearly"] {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
+.pricing__card--featured .pricing__note > [data-when="yearly"] {
+  color: var(--iris);
+}
+
+/* odometer wheels (js): one per digit, the strip of 0–9 slides; the edges of the window fade like a real counter */
+.pricing__amount.is-odo {
+  --cell: 1.16em;
+  height: var(--cell);
+  margin-block: calc((1em - var(--cell)) / 2);
+}
+.pricing__odo {
+  position: relative;
+  display: block;
+  height: var(--cell);
+  overflow: hidden;
+  transition: width 900ms var(--ease-out);
+  -webkit-mask: linear-gradient(to bottom, transparent 0, #000 9%, #000 91%, transparent 100%);
+  mask: linear-gradient(to bottom, transparent 0, #000 9%, #000 91%, transparent 100%);
+}
+.pricing__strip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate3d(-50%, calc(var(--d, 0) * var(--cell) * -1), 0);
+  transition: transform 1100ms cubic-bezier(0.25, 1.25, 0.35, 1);
+}
+.pricing__strip > span {
+  display: block;
+  height: var(--cell);
+  line-height: var(--cell);
+}
+.pricing.is-still .pricing__odo,
+.pricing.is-still .pricing__strip,
+.is-calm .pricing__odo,
+.is-calm .pricing__strip {
+  transition: none !important;
+}
+
+.pricing__cta {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  margin-top: clamp(24px, 2.4vw, 30px);
+}
+.pricing__cta .btn {
+  --h: 50px;
+}
+.pricing__card .btn--line {
+  background: var(--paper);
+  backdrop-filter: none;
+}
+.pricing__fine {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: center;
+}
+
+.pricing__features {
+  margin-top: clamp(24px, 2.4vw, 30px);
+  padding-top: clamp(22px, 2.2vw, 28px);
+  border-top: 1px solid var(--line);
+}
+.pricing__lead {
+  margin-bottom: 14px;
+  font-size: 12px;
+  font-weight: 560;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pricing__list {
+  display: grid;
+  gap: 11px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pricing__list li {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+  text-wrap: pretty;
+}
+.pricing__check {
+  width: 12px;
+  height: 9px;
+  flex: none;
+  fill: var(--pricing-check);
+  overflow: visible;
+}
+.pricing__list .pricing__check {
+  align-self: start;
+  margin-top: 0.38em;
+}
+
+/* ── the fine print, and the comparison behind its disclosure ── */
+.pricing__after {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  margin-top: clamp(36px, 4vw, 52px);
+  text-align: center;
+}
+.pricing__print {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.pricing__print i {
+  width: 4px;
+  height: 4px;
+  background: var(--iris-mark);
+  opacity: 0.55;
+}
+.pricing__toggle {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 8px 0 18px;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-sm);
+  font-size: 15px;
+  font-weight: 520;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  transition:
+    box-shadow var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+.pricing.is-enhanced .pricing__toggle {
+  display: inline-flex;
+}
+.pricing__toggle:hover {
+  color: var(--iris);
+  box-shadow: inset 0 0 0 1px rgba(75, 74, 217, 0.4), var(--shadow);
+}
+.pricing__toggle .pixplus {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--fog-2);
+  color: var(--iris);
+}
+.pricing__toggle[aria-expanded="true"] .pixplus {
+  background: var(--iris);
+  color: #fff;
+}
+
+/* a plus drawn in five pixels; open, the top and bottom pixels slide out to make a minus (shared with the FAQ) */
+.pricing .pixplus {
+  --px: 3px;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+.pricing .pixplus i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--px);
+  height: var(--px);
+  margin: calc(var(--px) / -2);
+  background: currentColor;
+  transform: translate(calc(var(--x, 0) * var(--px)), calc(var(--y, 0) * var(--px)));
+  transition: transform 520ms var(--ease-out);
+}
+.pricing .pixplus i:nth-child(1) {
+  --y: -1;
+}
+.pricing .pixplus i:nth-child(2) {
+  --x: -1;
+}
+.pricing .pixplus i:nth-child(4) {
+  --x: 1;
+}
+.pricing .pixplus i:nth-child(5) {
+  --y: 1;
+}
+.pricing [aria-expanded="true"] .pixplus i:nth-child(1) {
+  --x: -2;
+  --y: 0;
+}
+.pricing [aria-expanded="true"] .pixplus i:nth-child(5) {
+  --x: 2;
+  --y: 0;
+}
+
+.pricing__compare {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-top: 28px;
+  transition:
+    grid-template-rows 800ms var(--ease-out),
+    margin-top 800ms var(--ease-out);
+}
+.pricing__compare-clip {
+  min-height: 0;
+  overflow: hidden;
+  /* room for the card's shadow inside the clip */
+  margin: -8px -24px -40px;
+  padding: 8px 24px 40px;
+}
+.pricing__compare-body {
+  max-width: 940px;
+  margin-inline: auto;
+  transition:
+    opacity 700ms var(--ease-out),
+    transform 900ms var(--ease-out);
+}
+.pricing.is-enhanced .pricing__compare:not(.is-open) {
+  grid-template-rows: 0fr;
+  margin-top: 0;
+}
+.pricing.is-enhanced .pricing__compare:not(.is-open) .pricing__compare-clip {
+  visibility: hidden;
+  transition: visibility 0s 800ms;
+}
+.pricing.is-enhanced .pricing__compare:not(.is-open) .pricing__compare-body {
+  opacity: 0;
+  transform: translateY(-14px);
+  transition:
+    opacity 360ms var(--ease-out),
+    transform 600ms var(--ease-out);
+}
+/* calm (reduced motion, or ?reduced): every change in this section is instant */
+.is-calm .pricing *,
+.is-calm .pricing *::before,
+.is-calm .pricing *::after {
+  transition: none !important;
+}
+
+.pricing__compare-body {
+  padding: clamp(28px, 3vw, 40px) clamp(18px, 2.6vw, 40px) clamp(20px, 2.2vw, 30px);
+  border-radius: var(--r-xl);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
+}
+.pricing__table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.pricing__table td,
+.pricing__th-price {
+  font-variant-numeric: tabular-nums;
+}
+.pricing__caption {
+  caption-side: top;
+  padding-bottom: clamp(14px, 1.6vw, 22px);
+  text-align: center;
+}
+.pricing__caption-title {
+  display: block;
+  font-family: var(--serif);
+  font-size: clamp(28px, 2.6vw, 36px);
+  line-height: 1.08;
+  color: var(--ink);
+}
+.pricing__caption-title em {
+  font-style: italic;
+  color: var(--iris);
+}
+.pricing__caption-note {
+  display: block;
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.pricing__col-name {
+  width: 40%;
+}
+.pricing__table th,
+.pricing__table td {
+  padding: 14px 10px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  vertical-align: middle;
+}
+/* the Maker column, softly lit from the header down */
+.pricing__table :is(th, td):nth-child(3) {
+  background: var(--iris-wash);
+}
+.pricing__table thead :nth-child(3) {
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(to bottom, var(--iris-soft), var(--iris-wash));
+}
+.pricing__table tbody:last-child tr:last-child :nth-child(3) {
+  border-radius: 0 0 14px 14px;
+}
+.pricing__table thead th,
+.pricing__table thead td {
+  border-top: 0;
+  padding: 18px 10px 16px;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+.pricing__table thead th:nth-child(3) {
+  color: var(--iris);
+}
+.pricing__th-price {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.pricing__table tbody th[scope="row"] {
+  padding-left: 0;
+  text-align: left;
+  font-weight: 450;
+  color: var(--text);
+}
+.pricing__table td {
+  color: var(--ink-2);
+}
+.pricing__table .pricing__group > * {
+  white-space: nowrap;
+  padding-top: 28px;
+  padding-bottom: 10px;
+  border-top: 0;
+}
+.pricing__table .pricing__group th {
+  padding-left: 0;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--iris);
+}
+.pricing__table .pricing__group + tr > * {
+  border-top-color: var(--line-strong);
+}
+.pricing__table .pricing__check {
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  vertical-align: middle;
+}
+.pricing__no {
+  display: inline-block;
+  width: 12px;
+  height: 2px;
+  vertical-align: middle;
+  background: rgba(24, 28, 52, 0.2);
+}
+
+/* ── sizes ── */
+@media (max-width: 1100px) {
+  .pricing__list li,
+  .pricing__for {
+    font-size: 14.5px;
+  }
+}
+@media (max-width: 900px) {
+  .pricing__plans {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 18px;
+    max-width: 520px;
+    margin-inline: auto;
+  }
+  .pricing__plan,
+  .pricing__card {
+    display: block;
+    grid-row: auto;
+  }
+  .pricing__plan--featured::before {
+    inset: -6% -10%;
+  }
+  .pricing__for {
+    max-width: none;
+  }
+  .pricing__list li,
+  .pricing__for {
+    font-size: 15px;
+  }
+}
+@media (max-width: 720px) {
+  .pricing__table {
+    font-size: 13.5px;
+  }
+  .pricing__col-name {
+    width: 34%;
+  }
+  .pricing__table th,
+  .pricing__table td {
+    padding: 12px 6px;
+  }
+  .pricing__table thead th {
+    font-size: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .pricing__opt {
+    min-width: 0;
+    padding: 0 14px;
+    font-size: 14.5px;
+  }
+  .pricing__seg {
+    width: 100%;
+    max-width: 340px;
+  }
+  .pricing__print {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pricing__print i {
+    display: none;
+  }
+  .pricing__compare-body {
+    padding-inline: 14px;
+  }
+  .pricing__table {
+    font-size: 13px;
+  }
+  .pricing__table thead th {
+    font-size: 13.5px;
+  }
+  .pricing__th-price {
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .pricing__compare-body {
+    padding-inline: 12px;
+  }
+  .pricing__col-name {
+    width: 31%;
+  }
+  .pricing__table thead th {
+    font-size: 13px;
+  }
+  .pricing__table {
+    font-size: 12.5px;
+  }
+  .pricing__table th,
+  .pricing__table td {
+    padding: 11px 4px;
+  }
+}

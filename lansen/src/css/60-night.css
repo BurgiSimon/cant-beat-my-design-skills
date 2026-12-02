@@ -1,0 +1,497 @@
+/* After hours: the hero's meadow again, taken from golden hour into night by the scroll (js/night.js).
+   Resting state (no scripts, reduced motion): one frame of the night behind the title, the four captions as a quiet
+   list over the dark meadow. With scripts: a tall section and a sticky stage; the captions share one place over the
+   sky and cross-fade. --hz is where the horizon sits, as a share of the screen's height (js reads it). */
+
+.night {
+  --hz: 0.45;
+  --night-line: #c3c5ea; /* body copy over the night: AA on --night and on the dusk sky under the scrim */
+  --night-hair: rgba(232, 233, 255, 0.14);
+  position: relative;
+  padding-block: 0;
+  background: var(--night);
+  color: var(--night-text);
+  isolation: isolate;
+}
+.night__stage {
+  position: relative;
+  padding: calc(var(--header-h) + clamp(64px, 13vh, 150px)) 0 var(--section-y);
+  overflow: clip;
+}
+
+/* the header reads [data-header-dark] by position: at rest the whole section is night; live, the marker begins
+   where the sky has gone (DARK_AT = 0.32 of the travel, as in night.js) */
+.night__dark-zone {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ── the backdrop: a still and a painted CSS night (no WebGL), the live canvas over them ── */
+.night__art {
+  position: absolute;
+  inset: 0 0 auto;
+  height: max(680px, 100vh);
+  z-index: -1;
+  overflow: hidden;
+  background: var(--night);
+}
+.night__still,
+.night__dusk,
+.night__sky,
+.night__canvas,
+.night__scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.night__still img {
+  /* fitted like the canvas: the painting's horizon (53.4% down it) on --hz, covering the rest */
+  position: absolute;
+  top: calc(var(--hz) * 100%);
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: max(calc((1 - var(--hz)) * 100% / 0.466), calc(100vw * 0.5775));
+  transform: translate(-50%, -53.4%);
+}
+.night__dusk {
+  /* the afterglow, laid over the still (only drawn without WebGL) */
+  background: linear-gradient(
+    to bottom,
+    #4b3f8f 0%,
+    #b986a6 calc(var(--hz) * 78%),
+    #f4b8a0 calc(var(--hz) * 100%),
+    #8f7fb8 calc(var(--hz) * 100% + 3%),
+    #3c356f 100%
+  );
+  mix-blend-mode: multiply;
+  opacity: 0;
+}
+.night__sky {
+  /* the painted night: deep at the top, a faint violet glow on the horizon, the meadow a dark shape under it */
+  background:
+    radial-gradient(90% 34% at 50% calc(var(--hz) * 100%), rgba(72, 64, 150, 0.5), rgba(72, 64, 150, 0) 70%),
+    linear-gradient(
+      to bottom,
+      #04051a 0%,
+      #0c0f30 calc(var(--hz) * 55%),
+      #1d2058 calc(var(--hz) * 100% - 1%),
+      rgba(20, 22, 62, 0.86) calc(var(--hz) * 100% + 2%),
+      rgba(9, 11, 29, 0.8) calc(var(--hz) * 100% + 14%),
+      rgba(9, 11, 29, 0.94) 100%
+    );
+}
+.night__stars {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--hz) * 100%);
+  background:
+    radial-gradient(1.3px 1.3px at 8% 22%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 17% 61%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 24% 34%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 31% 12%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1px 1px at 38% 72%, #cfd2ff 60%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 46% 26%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 55% 8%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 61% 48%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 68% 18%, #cfd2ff 60%, transparent 100%),
+    radial-gradient(1px 1px at 74% 66%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 91% 14%, #fff 60%, transparent 100%),
+    radial-gradient(1px 1px at 95% 52%, #e8e9ff 60%, transparent 100%),
+    radial-gradient(1px 1px at 4% 78%, #cfd2ff 60%, transparent 100%),
+    radial-gradient(1.1px 1.1px at 51% 58%, #e8e9ff 60%, transparent 100%);
+}
+.night__moon {
+  position: absolute;
+  top: calc(var(--hz) * 30%);
+  right: 13%;
+  width: clamp(26px, 2.6vw, 40px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 40%, #f4f4ff, #d9dbf5 70%);
+  box-shadow: 0 0 22px 6px rgba(150, 156, 255, 0.22), 0 0 90px 30px rgba(110, 116, 220, 0.12);
+}
+.night__canvas {
+  opacity: 0;
+  transition: opacity 700ms var(--ease-out);
+}
+.night.has-gl .night__canvas {
+  opacity: 1;
+}
+.night.has-gl .night__still,
+.night.has-gl .night__dusk,
+.night.has-gl .night__sky {
+  visibility: hidden;
+  transition: visibility 0s 700ms;
+}
+.night__scrim {
+  /* a soft dark breath behind the captions once the type is light: centred on them, even across the block of text,
+     and gone before the horizon so the afterglow keeps its light */
+  background: radial-gradient(
+    72% 36% at 50% calc(var(--hz) * 60%),
+    rgba(9, 11, 29, 0.56),
+    rgba(9, 11, 29, 0.46) 42%,
+    rgba(9, 11, 29, 0) 100%
+  );
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(var(--hz) * 100% - 11%), transparent calc(var(--hz) * 100% - 1%));
+  mask-image: linear-gradient(to bottom, #000 calc(var(--hz) * 100% - 11%), transparent calc(var(--hz) * 100% - 1%));
+  opacity: 0;
+}
+.night__foot {
+  /* the meadow's foot settles into the night below the section (at rest, a longer fall: the list sits on calm ground) */
+  position: absolute;
+  inset: auto 0 0;
+  height: 40%;
+  background: linear-gradient(to bottom, rgba(9, 11, 29, 0), rgba(9, 11, 29, 0.7) 55%, var(--night));
+}
+
+/* ── the clock ── */
+.night__clock {
+  position: absolute;
+  top: calc(var(--header-h) + 6px);
+  left: 30px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px 0 11px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 520;
+  letter-spacing: -0.005em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--night-text);
+  background: rgba(232, 233, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(232, 233, 255, 0.13);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition:
+    color 700ms var(--ease-out),
+    background-color 700ms var(--ease-out),
+    box-shadow 700ms var(--ease-out);
+}
+.night__phase {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: #dcd8ff;
+  transition: color 900ms var(--ease-out);
+}
+.night__time {
+  display: inline-flex;
+  align-items: baseline;
+}
+.night__hh,
+.night__digit,
+.night__ap {
+  display: inline-block;
+  vertical-align: top;
+}
+.night__colon {
+  padding: 0 0.06em;
+  translate: 0 -0.06em;
+}
+.night__ap {
+  margin-left: 0.32em;
+  font-size: 0.84em;
+  font-weight: 560;
+  letter-spacing: 0.04em;
+  opacity: 0.78;
+}
+/* odometer (js): each digit is a strip of cells that rolls by */
+.night__clock.is-rolling .night__hh,
+.night__clock.is-rolling .night__digit,
+.night__clock.is-rolling .night__ap {
+  height: 1.25em;
+  line-height: 1.25;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
+  mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
+}
+.night__clock.is-rolling .night__hh {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.night__clock.is-rolling .night__time {
+  align-items: center;
+}
+.night__strip {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  height: max-content;
+  will-change: transform;
+}
+.night__strip > span {
+  display: block;
+  width: max-content;
+  height: 1.25em;
+}
+
+/* ── the captions ── */
+.night__copy {
+  position: relative;
+  max-width: calc(1120px + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.night__panel {
+  color: var(--night-text);
+}
+.night__intro {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  max-width: 820px;
+  margin-inline: auto;
+  text-align: center;
+}
+.night__eyebrow {
+  color: var(--lilac);
+}
+.night__title {
+  color: inherit;
+}
+.night__title em,
+.night__head em {
+  color: var(--lilac);
+  font-style: italic;
+}
+.night__title em {
+  white-space: nowrap;
+}
+.night__head {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(30px, 3.2vw, 46px);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  color: inherit;
+  text-wrap: balance;
+}
+.night__line {
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.5;
+  letter-spacing: -0.006em;
+  color: var(--night-line);
+  max-width: 36em;
+  text-wrap: pretty;
+}
+.night__intro .night__line {
+  max-width: 32em;
+  text-wrap: balance;
+}
+.night__cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+  margin-top: 26px;
+}
+.night__note {
+  font-size: 14px;
+  color: var(--night-line);
+}
+
+/* resting: the captions as a quiet list over the dark meadow */
+.night__list {
+  margin: clamp(150px, 30vh, 320px) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--night-hair);
+}
+.night__list > .night__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 14px 64px;
+  align-items: baseline;
+  padding: 34px 0 36px;
+  border-bottom: 1px solid var(--night-hair);
+}
+.night__list .night__cta {
+  grid-column: 2;
+  margin-top: 6px;
+}
+
+@media (max-width: 900px) {
+  .night__list > .night__panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 28px 0 30px;
+  }
+  .night__list .night__cta {
+    grid-column: 1;
+  }
+}
+@media (max-width: 720px) {
+  .night {
+    --hz: 0.56;
+  }
+}
+@media (max-width: 560px) {
+  .night__clock {
+    left: 16px;
+    top: calc(var(--header-h) + 4px);
+  }
+}
+
+/* ── live: a tall section, the stage sticks while the night comes on ── */
+.js:not(.is-calm) .night {
+  height: 300vh;
+}
+.js:not(.is-calm) .night__dark-zone {
+  top: calc((300vh - 100vh) * 0.32);
+  top: calc((300vh - 100lvh) * 0.32);
+}
+.js:not(.is-calm) .night__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+  padding: 0;
+}
+.js:not(.is-calm) .night__art {
+  inset: 0;
+  height: auto;
+}
+.js:not(.is-calm) .night__foot {
+  height: 26%;
+}
+.js:not(.is-calm) .night__copy {
+  position: absolute;
+  inset: var(--header-h) 0 auto;
+  height: calc(var(--hz) * 100vh - var(--header-h));
+  height: calc(var(--hz) * 100svh - var(--header-h));
+  max-width: none;
+  display: grid;
+  place-items: center;
+  padding-inline: var(--gutter);
+}
+.js:not(.is-calm) .night__intro,
+.js:not(.is-calm) .night__list {
+  grid-area: 1 / 1;
+}
+.js:not(.is-calm) .night__list {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border: 0;
+}
+.js:not(.is-calm) .night__list > .night__panel {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  max-width: 860px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.js:not(.is-calm) .night__panel {
+  will-change: opacity;
+}
+.js:not(.is-calm) .night__list > .night__panel.is-on {
+  pointer-events: auto;
+}
+.js:not(.is-calm) .night__panel > * {
+  will-change: transform;
+}
+.js:not(.is-calm) .night__head {
+  font-size: min(clamp(42px, 5vw, 76px), 8.6vh);
+  line-height: 1.02;
+  letter-spacing: -0.012em;
+}
+.js:not(.is-calm) .night__title {
+  font-size: min(clamp(44px, 5.4vw, 80px), 9vh);
+}
+.js:not(.is-calm) .night__list .night__line {
+  margin-top: 18px;
+}
+.js:not(.is-calm) .night__line {
+  max-width: 30em;
+  text-wrap: balance;
+}
+.js:not(.is-calm) .night__cta {
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 30px;
+}
+.js:not(.is-calm) .night__list .night__cta {
+  grid-column: auto;
+}
+
+/* while the light lasts, the type is the hero's: ink, with the italic in iris */
+.night.is-live:not(.is-dark) .night__clock {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(24, 28, 52, 0.08), 0 6px 18px -10px rgba(120, 80, 40, 0.3);
+}
+.night.is-live:not(.is-dark) .night__phase {
+  color: #e59a3a;
+}
+.night.is-live [data-tone="day"] {
+  color: var(--ink);
+}
+.night.is-live [data-tone="day"] em {
+  color: var(--iris);
+}
+.night.is-live [data-tone="day"] .night__eyebrow {
+  color: var(--iris);
+}
+.night.is-live [data-tone="day"] .night__line {
+  color: var(--ink-2);
+}
+
+@media (max-width: 720px) {
+  .js:not(.is-calm) .night {
+    height: 220vh;
+  }
+  .js:not(.is-calm) .night__dark-zone {
+    top: calc((220vh - 100vh) * 0.32);
+    top: calc((220vh - 100lvh) * 0.32);
+  }
+  .js:not(.is-calm) .night__head {
+    /* two balanced lines each, like the title, rather than one that runs from gutter to gutter */
+    max-width: 7.6em;
+    font-size: clamp(38px, 10.6vw, 52px);
+  }
+  .js:not(.is-calm) .night__title {
+    font-size: clamp(40px, 11vw, 54px);
+  }
+  .js:not(.is-calm) .night__line {
+    font-size: 16px;
+    max-width: 24em;
+  }
+  .js:not(.is-calm) .night__list .night__line {
+    margin-top: 14px;
+  }
+  .js:not(.is-calm) .night__cta {
+    margin-top: 24px;
+    gap: 10px;
+  }
+  .night__intro {
+    gap: 16px;
+  }
+  /* on phones the clock keeps to the foot of the screen, out of the captions' way */
+  .js:not(.is-calm) .night__clock {
+    top: calc(100vh - 54px);
+    top: calc(100svh - 54px);
+  }
+}
+@media (max-height: 760px) and (min-width: 721px) {
+  .night {
+    --hz: 0.5;
+  }
+}

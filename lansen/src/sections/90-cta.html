@@ -1,0 +1,33 @@
+    <!-- 90-cta: the last word, and the way back into the meadow. "Your idea is waiting. Start tonight." on white fog, the
+         iris button and a quiet line; under them the hero's painting returns as a wide band, cropped to the irises and
+         the river (js/cta.js draws it live with js/meadow.js: the mist lifts off it as it rises into view, it drifts a
+         little slower than the page, and the grass leans from the pointer). In the fog above the meadow, a field of iris
+         pixels lights up around the pointer and glows under the button when it is hovered or focused.
+         Without WebGL or scripts the band is the painting itself; under reduced motion it rests, clear and still. -->
+    <section class="section cta" id="start" aria-labelledby="cta-title" data-module="cta">
+      <div class="container cta__inner">
+        <h2 class="cta__title display" id="cta-title" data-split>
+          <span class="cta__line">Your idea is waiting.</span>
+          <span class="cta__line cta__line--2"><em>Start tonight.</em></span>
+        </h2>
+        <div class="cta__actions" data-reveal data-cta-actions>
+          <button class="btn btn--iris btn--lg cta__btn" type="button" data-open="start" data-magnetic data-cursor="Start" data-cta-btn>
+            <span class="roll"><span>Start building</span><span aria-hidden="true">Start building</span></span>
+            <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12.2M11 5.2 15.8 10 11 14.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <p class="cta__note">Free for your first project. No card, no streaks.</p>
+        </div>
+      </div>
+
+      <div class="cta__band" data-cta-band aria-hidden="true">
+        <div class="cta__art">
+          <picture class="cta__still">
+            <source media="(max-width: 899px)" srcset="assets/img/meadow-1280.webp" type="image/webp" />
+            <img src="assets/img/meadow.webp" width="2000" height="1155" alt="" loading="lazy" decoding="async" />
+          </picture>
+          <canvas class="cta__canvas" data-cta-meadow></canvas>
+        </div>
+        <div class="cta__fog"><span class="cta__wisps" data-cta-wisps></span></div>
+        <canvas class="cta__pixels" data-cta-pixels></canvas>
+      </div>
+    </section>

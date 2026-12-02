@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Lansen — Build quietly. Launch beautifully.</title>
+  <meta name="description" content="Lansen is the calm workspace for founders and creators turning late-night ideas into products: capture the idea, shape it, build it and launch it, without the noise." />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="color-scheme" content="light" />
+  <link rel="canonical" href="{{SITE_URL}}/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{{SITE_URL}}/" />
+  <meta property="og:title" content="Lansen — Build quietly. Launch beautifully." />
+  <meta property="og:description" content="The calm workspace for founders and creators turning late-night ideas into products." />
+  <meta property="og:image" content="{{SITE_URL}}/assets/img/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/instrument-serif-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/instrument-serif-italic-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/inter-latin-opsz-wght.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/img/meadow.webp" as="image" type="image/webp" media="(min-width: 900px)" />
+  <link rel="preload" href="assets/img/meadow-1280.webp" as="image" type="image/webp" media="(max-width: 899px)" />
+  <link rel="stylesheet" href="vendor/lenis.css" />
+  <link rel="stylesheet" href="css/lansen.css?v={{VERSION}}" />
+  <script>
+    // Scripts will run: the page may hide what they are about to animate. A repeat visit in this tab gets the short intro.
+    (function (h) {
+      h.className = h.className.replace("no-js", "js");
+      try { if (sessionStorage.getItem("lansen:seen")) h.classList.add("is-repeat"); } catch (e) {}
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]reduced/.test(location.search)) h.classList.add("is-calm");
+      if (location.hash.length > 1) h.classList.add("is-repeat", "is-deep");
+      setTimeout(function () { h.classList.add("is-ready"); }, 6000); // if the scripts never get there, show the page anyway
+    })(document.documentElement);
+  </script>
+  <script defer src="vendor/gsap.min.js"></script>
+  <script defer src="vendor/ScrollTrigger.min.js"></script>
+  <script defer src="vendor/SplitText.min.js"></script>
+  <script defer src="vendor/lenis.min.js"></script>
+  <script type="module" src="js/main.js?v={{VERSION}}"></script>
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Lansen","applicationCategory":"BusinessApplication","operatingSystem":"Web, macOS, Windows, iOS, Android","description":"The calm workspace for founders and creators turning late-night ideas into products.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- First visit: the mark gathers its pixels on white while the meadow loads, then flies to the header. -->
+  <div class="loader" aria-hidden="true">
+    <div class="loader__mark mark" data-loader-mark><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="loader__line"><span>Gathering the meadow</span> <span class="loader__pct tnum" data-loader-pct>0</span></p>
+  </div>
+
+  <header class="header" data-header>
+    <a class="header__logo" href="./" aria-label="Lansen, home">
+      <span class="mark" data-mark aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="header__word">Lansen</span>
+    </a>
+    <nav class="header__nav" aria-label="Sections">
+      <a href="#product" data-nav="product"><span class="roll"><span>Product</span><span aria-hidden="true">Product</span></span></a>
+      <a href="#after-hours" data-nav="after-hours"><span class="roll"><span>After hours</span><span aria-hidden="true">After hours</span></span></a>
+      <a href="#pricing" data-nav="pricing"><span class="roll"><span>Pricing</span><span aria-hidden="true">Pricing</span></span></a>
+      <a href="#faq" data-nav="faq"><span class="roll"><span>FAQ</span><span aria-hidden="true">FAQ</span></span></a>
+    </nav>
+    <div class="header__end">
+      <button class="btn btn--iris btn--sm header__start" type="button" data-open="start" tabindex="-1">Start building</button>
+      <button class="btn btn--soft header__signin" type="button" data-open="signin">Sign in</button>
+    </div>
+    <span class="header__progress" aria-hidden="true"></span>
+  </header>
+
+  <main id="main">
+<!-- @include sections/10-hero.html -->
+<!-- @include sections/20-proof.html -->
+<!-- @include sections/30-manifesto.html -->
+<!-- @include sections/40-product.html -->
+<!-- @include sections/50-features.html -->
+<!-- @include sections/60-night.html -->
+<!-- @include sections/70-voices.html -->
+<!-- @include sections/80-pricing.html -->
+<!-- @include sections/85-faq.html -->
+<!-- @include sections/90-cta.html -->
+  </main>
+
+<!-- @include sections/99-footer.html -->
+
+<!-- @include sections/dialogs.html -->
+
+  <div class="cursor" aria-hidden="true"><span class="cursor__ring"></span><span class="cursor__dot"></span><span class="cursor__label"></span></div>
+</body>
+</html>

@@ -1,0 +1,303 @@
+/* Footer: a sheet of paper slid over the last meadow (rounded top corners, a soft shadow up onto the painting). Everything
+   runs on the same two edges as the giant wordmark: the page's gutters, full width. Top: the live line in the serif on
+   the left, three short columns of links on the right; then the fine print between hairlines; then "Lansen" across
+   the full width, sized in container units (the footer is an inline-size container, so a classic scrollbar never
+   makes it overflow) with the logo's pixel mark as its full stop. */
+
+.footer {
+  /* the wordmark's measure, in em of its font: "Lansen" (2.415em of advance, less the L's left bearing), its
+     tracking between the letters, the gap and the mark. Checked against the font (tools: fontTools / the browser). */
+  --track: -0.016em;
+  --mark: 0.2em;
+  --mark-gap: 0.03em;
+  --word-k: calc(2.396 + 5 * -0.016 + 0.03 + 0.2);
+  position: relative;
+  z-index: 2;
+  margin-top: calc(-1 * var(--r-2xl));
+  padding-top: clamp(72px, 7.6vw, 128px);
+  background: var(--paper);
+  border-radius: var(--r-2xl) var(--r-2xl) 0 0;
+  box-shadow:
+    0 -1px 0 rgba(255, 255, 255, 0.6),
+    0 -20px 50px -30px rgba(23, 25, 60, 0.32);
+  container-type: inline-size;
+  overflow: clip;
+}
+.footer__inner {
+  padding-inline: var(--gutter);
+}
+
+/* ── top: the live line, the links ── */
+.footer__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: clamp(48px, 7vw, 140px);
+  row-gap: 56px;
+  align-items: start;
+}
+.footer__lead {
+  display: grid;
+  gap: 22px;
+  justify-items: start;
+}
+.footer__now {
+  font-family: var(--serif);
+  font-size: clamp(32px, 3.3vw, 54px);
+  line-height: 1.06;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.footer__now em {
+  font-style: italic;
+  color: var(--iris);
+}
+.footer__time {
+  display: inline-flex;
+  white-space: nowrap;
+}
+.footer__slot {
+  position: relative;
+  display: inline-block;
+  overflow: clip;
+  vertical-align: bottom;
+  /* room for the figures' tops and the descender line while one rolls in */
+  padding-block: 0.06em 0.1em;
+  margin-block: -0.06em -0.1em;
+}
+.footer__slot > span {
+  display: inline-block;
+}
+.footer__slot > span + span {
+  position: absolute;
+  left: 0;
+  top: 0.06em;
+}
+.footer__mood {
+  /* each sentence on a line of its own, as the headlines have */
+  display: block;
+}
+.footer__sky {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-wrap: balance; /* on a phone it breaks into two even lines, not a line and "your sky." */
+}
+.footer__sky::before {
+  /* a small moon: a disc with a bite out of it */
+  content: "";
+  width: 10px;
+  height: 10px;
+  flex: none;
+  margin-top: calc((1.5em - 10px) / 2); /* centred on the first line */
+  border-radius: 50%;
+  background: radial-gradient(circle at 72% 32%, transparent 0 3.4px, var(--iris-mark) 3.9px);
+}
+
+.footer__nav {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  column-gap: clamp(40px, 5vw, 96px);
+  row-gap: 40px;
+  padding-top: 0.45em;
+}
+.footer__head {
+  margin-bottom: 18px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.footer__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.footer__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  font-size: 16px;
+  font-weight: 450;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+  transition: color var(--dur) var(--ease-out);
+}
+.footer__link::before {
+  /* one of the logo's pixels steps in to the left of the link you are on */
+  content: "";
+  position: absolute;
+  left: -15px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  background: var(--iris-mark);
+  opacity: 0;
+  transform: translateX(-6px) scale(0.4);
+  transition:
+    opacity var(--dur) var(--ease-out),
+    transform 480ms var(--ease-back);
+}
+.footer__link:hover,
+.footer__link:focus-visible {
+  color: var(--iris);
+}
+.footer__link:hover::before,
+.footer__link:focus-visible::before {
+  opacity: 1;
+  transform: none;
+}
+.footer__icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--faint);
+  transition:
+    transform var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+.footer__link:hover .footer__icon,
+.footer__link:focus-visible .footer__icon {
+  color: currentColor;
+}
+.footer__link[href="#top"]:hover .footer__icon {
+  transform: translateY(-2px);
+}
+.footer__link[href="../"]:hover .footer__icon {
+  transform: translate(2px, -2px);
+}
+
+/* ── the fine print ── */
+.footer__fine {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 32px;
+  margin-top: clamp(72px, 7.6vw, 128px);
+  padding-block: 20px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.footer__fine p {
+  text-wrap: balance; /* when a line must break (phones), it breaks into even halves, not a widow */
+}
+.footer__sep {
+  margin-inline: 0.15em;
+  color: var(--faint);
+}
+.footer__made {
+  white-space: nowrap;
+}
+
+/* ── the wordmark ── */
+.footer__word {
+  display: flex;
+  align-items: baseline;
+  margin-top: clamp(8px, 1.4vw, 24px);
+  margin-left: -0.019em; /* the L's own left bearing: its stem stands on the gutter */
+  font-family: var(--serif);
+  font-size: calc((100vw - 2 * var(--gutter)) / var(--word-k));
+  font-size: calc((100cqw - 2 * var(--gutter)) / var(--word-k));
+  line-height: 0.86;
+  letter-spacing: 0;
+  color: var(--ink);
+  white-space: nowrap;
+  user-select: none;
+  /* the letters rise out of a line just under their feet; sideways they may lean past it */
+  overflow-x: visible;
+  overflow-y: clip;
+  padding-top: 0.04em;
+  /* its baseline stands a gutter above the foot of the page, as its ends stand a gutter in from the sides
+     (the line box runs 0.09em under the baseline) */
+  margin-bottom: calc(var(--gutter) - 0.09em);
+}
+.footer__char {
+  display: inline-block;
+  margin-right: var(--track);
+  transform-origin: 50% 89.5%; /* the baseline */
+  font-kerning: none;
+}
+.footer__char:nth-child(6) {
+  margin-right: 0;
+}
+.footer__mark {
+  /* a grid has no baseline of its own: stand it on the letters' baseline by hand (the line box ends 0.09em under it) */
+  align-self: flex-end;
+  width: var(--mark);
+  height: var(--mark);
+  margin: 0 0 0.09em var(--mark-gap);
+}
+.footer__mark i {
+  transition: none;
+}
+
+/* the entrance (footer.js adds .is-armed, then .is-in): the letters rise one by one, then the mark gathers */
+.js:not(.is-calm) .footer__word.is-armed .footer__char {
+  translate: 0 104%;
+}
+.js:not(.is-calm) .footer__word.is-armed .footer__mark i {
+  scale: 0;
+}
+.js:not(.is-calm) .footer__word.is-in .footer__char {
+  translate: 0 0;
+  transition: translate 1.5s var(--ease-out) calc(var(--i) * 75ms);
+}
+.js:not(.is-calm) .footer__word.is-in .footer__mark i {
+  scale: 1;
+  transition: scale 700ms var(--ease-back) calc(620ms + var(--j, 0) * 45ms);
+}
+
+/* ── smaller screens ── */
+@media (max-width: 1100px) {
+  .footer__top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .footer__nav {
+    padding-top: 0;
+  }
+}
+@media (max-width: 720px) {
+  .footer {
+    margin-top: calc(-1 * var(--r-xl));
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    padding-top: 64px;
+  }
+  .footer__top {
+    row-gap: 48px;
+  }
+  .footer__now {
+    font-size: clamp(30px, 8.2vw, 40px);
+  }
+  .footer__nav {
+    /* Explore on the left; Begin and Wander stacked on the right, Wander's label on the row of Explore's last link
+       (the label's line and margin 35.8px, then rows of 32px + 4px: FAQ's middle is 159.8px down, Begin ends at
+       103.8px, the label's middle is 8.9px under its top) */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    row-gap: 47px;
+  }
+  .footer__col:first-child {
+    grid-row: span 2;
+  }
+  .footer__fine {
+    flex-direction: column;
+    margin-top: 64px;
+  }
+}
+@media (max-width: 560px) {
+  .footer__sep {
+    display: none;
+  }
+  .footer__made {
+    display: block;
+  }
+}

@@ -14,6 +14,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **OFFFORM**, a sportswear shop recreated from a two-artboard shot and given a motion layer | [`/offform/`](https://burgisimon.github.io/cant-beat-my-design-skills/offform/) |
 | **OQURO**, a cyber-security page recreated from one shot, its 3D renders rebuilt as real-time 3D in code | [`/oquro/`](https://burgisimon.github.io/cant-beat-my-design-skills/oquro/) |
 | **Crestora**, a footer recreated from one shot and set in motion (a car drifting down a road of light), grown into the whole 30-page website it belongs to | [`/crestora/`](https://burgisimon.github.io/cant-beat-my-design-skills/crestora/) |
+| **Lansen**, a calm workspace's hero recreated from one shot, its painted meadow brought to life in WebGL, and grown into a full landing page | [`/lansen/`](https://burgisimon.github.io/cant-beat-my-design-skills/lansen/) |
 
 ## The picker
 
@@ -27,10 +28,11 @@ The front page ([`picker/`](picker/)) is a line of cards, one per site, each wit
   its mark does; on OFFFORM, the hero's two rules cross at the pointer, its ring closes round it with a light running
   it, and speed lines stream off behind a quick move; on OQURO, the vault dial of its preloader closes round the
   pointer while rings spread through the water under it; on Crestora, a fan of lanes in the road's colours streams
-  back from the pointer, as the road streams from its car.
+  back from the pointer, as the road streams from its car; on Lansen, iris petals in the logo's square pixels lift off
+  round the pointer and drift away on the breeze over its checker.
 - **Choose one** and the card grows to fill the screen, its still giving way to the colour that site paints
   first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of Vizen and of UnoRouter,
-  OFFFORM's orange, OQURO's pale grey, Crestora's black.
+  OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog.
   The site's own entrance then plays from there, so the move from picker to site has no seam.
 - While the cards fit the screen they stand in the middle. With more sites than fit, the line becomes
   endless: it drifts when left alone, and the wheel, a drag or the arrow keys move it.
@@ -163,6 +165,22 @@ comes from the footer's road: *every idea gets a lane*, and each of the road's s
 No build step to publish: plain HTML, CSS and ES modules, copied into `dist/crestora/` by `build.mjs`; its pages are
 assembled from `crestora/src/` by `crestora/tools/pages.mjs`. See [`crestora/README.md`](crestora/README.md).
 
+## Lansen
+
+A ninth project lives in [`lansen/`](lansen/): the hero of a calm workspace for founders and creators ("Build quietly.
+Launch *beautifully.*"), recreated from a single shot and measured against it at 1440 × 832 (its type lies on the
+shot's to the pixel), then grown into a full landing page in the same language. The shot's painting (a meadow under
+morning fog, a river, irises, two deer) is cut clean of its type and drawn live.
+
+| Part | What it is |
+| --- | --- |
+| Hero | The painting in one raw-WebGL shader with a depth, water and wind map made from it: grass and irises sway and gusts roll across the meadow, the river runs and glints, cloud shadows pass, haze breathes on the horizon, the meadow leans with the pointer (2.5D) and parts round it, and the scroll pushes into it; butterflies; the morning mist lifts off it as the page opens |
+| Sections | Who builds with it, a manifesto read word by word, a pinned walk from a 2 a.m. note to a launch page in a working app mock, a bento of live demos (with soundscapes made in WebAudio), the same meadow going from day to night as you scroll, notes from founders at dawn, pricing, FAQ and a final call back in the meadow |
+| Motion | A loader of the logo's sixteen pixels into the header, Lenis smooth scroll, GSAP ScrollTrigger and SplitText, magnetic buttons, a cursor that says what a click does |
+
+No build step to publish: plain HTML, CSS and ES modules, copied into `dist/lansen/` by `build.mjs`; its page is
+assembled from `lansen/src/` by `lansen/tools/assemble.mjs`. See [`lansen/README.md`](lansen/README.md).
+
 ## Develop
 
 Requires Node 20+. No dependencies to install.
@@ -200,6 +218,7 @@ unorouter/             separate project, no build step, published under /unorout
 offform/               separate project, no build step, published under /offform/ (its README, CREDITS and tools/ stay behind)
 oquro/                 separate project, no build step, published under /oquro/ (its README and tools/ stay behind)
 crestora/              separate project, published under /crestora/ (its README, src/ and tools/ stay behind)
+lansen/                separate project, published under /lansen/ (its README, src/ and tools/ stay behind)
 ```
 
 ## Deploy
@@ -241,8 +260,12 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
 - Crestora: recreated from a footer shot signed "Made with love by Pranav", and its car picture is cut from that shot;
   [Michroma](https://github.com/googlefonts/Michroma-font) and [Inter](https://github.com/rsms/inter) (SIL Open Font
   License, licences in `crestora/assets/fonts/`); GSAP with ScrollTrigger and SplitText, and Lenis (MIT), vendored.
+- Lansen: recreated from a hero shot whose painting is cut from that shot; [Instrument Serif](https://github.com/Instrument/instrument-serif)
+  and [Inter](https://github.com/rsms/inter) (SIL Open Font License, licences in `lansen/assets/fonts/`); GSAP with
+  ScrollTrigger and SplitText, and Lenis (MIT), vendored.
 - Mist, its customers, people, quotes and numbers are fictional. The investor line in the hero comes
   from the original design. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are
   illustrative and simulated. OFFFORM, its products, prices, people and run club are fictional too, and so are OQURO,
-  its numbers and its threats. Crestora, its people, customers, apps, prices and numbers are fictional.
+  its numbers and its threats. Crestora, its people, customers, apps, prices and numbers are fictional, and so are Lansen, its people,
+  its products and its numbers.
