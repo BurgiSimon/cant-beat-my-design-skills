@@ -1350,6 +1350,10 @@ html {
   pointer-events: none;
   z-index: 1;
 }
+/* without a script nothing sets it: the painting settles onto the page from the start */
+.no-js .proof {
+  --veil: 1;
+}
 
 .proof__line {
   max-width: 21em;
@@ -2097,7 +2101,7 @@ html {
     display: none;
   }
 }
-@media (min-width: 900px) and (max-height: 700px), (min-width: 900px) and (max-width: 1100px) and (max-height: 740px) {
+@media (min-width: 900px) and (max-height: 640px), (min-width: 900px) and (max-width: 1240px) and (max-height: 700px), (min-width: 900px) and (max-width: 1100px) and (max-height: 740px) {
   .product.is-pinned .product__cta {
     display: none;
   }
@@ -4272,8 +4276,9 @@ html {
   cursor: default;
   opacity: 0.55;
 }
-/* without a script the fields can't play: they (and the invitation to press one) are not offered */
-.no-js .features :is(.f-focus__btns, .f-focus__hint) {
+/* without a script the fields can't play: they (and the invitation to press one) are not offered, only named */
+.no-js .features :is(.f-focus__btns, .f-focus__hint),
+.js .features .f-focus__names {
   display: none;
 }
 .features .f-focus__note {
@@ -7346,6 +7351,14 @@ html {
   }
 }
 
+/* the first fold of the comparison table, as the script arrives, happens at once (js/pricing.js) */
+.pricing.is-still .pricing__compare,
+.pricing.is-still .pricing__compare *,
+.pricing.is-still .pricing__compare *::before,
+.pricing.is-still .pricing__compare *::after {
+  transition: none !important;
+}
+
 /* ── 85-faq.css ── */
 /* FAQ: "Questions, answered plainly." Desktop: the title and a short note on the left, sticky, with a row of eight
    pixels marking the open question; the accordion on the right. Each row is a button; its pixel plus slides into a
@@ -7727,6 +7740,13 @@ html {
     background: Highlight;
     box-shadow: none;
   }
+}
+
+/* the first collapse, as the script arrives, happens at once (js/faq.js) */
+.faq.is-still *,
+.faq.is-still *::before,
+.faq.is-still *::after {
+  transition: none !important;
 }
 
 /* ── 90-cta.css ── */

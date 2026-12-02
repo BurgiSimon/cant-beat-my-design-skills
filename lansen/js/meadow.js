@@ -234,8 +234,9 @@ void main() {
     vec3 moonc = mix(vec3(1.0, 0.87, 0.7), vec3(1.0, 0.99, 0.95), smoothstep(0.05, 0.45, rise));
     moonc *= 0.93 + 0.09 * noise(mv / mr * 2.2 + 4.0);
     float mOn = smoothstep(0.47, 0.62, nt);
+    float hOn = smoothstep(0.43, 0.58, nt);                      // the glow comes first, the disc firms up inside it
     float halo = exp(-md / (mr * 2.2)) * 0.32 + exp(-md / (mr * 9.0)) * 0.13;
-    s += vec3(0.42, 0.44, 0.75) * halo * mOn;                    // over the disc too: while it fades in it is a glow, not a dark hole
+    s += vec3(0.42, 0.44, 0.75) * halo * hOn;                    // over the disc too: while it fades in it is a glow, not a dark hole
 
     // ── the land: warm low light, then cooling and dimming, then moonlit blue ──
     vec3 land = mix(col, col * vec3(1.05, 0.95, 0.8) + vec3(0.03, 0.012, 0.0), wGold);
@@ -280,7 +281,7 @@ void main() {
     // the night closes in at the edges
     vec2 vq = vUv - 0.5;
     n *= 1.0 - dot(vq, vq) * 0.55 * wNight;
-    n = mix(n, moonc, disc * mOn * smoothstep(0.3, 0.7, sky));   // only the trees hide it, not the haze
+    n = mix(n, moonc, disc * mOn * mOn * smoothstep(0.3, 0.7, sky));   // only the trees hide it, not the haze
     col = n;
   }
 
@@ -328,7 +329,7 @@ export class Meadow {
   /** canvas: where to draw; opts.image / opts.data: urls; opts.maxDpr caps the resolution. */
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
-    this.opts = { image: "assets/img/meadow.webp", data: "assets/img/meadow-data.png", maxDpr: 1.5, ...opts };
+    this.opts = { image: "assets/img/meadow.webp", data: "assets/img/meadow-data.webp", maxDpr: 1.5, ...opts };
     this.u = {
       time: 0,
       parallax: [0, 0],

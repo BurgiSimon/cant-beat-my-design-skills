@@ -5,7 +5,10 @@
 import { $, $$, calm, fine, gsap, loopWhileVisible, pointer, clamp } from "./core.js";
 
 export default function init(root) {
-  root.classList.add("is-enhanced");
+  // the table folds away behind "Compare plans" at once, not with its transition (see faq.js)
+  root.classList.add("is-still", "is-enhanced");
+  root.offsetHeight;
+  requestAnimationFrame(() => root.classList.remove("is-still"));
   const radios = $$('input[name="billing"]', root);
   const live = $("[data-billing-live]", root);
   const wheels = $$("[data-amount]", root).map(odometer);

@@ -21,10 +21,13 @@ export default function init(root) {
     buttons[i].setAttribute("aria-expanded", String(open));
   };
 
-  // collapse what isn't open (the markup rests with every answer shown)
-  root.classList.add("is-enhanced");
+  // collapse what isn't open (the markup rests with every answer shown) at once, not with the 720 ms transition:
+  // the page below must have its final height before the scroll triggers measure it
+  root.classList.add("is-still", "is-enhanced");
   items.forEach((it, i) => set(i, it.classList.contains("is-open")));
   mark();
+  root.offsetHeight;
+  requestAnimationFrame(() => root.classList.remove("is-still"));
 
   buttons.forEach((btn, i) => {
     btn.addEventListener("click", () => {

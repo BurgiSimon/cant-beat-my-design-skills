@@ -3,8 +3,8 @@
     python3 lansen/tools/plate.py
 
 Writes into lansen/assets/img/:
-  meadow.webp, meadow-1280.webp   the painting with the shot's type, logo and buttons painted out (the page sets them live)
-  meadow-data.png                 what the hero shader needs to know about each pixel, at half size:
+  meadow.webp                     the painting with the shot's type, logo and buttons painted out (the page sets them live)
+  meadow-data.webp                what the hero shader needs to know about each pixel, at half size:
                                     R  depth         0 far (the sky, the horizon) .. 1 near (the irises at the foot)
                                     G  water         the river
                                     B  sway          how much it moves in the wind (grass, flowers, leaves; not deer)
@@ -119,7 +119,6 @@ plate = np.clip(plate, 0, 255)
 
 img = Image.fromarray(plate.round().astype(np.uint8))
 img.save(OUT / "meadow.webp", quality=90, method=6)
-img.resize((1280, round(1280 * H / W)), Image.LANCZOS).save(OUT / "meadow-1280.webp", quality=86, method=6)
 
 # ── 4. The data map ──
 p = plate / 255.0
@@ -176,7 +175,7 @@ sway = blur(sway, 2)
 
 data = np.stack([depth, water, sway, bloom], -1)
 data = (np.clip(data, 0, 1) * 255).round().astype(np.uint8)
-Image.fromarray(data[..., :3], "RGB").resize((W // 2, H // 2), Image.LANCZOS).save(OUT / "meadow-data.png", optimize=True)
+Image.fromarray(data[..., :3], "RGB").resize((W // 2, H // 2), Image.LANCZOS).save(OUT / "meadow-data.webp", lossless=True, quality=100, method=6)  # lossless: exact values
 
 # previews of each channel for checking (not published: they go to tools/)
 prev = HERE / "previews"
