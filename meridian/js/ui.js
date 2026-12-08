@@ -52,12 +52,18 @@ function cursor() {
   el.classList.add("is-hidden");
   addEventListener("pointermove", () => el.classList.remove("is-hidden"), { once: true });
   const pos = { rx: pointer.x, ry: pointer.y };
+  // written to a tenth of a pixel, and only when that changes: once the ring has caught up there is nothing to restyle
+  let last = "";
   loop((t, dt) => {
     pos.rx = damp(pos.rx, pointer.x, 16, dt);
     pos.ry = damp(pos.ry, pointer.y, 16, dt);
-    dot.style.translate = `${pointer.x}px ${pointer.y}px`;
-    ring.style.translate = `${pos.rx}px ${pos.ry}px`;
-    label.style.translate = `${pos.rx}px ${pos.ry}px`;
+    const at = `${pointer.x}px ${pointer.y}px`;
+    const lag = `${pos.rx.toFixed(1)}px ${pos.ry.toFixed(1)}px`;
+    if (at + lag === last) return;
+    last = at + lag;
+    dot.style.translate = at;
+    ring.style.translate = lag;
+    label.style.translate = lag;
   });
   const INTERACTIVE = 'a, button, [role="tab"], [role="switch"], summary, label, input, select, textarea, [data-cursor]';
   let forced = null; // a label a module asks for (the footer's engine)

@@ -5870,7 +5870,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
   gap: clamp(32px, 6vw, 88px);
   align-items: center;
-  scroll-margin-top: 90px;
+  scroll-margin-top: 16px;
 }
 .depot__story {
   display: grid;
@@ -6088,7 +6088,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 /* ── Journal ── */
 .depot__journal {
   margin-top: clamp(88px, 10vw, 140px);
-  scroll-margin-top: 90px;
+  scroll-margin-top: 16px;
 }
 .depot__subhead {
   display: grid;
@@ -6340,7 +6340,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   gap: clamp(36px, 6vw, 88px);
   align-items: start;
   margin-top: clamp(88px, 10vw, 140px);
-  scroll-margin-top: 90px;
+  scroll-margin-top: 16px;
 }
 .depot__office {
   display: grid;
@@ -6388,7 +6388,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 /* the telegram: a buff printed form, the message pasted on as tape */
 .telegram {
   position: relative;
-  scroll-margin-top: 100px;
+  scroll-margin-top: 16px;
 }
 .telegram__form,
 .telegram__slip {
@@ -7717,5 +7717,14 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
   .footer__col a {
     font-size: 13.5px;
+  }
+}
+/* a finger needs more than an 18px line: an invisible pad around each link, as tall as the row pitch allows
+   (18px line + 15px gap) so neighbours never overlap. Nothing visible changes. */
+@media (max-width: 720px), (pointer: coarse) {
+  .footer__col a::before {
+    content: "";
+    position: absolute;
+    inset: -7.5px -8px;
   }
 }
