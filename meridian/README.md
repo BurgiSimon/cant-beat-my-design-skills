@@ -60,7 +60,16 @@ Nothing in the footer is a picture. `js/engraving.js` draws it in Canvas 2D, in 
 Below the hero every section is its own HTML, stylesheet and module (`src/sections/NN-name.html`,
 `src/css/NN-name.css`, `js/name.js`), started by `main.js` from the section's `data-module`:
 
-<!-- @sections -->
+| Section | Module | What it adds |
+| --- | --- | --- |
+| Platform | `platform.js` | The app itself, as a window with real tabs over three views of the Harbour launch: the Line (stations to hover for their detail and an engine that glides to where the work is), the Timetable (a "today" line that keeps the time) and the Board (a card moves platform to platform every few seconds). Mira's cursor wanders between the things she would look at |
+| Workflows | `workflows.js` | Plan, track, deliver. On a wide, tall screen the section pins and the scroll becomes a journey: the line is laid as you go, the footer's train runs it station to station (each car on its own bogies, chuffing by the distance run), each card comes up as it pulls in, the home signal stands at red until the blocker clears and the arrivals flap turns over at the end. Shorter screens get the journey without the pin; narrow ones, reduced motion and no script a list at rest |
+| Integrations | `integrations.js` | A railway map of the tools Meridian connects to. The main line lays itself from the left and each branch follows from its junction; point at a station and its branch is inked while a data train runs down to the main line; choose it and the panel says what that station carries |
+| Journeys | `journeys.js` | Three crew tickets (teams, studios, agencies) behind real tabs. Choosing one hands the new ticket over the counter and takes the old one back; each stub can be punched (a hole, a chad that flies off, a "Checked" stamp); an arrivals board clatters its figures into place. `#teams`, `#studios` and `#agencies` open their ticket |
+| Voices | `postcards.js` | Six postcards from crews in a row that scrolls natively and can be dragged and thrown with a mouse, coasting to a stop; the cards lean with its speed and settle back |
+| Fares | `fares.js` | Single, Season and Charter as tickets. The Monthly / Yearly switch slides and flips every price on split flaps (it works without scripts too); the Season ticket is stamped "Most travelled" as it arrives; the tickets lean toward the pointer. Every fare compared in a table that opens under them |
+| Depot | `depot.js` | The company, the journal and the contact form, around four engravings drawn in code that live a little: a signal box whose chimney smokes, a semaphore that drops to clear, a pocket watch that keeps real time, a train over a truss bridge. The line so far is scrubbed by the scroll; notes open in a drawer; the telegram is counted, pasted up as tape and comes back stamped RECEIVED |
+| All aboard | `cta.js` | A station clock that keeps the visitor's time the way a railway clock does (the seconds hand sweeps in 58.5 seconds, waits, and releases the minute hand) beside a board counting down, on flaps, to the next quarter-hour train |
 
 ## Quality
 
