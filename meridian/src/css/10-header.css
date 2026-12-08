@@ -21,6 +21,10 @@
 .header.is-tucked {
   transform: translateY(-100%);
 }
+/* at the foot it goes all the way: not even the rail's last pixel stays over the footer */
+.header.is-tucked.is-aside {
+  transform: translateY(calc(-100% - 2px));
+}
 /* without scripts nothing marks the header scrolled: the page's own scroll lays its paper in over the first 24px
    (where scroll timelines are missing, the paper is simply there) */
 .no-js .header {
@@ -43,10 +47,14 @@
     animation-timeline: scroll(root), --meridian-foot;
     animation-range: 0px 24px, cover calc(100vh - var(--header-h)) cover calc(100vh - var(--header-h) + 1px);
   }
+  /* a keyboard in the header brings it back, wherever the page is */
+  .no-js .header:focus-within {
+    translate: none !important;
+  }
 }
 @keyframes header-aside {
   to {
-    translate: 0 -100%;
+    translate: 0 calc(-100% - 2px);
   }
 }
 @keyframes header-paper {
@@ -298,10 +306,19 @@
   .header__cta {
     padding: 0 12px;
   }
+  .header__logo .logo__word {
+    font-size: 23px;
+  }
   .no-js .header__inner {
     gap: 8px;
   }
-  .header__logo .logo__word {
-    font-size: 23px;
+}
+/* without scripts the bar also carries Sign in: on the narrowest phones it draws in a little more to fit */
+@media (max-width: 340px) {
+  .no-js .header__end {
+    gap: 6px;
+  }
+  .no-js .header__logo .logo__word {
+    font-size: 21px;
   }
 }

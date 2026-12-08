@@ -26,7 +26,9 @@ export default function init() {
       // no tucking on the way down, but at the foot the header steps aside: where the footer is taller than the
       // screen under the header, its top row (the wordmark, the column heads) would otherwise sit under it for good
       const atFoot = !!foot && foot.getBoundingClientRect().top < header.offsetHeight;
-      header.classList.toggle("is-tucked", atFoot && !header.contains(document.activeElement));
+      const aside = atFoot && !header.contains(document.activeElement);
+      header.classList.toggle("is-tucked", aside);
+      header.classList.toggle("is-aside", aside);
       return;
     }
     if (Math.abs(dy) > innerHeight) {
@@ -49,8 +51,10 @@ export default function init() {
   addEventListener("resize", update);
   header.addEventListener("focusin", () => {
     tucked = false;
-    header.classList.remove("is-tucked");
+    header.classList.remove("is-tucked", "is-aside");
   });
+  // focus leaving the header at the foot (a click on the page, Tab out) lets it step aside again, scroll or no scroll
+  header.addEventListener("focusout", () => requestAnimationFrame(update));
   on("scroll:jump", () => {
     lastY = scrollY;
     dir = 0;

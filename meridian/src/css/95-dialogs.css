@@ -418,13 +418,15 @@
     height: 26px;
   }
 }
-/* the narrowest phones: the line gets a row of its own, plat., coach and seat share the next */
-@media (max-width: 359px) {
+/* the narrowest phones: the line gets a row of its own (where "Harbour launch" would not fit beside the rest), and
+   plat., coach and seat share the next; a longer name still ellipsizes rather than widening the grid */
+@media (max-width: 383px) {
   .pass__grid {
     grid-template-columns: repeat(3, auto);
   }
   .pass__grid > div:first-child {
     grid-column: 1 / -1;
+    min-width: 0;
   }
 }
 
@@ -436,9 +438,12 @@
   opacity: 0;
 }
 /* while a modal is open the page behind it holds still: Lenis stops it in motion mode, and this covers calm mode,
-   touch and no scripts, where a wheel over the backdrop would otherwise scroll the page */
+   touch and no scripts, where a wheel over the backdrop would otherwise scroll the page. The scrollbar's gutter is
+   kept, so where scrollbars take room the page behind does not shift sideways (in every mode: this wins over Lenis's
+   own overflow: clip, which keeps no gutter) */
 html:has(dialog:modal) {
-  overflow: hidden;
+  overflow: hidden !important;
+  scrollbar-gutter: stable;
 }
 /* single sign-on is a script's job: without one, the button and its "or" go, and the email form stands alone */
 .no-js [data-sso],

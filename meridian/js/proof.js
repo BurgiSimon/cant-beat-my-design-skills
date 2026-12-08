@@ -38,7 +38,8 @@ export default function init(root) {
     v = damp(v, (32 + Math.abs(sv) * 22) * Math.sign(sv || 1), 3, dt);
     x -= v * s * dt;
     if (half > 0) x = ((x % half) - half) % half;
-    skew = damp(skew, Math.max(-6, Math.min(6, -sv * 0.4)), 5, dt);
+    // a line brought to a stop (held, or a pointer on it) stops leaning too
+    skew = damp(skew, slow ? Math.max(-6, Math.min(6, -sv * 0.4)) : 0, 5, dt);
     // once it has come to a stop there is nothing to write
     const tf = `translate3d(${x.toFixed(2)}px,0,0) skewX(${skew.toFixed(2)}deg)`;
     if (tf !== last) run.style.transform = last = tf;
