@@ -15,6 +15,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **OQURO**, a cyber-security page recreated from one shot, its 3D renders rebuilt as real-time 3D in code | [`/oquro/`](https://burgisimon.github.io/cant-beat-my-design-skills/oquro/) |
 | **Crestora**, a footer recreated from one shot and set in motion (a car drifting down a road of light), grown into the whole 30-page website it belongs to | [`/crestora/`](https://burgisimon.github.io/cant-beat-my-design-skills/crestora/) |
 | **Lansen**, a calm workspace's hero recreated from one shot, its painted meadow brought to life in WebGL, and grown into a full landing page | [`/lansen/`](https://burgisimon.github.io/cant-beat-my-design-skills/lansen/) |
+| **Meridian**, a footer recreated from three frames (a steam train crossing an engraved viaduct), drawn and set in motion in code, and grown into the landing page it belongs to | [`/meridian/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian/) |
 
 ## The picker
 
@@ -29,10 +30,11 @@ The front page ([`picker/`](picker/)) is a line of cards, one per site, each wit
   it, and speed lines stream off behind a quick move; on OQURO, the vault dial of its preloader closes round the
   pointer while rings spread through the water under it; on Crestora, a fan of lanes in the road's colours streams
   back from the pointer, as the road streams from its car; on Lansen, iris petals in the logo's square pixels lift off
-  round the pointer and drift away on the breeze over its checker.
+  round the pointer and drift away on the breeze over its checker; on Meridian, a length of track runs under the
+  pointer and it chuffs engraved puffs of steam that billow and drift back as it moves.
 - **Choose one** and the card grows to fill the screen, its still giving way to the colour that site paints
   first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of Vizen and of UnoRouter,
-  OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog.
+  OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog, Meridian's white paper.
   The site's own entrance then plays from there, so the move from picker to site has no seam.
 - While the cards fit the screen they stand in the middle. With more sites than fit, the line becomes
   endless: it drifts when left alone, and the wheel, a drag or the arrow keys move it.
@@ -181,6 +183,23 @@ morning fog, a river, irises, two deer) is cut clean of its type and drawn live.
 No build step to publish: plain HTML, CSS and ES modules, copied into `dist/lansen/` by `build.mjs`; its page is
 assembled from `lansen/src/` by `lansen/tools/assemble.mjs`. See [`lansen/README.md`](lansen/README.md).
 
+## Meridian
+
+A tenth project lives in [`meridian/`](meridian/): the footer of a project-planning tool that runs work like a railway
+("The scenic route to shipped work. Plan, track, and deliver from station to station"), recreated from three frames of
+a steam train crossing a stone viaduct, and measured against them at 1440 × 808 (its type lies on the frames' to
+within a pixel). The engraving is not an image: the viaduct, the train and its steam are drawn in code, stroke by
+stroke, in the frames' sepia, and the page it closes is built in the same language.
+
+| Part | What it is |
+| --- | --- |
+| The footer | Canvas 2D: the viaduct engraved course by course (ashlar with drafted margins, voussoir arches with dark oblique soffits, a corbelled parapet), building itself from the ground up as it comes into view; a steam train with turning wheels, coupling and connecting rods, that crosses with the scroll's speed; engraved cumulus steam chuffed every half turn of the drivers, which the pointer parts; click the train to pull its whistle (WebAudio) |
+| Above it | A hero with a split-flap departures board (each cell a real flap on the Web Animations API) whose projects board, depart and arrive, under a wireframe globe; the crews on board; a timetable of the product; workflows, integrations, journeys for teams, studios and agencies, postcards from crews, fares, the depot (about, journal, contact) and a last call |
+| Motion | Lenis smooth scroll, GSAP ScrollTrigger and SplitText, a header whose rail fills with the page and whose wheel turns with it, magnetic buttons, a cursor that says what a click does, dialogs whose ticket prints out of a slot; all of it resting under reduced motion and readable without scripts |
+
+No build step to publish: plain HTML, CSS and ES modules, copied into `dist/meridian/` by `build.mjs`; its page is
+assembled from `meridian/src/` by `meridian/tools/assemble.mjs`. See [`meridian/README.md`](meridian/README.md).
+
 ## Develop
 
 Requires Node 20+. No dependencies to install.
@@ -219,6 +238,7 @@ offform/               separate project, no build step, published under /offform
 oquro/                 separate project, no build step, published under /oquro/ (its README and tools/ stay behind)
 crestora/              separate project, published under /crestora/ (its README, src/ and tools/ stay behind)
 lansen/                separate project, published under /lansen/ (its README, src/ and tools/ stay behind)
+meridian/              separate project, published under /meridian/ (its README, src/ and tools/ stay behind)
 ```
 
 ## Deploy
@@ -263,9 +283,13 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
 - Lansen: recreated from a hero shot whose painting is cut from that shot; [Instrument Serif](https://github.com/Instrument/instrument-serif)
   and [Inter](https://github.com/rsms/inter) (SIL Open Font License, licences in `lansen/assets/fonts/`); GSAP with
   ScrollTrigger and SplitText, and Lenis (MIT), vendored.
+- Meridian: recreated from three frames of a footer; the engraving is drawn in code, not cut from them.
+  [Newsreader](https://github.com/productiontype/Newsreader), [Inter](https://github.com/rsms/inter) and
+  [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL Open Font License, licences in
+  `meridian/assets/fonts/`); GSAP with ScrollTrigger and SplitText, and Lenis (MIT), vendored.
 - Mist, its customers, people, quotes and numbers are fictional. The investor line in the hero comes
   from the original design. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are
   illustrative and simulated. OFFFORM, its products, prices, people and run club are fictional too, and so are OQURO,
   its numbers and its threats. Crestora, its people, customers, apps, prices and numbers are fictional, and so are Lansen, its people,
-  its products and its numbers.
+  its products and its numbers, and Meridian, its crews, people, quotes, prices and numbers.

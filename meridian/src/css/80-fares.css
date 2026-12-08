@@ -1,0 +1,566 @@
+/* Fares: three railway tickets on the warm sheet. Each is notched at its corners and at its perforation, has a
+   stub with its codes and a punched hole, and lists what it carries as a timetable with dotted leaders. The Season
+   ticket is stamped "Most travelled". The billing switch works without scripts (:has); with them the prices flip. */
+
+.fares {
+  --fares-bg: var(--paper-2);
+  overflow-x: clip; /* the stamp, before it lands, is larger than its ticket */
+}
+.fares__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.fares__head {
+  align-items: end;
+}
+.fares__intro {
+  display: grid;
+  gap: 26px;
+  justify-items: start;
+}
+
+/* ── the billing switch: two labels and a thumb that slides between them ── */
+.fares__billing {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  isolation: isolate;
+}
+.fares__billing label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out);
+}
+.fares__billing input:checked + label {
+  color: #fff;
+}
+.fares__billing input:focus-visible + label {
+  outline: 2px solid var(--sepia);
+  outline-offset: 2px;
+}
+.fares__save {
+  padding: 2px 7px 1px;
+  border-radius: 999px;
+  background: var(--go-soft);
+  color: var(--go);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: background-color var(--dur), color var(--dur);
+}
+.fares__billing input:checked + label .fares__save {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.fares__thumb {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: var(--thumb-w, 50%);
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 6px 14px -8px rgba(46, 26, 14, 0.7);
+  transition:
+    transform 0.6s var(--ease-out),
+    width 0.6s var(--ease-out);
+}
+.fares:has(#fares-yearly:checked) .fares__thumb {
+  transform: translateX(var(--thumb-x, 100%));
+}
+/* before the script has measured the labels: a thumb the size of each label, from the label's own background */
+.fares__billing:not(.is-measured) .fares__thumb {
+  display: none;
+}
+.fares__billing:not(.is-measured) input:checked + label {
+  background: var(--ink);
+}
+
+/* ── the tickets ── */
+.fares__tickets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.2vw, 28px);
+  align-items: stretch;
+  margin-top: 8px;
+}
+.fares__item {
+  display: flex;
+  /* the outline follows the notches: a shadow with no offset, hardly blurred, then a soft one under */
+  filter: drop-shadow(0 0 0.7px rgba(46, 26, 14, 0.5)) drop-shadow(0 18px 24px rgba(46, 26, 14, 0.08));
+  perspective: 1200px;
+}
+.fares__item--season {
+  transform: translateY(-14px);
+}
+.ticket {
+  --n: 11px; /* the corner notches */
+  --perf: 76px; /* where the stub is torn off */
+  --side: 9px; /* the notches at the perforation */
+  --hole: 6.5px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--paper);
+  transform-style: preserve-3d;
+  -webkit-mask:
+    radial-gradient(circle var(--n) at 0 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 100% 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 0 100%, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 100% 100%, #0000 97%, #000),
+    radial-gradient(circle var(--side) at 0 var(--perf), #0000 97%, #000),
+    radial-gradient(circle var(--side) at 100% var(--perf), #0000 97%, #000),
+    radial-gradient(circle var(--hole) at calc(100% - 32px) calc(var(--perf) / 2), #0000 97%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle var(--n) at 0 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 100% 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 0 100%, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 100% 100%, #0000 97%, #000),
+    radial-gradient(circle var(--side) at 0 var(--perf), #0000 97%, #000),
+    radial-gradient(circle var(--side) at 100% var(--perf), #0000 97%, #000),
+    radial-gradient(circle var(--hole) at calc(100% - 32px) calc(var(--perf) / 2), #0000 97%, #000);
+  mask-composite: intersect;
+}
+/* a sheen that follows the pointer (fares.js sets --gx/--gy) */
+.ticket::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, -40%), rgba(255, 255, 255, 0.55), transparent 55%);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out);
+}
+.fares__item:hover .ticket::after {
+  opacity: 1;
+}
+
+/* the stub */
+.ticket__stub {
+  position: relative;
+  height: var(--perf);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: 14px;
+  row-gap: 6px;
+  padding: 0 56px 0 24px;
+  background: var(--paper-3);
+  color: var(--sepia-2);
+}
+/* the perforation: a row of small holes showing the sheet behind */
+.ticket__stub::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--side) + 4px);
+  right: calc(var(--side) + 4px);
+  bottom: -2px;
+  height: 4px;
+  background: radial-gradient(circle at 50% 50%, var(--fares-bg) 0 1.5px, transparent 1.9px) 0 0 / 8px 4px repeat-x;
+  z-index: 2;
+}
+.ticket__code {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--sepia);
+}
+.ticket__class {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ticket__route {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.ticket__to {
+  width: 13px;
+  height: 13px;
+}
+/* the hole is cut by the mask; this is its rim, a faint pressed edge */
+.ticket__hole {
+  position: absolute;
+  right: calc(32px - var(--hole) - 1.5px);
+  top: calc(var(--perf) / 2 - var(--hole) - 1.5px);
+  width: calc(var(--hole) * 2 + 3px);
+  height: calc(var(--hole) * 2 + 3px);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(46, 26, 14, 0.25);
+}
+
+/* the body */
+.ticket__body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 30px 26px 26px;
+}
+.ticket__name {
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+.ticket__for {
+  min-height: 2.9em;
+  margin-top: 10px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.ticket__price {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  min-height: 64px;
+  margin-top: 26px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.ticket__amount {
+  font-family: var(--serif);
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ticket__amount--word {
+  font-size: 44px;
+  line-height: 1;
+}
+.ticket__amount .flap {
+  --flap-h: 50px;
+  --flap-w: 34px;
+  --flap-gap: 3px;
+}
+.ticket__amount .flap__bottom,
+.ticket__amount .flap__leaf--bottom {
+  background: linear-gradient(#efe6da, #e9dfd1);
+}
+.ticket__amount .flap__half b,
+.ticket__amount .flap__leaf b {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 38px;
+}
+.ticket__per {
+  padding-bottom: 2px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+/* no scripts: both prices are in the page; the switch picks one */
+.ticket__y {
+  display: none;
+}
+.fares:has(#fares-yearly:checked) .ticket__m {
+  display: none;
+}
+.fares:has(#fares-yearly:checked) .ticket__y {
+  display: inline;
+}
+.ticket__amount.is-flap > .ticket__m,
+.ticket__amount.is-flap > .ticket__y {
+  display: none !important;
+}
+
+/* what the fare carries, as a timetable */
+.ticket__list {
+  display: grid;
+  gap: 0;
+  margin: 18px 0 28px;
+  font-size: 14px;
+}
+.ticket__list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0;
+  color: var(--text);
+}
+.ticket__list li > span:last-child,
+.ticket__tick {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+.ticket__list i {
+  flex: 1;
+  min-width: 12px;
+  height: 1px;
+  transform: translateY(-3px);
+  background: radial-gradient(circle, var(--sepia-3) 0 0.8px, transparent 1px) 0 0 / 5px 1px repeat-x;
+}
+.ticket__tick {
+  width: 15px;
+  height: 15px;
+  align-self: center;
+  color: var(--go);
+}
+.ticket__cta {
+  margin-top: auto;
+}
+
+/* ── Season: an inked stub and a stamp ── */
+.ticket--season .ticket__stub {
+  background: var(--sepia);
+  color: var(--sepia-4);
+}
+.ticket--season .ticket__code {
+  color: var(--flap);
+}
+.ticket--season .ticket__route {
+  color: var(--sepia-4);
+}
+.ticket--season .ticket__hole {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.ticket--season .ticket__for {
+  max-width: calc(100% - 96px);
+}
+.ticket__stamp {
+  position: absolute;
+  top: 20px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  color: var(--sepia);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow:
+    inset 0 0 0 2.2px currentColor,
+    inset 0 0 0 5px transparent,
+    inset 0 0 0 6px currentColor;
+  rotate: -14deg;
+  filter: url(#stamp-ink);
+  mix-blend-mode: multiply;
+  opacity: 0.82;
+  pointer-events: none;
+}
+.ticket__stamp::before,
+.ticket__stamp::after {
+  content: "★";
+  position: absolute;
+  font-size: 9px;
+  letter-spacing: 0;
+}
+.ticket__stamp::before {
+  top: 14px;
+}
+.ticket__stamp::after {
+  bottom: 14px;
+}
+/* stamped as the section arrives */
+.js:not(.is-calm) .fares .ticket__stamp {
+  opacity: 0;
+  scale: 1.7;
+}
+.js:not(.is-calm) .fares .ticket__stamp.is-stamped {
+  opacity: 0.82;
+  scale: 1;
+  transition:
+    scale 0.32s cubic-bezier(0.5, 0, 0.75, 0),
+    opacity 0.18s linear;
+}
+
+.fares__fine {
+  margin-top: 40px;
+  text-align: center;
+}
+
+/* ── compare every fare ── */
+.fares__compare {
+  margin-top: 28px;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+}
+.fares__compare summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 64px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.fares__compare summary::-webkit-details-marker {
+  display: none;
+}
+.fares__compare-icon {
+  position: relative;
+  width: 14px;
+  height: 14px;
+}
+.fares__compare-icon::before,
+.fares__compare-icon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6.25px;
+  height: 1.5px;
+  background: currentColor;
+  transition: rotate 0.5s var(--ease-out);
+}
+.fares__compare-icon::after {
+  rotate: 90deg;
+}
+.fares__compare[open] .fares__compare-icon::after {
+  rotate: 0deg;
+}
+.fares__table-wrap {
+  overflow-x: auto;
+  padding-bottom: 28px;
+  -webkit-overflow-scrolling: touch;
+}
+.fares__compare[open] .fares__table-wrap {
+  animation: fares-unfold 0.7s var(--ease-out);
+}
+@keyframes fares-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.fares__table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.fares__table thead th {
+  position: sticky;
+  top: 0;
+  padding: 14px 12px;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  background: var(--paper-2);
+}
+.fares__table th[scope="row"] {
+  padding: 12px 12px 12px 0;
+  font-weight: 400;
+  color: var(--text);
+  text-align: left;
+}
+.fares__table td {
+  padding: 12px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.fares__table tbody tr {
+  border-top: 1px solid var(--line);
+}
+.fares__table tbody tr:hover {
+  background: rgba(74, 45, 27, 0.03);
+}
+.fares__table td:nth-child(3),
+.fares__table thead th:nth-child(3) {
+  background: rgba(74, 45, 27, 0.04);
+}
+.fares__table .fares__group {
+  padding-top: 26px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.fares__table tbody tr:has(.fares__group) {
+  border-top: 0;
+}
+.fares__table tbody tr:has(.fares__group):hover {
+  background: none;
+}
+
+@media (max-width: 960px) {
+  .ticket__for {
+    min-height: 0;
+  }
+  .fares__tickets {
+    grid-template-columns: minmax(0, 520px);
+    justify-content: center;
+    gap: 22px;
+  }
+  .fares__item--season {
+    transform: none;
+    order: -1;
+  }
+}
+@media (max-width: 420px) {
+  .ticket__body {
+    padding: 26px 20px 22px;
+  }
+  .ticket__stub {
+    padding: 0 50px 0 20px;
+  }
+  .ticket__route {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .ticket__stamp {
+    width: 82px;
+    height: 82px;
+    font-size: 9.5px;
+    right: 12px;
+  }
+  .fares__billing label {
+    padding: 0 14px;
+  }
+}

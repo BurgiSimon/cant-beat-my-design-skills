@@ -624,6 +624,67 @@ TRACES.lansen = (() => {
   };
 })();
 
+// Meridian: a short length of track runs under the pointer, sleepers going by, and the pointer chuffs: puffs of
+// engraved steam (lumpy outlines with a crescent of hatching) that billow, rise and drift back as it moves on.
+TRACES.meridian = (() => {
+  const at = { x: 0, y: 0, on: false, px: 0, run: 0, beat: 0 };
+  const puffs = [];
+  let seed = 0;
+  const lobe = (x, y, rad, ph, a) => {
+    g.beginPath();
+    for (let k = 0; k <= 28; k++) {
+      const t = (k / 28) * 6.2832;
+      const q = rad * (1 + 0.07 * Math.sin(t * 3 + ph) + 0.05 * Math.sin(t * 5 - ph * 2));
+      const X = x + Math.cos(t) * q; const Y = y + Math.sin(t) * q;
+      if (k) g.lineTo(X, Y); else g.moveTo(X, Y);
+    }
+    g.strokeStyle = `rgb(243 232 210 / ${(0.8 * a).toFixed(3)})`; g.stroke();
+    // its shadow side: a few arcs inside the lower right
+    const n = Math.min(5, 1 + Math.round(rad * 0.12));
+    g.strokeStyle = `rgb(243 232 210 / ${(0.38 * a).toFixed(3)})`;
+    for (let i = 1; i <= n; i++) { g.beginPath(); g.arc(x - rad * 0.08 * i, y - rad * 0.06 * i, rad * (1 - 0.13 * i), 0.15, 1.75); g.stroke(); }
+  };
+  return {
+    reset() { at.on = false; puffs.length = 0; },
+    draw(r, o, on, dt) {
+      if (o < 0.01 && !puffs.length) return false;
+      const want_ = on && inside(r, ptr) ? ptr : { x: r.left + r.width * (0.5 + 0.3 * Math.sin(clock * 0.33)), y: r.top + r.height * (0.66 + 0.06 * Math.sin(clock * 0.57)) };
+      if (!at.on) { at.x = at.px = want_.x; at.y = want_.y; at.on = true; }
+      const ease = 1 - Math.exp(-dt * 6);
+      at.x += (want_.x - at.x) * ease; at.y += (want_.y - at.y) * ease;
+      const speed = (at.x - at.px) / Math.max(dt, 1e-3); at.px = at.x;
+      at.run += speed * dt;
+      // a chuff every so many px travelled, and a slow one standing still
+      at.beat += dt * 1.6 + Math.abs(speed) * dt * 0.035;
+      while (at.beat >= 1 && o > 0.05 && puffs.length < 40) {
+        at.beat -= 1; seed++;
+        puffs.push({ x: at.x + 4, y: at.y - 14, vx: -speed * 0.25 - 10 - 14 * rnd(seed * 3.3), vy: -26 - 22 * rnd(seed * 1.7), r: 3, grow: 13 + 12 * rnd(seed * 5.1), life: 0, max: 1.6 + 1.2 * rnd(seed * 7.9), ph: rnd(seed) * 6.28 });
+      }
+      at.beat = Math.min(at.beat, 1);
+      within(r);
+      // the track: two rails and their sleepers, fading out either side of the pointer
+      const half = 120; const ty = at.y + 6;
+      const fade = g.createLinearGradient(at.x - half, 0, at.x + half, 0);
+      fade.addColorStop(0, 'rgb(243 232 210 / 0)'); fade.addColorStop(0.5, `rgb(243 232 210 / ${(0.55 * o).toFixed(3)})`); fade.addColorStop(1, 'rgb(243 232 210 / 0)');
+      g.strokeStyle = fade; g.beginPath(); g.moveTo(at.x - half, ty); g.lineTo(at.x + half, ty); g.moveTo(at.x - half, ty + 5); g.lineTo(at.x + half, ty + 5);
+      for (let sx = mod(-at.run, 9) - half; sx <= half; sx += 9) { g.moveTo(at.x + sx, ty - 1); g.lineTo(at.x + sx - 2, ty + 7); }
+      g.stroke();
+      for (let k = puffs.length - 1; k >= 0; k--) {
+        const p = puffs[k];
+        p.life += dt;
+        if (p.life > p.max) { puffs.splice(k, 1); continue; }
+        p.vx *= 1 - dt * 1.2; p.vy *= 1 - dt * 0.9;
+        p.x += (p.vx - 8) * dt; p.y += (p.vy - 6) * dt;
+        const f = p.life / p.max;
+        const rad = p.r + p.grow * (1 - (1 - Math.min(1, p.life * 1.4)) ** 3);
+        lobe(p.x, p.y, rad, p.ph + p.life * 0.6, Math.min(1, p.life * 8) * (1 - f) ** 1.3 * Math.max(o, 0.3));
+      }
+      g.restore();
+      return true;
+    },
+  };
+})();
+
 function within(r) { g.save(); g.beginPath(); g.roundRect(r.left, r.top, r.width, r.height, 14); g.clip(); }
 
 function draw(dt) {
