@@ -149,7 +149,8 @@ export default function init(root) {
       }
       panel.classList.add("is-punched");
       label.textContent = "Punch it again";
-      if (status) status.textContent = first ? `${tabs[k].textContent.trim()} ticket punched and checked.` : "Punched again.";
+      const name = ($(".roll > span", tabs[k]) || tabs[k]).textContent.trim().replace(/^For /, "");
+      if (status) status.textContent = first ? `${name} ticket punched and checked.` : "Punched again.";
 
       if (calm || !gsap) return;
       gsap.fromTo(hole, { scale: 0.3 }, { scale: 1, duration: 0.25, ease: "back.out(3)" });
