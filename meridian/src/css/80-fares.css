@@ -563,7 +563,6 @@
   }
   .fares__item--season {
     transform: none;
-    order: -1;
   }
 }
 @media (max-width: 420px) {
@@ -602,6 +601,10 @@
     scroll-padding-left: 36%;
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  }
+  /* the mask would cut away a ring drawn outside the box: it is drawn inside */
+  .fares__table-wrap:focus-visible {
+    outline-offset: -4px;
   }
   /* the features take 36% of the window and two fares share the rest, less a 24px peek of the third; the last fare
      is 16px wider, so scrolled to the end its values sit clear of the soft edge */

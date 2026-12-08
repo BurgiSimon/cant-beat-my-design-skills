@@ -21,6 +21,13 @@ function land() {
     emit("journey", target.id);
     target = target.closest("section") || target;
   }
+  // its reveals land now, without their slide: measured mid-slide, it would settle short of where it should
+  for (let el = target.closest("[data-reveal]"); el; el = el.parentElement?.closest("[data-reveal]")) {
+    el.style.transition = "none";
+    el.classList.add("is-in");
+    void el.offsetHeight;
+    el.style.transition = "";
+  }
   // where a click on a link to it lands (scroll-padding and scroll-margin, clamped to the page as it is now)
   const y = landingY(target);
   if (Math.abs(y - scrollY) < 2) return;

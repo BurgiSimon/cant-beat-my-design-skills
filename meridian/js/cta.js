@@ -130,6 +130,8 @@ function board(root) {
   const atEl = $("[data-cta-at]", root);
   const inEl = $("[data-cta-in]", root);
   if (!atEl || !inEl) return;
+  // the markup carries the rest pose for a page without scripts; with one, the board starts blank and falls into the time
+  atEl.textContent = inEl.textContent = "--:--";
   const at = new Flap(atEl, { length: 5 });
   const left = new Flap(inEl, { length: 5 });
   let lastAt = "";

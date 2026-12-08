@@ -4,7 +4,7 @@
 // pulls in, the home signal stands at red until the blocker clears, and the arrivals flap turns over at the end.
 // A wide screen where the pinned frame doesn't fit under the header gets the same journey without the pin; narrow
 // screens, reduced motion and no script get the stations as a list, at rest.
-import { calm, gsap, ScrollTrigger, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible } from "./core.js";
+import { calm, gsap, ScrollTrigger, lenis, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible } from "./core.js";
 import { makeTrain, drawTrain, Steam, TRAIN } from "./engraving.js";
 import { Flap } from "./flap.js";
 
@@ -377,7 +377,7 @@ export default function init(root) {
             end: () => `+=${Math.round(innerHeight * 2.6)}`,
             pin: true,
             pinSpacing: true,
-            anticipatePin: 1,
+            anticipatePin: lenis ? 0 : 1, // Lenis moves the page and ScrollTrigger in the same tick: nothing to anticipate
             invalidateOnRefresh: true,
             onUpdate: (self) => (st.p = self.progress),
           }

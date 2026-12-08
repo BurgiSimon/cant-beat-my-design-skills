@@ -28,6 +28,27 @@
   animation-timeline: scroll(root);
   animation-range: 0px 24px;
 }
+/* and at the foot it steps aside, as header.js has it do in calm mode: once the footer's top reaches the header's
+   underside, the header slides up out of its way */
+@supports (view-timeline: --a) {
+  .no-js body {
+    timeline-scope: --meridian-foot;
+  }
+  .no-js .footer {
+    view-timeline: --meridian-foot block;
+    view-timeline-inset: 0;
+  }
+  .no-js .header {
+    animation: header-paper linear both, header-aside linear both;
+    animation-timeline: scroll(root), --meridian-foot;
+    animation-range: 0px 24px, cover calc(100vh - var(--header-h)) cover calc(100vh - var(--header-h) + 1px);
+  }
+}
+@keyframes header-aside {
+  to {
+    translate: 0 -100%;
+  }
+}
 @keyframes header-paper {
   from {
     background-color: rgba(255, 255, 255, 0);
@@ -260,9 +281,14 @@
   .header__menu {
     display: grid;
   }
-  /* the menu needs its script; without one the footer carries the sections, and a button that does nothing goes */
+  /* the menu needs its script; without one the footer carries the sections, and a button that does nothing goes.
+     Sign in lives in that menu, so it stays in the bar instead */
   .no-js .header__menu {
     display: none;
+  }
+  .no-js .header__signin {
+    display: block;
+    white-space: nowrap;
   }
   .header__end {
     gap: 10px;
@@ -271,6 +297,9 @@
 @media (max-width: 380px) {
   .header__cta {
     padding: 0 12px;
+  }
+  .no-js .header__inner {
+    gap: 8px;
   }
   .header__logo .logo__word {
     font-size: 23px;

@@ -1140,6 +1140,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
   }
+  /* the mask would cut away a ring drawn outside the box: it is drawn inside */
+  .pl-scroll:focus-visible,
+  .tt-scroll:focus-visible,
+  .bd-scroll:focus-visible {
+    outline-offset: -4px;
+  }
   .pl-head {
     flex-direction: column;
     align-items: flex-start;
@@ -1158,4 +1164,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .platform__peer {
     display: none !important;
   }
+}
+/* without the script the stations are a picture of the line, not controls */
+.no-js .pl-stations button {
+  cursor: default;
 }

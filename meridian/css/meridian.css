@@ -192,6 +192,11 @@ p {
   outline-offset: 3px;
   border-radius: 3px;
 }
+/* where an in-page link lands, focus follows (ui.js) so the next Tab starts there; a whole section is a place, not a
+   control, and a ring round it would only show as a stray rule under the header */
+[data-landing]:focus {
+  outline: none;
+}
 
 .visually-hidden {
   position: absolute !important;
@@ -788,6 +793,27 @@ textarea.input {
   animation-timeline: scroll(root);
   animation-range: 0px 24px;
 }
+/* and at the foot it steps aside, as header.js has it do in calm mode: once the footer's top reaches the header's
+   underside, the header slides up out of its way */
+@supports (view-timeline: --a) {
+  .no-js body {
+    timeline-scope: --meridian-foot;
+  }
+  .no-js .footer {
+    view-timeline: --meridian-foot block;
+    view-timeline-inset: 0;
+  }
+  .no-js .header {
+    animation: header-paper linear both, header-aside linear both;
+    animation-timeline: scroll(root), --meridian-foot;
+    animation-range: 0px 24px, cover calc(100vh - var(--header-h)) cover calc(100vh - var(--header-h) + 1px);
+  }
+}
+@keyframes header-aside {
+  to {
+    translate: 0 -100%;
+  }
+}
 @keyframes header-paper {
   from {
     background-color: rgba(255, 255, 255, 0);
@@ -1020,9 +1046,14 @@ textarea.input {
   .header__menu {
     display: grid;
   }
-  /* the menu needs its script; without one the footer carries the sections, and a button that does nothing goes */
+  /* the menu needs its script; without one the footer carries the sections, and a button that does nothing goes.
+     Sign in lives in that menu, so it stays in the bar instead */
   .no-js .header__menu {
     display: none;
+  }
+  .no-js .header__signin {
+    display: block;
+    white-space: nowrap;
   }
   .header__end {
     gap: 10px;
@@ -1031,6 +1062,9 @@ textarea.input {
 @media (max-width: 380px) {
   .header__cta {
     padding: 0 12px;
+  }
+  .no-js .header__inner {
+    gap: 8px;
   }
   .header__logo .logo__word {
     font-size: 23px;
@@ -1792,6 +1826,47 @@ textarea.input {
   height: 17px;
   color: var(--sepia-2);
 }
+/* the drift can be held, by keyboard and touch as well as by a pointer resting on it (shown by proof.js, which
+   drives the drift; with no drift there is nothing to hold) */
+.proof__foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.proof__hold {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 26px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition:
+    color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+.proof__hold:hover {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.proof__hold[hidden] {
+  display: none;
+}
+.proof__hold-icon {
+  width: 9px;
+  height: 9px;
+  fill: currentColor;
+}
+.proof__hold-play,
+.proof__hold.is-held .proof__hold-pause {
+  display: none;
+}
+.proof__hold.is-held .proof__hold-play {
+  display: inline;
+}
 /* without the drift (no scripts, reduced motion) the names wrap, centred, and the copies go */
 :is(.no-js, .is-calm) .proof__track {
   mask-image: none;
@@ -1804,6 +1879,9 @@ textarea.input {
   padding-inline: var(--gutter);
 }
 :is(.no-js, .is-calm) .proof__run li[aria-hidden] {
+  display: none;
+}
+:is(.no-js, .is-calm) .proof__foot {
   display: none;
 }
 
@@ -2950,6 +3028,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
   }
+  /* the mask would cut away a ring drawn outside the box: it is drawn inside */
+  .pl-scroll:focus-visible,
+  .tt-scroll:focus-visible,
+  .bd-scroll:focus-visible {
+    outline-offset: -4px;
+  }
   .pl-head {
     flex-direction: column;
     align-items: flex-start;
@@ -2968,6 +3052,10 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .platform__peer {
     display: none !important;
   }
+}
+/* without the script the stations are a picture of the line, not controls */
+.no-js .pl-stations button {
+  cursor: default;
 }
 
 /* ── 40-workflows.css ── */
@@ -5713,7 +5801,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
   .fares__item--season {
     transform: none;
-    order: -1;
   }
 }
 @media (max-width: 420px) {
@@ -5752,6 +5839,10 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     scroll-padding-left: 36%;
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  }
+  /* the mask would cut away a ring drawn outside the box: it is drawn inside */
+  .fares__table-wrap:focus-visible {
+    outline-offset: -4px;
   }
   /* the features take 36% of the window and two fares share the rest, less a 24px peek of the third; the last fare
      is 16px wider, so scrolled to the end its values sit clear of the soft edge */
@@ -6769,13 +6860,31 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     grid-column: 1 / -1;
     grid-row: 2;
   }
+  /* a phone's slip is too narrow to stamp beside the sender's details: the stamp takes a row of its own, under the
+     taped message */
   .telegram__stamp {
-    top: 58px;
+    position: relative;
+    top: auto;
+    right: auto;
+    justify-self: end;
+    margin: -6px 6px -8px 0;
     font-size: 16px;
   }
   .reader__body {
     font-size: 17.5px;
   }
+}
+/* without a script nothing can send the telegram: the button goes, and a line says where to write instead */
+.telegram__nojs {
+  display: none;
+}
+.no-js .telegram__nojs {
+  display: block;
+  max-width: 26ch;
+  text-align: right;
+}
+.no-js .telegram__send {
+  display: none;
 }
 
 /* ── 90-cta.css ── */
@@ -7392,8 +7501,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .pass__grid {
   display: grid;
-  /* the line's column holds "Your first" whole; a longer name is cut short, not let out over the stub */
-  grid-template-columns: minmax(8.4em, 1.8fr) repeat(3, 1fr);
+  /* the line takes what plat., coach and seat leave (they need only their labels): "Harbour launch" fits whole, and a
+     longer name is cut short, not let out over the stub */
+  grid-template-columns: minmax(8.4em, 1fr) repeat(3, auto);
   gap: 8px;
   font-size: 10px;
   letter-spacing: 0.08em;
@@ -7500,6 +7610,15 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     height: 26px;
   }
 }
+/* the narrowest phones: the line gets a row of its own, plat., coach and seat share the next */
+@media (max-width: 359px) {
+  .pass__grid {
+    grid-template-columns: repeat(3, auto);
+  }
+  .pass__grid > div:first-child {
+    grid-column: 1 / -1;
+  }
+}
 
 /* once the pass has printed, its Close button does the closing and the slot gets the top edge */
 .sheet__panel:has([data-step="done"]:not([hidden])) .sheet__close {
@@ -7507,6 +7626,16 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .btn[aria-busy="true"] .btn__arrow {
   opacity: 0;
+}
+/* while a modal is open the page behind it holds still: Lenis stops it in motion mode, and this covers calm mode,
+   touch and no scripts, where a wheel over the backdrop would otherwise scroll the page */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+/* single sign-on is a script's job: without one, the button and its "or" go, and the email form stands alone */
+.no-js [data-sso],
+.no-js .sheet__or {
+  display: none;
 }
 
 /* ── 99-footer.css ── */
@@ -7726,5 +7855,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     content: "";
     position: absolute;
     inset: -7.5px -8px;
+  }
+}
+/* without scripts the scene is the poster: on a phone a centred crop would cut the engine off at the right, so the
+   crop leans right far enough to keep the whole train and its steam in frame */
+@media (max-width: 720px) {
+  .footer__poster {
+    object-position: 78% 100%;
   }
 }

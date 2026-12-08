@@ -968,11 +968,29 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
+  /* a phone's slip is too narrow to stamp beside the sender's details: the stamp takes a row of its own, under the
+     taped message */
   .telegram__stamp {
-    top: 58px;
+    position: relative;
+    top: auto;
+    right: auto;
+    justify-self: end;
+    margin: -6px 6px -8px 0;
     font-size: 16px;
   }
   .reader__body {
     font-size: 17.5px;
   }
+}
+/* without a script nothing can send the telegram: the button goes, and a line says where to write instead */
+.telegram__nojs {
+  display: none;
+}
+.no-js .telegram__nojs {
+  display: block;
+  max-width: 26ch;
+  text-align: right;
+}
+.no-js .telegram__send {
+  display: none;
 }

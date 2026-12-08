@@ -256,7 +256,9 @@ export default function init(root) {
     const end = Math.min(st.wu / 2 - 125, Math.max((st.wu - TRAIN.length) / 2, st.wu - TRAIN.length - 28));
     st.x = end - BASE_SPEED * 5.2;
     st.speed = BASE_SPEED;
-    steam.puffs.length = 0; // a reprint (after a resize) starts from clean air, as the first print did
+    // a reprint (after a resize) replays the first print exactly: fresh steam, its generator and the drivers' phase
+    Object.assign(steam, new Steam(9));
+    st.turn = st.chuff = st.draft = 0;
     const real = Math.random;
     let seed = 42;
     Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

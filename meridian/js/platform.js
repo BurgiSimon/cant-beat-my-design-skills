@@ -152,6 +152,8 @@ export default function init(root) {
   const detail = $(".pl-detail", app);
   const d = Object.fromEntries($$("[data-d]", detail).map((el) => [el.dataset.d, el]));
   const stationBtns = $$("[data-station]", app);
+  // authored out of the Tab order (without this script they would do nothing); now they do something, they rejoin it
+  stationBtns.forEach((b) => b.removeAttribute("tabindex"));
   let shown = stationBtns.findIndex((b) => b.getAttribute("aria-pressed") === "true");
   let pinned = shown;
   stationBtns.forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.station === shown)));

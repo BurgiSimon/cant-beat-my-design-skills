@@ -37,7 +37,10 @@ function anchors() {
     scrollTo(target); // lands where the browser would, and where a deep link to it lands
     history.replaceState(null, "", `#${id}`);
     const focusTo = tab ? document.querySelector(`[aria-controls="${id}"]`) || target : target;
-    if (!focusTo.hasAttribute("tabindex") && !focusTo.matches("a, button, input, select, textarea")) focusTo.setAttribute("tabindex", "-1");
+    if (!focusTo.hasAttribute("tabindex") && !focusTo.matches("a, button, input, select, textarea")) {
+      focusTo.setAttribute("tabindex", "-1");
+      focusTo.setAttribute("data-landing", ""); // a place to read from, not a control: no focus ring (01-base)
+    }
     focusTo.focus({ preventScroll: true });
   });
 }

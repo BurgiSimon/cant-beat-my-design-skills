@@ -13,6 +13,7 @@ export default function init() {
   let engaged = false;
   for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => (engaged = true), { once: true, passive: true });
 
+  const foot = document.querySelector(".footer");
   const update = () => {
     const y = scrollY;
     header.classList.toggle("is-scrolled", y > 24);
@@ -20,7 +21,14 @@ export default function init() {
     header.style.setProperty("--progress", max > 0 ? Math.min(1, y / max).toFixed(4) : "0");
     const dy = y - lastY;
     lastY = y;
-    if (calm || document.documentElement.classList.contains("has-menu")) return;
+    if (document.documentElement.classList.contains("has-menu")) return;
+    if (calm) {
+      // no tucking on the way down, but at the foot the header steps aside: where the footer is taller than the
+      // screen under the header, its top row (the wordmark, the column heads) would otherwise sit under it for good
+      const atFoot = !!foot && foot.getBoundingClientRect().top < header.offsetHeight;
+      header.classList.toggle("is-tucked", atFoot && !header.contains(document.activeElement));
+      return;
+    }
     if (Math.abs(dy) > innerHeight) {
       dir = 0;
       travel = 0;

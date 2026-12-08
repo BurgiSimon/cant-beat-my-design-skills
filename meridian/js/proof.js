@@ -1,5 +1,6 @@
 // The crests drift past like station names from a window; the scroll hurries them along (either way) and they lean
-// a little with its speed; a pointer over the line brings it gently to a stop, so a name can be read.
+// a little with its speed; a pointer over the line brings it gently to a stop, so a name can be read, and the Pause
+// button under it holds it there (by keyboard or touch too) until it is pressed again.
 import { $, calm, loopWhileVisible, lenis, damp } from "./core.js";
 
 export default function init(root) {
@@ -12,8 +13,22 @@ export default function init(root) {
   let half = run.scrollWidth / 2;
   addEventListener("resize", () => (half = run.scrollWidth / 2));
   document.fonts?.ready.then(() => (half = run.scrollWidth / 2));
-  run.addEventListener("pointerenter", () => (slow = 0));
-  run.addEventListener("pointerleave", () => (slow = 1));
+  let over = false;
+  let held = false;
+  const aim = () => (slow = over || held ? 0 : 1);
+  run.addEventListener("pointerenter", () => ((over = true), aim()));
+  run.addEventListener("pointerleave", () => ((over = false), aim()));
+  const hold = $("[data-proof-hold]", root);
+  if (hold) {
+    const label = $("[data-proof-hold-label]", hold);
+    hold.hidden = false;
+    hold.addEventListener("click", () => {
+      held = !held;
+      hold.classList.toggle("is-held", held);
+      if (label) label.textContent = held ? "Play" : "Pause";
+      aim();
+    });
+  }
   let s = 1;
   let last = "";
   loopWhileVisible(root, (t, dt) => {
