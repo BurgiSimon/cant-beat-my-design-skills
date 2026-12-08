@@ -1,0 +1,262 @@
+/* ── 90 · All aboard: the last call. A big engraved station clock keeps the visitor's own time (the seconds hand
+   sweeps the dial in 58.5 s, waits at the top, and the minute hand jumps); a little departures board counts down to
+   the next quarter-hour train to Shipped. ── */
+
+.cta {
+  overflow: clip;
+  border-top: 1px solid var(--line);
+}
+.cta__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+  align-items: center;
+  gap: clamp(40px, 6vw, 96px);
+}
+.cta__copy {
+  display: grid;
+  justify-items: start;
+  gap: 22px;
+}
+.cta__title {
+  font-size: clamp(60px, 10.4vw, 148px);
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  margin-top: 4px;
+}
+.cta__copy .lede {
+  max-width: 30em;
+}
+.cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.cta__fine {
+  margin-top: -6px;
+}
+
+/* the departures board: one row, dark, with flaps */
+.cta__board {
+  --flap-h: 30px;
+  width: min(100%, 470px);
+  margin-top: 18px;
+  padding: 14px 16px 16px;
+  border-radius: var(--r);
+  background: var(--board);
+  color: var(--flap);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+    var(--shadow);
+}
+.cta__board-head,
+.cta__board-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+}
+.cta__board-head {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(243, 232, 210, 0.12);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--flap-dim);
+}
+.cta__board-head span:nth-child(1) {
+  width: calc(var(--flap-h) * 0.68 * 5 + 8px);
+}
+.cta__board-head span:nth-child(3),
+.cta__board-row .cta__plat {
+  width: 44px;
+  text-align: center;
+}
+.cta__board-head span:nth-child(4) {
+  width: calc(var(--flap-h) * 0.68 * 5 + 8px);
+}
+.cta__time,
+.cta__count {
+  font-family: var(--mono);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--flap);
+}
+.cta__dest {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.cta__plat {
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--flap);
+}
+.cta__count.is-due {
+  color: var(--amber);
+}
+
+/* the clock */
+.cta__face {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 500px);
+  margin: 0;
+}
+.cta__clock {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  color: var(--sepia);
+}
+.cta__clock .paper {
+  fill: var(--paper);
+  stroke: var(--sepia-ink);
+  stroke-width: 1.4;
+}
+.cta__clock .heavy {
+  stroke-width: 2.2;
+}
+.cta__clock .line {
+  fill: none;
+  stroke: var(--sepia-ink);
+  stroke-width: 1.2;
+}
+.cta__clock .line.thin {
+  stroke-width: 0.7;
+}
+.cta__clock .line.heavy {
+  stroke-width: 2.4;
+}
+.cta__clock .rod {
+  stroke: var(--sepia-ink);
+  stroke-width: 5;
+}
+.cta__clock .ring,
+.cta__clock .scroll {
+  fill: none;
+  stroke: var(--sepia-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.cta__clock .ring {
+  fill: var(--paper);
+}
+.cta__turned circle {
+  fill: none;
+  stroke: var(--sepia-ink);
+  stroke-width: 0.7;
+}
+.cta__track circle {
+  fill: none;
+  stroke: var(--sepia-ink);
+  stroke-width: 1.3;
+}
+.cta__track line {
+  stroke: var(--sepia-ink);
+  stroke-width: 1.1;
+}
+.cta__track line.big {
+  stroke-width: 3.2;
+}
+.cta__numerals text {
+  font-family: var(--serif);
+  font-size: 33px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  fill: var(--ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.cta__maker,
+.cta__maker-sub,
+.cta__maker-place {
+  text-anchor: middle;
+  fill: var(--sepia-ink);
+}
+.cta__maker {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4em;
+}
+.cta__maker-sub {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14px;
+}
+.cta__maker-place {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.28em;
+}
+.cta__hand path {
+  fill: var(--ink);
+}
+.cta__hand--second path {
+  fill: var(--sepia);
+}
+.cta__hand .hole {
+  fill: var(--paper);
+}
+.cta__shadow path {
+  fill: var(--sepia-ink);
+  opacity: 0.16;
+}
+.cta__boss {
+  fill: var(--ink);
+}
+.cta__clock [data-hand],
+.cta__clock [data-hand-shadow] {
+  will-change: transform;
+}
+.cta__caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@media (max-width: 860px) {
+  .cta__inner {
+    grid-template-columns: 1fr;
+  }
+  .cta__face {
+    width: min(100%, 420px);
+  }
+}
+@media (max-width: 560px) {
+  .cta__board {
+    --flap-h: 26px;
+    padding: 12px;
+  }
+  .cta__board-head,
+  .cta__board-row {
+    gap: 10px;
+  }
+  .cta__board-head span:nth-child(3),
+  .cta__board-row .cta__plat {
+    width: 34px;
+  }
+  .cta__dest {
+    font-size: 13px;
+    letter-spacing: 0.06em;
+  }
+}
+@media (max-width: 380px) {
+  .cta__board-head span:nth-child(3),
+  .cta__board-row .cta__plat {
+    display: none;
+  }
+}

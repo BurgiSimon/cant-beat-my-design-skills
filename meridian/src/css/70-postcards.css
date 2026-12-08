@@ -1,0 +1,335 @@
+/* Postcards: testimonials written on the backs of postcards, each a little askew, with an engraved stamp (viaduct,
+   signal or clock) and a wavy postmark from the town it was sent from. The row scrolls natively (touch, trackpad,
+   keyboard); with scripts a mouse can drag it with inertia, prev/next buttons step through it, and the cards lean
+   with the speed of the row. */
+
+.postcards {
+  overflow-x: clip;
+}
+.postcards__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.postcards__head {
+  margin-bottom: clamp(24px, 3vw, 40px);
+}
+.postcards__aside {
+  display: grid;
+  gap: 26px;
+  justify-items: start;
+}
+
+/* ── controls ── */
+.postcards__controls {
+  display: none;
+  align-items: center;
+  gap: 10px;
+}
+.js .postcards__controls {
+  display: flex;
+}
+.postcards__nav {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  cursor: pointer;
+  transition: box-shadow var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out), background-color var(--dur);
+}
+.postcards__nav svg {
+  width: 17px;
+  height: 17px;
+  transition: transform 0.45s var(--ease-out);
+}
+.postcards__nav[data-prev] svg {
+  transform: scaleX(-1);
+}
+.postcards__nav:hover {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.postcards__nav[data-next]:hover svg {
+  transform: translateX(3px);
+}
+.postcards__nav[data-prev]:hover svg {
+  transform: scaleX(-1) translateX(3px);
+}
+.postcards__nav:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 2px;
+}
+.postcards__nav[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.postcards__nav[aria-disabled="true"] svg {
+  transform: none;
+}
+.postcards__nav[data-prev][aria-disabled="true"] svg {
+  transform: scaleX(-1);
+}
+.postcards__count {
+  margin: 0 4px 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.postcards__count span {
+  color: var(--ink);
+}
+/* a short length of line that fills as the row travels */
+.postcards__progress {
+  position: relative;
+  width: 84px;
+  height: 6px;
+  background: repeating-linear-gradient(90deg, var(--sepia-4) 0 1.5px, transparent 1.5px 6px) 0 50% / 100% 6px no-repeat;
+}
+.postcards__progress i {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--sepia);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0.18));
+}
+
+/* ── the row ── */
+.postcards__scroller {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
+}
+.postcards__scroller::-webkit-scrollbar {
+  display: none;
+}
+.postcards__scroller:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: -4px;
+}
+.postcards__scroller.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+.postcards__scroller.is-dragging .postcard {
+  pointer-events: none;
+}
+.postcards__track {
+  --edge: calc((100% - min(100% - 2 * var(--gutter), var(--container))) / 2);
+  display: flex;
+  gap: clamp(20px, 2.6vw, 36px);
+  width: max-content;
+  margin: 0;
+  padding: 44px var(--edge) 48px;
+  list-style: none;
+}
+.postcards__item {
+  flex: none;
+  rotate: calc(var(--r, 0deg) + var(--tilt, 0) * var(--k, 1) * 1deg);
+  translate: 0 calc(var(--lift, 0) * 1px);
+}
+
+/* ── a postcard, written side ── */
+.postcard {
+  --stamp-ink: var(--sepia);
+  --stamp-paper: #fdf6e8;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+  width: clamp(300px, 42vw, 580px);
+  min-height: 360px;
+  margin: 0;
+  padding: 30px 30px 30px 34px;
+  border-radius: 5px;
+  background:
+    radial-gradient(130% 90% at 0% 0%, rgba(216, 198, 180, 0.16), transparent 60%),
+    radial-gradient(90% 70% at 100% 100%, rgba(216, 198, 180, 0.14), transparent 60%),
+    #fffcf6;
+  box-shadow:
+    inset 0 0 0 1px rgba(74, 45, 27, 0.07),
+    inset 0 0 36px rgba(216, 198, 180, 0.22),
+    0 1px 1px rgba(46, 26, 14, 0.08),
+    0 12px 24px -14px rgba(46, 26, 14, 0.3),
+    0 36px 60px -36px rgba(46, 26, 14, 0.32);
+  translate: 0 0;
+  transition: translate 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
+}
+.postcard--signal {
+  --stamp-ink: #a33522;
+}
+.postcard--go {
+  --stamp-ink: var(--go);
+}
+@media (hover: hover) and (pointer: fine) {
+  .postcards__scroller:not(.is-dragging) .postcard:hover {
+    translate: 0 -8px;
+  }
+}
+
+.postcard__write {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-right: 26px;
+  border-right: 1px solid rgba(74, 45, 27, 0.2);
+}
+.postcard__kicker {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.postcard__kicker span {
+  letter-spacing: 0.08em;
+}
+.postcard__msg {
+  margin: 0;
+}
+.postcard__msg p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(19px, 1.6vw, 22px);
+  font-style: italic;
+  line-height: 1.42;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.postcard__from {
+  display: grid;
+  gap: 2px;
+  margin-top: auto;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.postcard__from strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.postcard__from span {
+  color: var(--muted);
+}
+
+/* ── the address side: stamp, postmark, ruled lines ── */
+.postcard__post {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-left: 24px;
+}
+.postcard__stamp {
+  position: relative;
+  align-self: flex-end;
+  display: block;
+  filter: drop-shadow(0 0 0.5px rgba(74, 45, 27, 0.45)) drop-shadow(0 1.5px 1.5px rgba(46, 26, 14, 0.18));
+  rotate: 2deg;
+}
+/* sized in whole 7px teeth so the perforation meets itself at the corners */
+.postcard__perf {
+  display: block;
+  width: 77px;
+  height: 91px;
+  padding: 5px;
+  background: var(--stamp-paper);
+  color: var(--stamp-ink);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle 2.5px, #0000 92%, #000) -3.5px -3.5px / 7px 7px;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle 2.5px, #0000 92%, #000) -3.5px -3.5px / 7px 7px;
+}
+.postcard__perf svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.postcard__postmark {
+  position: absolute;
+  top: 30px;
+  right: 30px;
+  width: 184px;
+  color: #2a211b;
+  opacity: 0.66;
+  mix-blend-mode: multiply;
+  rotate: -9deg;
+  pointer-events: none;
+}
+.postcard__address {
+  display: grid;
+  gap: 0;
+  margin: auto 0 4px;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-style: italic;
+  color: var(--sepia-ink);
+}
+.postcard__address span {
+  padding: 8px 0 4px 4px;
+  border-bottom: 1px solid rgba(74, 45, 27, 0.28);
+}
+
+/* ── smaller screens: the address side folds away, the stamp stays in its corner ── */
+@media (max-width: 860px) {
+  .postcards__aside {
+    gap: 20px;
+  }
+}
+@media (max-width: 720px) {
+  .postcard {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(84vw, 380px);
+    min-height: 0;
+    padding: 24px 22px 24px 24px;
+  }
+  .postcard__write {
+    padding-right: 0;
+    border-right: 0;
+  }
+  .postcard__kicker {
+    justify-content: flex-start;
+    gap: 12px;
+    padding-right: 84px;
+    min-height: 66px;
+  }
+  .postcard__msg p {
+    font-size: 19px;
+  }
+  .postcard__post {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    padding: 0;
+  }
+  .postcard__perf {
+    width: 63px;
+    height: 77px;
+    padding: 4px;
+  }
+  .postcard__postmark {
+    top: 34px;
+    right: 26px;
+    width: 128px;
+  }
+  .postcard__address {
+    display: none;
+  }
+  .postcards__track {
+    padding-top: 30px;
+    padding-bottom: 48px;
+  }
+}

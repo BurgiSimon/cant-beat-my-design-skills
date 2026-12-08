@@ -211,7 +211,15 @@ export default function init(root) {
   }
   track.style.setProperty("--at", calm ? at : 0);
 
+  // on a narrow screen the line scrolls sideways: bring the engine into view the first time
+  const plScroll = $(".pl-scroll", app);
+  function centreEngine() {
+    if (plScroll.scrollWidth <= plScroll.clientWidth + 4) return;
+    plScroll.scrollLeft = track.offsetLeft + at * track.offsetWidth - plScroll.clientWidth * 0.5;
+  }
+
   function onShow(id) {
+    if (id === "pv-line" && !ran) centreEngine();
     if (id === "pv-line") runEngine(ran ? 0.4 : 0);
     if (id === "pv-timetable") placeNow();
     if (id === "pv-timetable" && !calm && gsap) {

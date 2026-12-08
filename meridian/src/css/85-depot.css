@@ -5,6 +5,11 @@
 .depot {
   overflow: clip;
 }
+.depot .section-head > div:first-child {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
 .depot__intro {
   display: grid;
   gap: 26px;
@@ -202,8 +207,8 @@
 /* the track: one rail inked as the run reaches it, ticks for sleepers under it */
 .depot__track {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: calc(var(--stop) / 2);
+  width: calc((100% - 60px) / 6 * 5 + 60px);
   top: calc(46px + var(--stop) / 2);
   height: 2px;
   translate: 0 -50%;
@@ -216,6 +221,18 @@
   background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 9px);
   mask: linear-gradient(transparent 0 3px, #000 3px 5px, transparent 5px);
 }
+/* beyond the last station the line is still being laid */
+.depot__route::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--stop) / 2 + (100% - 60px) / 6 * 5 + 60px);
+  right: 0;
+  top: calc(46px + var(--stop) / 2);
+  height: 2px;
+  translate: 0 -50%;
+  background: repeating-linear-gradient(90deg, var(--line-strong) 0 6px, transparent 6px 11px);
+  mask: linear-gradient(90deg, #000 40%, transparent);
+}
 .depot__run {
   position: absolute;
   inset: 0;
@@ -225,7 +242,7 @@
 }
 .depot__engine {
   position: absolute;
-  left: 0;
+  left: calc(var(--stop) / 2);
   top: calc(46px + var(--stop) / 2 - 21px);
   width: 40px;
   height: 20px;
@@ -242,7 +259,7 @@
   box-shadow: inset 0 0 0 2px var(--line-strong);
 }
 .depot__station.is-passed .depot__stop,
-.depot__route:not(.is-live) .depot__station:last-child .depot__stop {
+.depot__route:not(.is-live) .depot__stop {
   background: var(--ink);
   box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 4px var(--paper), 0 0 0 5px var(--line-strong);
 }
@@ -727,6 +744,7 @@
 }
 
 /* the slip, stamped */
+.telegram__form[hidden],
 .telegram__slip[hidden] {
   display: none;
 }
@@ -883,6 +901,9 @@
     grid-column: 3;
     grid-row: 1;
     max-width: none;
+  }
+  .depot__route::after {
+    display: none;
   }
   .depot__track {
     left: calc(var(--stop) / 2);

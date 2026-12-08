@@ -107,6 +107,7 @@ export default function init(root) {
     const stub = $("[data-stub]", panel);
     const holes = $("[data-holes]", panel);
     const stamp = $(".journeys__stamp", panel);
+    const stampDate = $(".journeys__stamp-date", panel);
     const button = $("[data-punch]", panel);
     const label = $(".journeys__punch-label", panel);
     if (!stub || !holes || !button) return;
@@ -141,6 +142,11 @@ export default function init(root) {
       holes.append(hole);
 
       const first = !panel.classList.contains("is-punched");
+      // the stamp carries the day it was checked
+      if (first && stampDate) {
+        const d = new Date();
+        stampDate.textContent = `${String(d.getDate()).padStart(2, "0")} ${d.toLocaleString("en-GB", { month: "short" })} ${String(d.getFullYear()).slice(2)}`;
+      }
       panel.classList.add("is-punched");
       label.textContent = "Punch it again";
       if (status) status.textContent = first ? `${tabs[k].textContent.trim()} ticket punched and checked.` : "Punched again.";
