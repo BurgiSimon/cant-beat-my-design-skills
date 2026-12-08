@@ -489,14 +489,14 @@
   border-radius: 5px;
   font-size: 11px;
   background: var(--go-soft);
-  color: var(--go);
+  color: var(--go-ink);
   transition:
     background 0.4s var(--ease-out),
     color 0.4s var(--ease-out);
 }
 .wf-sig[data-state="red"] .wf-sig__held span {
   background: var(--signal-soft);
-  color: var(--signal);
+  color: var(--signal-ink);
 }
 .wf-sig__held span:nth-child(2) {
   transition-delay: 0.08s;
@@ -577,9 +577,12 @@
   }
 }
 
-/* ── pinned (wide, tall enough, with motion): the head and the stage share one screen ── */
+/* ── pinned (wide, with motion, where it fits: workflows.js measures): the head and the stage share one screen ── */
 .workflows.is-pinned {
   padding-block: 0;
+  /* the frame clears the header itself: a link or deep link lands on the pin's start, not the page's
+     scroll-padding (header + 12px, 01-base) above it */
+  scroll-margin-top: calc(-1 * (var(--header-h) + 12px));
 }
 .workflows.is-pinned .workflows__pin {
   display: flex;
@@ -587,7 +590,9 @@
   justify-content: center;
   min-height: 100vh;
   min-height: 100svh;
-  padding-block: clamp(28px, 4vh, 56px);
+  /* the header comes back on the way up: the frame starts below it */
+  padding-top: calc(var(--header-h) + clamp(12px, 2vh, 28px));
+  padding-bottom: clamp(20px, 3vh, 40px);
 }
 .workflows.is-pinned .workflows__head {
   margin-bottom: clamp(20px, 3.2vh, 40px);
@@ -600,6 +605,26 @@
 }
 .workflows.is-pinned .workflows__stage {
   gap: clamp(16px, 2.4vh, 28px);
+}
+/* a laptop's short screen keeps the pin: the frame tightens its spacing rather than lose its foot */
+@media (max-height: 860px) {
+  .workflows.is-pinned .workflows__pin {
+    padding-top: calc(var(--header-h) + 10px);
+    padding-bottom: 16px;
+  }
+  .workflows.is-pinned .workflows__head {
+    margin-bottom: 16px;
+  }
+  .workflows.is-pinned .workflows__head .title {
+    font-size: clamp(34px, min(4.2vw, 5.4vh), 64px);
+  }
+  .workflows.is-pinned .workflows__stage {
+    gap: 14px;
+  }
+  .workflows.is-pinned .wf-step {
+    gap: 8px;
+    padding: 12px 14px 14px;
+  }
 }
 
 /* ── narrow: the four stations as a list along a rail ── */

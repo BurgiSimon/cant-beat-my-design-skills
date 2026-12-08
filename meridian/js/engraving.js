@@ -943,11 +943,11 @@ export function drawWheel(ctx, x, y, R, a, { lw = 1, driver = false } = {}) {
   ctx.fillStyle = PAPER;
   ctx.fill();
   ctx.restore();
-  // tyre and rim (not turned: round)
+  // tyre and rim (not turned: round); however thick a tiny drawing's hairline gets, the tyre stays inside the wheel
   ctx.strokeStyle = INK_DEEP;
-  ctx.lineWidth = Math.max(lw * 1.6, R * 0.16);
+  ctx.lineWidth = Math.min(R, Math.max(lw * 1.6, R * 0.16));
   ctx.beginPath();
-  ctx.arc(x, y, R - ctx.lineWidth / 2, 0, Math.PI * 2);
+  ctx.arc(x, y, Math.max(0, R - ctx.lineWidth / 2), 0, Math.PI * 2);
   ctx.stroke();
   ctx.strokeStyle = "rgba(255,255,255,0.4)";
   ctx.lineWidth = lw * 0.5;

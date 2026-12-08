@@ -1,6 +1,6 @@
 // Platform — the app mock. Real tabs (arrows, Home/End, roving tabindex) over three views of the Harbour launch:
 // the Line (stations you can hover for their detail, an engine that glides to where the work is), the Timetable (a
-// "today" line that keeps the time) and the Board (a card moves platform to platform every few seconds). Mira's
+// "today" line that keeps the time) and the Board (a card moves on, column to column, every few seconds). Mira's
 // cursor wanders between the things she would look at. Every loop runs only while the window is on screen.
 import { calm, gsap, $, $$, onScreen } from "./core.js";
 
@@ -61,7 +61,7 @@ const STATIONS = [
   },
 ];
 
-// fresh work for Platform 1 when the board runs low
+// fresh work for Planned when the board runs low
 const POOL = [
   ["Pricing page copy", "Product", "ao", "Ada Okafor"],
   ["App icon, final", "Design", "ml", "Mira Lind"],
@@ -82,16 +82,12 @@ export default function init(root) {
   const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
   const ink = $(".platform__tab-ink", tablist);
   const viewName = $("[data-view-name]", app);
-  const views = $(".platform__views", app);
   let current = Math.max(0, tabs.findIndex((t) => t.getAttribute("aria-selected") === "true"));
   let visible = false;
   const live = new Set(); // things to start and stop with visibility
 
-  // ── tabs ──
-  panels.forEach((p, i) => {
-    p.hidden = i !== current;
-    p.classList.toggle("is-active", i === current);
-  });
+  // ── tabs: the views share one cell (css), the chosen one shown, so switching never changes the window's height ──
+  panels.forEach((p, i) => p.classList.toggle("is-active", i === current));
   function placeInk(instant) {
     const t = tabs[current];
     if (instant) ink.style.transition = "none";
@@ -107,6 +103,8 @@ export default function init(root) {
   document.fonts?.ready.then(() => placeInk(true));
   addEventListener("resize", () => placeInk(true), { passive: true });
 
+  // the rows and cards that follow a view in
+  const bitsOf = (p) => $$(".tt tbody tr, .bd__col, .pl-stations li", p);
   function select(i, focus) {
     if (i === current) {
       if (focus) tabs[i].focus();
@@ -114,7 +112,6 @@ export default function init(root) {
     }
     const from = panels[current];
     const to = panels[i];
-    const h0 = views.offsetHeight;
     tabs.forEach((t, j) => {
       t.setAttribute("aria-selected", String(j === i));
       t.tabIndex = j === i ? 0 : -1;
@@ -123,19 +120,21 @@ export default function init(root) {
     current = i;
     placeInk(calm);
     viewName.textContent = NAMES[to.id.replace("pv-", "")] || "";
-    from.hidden = true;
     from.classList.remove("is-active");
-    to.hidden = false;
     to.classList.add("is-active");
     onShow(to.id);
     peer.retarget();
     if (calm || !gsap) return;
-    const h1 = views.offsetHeight;
-    gsap.killTweensOf([views, to]);
-    if (Math.abs(h1 - h0) > 2) gsap.fromTo(views, { height: h0 }, { height: h1, duration: 0.6, ease: "expo.out", clearProps: "height" });
+    // a view left mid-fade would keep writing inline visibility over the stylesheet's hidden and show through the
+    // new one: stop every view's entrance and hand the others back to the stylesheet
+    panels.forEach((p) => {
+      const ps = [p, ...bitsOf(p)];
+      gsap.killTweensOf(ps);
+      if (p !== to) gsap.set(ps, { clearProps: "transform,opacity,visibility" });
+    });
     gsap.fromTo(to, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.55, ease: "power3.out", clearProps: "transform,opacity,visibility" });
     // the rows and cards of the new view follow each other in
-    const bits = $$(".tt tbody tr, .bd__col, .pl-stations li", to);
+    const bits = bitsOf(to);
     if (bits.length) gsap.fromTo(bits, { autoAlpha: 0, x: -8 }, { autoAlpha: 1, x: 0, duration: 0.5, ease: "power2.out", stagger: 0.035, clearProps: "transform,opacity,visibility" });
   }
   tabs.forEach((t, i) => t.addEventListener("click", () => select(i)));
@@ -262,17 +261,17 @@ export default function init(root) {
   });
   addEventListener("resize", placeNow, { passive: true });
 
-  // ── Board: every few seconds a card moves on a platform ──
+  // ── Board: every few seconds a card moves on to the next column ──
   const cols = $$(".bd__col", app);
   const lists = cols.map((c) => $(".bd__cards", c));
   const counts = cols.map((c) => $(".bd__count", c));
-  const LABELS = ["planned", "boarding", "in transit", "arrived"];
+  const LABELS = ["Planned", "Boarding", "In transit", "Arrived"];
   let from = 2;
   let pool = 0;
   function recount() {
     lists.forEach((l, i) => {
       counts[i].textContent = l.children.length;
-      cols[i].setAttribute("aria-label", `Platform ${i + 1}, ${LABELS[i]}, ${l.children.length} ${l.children.length === 1 ? "card" : "cards"}`);
+      cols[i].setAttribute("aria-label", `${LABELS[i]}, ${l.children.length} ${l.children.length === 1 ? "card" : "cards"}`);
     });
   }
   function card([title, team, tone, who]) {

@@ -73,10 +73,13 @@ export default function init() {
   const panel = $("[data-menu-panel]");
   if (!button || !panel) return;
   const html = document.documentElement;
+  // the page under the open menu is inert, so Tab and a screen reader's cursor stay in the header and the menu
+  const behind = () => [...document.body.children].filter((el) => el !== header && el !== panel && !el.matches("dialog, script"));
   const set = (open) => {
     button.setAttribute("aria-expanded", String(open));
     panel.hidden = !open;
     html.classList.toggle("has-menu", open);
+    for (const el of behind()) el.inert = open;
     if (open) {
       stopScroll();
       document.body.style.overflow = "hidden";
@@ -89,6 +92,10 @@ export default function init() {
   button.addEventListener("click", () => set(panel.hidden));
   panel.addEventListener("click", (e) => {
     if (e.target.closest("a, button")) set(false);
+  });
+  // so does the rest of the header (the logo, Get a ticket): what they do happens on the page, not under the menu
+  header.addEventListener("click", (e) => {
+    if (!panel.hidden && e.target.closest("a, button") && !e.target.closest("[data-menu]")) set(false);
   });
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !panel.hidden) {

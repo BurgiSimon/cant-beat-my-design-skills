@@ -1,7 +1,8 @@
 // The hero: the headline rises, a globe of meridians turns behind it (leaning toward the pointer), and the departures
 // board clatters into life: every cell falls from blank to its value, then the board runs — the earliest departure
 // starts boarding, ships, and the board rolls up to make room for the next one; a delay clears now and then. The
-// board's clock is the visitor's own time. Scrolling away, the board tips back like a sign overhead.
+// board's clock is the visitor's own time. Scrolling away, the board tips back like a sign overhead. The board holds
+// still while you read it (pointer over it, or focus on its table) and everything in it rests while it is off screen.
 import { $, $$, calm, fine, gsap, ScrollTrigger, split, loopWhileVisible, onScreen, pointer, damp } from "./core.js";
 import { Flap } from "./flap.js";
 
@@ -29,6 +30,7 @@ const REMARK = { ontime: "ON TIME", boarding: "BOARDING", shipped: "SHIPPED ✓"
 export default function init(root) {
   globe(root);
   const board = $("[data-board]", root);
+  const tilt = $("[data-board-tilt]", root);
   const rowsEl = $$(".board__row", root);
   // the board's state, read from the page as written
   const rows = rowsEl.map((el) => ({
@@ -46,6 +48,33 @@ export default function init(root) {
     const d = new Date();
     return [`${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`, String(d.getSeconds()).padStart(2, "0")];
   };
+  // the columns the board has room for at this width (the others are in the table, off screen: they land at once)
+  const shown = () => COLS.map(([k]) => ($(`.board__cols .board__${k}`, root)?.offsetWidth || 0) > 1);
+
+  // ── the clock: kept while the board is on screen (under reduced motion too: it lands, but tells the truth) ──
+  let lastHM = now()[0];
+  let clockId = 0;
+  const tickClock = () => {
+    const [hm, s] = now();
+    if (sec) sec.textContent = s;
+    if (hm !== lastHM) clockFlap?.set(hm, { speed: 0.07 });
+    lastHM = hm;
+  };
+  let visible = false;
+  onScreen(
+    board,
+    (v) => {
+      visible = v;
+      clearInterval(clockId);
+      if (v) {
+        tickClock();
+        clockId = setInterval(tickClock, 1000);
+      }
+    },
+    "0px",
+  );
+  // the ticker and the boarding lamp rest (css) whenever their own part of the board is off screen
+  for (const el of [...rowsEl, $(".board__foot", root)]) onScreen(el, (v) => el.classList.toggle("is-off", !v), "0px");
 
   const intro = () => {
     root.classList.add("is-in");
@@ -70,39 +99,36 @@ export default function init(root) {
   const start = () => {
     intro();
     setTimeout(() => {
-      rows.forEach((r, i) => r.flaps.forEach((f, j) => f.set(r.values[j], { delay: i * 0.12 + j * 0.06, stagger: 0.018, speed: 0.05 })));
-      clockFlap?.set(now()[0], { delay: 0.2 });
+      const vis = shown();
+      rows.forEach((r, i) =>
+        r.flaps.forEach((f, j) => f.set(r.values[j], { instant: !vis[j], delay: i * 0.12 + j * 0.06, stagger: 0.018, speed: 0.05 })),
+      );
+      lastHM = now()[0];
+      clockFlap?.set(lastHM, { delay: 0.2 });
     }, 700);
   };
   if (document.fonts?.ready) document.fonts.ready.then(start);
   else start();
 
-  // ── the clock ──
-  let lastHM = "";
-  setInterval(() => {
-    const [hm, s] = now();
-    if (sec) sec.textContent = s;
-    if (hm !== lastHM && clockFlap && lastHM) clockFlap.set(hm, { speed: 0.07 });
-    lastHM = hm;
-  }, 1000);
-  lastHM = now()[0];
-
   // ── the board runs ──
   let pool = 0;
-  let visible = false;
-  onScreen(board, (v) => (visible = v), "0px");
+  let vis = COLS.map(() => true);
   const setRow = (r, values, status, opts = {}) => {
     r.values = values;
     r.status = status;
     r.el.dataset.status = status;
-    return Promise.all(r.flaps.map((f, j) => f.set(values[j], { delay: (opts.delay || 0) + j * 0.05, stagger: 0.02, speed: 0.05 })));
+    return Promise.all(
+      r.flaps.map((f, j) => f.set(values[j], { instant: !vis[j], delay: (opts.delay || 0) + j * 0.05, stagger: 0.02, speed: 0.05 })),
+    );
   };
   let tick = 0;
   let busy = false;
   const step = async () => {
-    if (!visible || busy || document.hidden) return;
+    // nothing moves while the board is off screen, or while someone is reading it
+    if (!visible || busy || document.hidden || board.matches(":hover, :focus-within")) return;
     busy = true;
     tick++;
+    vis = shown();
     const first = rows[0];
     if (first.status === "shipped") {
       // the board rolls up: every row takes the one below it, and a new departure joins at the foot
@@ -135,12 +161,20 @@ export default function init(root) {
   // ── scrolling away, the board tips back overhead and the headline drifts up ──
   if (gsap && ScrollTrigger) {
     const stage = $("[data-hero-stage]", root);
-    gsap.to(board, {
-      rotateX: 9,
-      scale: 0.965,
-      ease: "none",
-      scrollTrigger: { trigger: stage, start: "top 45%", end: "bottom top", scrub: true },
-    });
+    // the tilt turns a wrapper, never the board: the board's entrance is a css transition on its own transform, and
+    // a tween on the same element would read that not-yet-arrived pose as its start and hold it there for good
+    gsap.fromTo(
+      tilt || board,
+      { rotateX: 0, scale: 1 },
+      {
+        rotateX: 9,
+        scale: 0.965,
+        transformOrigin: "50% 0%",
+        ease: "none",
+        immediateRender: false,
+        scrollTrigger: { trigger: stage, start: "top 45%", end: "bottom top", scrub: true },
+      },
+    );
     gsap.to($(".hero__inner", root), {
       yPercent: -10,
       opacity: 0.35,
@@ -160,13 +194,13 @@ function globe(root) {
   let dpr = 1;
   const resize = () => {
     const r = c.getBoundingClientRect();
-    dpr = Math.min(devicePixelRatio || 1, 2);
+    // faint hairlines at 6-16% ink: a store at 1.25x reads the same as one at 2x, with 40% of the pixels to fill
+    dpr = Math.min(devicePixelRatio || 1, 1.25);
     w = r.width;
     c.width = Math.round(r.width * dpr);
     c.height = Math.round(r.height * dpr);
   };
   resize();
-  addEventListener("resize", resize);
   const tilt0 = -0.38;
   let yaw = 0.6;
   let tilt = tilt0;
@@ -242,9 +276,13 @@ function globe(root) {
     ctx.lineWidth = 1;
     ctx.stroke();
   };
+  // resizing a canvas wipes it: draw it again at once, where it stands (under reduced motion nothing else would)
+  new ResizeObserver(() => {
+    resize();
+    draw(calm ? 0 : performance.now() / 1000, 0);
+  }).observe(c);
   if (calm) {
     c.classList.add("is-on");
-    draw(0, 0);
     return;
   }
   requestAnimationFrame(() => c.classList.add("is-on"));

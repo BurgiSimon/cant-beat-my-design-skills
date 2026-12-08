@@ -3,7 +3,7 @@
 // Each stub can be punched: a hole in this ticket's shape, a chad that flies off, a "Checked" stamp. Under them the
 // arrivals board clatters its figures into place when it comes into view. A link to #teams, #studios or #agencies
 // (ui.js, or a deep link via main.js) arrives as on("journey", id).
-import { calm, gsap, $, $$, on, once, loopWhileVisible } from "./core.js";
+import { calm, gsap, $, $$, on, once, onScreen } from "./core.js";
 import { Flap } from "./flap.js";
 
 const SHAPES = ["round", "diamond", "star"];
@@ -201,18 +201,29 @@ export default function init(root) {
     );
   }
 
-  // the board's clock keeps the visitor's own time, its colon ticking while it's on screen
+  // the board's clock keeps the visitor's own time while it's on screen: a timer, not a frame loop. Its colon blinks
+  // with the seconds; under reduced motion it rests and the timer wakes only on the minute
   const clock = $("[data-clock]", board);
   if (clock) {
     const pad = (n) => String(n).padStart(2, "0");
     let shown = "";
-    const paint = (t) => {
+    let timer = 0;
+    const paint = () => {
       const d = new Date();
       const hm = `${pad(d.getHours())}<i>:</i>${pad(d.getMinutes())}`;
       if (hm !== shown) clock.innerHTML = shown = hm;
-      if (!calm) clock.classList.toggle("is-tick", d.getMilliseconds() > 500);
+      if (!calm) clock.classList.toggle("is-tick", d.getMilliseconds() >= 500);
+      return d;
+    };
+    const tick = () => {
+      const d = paint();
+      const ms = d.getMilliseconds();
+      timer = setTimeout(tick, (calm ? 60000 - d.getSeconds() * 1000 - ms : 500 - (ms % 500)) + 5);
     };
     paint();
-    loopWhileVisible(board, paint);
+    onScreen(board, (vis) => {
+      clearTimeout(timer);
+      if (vis) tick();
+    });
   }
 }

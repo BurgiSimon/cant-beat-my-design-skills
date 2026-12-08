@@ -214,8 +214,41 @@
 .cta__boss {
   fill: var(--ink);
 }
-.cta__clock [data-hand],
-.cta__clock [data-hand-shadow] {
+/* the hands turn about the dial's centre (in the drawing's units); cta.js sets the time on their transform, and
+   until it does (or without scripts) they rest at 10:08 */
+.cta__dial :is([data-hand="hour"], [data-hand="minute"], [data-hand-shadow="hour"], [data-hand-shadow="minute"]) {
+  transform-box: view-box;
+  transform-origin: 240px 276px;
+  will-change: transform;
+}
+.cta__dial :is([data-hand="hour"], [data-hand-shadow="hour"]) {
+  transform: rotate(304deg);
+}
+.cta__dial :is([data-hand="minute"], [data-hand-shadow="minute"]) {
+  transform: rotate(48deg);
+}
+/* the hands lie over the dial as layers of the same size and units. the seconds hand and its shadow are turned
+   whole (a box turns on the compositor; a part of a drawing has the drawing laid out again, every frame): the hand
+   about the dial's centre, the shadow about its own, set off 4, 6 like its drawing. their corners swing out of the
+   clock as they turn, so the dial clips them (nothing of the clock is drawn there) */
+.cta__dial {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+}
+.cta__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cta__dial [data-hand="second"] {
+  transform-origin: 50% calc(100% * 276 / 520);
+  will-change: transform;
+}
+.cta__dial [data-hand-shadow="second"] {
+  transform-origin: calc(100% * 244 / 480) calc(100% * 282 / 520);
   will-change: transform;
 }
 .cta__caption {

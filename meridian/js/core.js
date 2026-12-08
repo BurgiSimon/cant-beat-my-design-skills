@@ -5,7 +5,10 @@ export const calm = html.classList.contains("is-calm"); // reduced motion (or ?r
 export const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
 export const touch = !fine;
 export const gsap = window.gsap || null;
-export const ScrollTrigger = window.ScrollTrigger || null;
+// under calm nothing pins or scrubs: ScrollTrigger (which switches itself on as it loads) is switched off, so its rAF
+// and 250ms timer stop, and it is not handed out, so every section takes its resting path
+if (calm) window.ScrollTrigger?.disable?.();
+export const ScrollTrigger = (!calm && window.ScrollTrigger) || null;
 export const SplitText = window.SplitText || null;
 if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 if (gsap && SplitText) gsap.registerPlugin(SplitText);
@@ -125,12 +128,23 @@ export function startScroll() {
   }
   return lenis;
 }
-/** Scroll to an element, a selector or a y position (glides with Lenis, jumps under reduced motion). */
+/** The scroll position that brings el's top where the browser itself would: under the page's scroll-padding-top and
+ *  el's own scroll-margin-top, clamped to the page. Clicks, deep links and native jumps all land here. */
+export function landingY(el) {
+  const pad = parseFloat(getComputedStyle(html).scrollPaddingTop) || 0;
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+  const max = Math.max(0, html.scrollHeight - innerHeight);
+  return clamp(Math.round(el.getBoundingClientRect().top + scrollY - pad - margin), 0, max);
+}
+/** Scroll to an element, a selector or a y position (glides with Lenis, jumps under reduced motion). An element lands
+ *  where the browser would put it (landingY); offset moves that. */
 export function scrollTo(target, opts = {}) {
   const el = typeof target === "string" ? document.querySelector(target) : target;
-  if (lenis) lenis.scrollTo(el ?? target, { offset: opts.offset ?? 0, duration: opts.duration ?? 1.4 });
-  else if (typeof target === "number") window.scrollTo({ top: target, behavior: calm ? "auto" : "smooth" });
-  else el?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  const y = typeof target === "number" ? target : el instanceof Element ? landingY(el) : null;
+  if (y == null) return;
+  const top = Math.max(0, y + (opts.offset ?? 0));
+  if (lenis) lenis.scrollTo(top, { duration: opts.duration ?? 1.4 });
+  else window.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
 }
 export const stopScroll = () => lenis?.stop();
 export const resumeScroll = () => lenis?.start();

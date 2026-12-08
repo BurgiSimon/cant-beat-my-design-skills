@@ -8,7 +8,7 @@
 //   f.set("BOARDING", { delay: 0.2, stagger: 0.025, speed: 0.06 });
 //
 // The element keeps a visually hidden copy of its current text for assistive tech; the cells are aria-hidden.
-// Under reduced motion every set() lands at once.
+// Under reduced motion every set() lands at once. A resting cell is flat (no leaves, no 3D); only a turning one is.
 import { calm } from "./core.js";
 
 export const SPINDLE = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.-+&/%·→✓";
@@ -35,7 +35,7 @@ export class Flap {
         '<span class="flap__half flap__top"><b> </b></span><span class="flap__half flap__bottom"><b> </b></span>' +
         '<span class="flap__leaf flap__leaf--top"><b> </b></span><span class="flap__leaf flap__leaf--bottom"><b> </b></span>';
       const [top, bottom, leafTop, leafBottom] = c.children;
-      this.cells.push({ el: c, top, bottom, leafTop, leafBottom, ch: " ", busy: null });
+      this.cells.push({ el: c, top, bottom, leafTop, leafBottom, ch: " ", busy: null, anims: null });
       row.append(c);
     }
     el.append(this.label, row);
@@ -72,7 +72,11 @@ export class Flap {
 
   run(cell, to, delay, speed, maxSteps) {
     cell.busy?.cancel();
-    if (cell.ch === to) return Promise.resolve();
+    if (cell.ch === to) {
+      // already there, unless a turn away from it is still in flight: land it back
+      if (cell.anims) paint(cell, to);
+      return Promise.resolve();
+    }
     // the characters between here and there on the spindle (going round, as it only turns one way)
     const S = this.spindle;
     const from = S.indexOf(cell.ch);
@@ -107,22 +111,32 @@ export class Flap {
 }
 
 function paint(cell, ch) {
+  settle(cell);
   cell.ch = ch;
   cell.top.firstChild.textContent = ch;
   cell.bottom.firstChild.textContent = ch;
   cell.leafTop.firstChild.textContent = ch;
   cell.leafBottom.firstChild.textContent = ch;
-  cell.leafTop.style.transform = "";
-  cell.leafBottom.style.transform = "rotateX(90deg)";
+}
+
+// stop a turn in flight (an instant set, or a new turn, lands over it) and lay the cell flat again
+function settle(cell) {
+  if (!cell.anims) return;
+  for (const a of cell.anims) a.cancel();
+  cell.anims = null;
+  cell.el.classList.remove("is-flipping");
 }
 
 function flipOnce(cell, next, speed) {
+  settle(cell);
   const cur = cell.ch;
   // behind: the next card's top half is already there; the current card's bottom half still shows below
   cell.top.firstChild.textContent = next;
   cell.bottom.firstChild.textContent = cur;
   cell.leafTop.firstChild.textContent = cur;
   cell.leafBottom.firstChild.textContent = next;
+  // the leaves exist (and the cell is 3D) only while it turns
+  cell.el.classList.add("is-flipping");
   const half = (speed * 1000) / 2;
   const a = cell.leafTop.animate([{ transform: "rotateX(0deg)" }, { transform: "rotateX(-90deg)" }], {
     duration: half,
@@ -135,16 +149,15 @@ function flipOnce(cell, next, speed) {
     easing: "cubic-bezier(0.2, 0.9, 0.3, 1.25)",
     fill: "forwards",
   });
-  cell.el.classList.add("is-flipping");
+  const anims = [a, b];
+  cell.anims = anims;
   return b.finished
     .catch(() => {})
     .then(() => {
-      a.cancel();
-      b.cancel();
+      if (cell.anims !== anims) return; // something landed over this turn meanwhile
+      settle(cell);
       cell.ch = next;
       cell.bottom.firstChild.textContent = next;
       cell.leafTop.firstChild.textContent = next;
-      cell.leafBottom.style.transform = "rotateX(90deg)";
-      cell.el.classList.remove("is-flipping");
     });
 }

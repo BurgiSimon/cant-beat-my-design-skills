@@ -156,6 +156,8 @@
   height: 18px;
 }
 .sheet__done {
+  /* one track as wide as the sheet: the pass's own widths never push it past the padding */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
 }
 
@@ -255,7 +257,7 @@
   --tear: 92px;
   position: relative;
   display: grid;
-  grid-template-columns: 1fr var(--tear);
+  grid-template-columns: minmax(0, 1fr) var(--tear);
   width: calc(100% - 20px);
   margin-inline: 10px;
   margin-bottom: 4px;
@@ -269,6 +271,7 @@
   transform-origin: 50% 0;
 }
 .pass__main {
+  min-width: 0;
   padding: 16px 16px 14px 18px;
   display: grid;
   gap: 10px;
@@ -282,7 +285,7 @@
   color: var(--sepia-2);
 }
 .pass__head span:last-child {
-  color: var(--signal);
+  color: var(--signal-ink);
   font-weight: 600;
 }
 .pass__route {
@@ -306,14 +309,15 @@
 }
 .pass__grid {
   display: grid;
-  grid-template-columns: 1.8fr repeat(3, 1fr);
+  /* the line's column holds "Your first" whole; a longer name is cut short, not let out over the stub */
+  grid-template-columns: minmax(8.4em, 1.8fr) repeat(3, 1fr);
   gap: 8px;
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .pass__grid dt {
-  color: var(--sepia-3);
+  color: var(--sepia-2);
 }
 .pass__grid dd {
   margin: 2px 0 0;
@@ -387,15 +391,30 @@
   .fare-pick__name {
     font-size: 16px;
   }
+  /* a phone's boarding pass: the stub tears off along the foot, so the route and all four fields get the full width */
   .pass {
-    --tear: 76px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pass__main {
+    padding: 15px 16px 13px;
   }
   .pass__route {
-    font-size: 21px;
+    font-size: clamp(19px, 5.9vw, 23px);
   }
   .pass__grid {
-    grid-template-columns: 1.4fr repeat(3, 1fr);
-    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+    gap: 6px 14px;
+  }
+  .pass__stub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 30px 12px 16px;
+    background: radial-gradient(circle, rgba(74, 45, 27, 0.35) 1px, transparent 1.4px) 0 0 / 6px 2px repeat-x;
+  }
+  .pass__bars {
+    height: 26px;
   }
 }
 
