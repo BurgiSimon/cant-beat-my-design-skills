@@ -1,0 +1,672 @@
+/* Journeys: one big crew ticket per kind of crew, handed over the counter when you switch tabs. The stub carries its
+   codes in mono and can be punched (a hole, a chad that flies off, a "Checked" stamp). Under the tickets, an arrivals
+   board whose figures clatter into place on split flaps. Without scripts all three tickets are simply listed. */
+
+.journeys {
+  --j-bg: var(--paper-2);
+  --j-paper: var(--paper);
+  --j-notch: 11px;
+  --j-stub: var(--sepia-wash);
+  --j-stub-w: 300px;
+  overflow-x: clip;
+}
+
+/* ── tabs, on a short length of track with an engine that runs to the one you chose ── */
+.journeys__tabs {
+  position: relative;
+  display: none;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 40px;
+  padding-bottom: 14px;
+  gap: 4px;
+}
+.journeys.is-live .journeys__tabs {
+  display: flex;
+}
+.journeys__tab {
+  position: relative;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-family: var(--sans);
+  font-size: 15.5px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.journeys__tab:hover {
+  color: var(--ink);
+}
+.journeys__tab[aria-selected="true"] {
+  color: var(--ink);
+}
+.journeys__tab:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 1px;
+}
+.journeys__rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--sepia-4), var(--sepia-4)) 0 calc(100% - 3px) / 100% 1.5px no-repeat,
+    repeating-linear-gradient(90deg, var(--sepia-4) 0 1.5px, transparent 1.5px 7px) 0 100% / 100% 6px no-repeat;
+}
+/* the stretch of line under the chosen tab is inked */
+.journeys__rail::after {
+  content: "";
+  position: absolute;
+  left: var(--tl, 0px);
+  bottom: 2px;
+  width: var(--tw, 0px);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sepia);
+  transition: left 0.7s var(--ease-in-out), width 0.7s var(--ease-in-out);
+}
+.journeys__engine {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 26px;
+  height: 13px;
+  color: var(--sepia);
+  transform: translateX(var(--ex, 0px));
+  transition: transform 0.7s var(--ease-in-out);
+}
+.journeys__engine.is-reversed {
+  transform: translateX(var(--ex, 0px)) scaleX(-1);
+}
+.is-calm .journeys__rail::after,
+.is-calm .journeys__engine {
+  transition: none;
+}
+
+/* ── the stage: without scripts the tickets stack; with them they share one place ── */
+.journeys__stage {
+  position: relative;
+  display: grid;
+  gap: 32px;
+  filter: drop-shadow(0 1px 0 rgba(46, 26, 14, 0.07)) drop-shadow(0 22px 28px rgba(46, 26, 14, 0.11));
+}
+.journeys.is-live .journeys__stage {
+  gap: 0;
+}
+.journeys.is-live .journeys__ticket {
+  grid-area: 1 / 1;
+}
+.journeys.is-live .journeys__ticket:not(.is-on):not(.is-leaving) {
+  visibility: hidden;
+}
+
+/* ── the ticket ── */
+.journeys__ticket {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--j-stub-w);
+  border-radius: var(--r-lg);
+  background: var(--j-paper);
+  overflow: hidden;
+  transform-origin: 50% 130%;
+  will-change: transform;
+  scroll-margin-top: 140px;
+}
+.journeys__ticket:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 4px;
+}
+
+.journeys__main {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "line line"
+    "title title"
+    "body body"
+    "benefits quote"
+    "cta cta";
+  align-content: start;
+  column-gap: 40px;
+  padding: 44px 52px 48px;
+  /* half a notch at each end of the perforation; the stub cuts the other half */
+  -webkit-mask:
+    radial-gradient(circle var(--j-notch) at 100% 0, #0000 96%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--j-notch) at 100% 100%, #0000 96%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--j-notch) at 100% 0, #0000 96%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--j-notch) at 100% 100%, #0000 96%, #000) bottom / 100% 51% no-repeat;
+}
+/* an engraved frame, set in from the edge */
+.journeys__main::before {
+  content: "";
+  position: absolute;
+  inset: 12px 0 12px 12px;
+  border: 1px solid var(--sepia-4);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  pointer-events: none;
+}
+.journeys__line {
+  grid-area: line;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 0 22px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.journeys__title {
+  grid-area: title;
+  max-width: 17ch;
+  margin: 0 0 16px;
+}
+.journeys__body {
+  grid-area: body;
+  max-width: 52ch;
+  margin: 0 0 30px;
+}
+.journeys__benefits {
+  grid-area: benefits;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  margin: 0;
+  padding: 22px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--line-strong);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.journeys__benefits li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.journeys__check {
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--go-soft);
+  color: var(--go);
+}
+.journeys__quote {
+  grid-area: quote;
+  margin: 0;
+  padding: 22px 0 0;
+  border-top: 1px solid var(--line-strong);
+}
+.journeys__quote blockquote {
+  margin: 0 0 14px;
+}
+.journeys__quote blockquote p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-style: italic;
+  line-height: 1.42;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.journeys__quote figcaption {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.journeys__quote figcaption strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.journeys__quote figcaption span {
+  color: var(--muted);
+}
+.journeys__cta {
+  grid-area: cta;
+  justify-self: start;
+  margin-top: 34px;
+}
+
+/* ── the stub: a perforation, notches at both ends of it, the codes ── */
+.journeys__stub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+  padding: 40px 34px 30px 38px;
+  -webkit-mask:
+    radial-gradient(circle var(--j-notch) at 0 0, #0000 96%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--j-notch) at 0 100%, #0000 96%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--j-notch) at 0 0, #0000 96%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--j-notch) at 0 100%, #0000 96%, #000) bottom / 100% 51% no-repeat;
+  background:
+    radial-gradient(circle at 50% 50%, var(--j-bg) 0 1.7px, transparent 2.1px) 0 0 / 6px 10px repeat-y,
+    repeating-radial-gradient(circle at 115% -10%, transparent 0 9px, rgba(74, 45, 27, 0.035) 9px 10px),
+    var(--j-stub);
+}
+.journeys__admit {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.journeys__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 16px;
+  margin: 0;
+  padding: 18px 0;
+  border-block: 1px solid rgba(74, 45, 27, 0.16);
+}
+.journeys__fields dt {
+  margin-bottom: 4px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.journeys__fields dd {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--sepia-ink);
+}
+.journeys__valid,
+.journeys__serial {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sepia-ink);
+}
+.journeys__valid span {
+  margin-right: 8px;
+  color: var(--sepia-2);
+}
+.journeys__serial {
+  margin-top: -12px;
+  font-variant-numeric: tabular-nums;
+}
+/* a printed control strip, like the bars down the edge of an old ticket */
+.journeys__code {
+  display: block;
+  height: 28px;
+  opacity: 0.8;
+  background:
+    repeating-linear-gradient(90deg, var(--sepia-ink) 0 1px, transparent 1px 4px, var(--sepia-ink) 4px 6px, transparent 6px 7px, var(--sepia-ink) 7px 8px, transparent 8px 11px, var(--sepia-ink) 11px 14px, transparent 14px 16px)
+    0 0 / 100% 100%;
+  -webkit-mask: linear-gradient(90deg, #000 0 72%, transparent 72% 76%, #000 76%);
+  mask: linear-gradient(90deg, #000 0 72%, transparent 72% 76%, #000 76%);
+}
+
+/* the punch: holes appear where the conductor's pliers bit, each in this ticket's shape */
+.journeys__holes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.journeys__hole {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: var(--j-bg);
+  box-shadow:
+    inset 0 2.5px 3px rgba(46, 26, 14, 0.42),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.7),
+    0 0 0 1.5px rgba(74, 45, 27, 0.16),
+    0 1px 0 1.5px rgba(255, 255, 255, 0.5);
+}
+.journeys__hole--diamond,
+.journeys__chad--diamond {
+  border-radius: 2px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.journeys__hole--star,
+.journeys__chad--star {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 98%, 50% 76%, 20% 98%, 30% 60%, 0 38%, 38% 36%);
+}
+.journeys__hole--diamond,
+.journeys__hole--star {
+  width: 17px;
+  height: 17px;
+  margin: -8.5px 0 0 -8.5px;
+  background: linear-gradient(rgba(46, 26, 14, 0.34), transparent 45%), var(--j-bg);
+}
+/* the bit of card that falls out: it lives on the stage so it can leave the ticket */
+.journeys__chad {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 15px;
+  height: 15px;
+  margin: -7.5px 0 0 -7.5px;
+  border-radius: 50%;
+  background: var(--j-stub);
+  box-shadow: 0 1px 2px rgba(46, 26, 14, 0.25);
+  pointer-events: none;
+}
+
+.journeys__stamp {
+  position: absolute;
+  right: 24px;
+  bottom: 118px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 7px 12px 6px;
+  border: 2px solid currentColor;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 2px var(--j-stub), inset 0 0 0 3px currentColor;
+  color: var(--signal);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: rotate(-12deg) scale(1.4);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.journeys__stamp-date {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+.journeys__ticket.is-punched .journeys__stamp {
+  opacity: 0.86;
+  transform: rotate(-12deg) scale(1);
+}
+
+.journeys__fine {
+  margin: auto 0 0;
+  padding-top: 18px;
+  max-width: 30ch;
+  font-size: 10.5px;
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.journeys__punch {
+  display: none;
+  align-self: flex-start;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  margin-top: 4px;
+  padding: 0 16px 0 7px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--j-paper);
+  box-shadow: inset 0 0 0 1px rgba(74, 45, 27, 0.22);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sepia-ink);
+  cursor: pointer;
+  transition: box-shadow var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.journeys.is-live .journeys__punch {
+  display: inline-flex;
+}
+.journeys__punch:hover {
+  box-shadow: inset 0 0 0 1px var(--sepia);
+}
+.journeys__punch:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 2px;
+}
+.journeys__punch-ring {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--sepia-2);
+  transition: transform 0.6s var(--ease-out);
+}
+.journeys__punch-ring::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--sepia);
+  transition: transform 0.3s var(--ease-back);
+}
+.journeys__punch:hover .journeys__punch-ring {
+  transform: rotate(60deg);
+}
+.journeys__punch:active .journeys__punch-ring::after {
+  transform: scale(0.6);
+}
+
+/* ── the arrivals board ── */
+.journeys__board {
+  margin-top: clamp(48px, 6vw, 72px);
+  padding: 20px 28px 28px;
+  border-radius: var(--r-lg);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
+    var(--board);
+  box-shadow:
+    inset 0 0 0 1px rgba(243, 232, 210, 0.06),
+    0 0 0 6px var(--paper-3),
+    0 0 0 7px var(--line-strong),
+    var(--shadow);
+  color: var(--flap);
+}
+.journeys__board-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(243, 232, 210, 0.1);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--flap-dim);
+}
+.journeys__board-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--amber);
+  font-weight: 500;
+}
+.journeys__lamp {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 10px rgba(240, 181, 74, 0.7);
+}
+.journeys__clock {
+  margin-left: auto;
+  color: var(--flap);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+}
+.journeys__clock i {
+  font-style: normal;
+}
+.journeys__clock.is-tick i {
+  opacity: 0.25;
+}
+.journeys__figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+.journeys__figures > div {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 22px 24px 0;
+}
+.journeys__figures > div:first-child {
+  padding-left: 0;
+}
+.journeys__figures > div + div {
+  border-left: 1px solid rgba(243, 232, 210, 0.1);
+}
+.journeys__figures dt {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--flap-dim);
+}
+.journeys__figures dd {
+  margin: 0;
+}
+.journeys__flap {
+  --flap-h: 54px;
+  --flap-gap: 3px;
+  display: inline-block;
+}
+
+/* ── smaller screens ── */
+@media (max-width: 1100px) {
+  .journeys {
+    --j-stub-w: 270px;
+  }
+  .journeys__main {
+    padding: 40px 40px 44px;
+  }
+  .journeys__flap {
+    --flap-h: 46px;
+  }
+}
+@media (max-width: 860px) {
+  .journeys__ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .journeys__main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "line" "title" "body" "benefits" "quote" "cta";
+    padding: 36px 32px 38px;
+  }
+  .journeys__main::before {
+    inset: 12px 12px 0 12px;
+    border-right: 1px solid var(--sepia-4);
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+  }
+  .journeys__quote {
+    margin-top: 26px;
+  }
+  .journeys__stub {
+    padding: 34px 32px 28px;
+    background:
+      radial-gradient(circle at 50% 50%, var(--j-bg) 0 1.7px, transparent 2.1px) 0 0 / 10px 6px repeat-x,
+      repeating-radial-gradient(circle at 115% -10%, transparent 0 9px, rgba(74, 45, 27, 0.035) 9px 10px),
+      var(--j-stub);
+  }
+  .journeys__main {
+    -webkit-mask:
+      radial-gradient(circle var(--j-notch) at 0 100%, #0000 96%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--j-notch) at 100% 100%, #0000 96%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--j-notch) at 0 100%, #0000 96%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--j-notch) at 100% 100%, #0000 96%, #000) right / 51% 100% no-repeat;
+  }
+  .journeys__stub {
+    -webkit-mask:
+      radial-gradient(circle var(--j-notch) at 0 0, #0000 96%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--j-notch) at 100% 0, #0000 96%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--j-notch) at 0 0, #0000 96%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--j-notch) at 100% 0, #0000 96%, #000) right / 51% 100% no-repeat;
+  }
+  .journeys__fields {
+    grid-template-columns: repeat(4, minmax(0, auto));
+    justify-content: start;
+    column-gap: 32px;
+  }
+  .journeys__code {
+    max-width: 260px;
+  }
+  .journeys__stamp {
+    right: 30px;
+    bottom: 30px;
+  }
+  .journeys__figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .journeys__figures > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 16px 0;
+  }
+  .journeys__figures > div + div {
+    border-left: 0;
+    border-top: 1px solid rgba(243, 232, 210, 0.1);
+  }
+  .journeys__figures > div:last-child {
+    padding-bottom: 0;
+  }
+  .journeys__flap {
+    --flap-h: 42px;
+  }
+}
+@media (max-width: 560px) {
+  .journeys__tabs {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .journeys__tab {
+    padding: 0 10px;
+    font-size: 14.5px;
+  }
+  .journeys__main {
+    padding: 30px 24px 34px;
+  }
+  .journeys__stub {
+    padding: 30px 24px 26px;
+  }
+  .journeys__fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .journeys__quote blockquote p {
+    font-size: 18px;
+  }
+  .journeys__board {
+    padding: 18px 20px 22px;
+  }
+  .journeys__board-sub {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .journeys__figures > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .journeys__flap {
+    --flap-h: 40px;
+  }
+}

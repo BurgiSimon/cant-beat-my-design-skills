@@ -18,6 +18,7 @@
  *   oquro/       →  /oquro/       the OQURO project, the same way
  *   crestora/    →  /crestora/    the Crestora footer, the same way
  *   lansen/      →  /lansen/      the Lansen hero, the same way (its src/ is what lansen/tools/assemble.mjs assembles)
+ *   meridian/    →  /meridian/    the Meridian footer, the same way (its src/ is what meridian/tools/assemble.mjs assembles)
  * Mist used to live at the root, so each of its old page URLs gets a small redirect into /mist/.
  *
  * Mist pages live in src/pages/*.html and may include partials from src/partials with
@@ -28,7 +29,7 @@
  * Tokens replaced in pages and static text files:
  *   {{SITE_URL}}  absolute URL of the page's own site, without trailing slash (env SITE_URL, + /mist for Mist,
  *                 + /asterpay for AsterPay, + /vizen for Vizen, + /unorouter for UnoRouter, + /offform for OFFFORM,
- *                 + /oquro for OQURO, + /crestora for Crestora, + /lansen for Lansen)
+ *                 + /oquro for OQURO, + /crestora for Crestora, + /lansen for Lansen, + /meridian for Meridian)
  *   {{BASE}}      URL path that site is served under, with trailing slash (env BASE_PATH, + mist/ for Mist)
  *   {{VERSION}}   content hash of that site's CSS + JS, for cache-busting
  *   {{YEAR}}      current year
@@ -60,6 +61,8 @@ const CRESTORA = path.join(ROOT, "crestora");
 const CRESTORA_PRIVATE = new Set(["README.md", "tools", "src"]); // kept in the repo, not published (src is what tools/pages.mjs assembles)
 const LANSEN = path.join(ROOT, "lansen");
 const LANSEN_PRIVATE = new Set(["README.md", "tools", "src"]); // kept in the repo, not published (src is what tools/assemble.mjs assembles)
+const MERIDIAN = path.join(ROOT, "meridian");
+const MERIDIAN_PRIVATE = new Set(["README.md", "tools", "src"]); // kept in the repo, not published (src is what tools/assemble.mjs assembles)
 // Sites with no build step, published as written under /<name>/ (their README and tools stay behind).
 const PLAIN_SITES = [
   { dir: ASTERPAY, name: "asterpay", private: ASTERPAY_PRIVATE },
@@ -69,6 +72,7 @@ const PLAIN_SITES = [
   { dir: OQURO, name: "oquro", private: OQURO_PRIVATE },
   { dir: CRESTORA, name: "crestora", private: CRESTORA_PRIVATE },
   { dir: LANSEN, name: "lansen", private: LANSEN_PRIVATE },
+  { dir: MERIDIAN, name: "meridian", private: MERIDIAN_PRIVATE },
 ];
 
 const argv = process.argv.slice(2);
@@ -256,7 +260,7 @@ async function build() {
     }
   }
 
-  // ── AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora and Lansen, each under /<name>/ ──
+  // ── AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen and Meridian, each under /<name>/ ──
   // Plain files, published as they are; their pages get the tokens, with a version hash of their own CSS and JS.
   for (const site of PLAIN_SITES) {
     const files = (await listFiles(site.dir)).filter((f) => !site.private.has(path.relative(site.dir, f).split(path.sep)[0]));
@@ -295,6 +299,7 @@ async function build() {
     `${SITE_URL}/crestora/`,
     ...crestoraPages.map((r) => `${SITE_URL}/crestora/${r}`),
     `${SITE_URL}/lansen/`,
+    `${SITE_URL}/meridian/`,
   ];
   const sitemap =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
@@ -305,7 +310,7 @@ async function build() {
   await fs.writeFile(path.join(OUT, ".nojekyll"), "");
 
   for (const w of warnings) console.warn(`  ⚠ ${w}`);
-  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora and Lansen → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
+  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen and Meridian → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
 }
 
 const MIME = {

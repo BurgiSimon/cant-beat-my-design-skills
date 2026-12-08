@@ -16,7 +16,8 @@
  * photographs, rules and ring, the tall one cut from a wide render around the sprinter; OQURO's is its 3D garden (the
  * stone ring, the vault, the mound) on the water, without its giant word, the tall one cut likewise; Crestora's is
  * its night (the road of light, the car, its dust) with the type taken off, the tall one cut from a wider render
- * round the car; Lansen's is its painted meadow with the type painted out.
+ * round the car; Lansen's is its painted meadow with the type painted out; Meridian's is its footer's engraved
+ * viaduct, train and steam as they rest, without the type, cut from wider renders round the engine.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
 import { promises as fs } from "node:fs";
@@ -165,7 +166,23 @@ const lansen = async (page, viewport) => {
   await page.evaluate(() => new Promise((ok) => { const i = new Image(); i.onload = ok; i.src = getComputedStyle(document.body).backgroundImage.slice(5, -2); }));
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, vizen, unorouter, offform, oquro, crestora, lansen })) {
+// Meridian: its footer's engraving at rest (the viaduct, the train and its steam), the type and the rest of the page
+// taken off, the scene filling the screen's height. The resting train stands right of centre, so both stills are cut
+// from wider renders: the wide one round the train, the tall one round the engine and its plume.
+const meridian = async (page, viewport) => {
+  const tall = viewport.height > viewport.width;
+  const W = tall ? 2800 : 2400;
+  await page.setViewportSize({ width: W, height: viewport.height });
+  const css = "body > :not(.footer), .footer__top { display: none !important; } .footer { border: 0 !important; } .footer__scene { height: 100vh !important; }";
+  await page.addInitScript((css) => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = css; document.head.append(s); }), css);
+  await page.goto(`${site}/meridian/`, { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => document.querySelector(".footer")?.classList.contains("is-live"), null, { timeout: 20000 });
+  await page.waitForTimeout(400);
+  return tall ? { x: W / 2 + 447, y: 0, width: 900, height: 1600 } : { x: W / 2 - 680, y: 0, width: 1600, height: 1000 };
+};
+
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, vizen, unorouter, offform, oquro, crestora, lansen, meridian })) {
   if (only.length && !only.includes(name)) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go);
   await shoot(TALL, `stills/${name}-tall.jpg`, go);
