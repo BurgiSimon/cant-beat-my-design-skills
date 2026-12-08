@@ -97,7 +97,9 @@
   font-size: 15px;
   color: var(--flap);
 }
+/* the last minute: the countdown turns amber */
 .cta__count.is-due {
+  --flap-ink: var(--amber);
   color: var(--amber);
 }
 
@@ -245,9 +247,13 @@
   .cta__board-row {
     gap: 10px;
   }
+  .cta__board-head,
+  .cta__board-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
   .cta__board-head span:nth-child(3),
   .cta__board-row .cta__plat {
-    width: 34px;
+    display: none;
   }
   .cta__dest {
     font-size: 13px;
@@ -255,8 +261,7 @@
   }
 }
 @media (max-width: 380px) {
-  .cta__board-head span:nth-child(3),
-  .cta__board-row .cta__plat {
-    display: none;
+  .cta__board {
+    --flap-h: 23px;
   }
 }

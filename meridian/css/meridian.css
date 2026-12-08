@@ -5378,6 +5378,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 
 @media (max-width: 960px) {
+  .ticket__for {
+    min-height: 0;
+  }
   .fares__tickets {
     grid-template-columns: minmax(0, 520px);
     justify-content: center;
@@ -5498,7 +5501,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .depot__facts {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: 12px;
   border-top: 1px solid var(--ink);
   border-bottom: 1px solid var(--line);
@@ -5550,6 +5553,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   font-size: 15px;
   line-height: 1.4;
   color: var(--muted);
+  text-wrap: pretty;
 }
 .depot__caption .mono {
   flex: none;
@@ -6248,17 +6252,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 
 /* ── narrower ── */
-@media (max-width: 1100px) {
-  .depot__facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .depot__facts > div:nth-child(3) {
-    padding-left: 0;
-    border-left: 0;
-  }
-  .depot__facts > div:nth-child(n + 3) {
-    border-top: 1px dotted var(--line-strong);
-  }
+.depot__facts > div:nth-child(3) {
+  padding-left: 0;
+  border-left: 0;
+}
+.depot__facts > div:nth-child(n + 3) {
+  border-top: 1px dotted var(--line-strong);
 }
 @media (max-width: 860px) {
   .depot__about,
@@ -6468,7 +6467,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   font-size: 15px;
   color: var(--flap);
 }
+/* the last minute: the countdown turns amber */
 .cta__count.is-due {
+  --flap-ink: var(--amber);
   color: var(--amber);
 }
 
@@ -6616,9 +6617,13 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .cta__board-row {
     gap: 10px;
   }
+  .cta__board-head,
+  .cta__board-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
   .cta__board-head span:nth-child(3),
   .cta__board-row .cta__plat {
-    width: 34px;
+    display: none;
   }
   .cta__dest {
     font-size: 13px;
@@ -6626,9 +6631,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
 }
 @media (max-width: 380px) {
-  .cta__board-head span:nth-child(3),
-  .cta__board-row .cta__plat {
-    display: none;
+  .cta__board {
+    --flap-h: 23px;
   }
 }
 
