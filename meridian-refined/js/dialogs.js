@@ -88,16 +88,13 @@ export default function init() {
     const note = $("[data-sso-note]", d);
     $("[data-sso]", d)?.addEventListener("click", (e) => {
       const b = e.currentTarget;
-      const email = form.elements.email.value.trim();
       if (note) note.textContent = "";
       b.setAttribute("aria-busy", "true");
       setTimeout(() => {
         b.removeAttribute("aria-busy");
         if (!note) return;
-        const domain = EMAIL.test(email) ? email.split("@")[1] : "";
-        note.textContent = domain
-          ? `${domain} hasn’t set up SSO with us yet. Use the boarding link above, or ask your admin about Charter.`
-          : "Put your work email above and we’ll find your company’s line.";
+        // no lookup ran, so the note claims nothing about the visitor's company
+        note.textContent = "This page is a demo, so there is no SSO to hand you to. Signing in for real would take you to your company’s own login.";
       }, 900);
     });
   }
