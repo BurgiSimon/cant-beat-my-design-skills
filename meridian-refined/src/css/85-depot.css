@@ -1,6 +1,6 @@
 /* ── 85 · Depot: the company. About (an engraved signal box and the line so far, station by station), the Journal
-   (three notes, each with an engraving that moves when you reach for it, read in a drawer) and Contact (a
-   telegram form that comes back stamped RECEIVED). ── */
+   (three notes, each with an engraving, read in a drawer) and Contact (a telegram form that comes back stamped
+   RECEIVED). ── */
 
 .depot {
   overflow: clip;
@@ -29,12 +29,11 @@
   font-size: 15px;
   font-weight: 500;
   color: var(--ink);
-  text-decoration: none;
-  background: linear-gradient(currentColor, currentColor) left calc(100% - 2px) / 0 1px no-repeat;
-  transition: background-size 0.5s var(--ease-out);
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 0.3em;
 }
 .depot__index a:hover {
-  background-size: 100% 1px;
+  text-decoration-color: currentColor;
 }
 .depot__index .mono {
   font-size: 11px;
@@ -82,37 +81,6 @@
 }
 .depot__story .body {
   max-width: 54ch;
-}
-.depot__facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 12px;
-  border-top: 1px solid var(--ink);
-  border-bottom: 1px solid var(--line);
-}
-.depot__facts > div {
-  display: grid;
-  gap: 4px;
-  padding: 14px 12px 14px 0;
-}
-.depot__facts > div + div {
-  padding-left: 14px;
-  border-left: 1px dotted var(--line-strong);
-}
-.depot__facts dt {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.depot__facts dd {
-  font-family: var(--serif);
-  font-size: clamp(19px, 1.9vw, 23px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  line-height: 1.15;
 }
 .depot__art {
   position: relative;
@@ -204,16 +172,13 @@
   letter-spacing: 0.08em;
   color: var(--sepia);
 }
+/* every station on it is passed: an inked stop, ringed */
 .depot__stop {
   width: var(--stop);
   height: var(--stop);
   border-radius: 50%;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 2px var(--ink);
-  transition:
-    background-color 0.4s var(--ease-out),
-    box-shadow 0.4s var(--ease-out),
-    scale 0.5s var(--ease-back);
+  background: var(--ink);
+  box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--line-strong);
 }
 .depot__what {
   max-width: 17ch;
@@ -221,7 +186,7 @@
   line-height: 1.4;
   color: var(--text);
 }
-/* the track: one rail inked as the run reaches it, ticks for sleepers under it */
+/* the track: one inked rail, ticks for sleepers under it */
 .depot__track {
   position: absolute;
   left: calc(var(--stop) / 2);
@@ -229,7 +194,7 @@
   top: calc(46px + var(--stop) / 2);
   height: 2px;
   translate: 0 -50%;
-  background: var(--line-strong);
+  background: var(--ink);
 }
 .depot__track::before {
   content: "";
@@ -249,39 +214,6 @@
   translate: 0 -50%;
   background: repeating-linear-gradient(90deg, var(--line-strong) 0 6px, transparent 6px 11px);
   mask: linear-gradient(90deg, #000 40%, transparent);
-}
-.depot__run {
-  position: absolute;
-  inset: 0;
-  background: var(--ink);
-  transform-origin: left;
-  scale: var(--run, 1) 1;
-}
-.depot__engine {
-  position: absolute;
-  left: calc(var(--stop) / 2);
-  top: calc(46px + var(--stop) / 2 - 21px);
-  width: 40px;
-  height: 20px;
-  color: var(--ink);
-  translate: calc(var(--x, 0px) - 34px) 0;
-  opacity: 0;
-  pointer-events: none;
-}
-.js:not(.is-calm) .depot__route.is-live .depot__engine {
-  opacity: 1;
-  transition: opacity 0.4s;
-}
-.js:not(.is-calm) .depot__route.is-live .depot__station:not(.is-passed) .depot__stop {
-  box-shadow: inset 0 0 0 2px var(--line-strong);
-}
-.depot__station.is-passed .depot__stop,
-.depot__route:not(.is-live) .depot__stop {
-  background: var(--ink);
-  box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 4px var(--paper), 0 0 0 5px var(--line-strong);
-}
-.depot__route.is-live .depot__station.is-passed:last-child .depot__stop {
-  scale: 1.15;
 }
 
 /* ── Journal ── */
@@ -338,20 +270,6 @@
   border-radius: var(--r);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line);
-  transition:
-    box-shadow 0.5s var(--ease-out),
-    translate 0.6s var(--ease-out);
-}
-.post__art :is(.depot__canvas, .depot__still) {
-  transition: scale 1.2s var(--ease-out);
-}
-.post__open:hover .post__art,
-.post__open:focus-visible .post__art {
-  translate: 0 -4px;
-  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow);
-}
-.post__open:hover :is(.depot__canvas, .depot__still) {
-  scale: 1.025;
 }
 .post__meta {
   display: flex;
@@ -370,12 +288,12 @@
   letter-spacing: -0.012em;
   color: var(--ink);
   text-wrap: balance;
-  background: linear-gradient(currentColor, currentColor) left 100% / 0 1px no-repeat;
-  transition: background-size 0.6s var(--ease-out);
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 0.22em;
   justify-self: start;
 }
 .post__open:hover .post__title {
-  background-size: 100% 1px;
+  text-decoration-color: currentColor;
 }
 .post__excerpt {
   font-size: 15px;
@@ -394,10 +312,6 @@
 .post__more svg {
   width: 14px;
   height: 14px;
-  transition: translate 0.45s var(--ease-out);
-}
-.post__open:hover .post__more svg {
-  translate: 4px 0;
 }
 
 /* ── the reader: a drawer from the right ── */
@@ -418,29 +332,30 @@
   overscroll-behavior: contain;
 }
 .reader::backdrop {
-  background: rgba(30, 18, 10, 0.32);
+  background: var(--scrim);
 }
+/* in from the right in 280ms, out the way it came, faster */
 .js:not(.is-calm) .reader {
   translate: 0 0;
   transition:
-    translate 0.6s var(--ease-out),
-    overlay 0.6s allow-discrete,
-    display 0.6s allow-discrete;
+    translate 0.28s var(--ease-out),
+    overlay 0.28s allow-discrete,
+    display 0.28s allow-discrete;
 }
 .js:not(.is-calm) .reader:not([open]) {
   translate: 100% 0;
-  transition-duration: 0.4s;
-  transition-timing-function: var(--ease-in-out);
+  transition-duration: var(--dur);
 }
 .js:not(.is-calm) .reader::backdrop {
   opacity: 1;
   transition:
-    opacity 0.5s,
-    overlay 0.6s allow-discrete,
-    display 0.6s allow-discrete;
+    opacity 0.28s var(--ease-out),
+    overlay 0.28s allow-discrete,
+    display 0.28s allow-discrete;
 }
 .js:not(.is-calm) .reader:not([open])::backdrop {
   opacity: 0;
+  transition-duration: var(--dur);
 }
 @starting-style {
   .js:not(.is-calm) .reader[open] {
@@ -475,16 +390,11 @@
   border-radius: 50%;
   background: var(--paper-2);
   color: var(--ink);
-  font-size: 24px;
-  line-height: 1;
   cursor: pointer;
-  transition:
-    background-color var(--dur) var(--ease-out),
-    rotate 0.5s var(--ease-out);
+  transition: background-color var(--dur) var(--ease-out);
 }
 .reader__close:hover {
   background: var(--paper-3);
-  rotate: 90deg;
 }
 .reader__close:focus-visible {
   outline: 2px solid var(--sepia);
@@ -589,13 +499,20 @@
   position: relative;
   scroll-margin-top: 16px;
 }
+.telegram__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+/* printed paper: square corners */
 .telegram__form,
 .telegram__slip {
   position: relative;
   display: grid;
   gap: 22px;
   padding: clamp(22px, 3vw, 34px);
-  border-radius: var(--r-sm);
+  border-radius: 0;
   background: var(--paper-2);
   box-shadow:
     inset 0 0 0 1px var(--line),
@@ -738,7 +655,7 @@
 }
 .telegram__dots i:nth-child(2) {
   width: 10px;
-  border-radius: 2px;
+  border-radius: var(--r-pill);
   animation-delay: 0.15s;
 }
 .telegram__dots i:nth-child(3) {
@@ -816,7 +733,7 @@
   gap: 4px;
   padding: 10px 16px 8px;
   border: 3px solid currentColor;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   box-shadow: inset 0 0 0 2px var(--paper-2), inset 0 0 0 3.5px currentColor;
   color: var(--sepia);
   font-size: 19px;
@@ -833,16 +750,17 @@
   font-weight: 700;
   letter-spacing: 0.12em;
 }
+/* stamped once the slip is in: it lands in 200ms, on an ease-out */
 .js:not(.is-calm) .telegram__slip .telegram__stamp {
   opacity: 0;
-  scale: 1.8;
+  scale: 1.15;
 }
 .js:not(.is-calm) .telegram__slip.is-stamped .telegram__stamp {
   opacity: 0.85;
   scale: 1;
   transition:
-    scale 0.3s cubic-bezier(0.5, 0, 0.75, 0),
-    opacity 0.16s linear;
+    scale var(--dur) var(--ease-out),
+    opacity var(--dur-fast) linear;
 }
 .telegram__thanks {
   max-width: 40ch;
@@ -852,13 +770,6 @@
 }
 
 /* ── narrower ── */
-.depot__facts > div:nth-child(3) {
-  padding-left: 0;
-  border-left: 0;
-}
-.depot__facts > div:nth-child(n + 3) {
-  border-top: 1px dotted var(--line-strong);
-}
 @media (max-width: 860px) {
   .depot__about,
   .depot__contact {
@@ -895,7 +806,6 @@
   }
   .depot__index a {
     padding-block: 8.5px;
-    background-position-y: calc(100% - 6.5px);
   }
   .depot__route {
     padding-top: 0;
@@ -940,13 +850,6 @@
     inset: 0 -4px;
     background: repeating-linear-gradient(180deg, var(--line) 0 1px, transparent 1px 9px);
     mask: linear-gradient(90deg, transparent 0 3px, #000 3px 5px, transparent 5px);
-  }
-  .depot__run {
-    transform-origin: top;
-    scale: 1 var(--run, 1);
-  }
-  .depot__engine {
-    display: none;
   }
 }
 @media (max-width: 560px) {

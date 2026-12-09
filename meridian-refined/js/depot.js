@@ -1,20 +1,18 @@
 // Depot: the company. Four engravings drawn in code (a signal box, a semaphore, a pocket watch, a truss bridge), each
-// living a little: the signal box's chimney smokes and its signal clears; the Journal's semaphore drops to clear when
-// you reach for its note, the watch keeps real time and beats five times a second, a train crosses the bridge. The
-// line so far is scrubbed by the scroll, station by station. Notes open in a drawer. The telegram is validated,
-// counted, pasted up as tape, "sent" and comes back stamped RECEIVED. Under reduced motion it all rests (the watch
-// and the depots' clocks still keep the time, set on the minute). Without scripts each drawing is a print (85-depot).
-import { $, $$, calm, fine, gsap, ScrollTrigger, loopWhileVisible, onScreen, once, scrollTo, stopScroll, resumeScroll } from "./core.js";
+// drawn at rest: the signal box's signal stands clear under a still plume, the Journal's semaphore stands at red, a
+// train waits on the bridge, and the watch keeps the reader's own time, set on the minute. Notes open in a drawer.
+// The telegram is validated, counted, pasted up as tape, "sent" (nothing leaves the page) and comes back stamped
+// RECEIVED. The depot's clock keeps the time, set on the minute. Without scripts each drawing is a print (85-depot).
+import { $, $$, calm, gsap, onScreen, scrollTo, stopScroll, resumeScroll } from "./core.js";
 import { INK, INK_DEEP, PAPER, rng, makeTrain, drawTrain, Steam, TRAIN } from "./engraving.js";
 
 const TAU = Math.PI * 2;
 const css = getComputedStyle(document.documentElement);
-const RED = css.getPropertyValue("--signal").trim() || "#c8412f";
-const GREEN = css.getPropertyValue("--go").trim() || "#2f7a4b";
+const RED = css.getPropertyValue("--signal").trim() || "#c2412b";
+const GREEN = css.getPropertyValue("--go").trim() || "#2f7a4f";
 
 export default function init(root) {
   arts(root);
-  route(root);
   readers(root);
   clocks(root);
   telegram(root);
@@ -295,32 +293,18 @@ function signal(ctx, a, { lw = 1, r = rng(3) } = {}) {
   shape(ctx, disc(-0.8, PIVOT - 0.8, 1), { fill: "rgba(255,255,255,0.6)", stroke: null });
 }
 
-/** A signal arm on a spring: it overshoots and settles, as the real ones bounce. */
-function arm(state, target, dt) {
-  const k = 110;
-  const c = 10;
-  state.v += ((target - state.a) * k - state.v * c) * dt;
-  state.a += state.v * dt;
-  const moving = Math.abs(state.v) > 0.0008 || Math.abs(target - state.a) > 0.0008;
-  if (!moving) {
-    state.a = target;
-    state.v = 0;
-  }
-  return moving;
-}
-
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // The drawings
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const ARTS = {
-  // About: the signal box at Meridian Junction, its chimney smoking, its signal clearing as you arrive
+  // About: the signal box at Meridian Junction, its signal clear, a still plume over its chimney
   signalbox: {
     w: 560,
     h: 440,
-    state: () => ({ a: 0, v: 0, target: 0, steam: new Steam(21), next: 0, settled: false }),
+    state: () => ({ a: 0, steam: new Steam(21) }),
     rest(s) {
-      s.a = s.target = -0.7;
+      s.a = -0.7;
       // a still plume
       for (let i = 0; i < 4; i++) {
         s.steam.emit(330, 84, { vx: 4, vy: -14, size: 0.36 });
@@ -577,22 +561,13 @@ const ARTS = {
       ctx.restore();
       s.steam.draw(ctx, { lw: 0.6 * lw });
     },
-    step(s, t, dt) {
-      arm(s, s.target, dt);
-      if (t > s.next) {
-        s.next = t + 1.3 + Math.random() * 0.9;
-        s.steam.emit(328 + Math.random() * 2, 84, { vx: 3, vy: -12 - Math.random() * 6, size: 0.3 + Math.random() * 0.12 });
-      }
-      s.steam.update(dt, { wind: 9 });
-      return true;
-    },
   },
 
-  // Journal 1: a signal at red, that drops to clear when you reach for the note
+  // Journal 1: a signal at red
   semaphore: {
     w: 400,
     h: 300,
-    state: () => ({ a: 0, v: 0, target: 0 }),
+    state: () => ({ a: 0 }),
     base(ctx, r, lw) {
       sky(ctx, 0, 400, 8, 222, r, { step: 3.8 });
       // the far side of the valley
@@ -644,22 +619,16 @@ const ARTS = {
       signal(ctx, s.a, { lw, r: rng(4) });
       ctx.restore();
     },
-    step(s, t, dt) {
-      return arm(s, s.hot ? -0.7 : 0, dt);
-    },
   },
 
-  // Journal 2: a pocket watch keeping the reader's own time, beating five times a second
+  // Journal 2: a pocket watch keeping the reader's own time, to the minute (set again on the minute, see arts()), its
+  // small seconds at rest at the top
   watch: {
     w: 400,
     h: 300,
     C: [214, 160],
     R: 92,
-    state: () => ({ last: -1 }),
-    // at rest it still keeps the time, to the minute (redrawn on the minute, see arts()), its small seconds at the top
-    rest(s) {
-      s.still = true;
-    },
+    state: () => ({}),
     base(ctx, r, lw) {
       const [cx, cy] = this.C;
       const R = this.R;
@@ -796,9 +765,8 @@ const ARTS = {
     },
     live(ctx, s, lw) {
       const [cx, cy] = this.C;
-      const now = new Date(s.still ? Math.floor(Date.now() / 60000) * 60000 : (s.time ?? Date.now()));
-      const sec = Math.floor((now.getSeconds() + now.getMilliseconds() / 1000) * 5) / 5;
-      const min = now.getMinutes() + sec / 60;
+      const now = new Date();
+      const min = now.getMinutes();
       const hr = (now.getHours() % 12) + min / 60;
       const hand = (a, len, ring, rr, w) => {
         const sx = Math.sin(a);
@@ -829,28 +797,20 @@ const ARTS = {
       hand((min / 60) * TAU, 66, 50, 3.6, 1.5);
       shape(ctx, disc(cx, cy, 3.6), { fill: INK_DEEP, stroke: null });
       shape(ctx, disc(cx - 0.9, cy - 0.9, 1), { fill: "rgba(255,255,255,0.7)", stroke: null });
-      // the small seconds, ticking in fifths
+      // the small seconds, at rest at the top
       const sc = [cx, cy + 34];
-      const a = (sec / 60) * TAU;
-      line(ctx, sc[0] - Math.sin(a) * 4, sc[1] + Math.cos(a) * 4, sc[0] + Math.sin(a) * 14.5, sc[1] - Math.cos(a) * 14.5, 0.8 * lw, INK_DEEP);
+      line(ctx, sc[0], sc[1] + 4, sc[0], sc[1] - 14.5, 0.8 * lw, INK_DEEP);
       shape(ctx, disc(sc[0], sc[1], 1.6), { fill: INK_DEEP, stroke: null });
-    },
-    step(s) {
-      s.time = Date.now();
-      const beat = Math.floor(s.time / 200);
-      if (beat === s.last) return false;
-      s.last = beat;
-      return true;
     },
   },
 
-  // Journal 3: a truss bridge on a stone pier; a train crosses when you reach for the note
+  // Journal 3: a truss bridge on a stone pier, a train standing on it
   bridge: {
     w: 400,
     h: 300,
     S: 0.3, // the train's scale
     RAIL: 149,
-    state: () => ({ x: -760, run: false, turn: 0, steam: new Steam(12), next: 0, sprites: null }),
+    state: () => ({ x: 0, sprites: null }),
     rest(s) {
       s.x = 200 / this.S - TRAIN.length / 2 - 40;
     },
@@ -1007,30 +967,8 @@ const ARTS = {
       ctx.clip();
       ctx.translate(0, this.RAIL);
       ctx.scale(S, S);
-      drawTrain(ctx, s.sprites, s.x, 0, s.turn, { lw: lw / S });
-      s.steam.draw(ctx, { lw: (0.8 * lw) / S, top: -this.RAIL / S });
+      drawTrain(ctx, s.sprites, s.x, 0, 0, { lw: lw / S });
       ctx.restore();
-    },
-    step(s, t, dt) {
-      const S = this.S;
-      const end = 400 / S + 40;
-      if (!s.run && (s.hot || s.auto) && s.x < -600) s.run = true;
-      if (!s.run && !s.steam.puffs.length) return false;
-      if (s.run) {
-        const v = 210;
-        s.x += v * dt;
-        s.turn += v * dt;
-        if (t > s.next && s.x + TRAIN.chimney.x > -20 && s.x + TRAIN.chimney.x < end) {
-          s.next = t + 0.32;
-          s.steam.emit(s.x + TRAIN.chimney.x, TRAIN.chimney.y - 6, { vx: v * 0.4, vy: -60 - Math.random() * 20, size: 0.55 });
-        }
-        if (s.x > end) {
-          s.x = -760;
-          s.run = false;
-        }
-      }
-      s.steam.update(dt, { wind: -30 });
-      return true;
     },
   },
 };
@@ -1042,7 +980,7 @@ class Art {
     this.spec = ARTS[kind];
     this.seed = { signalbox: 31, semaphore: 7, watch: 19, bridge: 23 }[kind] || 1;
     this.s = this.spec.state();
-    if (calm) this.spec.rest?.call(this.spec, this.s);
+    this.spec.rest?.call(this.spec, this.s);
     this.k = 0;
     new ResizeObserver(() => this.resize()).observe(canvas);
   }
@@ -1086,90 +1024,17 @@ class Art {
       ctx.drawImage(this.over, 0, 0);
     }
   }
-  tick(t, dt) {
-    if (this.spec.step.call(this.spec, this.s, t, dt)) this.draw();
-  }
 }
 
 function arts(root) {
   const all = $$("canvas[data-art]", root).map((c) => {
     const art = new Art(c, c.dataset.art);
-    c.__art = art;
-    // the Journal's drawings answer the hand reaching for their note
-    const host = c.closest(".post__open");
-    if (host) {
-      const on = () => (art.s.hot = true);
-      const off = () => (art.s.hot = false);
-      host.addEventListener("pointerenter", on);
-      host.addEventListener("pointerleave", off);
-      host.addEventListener("focus", on);
-      host.addEventListener("blur", off);
-    }
-    // in the reader the signal clears and the train runs on its own
-    if (c.closest(".reader")) art.s.auto = true;
-    if (!calm) loopWhileVisible(c, (t, dt) => art.tick(t, dt), "60px 0px");
-    // at rest the watch is set once a minute, on the minute, while it is on screen (no frame loop)
-    else if (art.spec === ARTS.watch) everyMinute(c, () => art.draw());
+    // the watch keeps the time: it is set again on the minute while it is on screen (no frame loop)
+    if (art.spec === ARTS.watch) everyMinute(c, () => art.draw());
     return art;
   });
   // the numerals are type: redraw once the fonts are in
   document.fonts?.ready.then(() => all.forEach((a) => a.resize(true)));
-  if (calm) return;
-  // the bridge sees one train across when it first comes into view, so you know it runs
-  for (const a of all) if (a.spec === ARTS.bridge && !a.s.auto) once(a.c, () => setTimeout(() => (a.s.run = a.s.x < -600 || a.s.run), 1200), "0px 0px -25% 0px");
-  // the signal box's signal clears as you arrive
-  const box = all.find((a) => a.spec === ARTS.signalbox);
-  if (box) once(box.c, () => setTimeout(() => (box.s.target = -0.7), 900), "0px 0px -20% 0px");
-  // the reader's semaphore clears a moment after the drawer opens
-  for (const a of all) {
-    if (a.spec === ARTS.semaphore && a.s.auto) {
-      const d = a.c.closest("dialog");
-      new MutationObserver(() => {
-        a.s.hot = false;
-        if (d.open) setTimeout(() => (a.s.hot = d.open), 700);
-      }).observe(d, { attributes: true, attributeFilter: ["open"] });
-    }
-  }
-}
-
-// ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// The line so far: the scroll runs an engine along the route and each year's station is passed in turn
-// ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-function route(root) {
-  const el = $("[data-route]", root);
-  if (!el || calm || !gsap || !ScrollTrigger) return;
-  const stations = $$(".depot__station", el);
-  const stops = stations.map((s) => $(".depot__stop", s));
-  const track = $(".depot__track", el);
-  let marks = [];
-  let vertical = false;
-  let length = 1;
-  const measure = () => {
-    vertical = matchMedia("(max-width: 720px)").matches;
-    const tr = track.getBoundingClientRect();
-    length = vertical ? tr.height : tr.width;
-    marks = stops.map((s) => {
-      const b = s.getBoundingClientRect();
-      return vertical ? (b.top + b.height / 2 - tr.top) / length : (b.left + b.width / 2 - tr.left) / length;
-    });
-  };
-  el.classList.add("is-live");
-  measure();
-  addEventListener("resize", measure);
-  const o = { p: 0 };
-  const apply = () => {
-    el.style.setProperty("--run", o.p.toFixed(4));
-    el.style.setProperty("--x", `${(o.p * length).toFixed(1)}px`);
-    stations.forEach((s, i) => s.classList.toggle("is-passed", o.p >= marks[i] - 0.004));
-  };
-  apply();
-  gsap.to(o, {
-    p: 1,
-    ease: "none",
-    onUpdate: apply,
-    scrollTrigger: { trigger: el, start: "top 88%", end: () => (vertical ? "bottom 60%" : "top 40%"), scrub: 0.9, invalidateOnRefresh: true, onRefresh: measure },
-  });
 }
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1207,7 +1072,7 @@ function readers(root) {
       };
       const end = (e) => e.target === d && e.propertyName === "translate" && go();
       d.addEventListener("transitionend", end);
-      setTimeout(go, 700);
+      setTimeout(go, 300);
     }).observe(d, { attributes: true, attributeFilter: ["open"] });
     // light dismiss where the browser has no closedby
     if (!("closedBy" in HTMLDialogElement.prototype)) {
@@ -1222,7 +1087,7 @@ function readers(root) {
 }
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// The depots' clocks: Leeds and Lisbon, which keep the same time, and whether the office is open
+// The depot's clock: Leeds (Lisbon keeps the same time), and whether the office is open
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 function clocks(root) {
@@ -1252,7 +1117,7 @@ function clocks(root) {
     }
   };
   update();
-  // the time changes once a minute: set it on the minute while the clocks are on screen (no frame loop)
+  // the time changes once a minute: set it on the minute while the clock is on screen (no frame loop)
   everyMinute(els[0].closest("ul") || els[0], update);
 }
 
@@ -1340,7 +1205,6 @@ function telegram(root) {
     const bad = rules.filter(([input, rule]) => !check(input, rule));
     if (bad.length) {
       bad[0][0].focus();
-      if (!calm && gsap) gsap.fromTo(form, { x: 0 }, { keyframes: [{ x: -6 }, { x: 5 }, { x: -3 }, { x: 0 }], duration: 0.4, ease: "power1.inOut" });
       return;
     }
     // busy: the key taps out the message
@@ -1369,11 +1233,9 @@ function telegram(root) {
     const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     if (slip.getBoundingClientRect().top < pad) scrollTo(slip, { offset: -12 });
     if (calm) return;
-    if (gsap) gsap.fromTo(slip, { y: 14, rotate: -0.6, opacity: 0 }, { y: 0, rotate: 0, opacity: 1, duration: 0.7, ease: "power3.out" });
-    setTimeout(() => {
-      slip.classList.add("is-stamped");
-      if (gsap) gsap.fromTo(slip, { y: 0 }, { keyframes: [{ y: 2.5, duration: 0.06 }, { y: -0.8, duration: 0.12 }, { y: 0, duration: 0.18 }], delay: 0.28 });
-    }, 650);
+    // the slip comes up in 250ms, and the stamp lands once it is there (85-depot.css)
+    if (gsap) gsap.fromTo(slip, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.25, ease: "power3.out" });
+    setTimeout(() => slip.classList.add("is-stamped"), 250);
   }
 
   $("[data-tg-again]", slip).addEventListener("click", () => {

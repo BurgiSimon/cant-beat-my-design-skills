@@ -44,9 +44,10 @@
 .journeys__tab[aria-selected="true"] {
   color: var(--ink);
 }
+/* the ring sits inside the pill, clear of the track and its engine below */
 .journeys__tab:focus-visible {
   outline: 2px solid var(--sepia);
-  outline-offset: 1px;
+  outline-offset: -4px;
 }
 .journeys__rail {
   position: absolute;
@@ -92,7 +93,6 @@
 
 /* ── the stage: without scripts the tickets stack; with them they share one place ── */
 .journeys__stage {
-  position: relative;
   display: grid;
   gap: 32px;
   filter: drop-shadow(0 1px 0 rgba(46, 26, 14, 0.07)) drop-shadow(0 22px 28px rgba(46, 26, 14, 0.11));
@@ -113,7 +113,6 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--j-stub-w);
-  overflow: hidden;
   scroll-margin-top: 140px;
 }
 .journeys__ticket:focus-visible {
