@@ -1,8 +1,8 @@
 // Meridian — entry. The page-wide modules run first; then each [data-module="name"] gets js/<name>.js (default export
 // init(root)), the hero first (it plays the page's entrance) and the rest side by side.
-import { $$, run, startScroll, ScrollTrigger, html, lenis, emit, landingY, keeper } from "./core.js";
+import { $$, run, ScrollTrigger, html, emit, landingY, keeper } from "./core.js";
 
-const GLOBAL = ["ui", "header", "dialogs", "reveals"];
+const GLOBAL = ["ui", "header", "dialogs"];
 
 // A deep link (#fares) is followed by the browser before the pins above it have made their room. Land on the target
 // again where the browser would have, and keep it there while the page settles, until the visitor moves.
@@ -21,20 +21,10 @@ function land() {
     emit("journey", target.id);
     target = target.closest("section") || target;
   }
-  // its reveals land now, without their slide: measured mid-slide, it would settle short of where it should
-  for (let el = target.closest("[data-reveal]"); el; el = el.parentElement?.closest("[data-reveal]")) {
-    el.style.transition = "none";
-    el.classList.add("is-in");
-    void el.offsetHeight;
-    el.style.transition = "";
-  }
   // where a click on a link to it lands (scroll-padding and scroll-margin, clamped to the page as it is now)
   const y = landingY(target);
   if (Math.abs(y - scrollY) < 2) return;
-  if (lenis) {
-    lenis.resize(); // its limit is measured on a debounce: a page that has just grown would clamp the jump short
-    lenis.scrollTo(y, { immediate: true, force: true });
-  } else window.scrollTo(0, y);
+  window.scrollTo(0, y);
   emit("scroll:jump");
   ScrollTrigger?.update();
 }
@@ -58,7 +48,6 @@ async function boot() {
   const names = new Set([...GLOBAL, ...sections.flatMap((el) => el.dataset.module.split(/\s+/))]);
   for (const name of names) import(`./${name}.js`).catch(() => {});
 
-  startScroll();
   for (const name of GLOBAL) await run(name, document);
 
   const hero = sections.find((el) => el.dataset.module === "hero");
@@ -80,9 +69,6 @@ async function boot() {
   holdLanding();
   clearTimeout(window.__meridianFallback);
   html.classList.add("is-ready");
-  try {
-    sessionStorage.setItem("meridian:seen", "1");
-  } catch {}
 }
 
 boot();

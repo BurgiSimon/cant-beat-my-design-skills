@@ -31,9 +31,9 @@ export const gsap = window.gsap || null;
 // and 250ms timer stop, and it is not handed out, so every section takes its resting path
 if (calm) window.ScrollTrigger?.disable?.();
 export const ScrollTrigger = (!calm && window.ScrollTrigger) || null;
-export const SplitText = window.SplitText || null;
 if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
-if (gsap && SplitText) gsap.registerPlugin(SplitText);
+// (titles no longer rise word by word, so SplitText is not loaded: kept as null until no module imports it)
+export const SplitText = null;
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -109,30 +109,12 @@ export function once(el, fn, rootMargin = "0px 0px -12% 0px") {
   io.observe(el);
 }
 
-// ── the pointer, shared: page coords, normalised (-1..1 from the centre), and its speed ──
-export const pointer = { x: innerWidth / 2, y: innerHeight / 2, nx: 0, ny: 0, vx: 0, vy: 0, active: false };
-let px = pointer.x;
-let py = pointer.y;
-let pt = performance.now();
-addEventListener(
-  "pointermove",
-  (e) => {
-    const now = performance.now();
-    const dt = Math.max(1, now - pt);
-    pointer.vx = (e.clientX - px) / dt;
-    pointer.vy = (e.clientY - py) / dt;
-    px = pointer.x = e.clientX;
-    py = pointer.y = e.clientY;
-    pt = now;
-    pointer.nx = (e.clientX / innerWidth) * 2 - 1;
-    pointer.ny = (e.clientY / innerHeight) * 2 - 1;
-    pointer.active = true;
-  },
-  { passive: true },
-);
-document.addEventListener("pointerleave", () => (pointer.active = false));
+// (nothing leans toward the pointer any more, so it is no longer followed: a pointer at rest, never active, kept until
+// no module imports it)
+export const pointer = { x: 0, y: 0, nx: 0, ny: 0, vx: 0, vy: 0, active: false };
 
-// ── smooth scroll (Lenis) where there is a wheel; native everywhere else ──
+// ── the scroll: the browser's own (no smooth-scroll library) ──
+// (no Lenis: always null, kept until no module imports it)
 export let lenis = null;
 /** How fast the page is scrolling, in px a frame, easing off once it stops: the browser's own scroll, measured (the
  *  footer's train hurries with it). */
@@ -151,23 +133,6 @@ addEventListener(
   { passive: true },
 );
 export const scrollSpeed = () => speed * Math.exp(-(performance.now() - speedAt) / 150);
-export function startScroll() {
-  if (calm || !window.Lenis || !fine) {
-    if (ScrollTrigger) ScrollTrigger.refresh();
-    return null;
-  }
-  lenis = new window.Lenis({ duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 4), smoothWheel: true });
-  window.__lenis = lenis; // for tools/shoot.mjs
-  if (html.classList.contains("is-held")) lenis.stop();
-  if (gsap && ScrollTrigger) {
-    lenis.on("scroll", ScrollTrigger.update);
-    gsap.ticker.add((time) => lenis.raf(time * 1000));
-    gsap.ticker.lagSmoothing(0);
-  } else {
-    loop((t) => lenis.raf(t * 1000));
-  }
-  return lenis;
-}
 /** The scroll position that brings el's top where the browser itself would: under the page's scroll-padding-top and
  *  el's own scroll-margin-top, clamped to the page. Clicks, deep links and native jumps all land here. */
 export function landingY(el) {
@@ -176,15 +141,14 @@ export function landingY(el) {
   const max = Math.max(0, html.scrollHeight - innerHeight);
   return clamp(Math.round(el.getBoundingClientRect().top + scrollY - pad - margin), 0, max);
 }
-/** Scroll to an element, a selector or a y position (glides with Lenis, jumps under reduced motion). An element lands
- *  where the browser would put it (landingY); offset moves that. */
+/** Scroll to an element, a selector or a y position (the browser's own smooth scroll, a jump under reduced motion).
+ *  An element lands where the browser would put it (landingY); offset moves that. */
 export function scrollTo(target, opts = {}) {
   const el = typeof target === "string" ? document.querySelector(target) : target;
   const y = typeof target === "number" ? target : el instanceof Element ? landingY(el) : null;
   if (y == null) return;
   const top = Math.max(0, y + (opts.offset ?? 0));
-  if (lenis) lenis.scrollTo(top, { duration: opts.duration ?? 1.4 });
-  else window.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
+  window.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
 }
 // while a modal or the menu is open the page holds still (html.is-held, 95-dialogs.css): no scroll, and where a
 // scrollbar takes room the page keeps that room, so nothing behind moves or reflows. Each holder lets go for itself
@@ -193,38 +157,18 @@ export function scrollTo(target, opts = {}) {
 export const stopScroll = (by = "page") => {
   holds.add(by);
   html.classList.add("is-held");
-  lenis?.stop();
 };
-// (nor while a modal is still open that took no hold: one opened through its command before its module ran).
-// Lenis starts first, while the hold still keeps the width: its start reads the scroll, and a read between the two
-// would lay the page out once at the full width, where scroll anchoring moves the page by hundreds of pixels
+// (nor while a modal is still open that took no hold: one opened through its command before its module ran)
 export const resumeScroll = (by = "page") => {
   holds.delete(by);
   if (holds.size || modal()) return;
-  lenis?.start();
   html.classList.remove("is-held");
 };
 
-/** Split an element's text into lines (each wrapped in .split-line) and, optionally, words/chars.
- *  Returns the SplitText instance, or null without GSAP or under reduced motion. */
-export function split(el, type = "lines", opts = {}) {
-  if (!SplitText || calm) return null;
-  const s = new SplitText(el, { type, linesClass: "split-line", wordsClass: "word", charsClass: "char", ...opts });
-  el.classList.add("is-split");
-  return s;
-}
-
-/** Count a number up in an element's text (keeps any prefix/suffix in data attributes). */
-export function countUp(el, to, { duration = 1.6, decimals = 0, prefix = "", suffix = "", format = true } = {}) {
-  const fmt = (v) =>
-    prefix + (format ? v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : v.toFixed(decimals)) + suffix;
-  if (calm || !gsap) {
-    el.textContent = fmt(to);
-    return;
-  }
-  const o = { v: 0 };
-  gsap.to(o, { v: to, duration, ease: "power3.out", onUpdate: () => (el.textContent = fmt(o.v)) });
-}
+// Stubs for what the page no longer does (titles rising word by word, figures counting up), kept until no module
+// imports them: split() hands back no split, so a title stays whole; countUp() writes the figure at once.
+export const split = () => null;
+export const countUp = (el, to, { prefix = "", suffix = "" } = {}) => (el.textContent = `${prefix}${to.toLocaleString("en-US")}${suffix}`);
 
 /** Run a section module safely: one broken module never takes the page down. */
 export async function run(name, root) {
@@ -268,8 +212,8 @@ const across = (els, y) => {
   }
   return near && { el: near, inside: false };
 };
-// where a block sits in the page's layout, before any transform (a card mid-reveal is still sliding in). A pinned
-// frame is fixed to the window and its offsets end there: it is measured from its spacer, which keeps its place.
+// where a block sits in the page's layout, before any transform. A pinned frame is fixed to the window and its offsets
+// end there: it is measured from its spacer, which keeps its place.
 const laid = (el) => {
   let top = 0;
   for (let n = el; n; n = n.offsetParent) {
@@ -279,29 +223,22 @@ const laid = (el) => {
   }
   return { top, height: el.offsetHeight };
 };
-// Where the reader is going: mid-glide (a wheel's ease, a link's journey) where the glide ends. Lenis (1.3) keeps that
-// in its animator, as targetScroll follows a link's glide frame by frame.
-const heading = () => {
-  const glide = lenis?.animate;
-  return glide?.isRunning && typeof glide.to === "number" ? glide.to : scrollY;
-};
 function remember() {
-  const at = heading();
-  const line = innerHeight * LINE;
-  const y = line + at - scrollY; // the line where the glide ends, in the window as it is now
+  const at = scrollY;
+  const line = innerHeight * LINE; // the line, in the window
   const max = html.scrollHeight - innerHeight;
   if (at < 1) return (mark = { top: true });
   if (at > max - 1) return (mark = { end: true });
-  const hit = across(document.querySelectorAll("main > *, body > .footer"), y);
+  const hit = across(document.querySelectorAll("main > *, body > .footer"), line);
   if (!hit?.inside) return (mark = null);
   // and inside it, the smallest block across the line: how far through it the line is. Between two blocks (the gap
   // in a list), the nearer one, and how far the line is from its top.
-  // Not into a title's lines: they are put back together once it has come in. The way down is kept too, each block
-  // with how far through it the line is, for when the smallest is gone or hidden at another width.
+  // The way down is kept too, each block with how far through it the line is, for when the smallest is gone or
+  // hidden at another width.
   const up = [];
   let el = hit.el;
   let inside = true;
-  for (let i = 0, kid; i < 6 && inside && !el.hasAttribute("data-split") && (kid = across(el.children, y)); i++) {
+  for (let i = 0, kid; i < 6 && inside && (kid = across(el.children, line)); i++) {
     const b = laid(el);
     up.push([el, (at + line - b.top) / b.height]);
     ({ el, inside } = kid);
@@ -325,10 +262,7 @@ function restore() {
   if (!mark) return;
   const y = placeOf(mark);
   if (Math.abs(y - scrollY) < 1) return;
-  if (lenis) {
-    lenis.resize(); // its limit is measured on a debounce: the page has just changed length
-    lenis.scrollTo(y, { immediate: true, force: true });
-  } else window.scrollTo({ top: y, behavior: "instant" });
+  window.scrollTo({ top: y, behavior: "instant" });
   emit("scroll:jump");
   ScrollTrigger?.update();
 }
@@ -364,7 +298,7 @@ for (const type of ["wheel", "touchmove", "keydown", "pointerdown"])
 addEventListener(
   "scroll",
   () => {
-    if (settling || (mark && Math.abs(placeOf(mark) - heading()) < 2)) return;
+    if (settling || (mark && Math.abs(placeOf(mark) - scrollY) < 2)) return;
     remember();
   },
   { passive: true },

@@ -1,8 +1,9 @@
-// Platform — the app mock. Real tabs (arrows, Home/End, roving tabindex) over three views of the Harbour launch:
-// the Line (stations you can hover for their detail, an engine that glides to where the work is), the Timetable (a
-// "today" line that keeps the time) and the Board (a card moves on, column to column, every few seconds). Mira's
-// cursor wanders between the things she would look at. Every loop runs only while the window is on screen.
-import { calm, gsap, $, $$, onScreen } from "./core.js";
+// Platform — the app mock. Real tabs (arrows, Home/End, roving tabindex) over three views of the Harbour launch, which
+// swap at once: the Line (stations you can hover or press for their detail, and an engine that runs up to where the
+// work is the first time the line is shown), the Timetable (a "today" line that keeps the time) and the Board (a card
+// moves on, column to column, every few seconds, holding still while you point at or focus the board). Every timer
+// runs only while the window is on screen.
+import { calm, $, $$, onScreen } from "./core.js";
 
 const STATIONS = [
   {
@@ -103,8 +104,6 @@ export default function init(root) {
   document.fonts?.ready.then(() => placeInk(true));
   addEventListener("resize", () => placeInk(true), { passive: true });
 
-  // the rows and cards that follow a view in
-  const bitsOf = (p) => $$(".tt tbody tr, .bd__col, .pl-stations li", p);
   function select(i, focus) {
     if (i === current) {
       if (focus) tabs[i].focus();
@@ -123,19 +122,6 @@ export default function init(root) {
     from.classList.remove("is-active");
     to.classList.add("is-active");
     onShow(to.id);
-    peer.retarget();
-    if (calm || !gsap) return;
-    // a view left mid-fade would keep writing inline visibility over the stylesheet's hidden and show through the
-    // new one: stop every view's entrance and hand the others back to the stylesheet
-    panels.forEach((p) => {
-      const ps = [p, ...bitsOf(p)];
-      gsap.killTweensOf(ps);
-      if (p !== to) gsap.set(ps, { clearProps: "transform,opacity,visibility" });
-    });
-    gsap.fromTo(to, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.55, ease: "power3.out", clearProps: "transform,opacity,visibility" });
-    // the rows and cards of the new view follow each other in
-    const bits = bitsOf(to);
-    if (bits.length) gsap.fromTo(bits, { autoAlpha: 0, x: -8 }, { autoAlpha: 1, x: 0, duration: 0.5, ease: "power2.out", stagger: 0.035, clearProps: "transform,opacity,visibility" });
   }
   tabs.forEach((t, i) => t.addEventListener("click", () => select(i)));
   tablist.addEventListener("keydown", (e) => {
@@ -146,7 +132,7 @@ export default function init(root) {
     select((k + n) % n, true);
   });
 
-  // ── Line: the engine runs up to where the work is; stations show their detail ──
+  // ── Line: the engine runs up to where the work is, once; stations show their detail ──
   const track = $(".pl-track", app);
   const at = parseFloat(track.style.getPropertyValue("--at")) || 0.55;
   const detail = $(".pl-detail", app);
@@ -180,11 +166,6 @@ export default function init(root) {
         return li;
       }),
     );
-    if (!calm) {
-      detail.classList.remove("is-swapping");
-      detail.offsetWidth;
-      detail.classList.add("is-swapping");
-    }
   }
   stationBtns.forEach((b) => {
     const i = +b.dataset.station;
@@ -202,10 +183,10 @@ export default function init(root) {
   });
 
   let ran = false;
-  function runEngine(from) {
+  function runEngine() {
     if (calm) return;
     track.style.transition = "none";
-    track.style.setProperty("--at", from);
+    track.style.setProperty("--at", 0);
     track.offsetWidth;
     track.style.transition = "";
     requestAnimationFrame(() => requestAnimationFrame(() => track.style.setProperty("--at", at)));
@@ -220,13 +201,13 @@ export default function init(root) {
   }
 
   function onShow(id) {
-    if (id === "pv-line" && !ran) centreEngine();
-    if (id === "pv-line") runEngine(ran ? 0.4 : 0);
-    if (id === "pv-timetable") placeNow();
-    if (id === "pv-timetable" && !calm && gsap) {
-      gsap.fromTo($$(".tt__bar", app), { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: "expo.out", stagger: 0.04, delay: 0.1, clearProps: "transform" });
+    // the engine runs the line the first time it is shown (it explains where the work is); after that it stands there
+    if (id === "pv-line" && !ran) {
+      ran = true;
+      centreEngine();
+      runEngine();
     }
-    ran = ran || id === "pv-line";
+    if (id === "pv-timetable") placeNow();
   }
 
   // ── the clocks: the title bar's time, the timetable's "today" line ──
@@ -263,7 +244,7 @@ export default function init(root) {
   });
   addEventListener("resize", placeNow, { passive: true });
 
-  // ── Board: every few seconds a card moves on to the next column ──
+  // ── Board: every few seconds a card moves on to the next column (not while you point at or focus the board) ──
   const cols = $$(".bd__col", app);
   const lists = cols.map((c) => $(".bd__cards", c));
   const counts = cols.map((c) => $(".bd__count", c));
@@ -359,67 +340,12 @@ export default function init(root) {
   let boardTimer = 0;
   if (!calm) {
     live.add({
-      start: () => (boardTimer = setInterval(() => panels[current].id === "pv-board" && !document.hidden && step(), 3600)),
+      start: () =>
+        (boardTimer = setInterval(() => {
+          const pv = panels[current];
+          if (pv.id === "pv-board" && !document.hidden && !pv.matches(":hover, :focus-within")) step();
+        }, 3600)),
       stop: () => clearInterval(boardTimer),
-    });
-  }
-
-  // ── Mira's cursor: drifts to what she would be looking at ──
-  const peerEl = $(".platform__peer", app);
-  const peer = {
-    timer: 0,
-    target: null,
-    retarget() {
-      if (!this.on) return;
-      clearTimeout(this.timer);
-      this.timer = setTimeout(() => this.move(), 900);
-    },
-    move() {
-      if (!this.on) return;
-      const pv = panels[current];
-      const picks = $$(".pl-stations button, .tt__bar, .tt__station, .bd__card", pv);
-      const box = app.getBoundingClientRect();
-      const fit = picks.filter((el) => {
-        const r = el.getBoundingClientRect();
-        return r.width && r.left > box.left + 20 && r.right < box.right - 60 && r.top > box.top + 90 && r.bottom < box.bottom - 30;
-      });
-      const options = fit.filter((el) => el !== this.target);
-      const el = options[Math.floor(Math.random() * options.length)];
-      this.target?.classList.remove("is-peer");
-      this.target = el || null;
-      if (el) {
-        const r = el.getBoundingClientRect();
-        const x = r.left - box.left + Math.min(r.width * 0.6, 60) + Math.random() * 10;
-        const y = r.top - box.top + r.height * 0.55;
-        peerEl.style.setProperty("--px", `${x.toFixed(1)}px`);
-        peerEl.style.setProperty("--py", `${y.toFixed(1)}px`);
-        // she lands, then looks
-        setTimeout(() => this.target === el && el.classList.add("is-peer"), 1500);
-      }
-      this.timer = setTimeout(() => this.move(), 3000 + Math.random() * 1800);
-    },
-    on: false,
-  };
-  if (!calm) {
-    live.add({
-      start: () => {
-        peer.on = true;
-        if (!root.classList.contains("has-peer")) {
-          // she comes in from the right edge the first time
-          peerEl.style.transition = "none";
-          peerEl.style.setProperty("--px", `${app.offsetWidth + 20}px`);
-          peerEl.style.setProperty("--py", `${app.offsetHeight * 0.6}px`);
-          root.classList.add("has-peer");
-          peerEl.offsetWidth;
-          peerEl.style.transition = "";
-        }
-        clearTimeout(peer.timer);
-        peer.timer = setTimeout(() => peer.move(), 600);
-      },
-      stop: () => {
-        peer.on = false;
-        clearTimeout(peer.timer);
-      },
     });
   }
 
@@ -429,7 +355,6 @@ export default function init(root) {
     (vis) => {
       if (vis === visible) return;
       visible = vis;
-      root.classList.toggle("is-on", vis);
       for (const l of live) (vis ? l.start : l.stop)();
       if (vis && !ran && panels[current].id === "pv-line") onShow("pv-line");
     },

@@ -1,6 +1,7 @@
-// Get a ticket / Sign in: native <dialog>s opened by [data-open="ticket|signin"], with a soft entrance, a fare picked
-// from the button that opened it (data-plan on it or around it), a checked email, a busy state and an answer. There
-// is no backend: the answer, a pass that prints out of a slot, is the end of the demo.
+// Get a ticket / Sign in: native <dialog>s opened by [data-open="ticket|signin"] (their short entrance is CSS), with a
+// fare picked from the button that opened it (data-plan on it or around it), a checked email whose error clears once
+// it is put right, a busy state and an answer. There is no backend, and the answer says so: a pass that prints out of a
+// slot is the end of the demo.
 import { $, $$, calm, gsap, stopScroll, resumeScroll } from "./core.js";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -14,8 +15,8 @@ const PLANS = {
     done: "Your 14 days of Season start when you first open it.",
   },
   charter: {
-    lede: "Charter is a train of your own: your SSO, your audit trail, someone from our depot on call. We’ll reply within a working day.",
-    done: "Someone from the depot in Leeds or Lisbon will write within a working day.",
+    lede: "Charter is a train of your own: your SSO, your audit trail, someone from our depot on call.",
+    done: "Nobody will write, either: a real Charter starts with a call.",
   },
 };
 const FARE = { single: "Single", season: "Season", charter: "Charter" };
@@ -34,12 +35,7 @@ export default function init() {
     reset(d, planOf(opener));
     d.showModal();
     stopScroll(d);
-    if (!calm && gsap) {
-      const panel = $(".sheet__panel", d);
-      gsap.fromTo(panel, { y: 28, rotateX: -8, opacity: 0, transformPerspective: 900, transformOrigin: "50% 0%" }, { y: 0, rotateX: 0, opacity: 1, duration: 0.8, ease: "expo.out", clearProps: "transform" });
-      gsap.fromTo($$('[data-step="form"] > *', d), { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "expo.out", stagger: 0.035, delay: 0.08 });
-    }
-    setTimeout(() => $('input[type="email"]', d)?.focus(), 60);
+    $('input[type="email"]', d)?.focus();
   };
 
   document.addEventListener("click", (e) => {
@@ -77,6 +73,13 @@ export default function init() {
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       submit(d, form);
+    });
+    // an address put right loses its error as soon as it is right (a still-wrong one keeps its message)
+    const email = form.elements.email;
+    email?.addEventListener("input", () => {
+      if (email.getAttribute("aria-invalid") !== "true" || !EMAIL.test(email.value.trim())) return;
+      email.removeAttribute("aria-invalid");
+      $(`#${email.getAttribute("aria-describedby")}`).textContent = "";
     });
     // picking a fare re-words the lede to say what it gives
     form.addEventListener("change", (e) => {
@@ -157,7 +160,6 @@ function submit(d, form) {
     email.setAttribute("aria-invalid", "true");
     err.textContent = value ? "That doesn’t look like an email address yet." : "We’ll need an email to send your boarding link to.";
     email.focus();
-    if (!calm && gsap) gsap.fromTo(email, { x: -6 }, { x: 0, duration: 0.6, ease: "elastic.out(1, 0.3)" });
     return;
   }
   email.removeAttribute("aria-invalid");
@@ -184,16 +186,14 @@ function submit(d, form) {
       pass.classList.remove("is-punched");
     }
     $(".sheet__title", done).focus();
-    if (!calm && gsap) {
-      const tl = gsap.timeline();
-      if (pass) {
-        // the pass feeds out of the slot in two pushes, the way a ticket machine prints, then the punch lands
-        tl.fromTo(pass, { clipPath: "inset(0 0 100% 0 round 6px)", y: -40 }, { clipPath: "inset(0 0 55% 0 round 6px)", y: -18, duration: 0.45, ease: "power2.out" })
-          .to(pass, { clipPath: "inset(0 0 0% 0 round 6px)", y: 0, duration: 0.55, ease: "power2.out", delay: 0.12 })
-          .fromTo(pass, { rotate: 0 }, { rotate: -1.2, duration: 0.5, ease: "back.out(3)" })
-          .add(() => pass.classList.add("is-punched"), "-=0.25");
-      }
-      tl.from($$(".sheet__title, .sheet__lede, .btn", done), { y: 12, opacity: 0, duration: 0.7, ease: "expo.out", stagger: 0.06 }, pass ? 0.5 : 0);
+    if (pass && !calm && gsap) {
+      // the pass feeds out of the slot in two pushes, the way a ticket machine prints, then the punch lands: a rare,
+      // first-time moment, so it gets its second; everything around it is simply there
+      gsap
+        .timeline()
+        .fromTo(pass, { clipPath: "inset(0 0 100% 0)", y: -40 }, { clipPath: "inset(0 0 55% 0)", y: -18, duration: 0.45, ease: "power2.out" })
+        .to(pass, { clipPath: "inset(0 0 0% 0)", y: 0, duration: 0.55, ease: "power2.out", delay: 0.12 })
+        .add(() => pass.classList.add("is-punched"));
     } else pass?.classList.add("is-punched");
   }, 1100);
 }

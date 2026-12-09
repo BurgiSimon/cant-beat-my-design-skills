@@ -472,17 +472,17 @@ html.is-measured:has(dialog:modal) .header {
 }
 /* without scripts (or before they run) a modal holds the page itself, and keeps the room as the scrollbar's gutter.
    That shows the canvas where the backdrop does not reach: behind a slip it takes the backdrop's tone,
-   the scrim over the paper (twice over when the sign-in slip's "Get a ticket" opens the ticket on top of it).
-   A reader's stays paper, beside its paper drawer. */
+   the scrim over the paper (the scrim is the board's brown at 42%: twice over, when the sign-in slip's "Get a ticket"
+   opens the ticket on top of it, that is 1 - 0.58² = 66.36%). A reader's stays paper, beside its paper drawer. */
 html:not(.is-measured):has(dialog:modal) {
   overflow: hidden !important;
   scrollbar-gutter: stable;
 }
 html:not(.is-measured):has(dialog.sheet:modal) {
-  background-color: rgb(159, 156, 154);
+  background-color: color-mix(in srgb, var(--board) 42%, var(--paper));
 }
 html:not(.is-measured):has(dialog.sheet:modal ~ dialog.sheet:modal) {
-  background-color: rgb(104, 98, 95);
+  background-color: color-mix(in srgb, var(--board) 66.36%, var(--paper));
 }
 /* single sign-on is a script's job: without one, the button and its "or" go, and the email form stands alone */
 .no-js [data-sso],

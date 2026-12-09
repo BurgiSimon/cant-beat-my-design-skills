@@ -1,5 +1,5 @@
 // Header: paper and a hairline once the page moves, tucked away while reading down (back on the way up), the current
-// section marked in the nav, an engine that runs a rail the length of the page, and the menu under 900px.
+// section marked in the nav, and the menu under 900px.
 import { $, $$, calm, ScrollTrigger, on, stopScroll, resumeScroll } from "./core.js";
 
 export default function init() {
@@ -17,8 +17,6 @@ export default function init() {
   const update = () => {
     const y = scrollY;
     header.classList.toggle("is-scrolled", y > 24);
-    const max = document.documentElement.scrollHeight - innerHeight;
-    header.style.setProperty("--progress", max > 0 ? Math.min(1, y / max).toFixed(4) : "0");
     const dy = y - lastY;
     lastY = y;
     if (document.documentElement.classList.contains("has-menu")) return;
@@ -26,9 +24,7 @@ export default function init() {
       // no tucking on the way down, but at the foot the header steps aside: where the footer is taller than the
       // screen under the header, its top row (the wordmark, the column heads) would otherwise sit under it for good
       const atFoot = !!foot && foot.getBoundingClientRect().top < header.offsetHeight;
-      const aside = atFoot && !header.contains(document.activeElement);
-      header.classList.toggle("is-tucked", aside);
-      header.classList.toggle("is-aside", aside);
+      header.classList.toggle("is-tucked", atFoot && !header.contains(document.activeElement));
       return;
     }
     if (Math.abs(dy) > innerHeight) {
@@ -51,7 +47,7 @@ export default function init() {
   addEventListener("resize", update);
   header.addEventListener("focusin", () => {
     tucked = false;
-    header.classList.remove("is-tucked", "is-aside");
+    header.classList.remove("is-tucked");
   });
   // focus leaving the header at the foot (a click on the page, Tab out) lets it step aside again, scroll or no scroll
   header.addEventListener("focusout", () => requestAnimationFrame(update));

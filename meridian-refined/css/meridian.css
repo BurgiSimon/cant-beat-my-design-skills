@@ -994,117 +994,26 @@ textarea.input {
 }
 
 /* ── 20-hero.css ── */
-/* The hero: the footer's promise as the page's headline, over a faint globe of meridians, and below it the
-   departures board: the crew's projects as a station shows them, on split-flap cards that clatter as work moves. */
+/* The hero: the footer's promise as the page's headline, and below it the departures board: the crew's projects as a
+   station shows them, on split-flap cards that turn as work moves. Headline, action and the board's first rows share
+   the first screen. */
 
 .hero {
-  position: relative;
-  padding-top: calc(var(--header-h) + clamp(48px, 9vh, 104px));
+  padding-top: calc(var(--header-h) + clamp(24px, 4vh, 48px));
   padding-bottom: clamp(72px, 9vw, 128px);
-  overflow: clip;
-  isolation: isolate;
-}
-.hero__globe {
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  top: calc(var(--header-h) - 40px);
-  width: min(1100px, 130vw);
-  aspect-ratio: 1;
-  translate: -50% 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 2s var(--ease-out);
-}
-.hero__globe.is-on {
-  opacity: 1;
-}
-/* paper fades the globe out toward the board */
-.hero::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: auto 0 0;
-  height: 55%;
-  background: linear-gradient(transparent, var(--paper) 45%);
-  pointer-events: none;
 }
 .hero__inner {
   display: grid;
   justify-items: center;
   text-align: center;
 }
-.hero__pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 34px;
-  padding: 0 6px 0 14px;
-  border-radius: 999px;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-sm);
-  font-size: 13px;
-  color: var(--ink-2);
-  white-space: nowrap; /* a fixed-height capsule: its words never wrap inside it */
-}
-.hero__pill-sep {
-  width: 1px;
-  height: 14px;
-  background: var(--line-strong);
-}
-.hero__pill-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: var(--sepia-wash);
-  color: var(--sepia);
-  font-weight: 500;
-  transition: background-color var(--dur) var(--ease-out);
-}
-.hero__pill-link svg {
-  width: 12px;
-  height: 12px;
-  transition: transform 0.45s var(--ease-out);
-}
-.hero__pill-link:hover {
-  background: var(--sepia-4);
-}
-.hero__pill-link:hover svg {
-  transform: translateX(2px);
-}
 .hero__title {
-  margin-top: 28px;
   max-width: 12ch;
 }
 .hero__line {
   display: block;
-  /* the two lines are written as two lines: the entrance's word boxes measure a hair wider than the text, and a
-     line that only just fits would otherwise wrap while they are in place and jump back when they go */
+  /* each line of the headline breaks where it is written, and nowhere else */
   white-space: nowrap;
-}
-.hero__title em {
-  position: relative;
-  padding-right: 0.04em;
-}
-/* the italic word gets a hand-drawn rail under it, laid when the headline lands */
-.hero__title em::after {
-  content: "";
-  position: absolute;
-  left: 0.06em;
-  right: 0.04em;
-  bottom: -0.01em;
-  height: 7px;
-  background:
-    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.5px no-repeat,
-    repeating-linear-gradient(90deg, rgba(110, 74, 51, 0.55) 0 1.5px, transparent 1.5px 7px) top / 100% 5px no-repeat;
-  transform-origin: 0 50%;
-  transition: transform 1.1s var(--ease-out) 0.9s;
-}
-.js:not(.is-calm) .hero:not(.is-in) .hero__title em::after {
-  transform: scaleX(0);
 }
 .hero__lede {
   margin-top: 26px;
@@ -1121,36 +1030,12 @@ textarea.input {
   margin-top: 18px;
 }
 
-/* the entrance (hero.js plays it; without scripts or under reduced motion it simply shows) */
-.js:not(.is-calm) .hero:not(.is-in) [data-hero-in] {
-  opacity: 0;
-  transform: translateY(18px);
-}
-.js:not(.is-calm) .hero [data-hero-in] {
-  transition:
-    opacity 1s var(--ease-out) var(--d, 0s),
-    transform 1.2s var(--ease-out) var(--d, 0s);
-}
-.js:not(.is-calm) .hero:not(.is-in) [data-hero-title] {
-  opacity: 0;
-}
-.js:not(.is-calm) .hero:not(.is-in) .board {
-  opacity: 0;
-  transform: translateY(40px) rotateX(10deg);
-}
-
 /* ── the departures board ── */
 .hero__stage {
-  margin-top: clamp(56px, 8vw, 96px);
+  margin-top: clamp(32px, 4vw, 48px);
   margin-inline: auto;
-  perspective: 1600px;
   /* the board sizes itself from the room the stage gives it */
   container: board / inline-size;
-}
-/* scrolling away, hero.js tips this back like a sign overhead; the board's own entrance is CSS, on the board */
-.hero__tilt {
-  perspective: 1600px;
-  transform-origin: 50% 0;
 }
 .board {
   /* every flap on the board (headers and no-JS text too) is sized from one figure: the cell height at which the
@@ -1171,11 +1056,8 @@ textarea.input {
   margin-inline: auto;
   width: max-content;
   max-width: 100%;
-  padding: 22px var(--pad) 0;
-  border-radius: 14px;
-  background:
-    radial-gradient(120% 80% at 50% 0%, rgba(255, 220, 170, 0.06), transparent 60%),
-    linear-gradient(var(--board-2), var(--board));
+  padding: 22px var(--pad) 16px;
+  background: var(--board);
   color: var(--flap);
   box-shadow:
     inset 0 1px 0 rgba(255, 240, 220, 0.08),
@@ -1183,10 +1065,6 @@ textarea.input {
     0 2px 4px rgba(46, 26, 14, 0.2),
     0 30px 60px -20px rgba(46, 26, 14, 0.45),
     0 60px 120px -40px rgba(46, 26, 14, 0.35);
-  transform-origin: 50% 0;
-  transition:
-    opacity 1.1s var(--ease-out) 0.35s,
-    transform 1.4s var(--ease-out) 0.35s;
 }
 /* four bolts in the corners of the frame */
 .board::before {
@@ -1203,8 +1081,7 @@ textarea.input {
 .board__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  gap: 16px;
   padding: 0 2px 16px;
   border-bottom: 1px solid rgba(243, 232, 210, 0.1);
 }
@@ -1212,6 +1089,7 @@ textarea.input {
   display: flex;
   align-items: baseline;
   gap: 14px;
+  margin-right: auto;
 }
 .board__name {
   font-family: var(--serif);
@@ -1229,8 +1107,6 @@ textarea.input {
 }
 .board__clock {
   display: flex;
-  align-items: flex-start;
-  gap: 6px;
   --flap-h: 30px;
 }
 .board__hm {
@@ -1242,18 +1118,61 @@ textarea.input {
 .board__hm.flap {
   --flap-ink: var(--amber);
 }
-.board__sec {
-  margin-top: 1px;
-  font-size: 11px;
+/* Pause (hero.js shows it; without scripts or under reduced motion nothing moves, so there is nothing to pause). The
+   label reads "Paused" while it is pressed, and is as wide either way, so the clock beside it never shifts. */
+.board__hold {
+  position: relative;
+  min-width: calc(6ch + 6 * 0.12em + 24px); /* "Paused": six mono letters, their spacing and the padding */
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.22);
   color: var(--flap-dim);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition:
+    color var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out),
+    scale var(--dur-fast) var(--ease-out);
+}
+.board__hold[hidden] {
+  display: none;
+}
+.board__hold:hover {
+  color: var(--flap);
+  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.45);
+}
+.board__hold:active {
+  scale: 0.97;
+}
+.board__hold[aria-pressed="true"] {
+  background: var(--flap);
+  color: var(--board);
+  box-shadow: none;
+}
+.board__hold[aria-pressed="false"] .board__hold-d {
+  display: none;
+}
+.board__hold:focus-visible {
+  outline-color: var(--amber);
+}
+/* a fingertip's reach on touch, beyond the 28px pill */
+@media (pointer: coarse) {
+  .board__hold::before {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+  }
 }
 .board__table {
   padding: 14px 0 6px;
-  border-radius: 6px;
 }
 .board__table:focus-visible {
   outline: 2px solid var(--amber);
   outline-offset: 4px;
+  border-radius: 0;
 }
 .board__cols,
 .board__row {
@@ -1297,124 +1216,30 @@ textarea.input {
 .board__row > span {
   flex: none;
 }
-.board__row .flap__cell {
-  --flap-card: #261c16;
-  --flap-card-hi: #30251e;
-}
 .board__row .board__line {
   --flap-ink: #d9c8ac;
 }
+/* the remarks in the board's lamp colours: green on time, amber boarding, red delayed */
 .board__row[data-status="ontime"] .board__rem {
-  --flap-ink: #a9dcb5;
-  color: #a9dcb5;
+  --flap-ink: var(--go-lit);
+  color: var(--go-lit);
 }
 .board__row[data-status="boarding"] .board__rem {
   --flap-ink: var(--amber);
   color: var(--amber);
 }
 .board__row[data-status="delayed"] .board__rem {
-  --flap-ink: #ff9a82;
-  color: #ff9a82;
+  --flap-ink: var(--signal-lit);
+  color: var(--signal-lit);
 }
-/* a shipped row dims, but still reads at 4.5:1 on the lightest part of its cards */
+/* a shipped row dims to the column heads' ink (5.8:1 on the lightest part of its cards), its remark still green */
 .board__row[data-status="shipped"] {
-  --flap-ink: #9d8d78;
-  color: #9d8d78;
+  --flap-ink: var(--flap-dim);
+  color: var(--flap-dim);
 }
 .board__row[data-status="shipped"] .board__rem {
-  --flap-ink: #a9dcb5;
-  color: #a9dcb5;
-}
-/* the boarding row's remark breathes (longhands, so the pauses below keep their hold) */
-.js:not(.is-calm) .board__row[data-status="boarding"] .board__rem .flap__row {
-  animation-name: boarding;
-  animation-duration: 1.6s;
-  animation-timing-function: steps(1);
-  animation-iteration-count: infinite;
-}
-@keyframes boarding {
-  50% {
-    opacity: 0.45;
-  }
-}
-/* a lamp to the left of the row you point at */
-.board__row::before {
-  content: "";
-  position: absolute;
-  left: -16px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  margin-top: -3px;
-  border-radius: 50%;
-  background: var(--amber);
-  box-shadow: 0 0 10px 2px rgba(240, 181, 74, 0.6);
-  opacity: 0;
-  scale: 0.4;
-  transition: opacity 0.3s, scale 0.4s var(--ease-back);
-}
-.board__row:hover::before {
-  opacity: 1;
-  scale: 1;
-}
-.board__foot {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 8px calc(-1 * var(--pad)) 0;
-  padding: 11px var(--pad) 12px;
-  border-top: 1px solid rgba(243, 232, 210, 0.08);
-  background: rgba(0, 0, 0, 0.18);
-  border-radius: 0 0 14px 14px;
-}
-.board__calling {
-  flex: none;
-  padding: 3px 7px;
-  border-radius: 3px;
-  background: var(--amber);
-  color: var(--board);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.board__ticker {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 94%, transparent);
-}
-.board__ticker-run {
-  width: max-content;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--amber);
-  white-space: nowrap;
-}
-.js:not(.is-calm) .board__ticker-run {
-  animation-name: ticker;
-  animation-duration: 48s;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-@keyframes ticker {
-  to {
-    transform: translateX(-50%);
-  }
-}
-/* at rest (no scripts, reduced motion) the run starts on a whole word: only its far end fades */
-:is(.no-js, .is-calm) .board__ticker {
-  mask-image: linear-gradient(90deg, #000 94%, transparent);
-}
-/* the board holds still while you read it (pointer over it, or keyboard focus on its table), and its loops rest
-   while they are off screen; hero.js holds the rows and the clock the same way */
-.board:is(:hover, :focus-within) :is(.board__ticker-run, .board__rem .flap__row),
-.board:is(:hover, :focus-within) .board__row::before,
-.board__foot.is-off .board__ticker-run,
-.board__row.is-off .board__rem .flap__row,
-.board__row.is-off::before {
-  animation-play-state: paused;
+  --flap-ink: var(--go-lit);
+  color: var(--go-lit);
 }
 .hero__caption {
   margin-top: 22px;
@@ -1466,37 +1291,28 @@ textarea.input {
     padding-left: 12px;
   }
   /* the remark becomes a lamp at the start of the row, told apart by its shape as well as its colour: a ring on
-     time, a lit lamp boarding (it breathes), a bar delayed, a tick shipped */
+     time, a lit lamp boarding, a bar delayed, a tick shipped */
   .board__row::before {
+    content: "";
+    position: absolute;
     left: 0;
+    top: 50%;
     width: 7px;
     height: 7px;
     margin-top: -3.5px;
-    opacity: 1;
-    scale: 1;
-    box-shadow: inset 0 0 0 1.5px #a9dcb5;
-    background: none;
-    transition: none;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--go-lit);
   }
   .board__row[data-status="boarding"]::before {
     box-shadow: none;
     background: var(--amber);
   }
-  .js:not(.is-calm) .board__row[data-status="boarding"]::before {
-    animation-name: boarding;
-    animation-duration: 1.6s;
-    animation-timing-function: steps(1);
-    animation-iteration-count: infinite;
-  }
-  .js:not(.is-calm) .board__row[data-status="boarding"] .board__rem .flap__row {
-    animation-name: none;
-  }
   .board__row[data-status="delayed"]::before {
     height: 2px;
     margin-top: -1px;
-    border-radius: 1px;
+    border-radius: 0;
     box-shadow: none;
-    background: #ff9a82;
+    background: var(--signal-lit);
   }
   .board__row[data-status="shipped"]::before {
     left: 2px;
@@ -1505,9 +1321,12 @@ textarea.input {
     margin-top: -5px;
     border-radius: 0;
     box-shadow: none;
-    border: solid #a59682;
+    border: solid var(--flap-dim);
     border-width: 0 1.5px 1.5px 0;
     rotate: 45deg;
+  }
+  .board__head {
+    gap: 12px;
   }
   .board__name {
     font-size: 21px;
@@ -1532,71 +1351,23 @@ textarea.input {
   }
 }
 @media (max-width: 400px) {
-  /* a phone's measure: the pill keeps to one line and the headline to its two */
-  .hero__pill {
-    gap: 8px;
-    padding-left: 12px;
-    font-size: 12px;
-  }
-  .hero__pill-link {
-    padding: 0 8px;
-  }
+  /* a phone's measure: the headline keeps to its two lines */
   .hero__title {
     font-size: clamp(36px, 12.4vw, 48px);
-  }
-}
-/* on touch, the "What's new" chip answers a finger-sized tap, not just its 24px capsule */
-@media (max-width: 720px), (pointer: coarse) {
-  .hero__pill-link {
-    position: relative;
-  }
-  .hero__pill-link::before {
-    content: "";
-    position: absolute;
-    inset: -8px -4px;
   }
 }
 
 /* ── 30-platform.css ── */
 /* Platform: one timetable for every project. A mock of the app (Harbour launch) with three views on a tablist —
-   the project as a line of stations, as a timetable against the calendar, and as platforms of cards — and three
-   points under it. js/platform.js drives the tabs, the stations, the board's cards, Mira's cursor and the clocks. */
+   the project as a line of stations, as a timetable against the calendar, and as platforms of cards. js/platform.js
+   drives the tabs, the stations, the engine's first run, the board's cards and the clocks. */
 
 .platform {
-  --pf-ink: var(--ink);
   overflow: clip;
-}
-.platform__aside {
-  display: grid;
-  gap: 24px;
-  justify-items: start;
-}
-/* what 3.0 brings, where the hero's "What's new" lands */
-.platform__new {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  max-width: 560px;
-  padding-top: 18px;
-  border-top: 1px dashed var(--line-strong);
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--ink-2);
-}
-.platform__new-tag {
-  flex: none;
-  padding: 3px 8px 2px;
-  border-radius: 5px;
-  background: var(--sepia-wash);
-  box-shadow: inset 0 0 0 1px var(--sepia-4);
-  color: var(--sepia);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 
 /* ── small parts the mock shares ── */
+/* people are told apart by their initials, all on one sepia paper */
 .platform .avatar {
   display: inline-grid;
   place-items: center;
@@ -1604,7 +1375,7 @@ textarea.input {
   height: 22px;
   flex: none;
   border-radius: 50%;
-  background: #e8dccf;
+  background: var(--paper-4);
   color: var(--sepia-ink);
   font-family: var(--mono);
   font-size: 9px;
@@ -1612,27 +1383,12 @@ textarea.input {
   letter-spacing: 0.02em;
   box-shadow: 0 0 0 1.5px var(--paper);
 }
-.platform .avatar--ml {
-  background: #dde3d7;
-  color: #2c3a2c;
-}
-.platform .avatar--tr {
-  background: #e9ded0;
-}
-.platform .avatar--sh {
-  background: #e4dbe1;
-  color: #3a2a35;
-}
-.platform .avatar--id {
-  background: #f0e5c8;
-  color: #4a3a12;
-}
 .platform .tag {
   display: inline-flex;
   align-items: center;
   height: 20px;
   padding: 0 7px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   background: var(--sepia-wash);
   color: var(--sepia);
   font-size: 11.5px;
@@ -1645,7 +1401,7 @@ textarea.input {
 }
 .platform .tag--live {
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
 }
 .platform .tag--quiet {
   background: var(--paper-3);
@@ -1653,24 +1409,9 @@ textarea.input {
 }
 
 /* ── the window ── */
-.platform__stage {
-  position: relative;
-}
-/* a sheet of paper under the window, a little wider, like a mount */
-.platform__stage::before {
-  content: "";
-  position: absolute;
-  inset: 48px -28px -28px;
-  border-radius: 24px;
-  background:
-    repeating-linear-gradient(-45deg, rgba(74, 45, 27, 0.045) 0 1px, transparent 1px 7px),
-    var(--paper-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-  z-index: -1;
-}
 .platform__app {
   position: relative;
-  border-radius: 16px;
+  border-radius: var(--r);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-lg);
   overflow: hidden;
@@ -1683,7 +1424,7 @@ textarea.input {
   height: 44px;
   padding: 0 14px 0 16px;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(var(--paper), var(--paper-2));
+  background: var(--paper-2);
 }
 .platform__dots {
   display: inline-flex;
@@ -1693,14 +1434,14 @@ textarea.input {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #d8c6b4;
+  background: var(--sepia-4);
   box-shadow: inset 0 0 0 0.5px rgba(46, 26, 14, 0.25);
 }
 .platform__dots i:nth-child(2) {
-  background: #c3a78e;
+  background: color-mix(in srgb, var(--sepia-4), var(--sepia-3));
 }
 .platform__dots i:nth-child(3) {
-  background: #a3836b;
+  background: var(--sepia-3);
 }
 .platform__where {
   font-size: 11.5px;
@@ -1752,19 +1493,6 @@ textarea.input {
   border-right: 1px solid var(--line);
   font-size: 13.5px;
 }
-.platform__search {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 34px;
-  padding: 0 6px 0 11px;
-  margin-bottom: 14px;
-  border-radius: 8px;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  color: var(--muted);
-  font-size: 13px;
-}
 .platform__side-label {
   margin: 10px 0 4px 8px;
   font-size: 10.5px;
@@ -1785,7 +1513,7 @@ textarea.input {
   gap: 9px;
   height: 32px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   color: var(--text);
 }
 .platform__teams li {
@@ -1794,7 +1522,7 @@ textarea.input {
 .platform__teams .avatar {
   width: 18px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   font-size: 9px;
   box-shadow: none;
 }
@@ -1887,11 +1615,12 @@ textarea.input {
   padding: 0 20px;
   border-bottom: 1px solid var(--line);
 }
+/* a toggle of three views: a pill track, pill tabs and a pill of paper under the chosen one */
 .platform__tabs {
   position: relative;
   display: inline-flex;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: var(--r-pill);
   background: var(--paper-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -1900,7 +1629,7 @@ textarea.input {
   z-index: 1;
   height: 30px;
   padding: 0 14px;
-  border-radius: 7px;
+  border-radius: var(--r-pill);
   font-size: 13.5px;
   font-weight: 500;
   color: var(--muted);
@@ -1922,12 +1651,12 @@ textarea.input {
   height: calc(100% - 6px);
   width: var(--w, 0);
   transform: translateX(var(--x, 0));
-  border-radius: 7px;
+  border-radius: var(--r-pill);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
   transition:
-    transform 0.55s var(--ease-out),
-    width 0.55s var(--ease-out);
+    transform var(--dur) var(--ease-out),
+    width var(--dur) var(--ease-out);
   opacity: 0;
 }
 .platform__tabs.has-ink .platform__tab-ink {
@@ -2054,33 +1783,6 @@ textarea.input {
   width: 100%;
   height: 100%;
 }
-.pl-puff {
-  position: absolute;
-  right: 5px;
-  top: -4px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--sepia-2);
-  opacity: 0;
-}
-.platform.is-on .pv-line.is-active .pl-puff {
-  animation: pl-puff 1.8s var(--ease-out) infinite;
-}
-@keyframes pl-puff {
-  0% {
-    opacity: 0;
-    transform: translate(0, 2px) scale(0.5);
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-16px, -14px) scale(1.9);
-  }
-}
 .pl-stations li {
   position: absolute;
   top: 0;
@@ -2091,7 +1793,7 @@ textarea.input {
   display: grid;
   justify-items: center;
   padding: 0 4px 4px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   text-align: center;
 }
 .pl-dot {
@@ -2103,7 +1805,7 @@ textarea.input {
   background: var(--paper);
   box-shadow: inset 0 0 0 2px var(--sepia-3);
   transition:
-    scale 0.4s var(--ease-back),
+    scale var(--dur) var(--ease-out),
     box-shadow var(--dur) var(--ease-out);
 }
 .is-done .pl-dot {
@@ -2117,33 +1819,15 @@ textarea.input {
   top: 3.4px;
   width: 4px;
   height: 6.5px;
-  border: solid #fff;
+  border: solid var(--paper);
   border-width: 0 1.6px 1.6px 0;
   rotate: 42deg;
 }
 .is-current .pl-dot {
   box-shadow: inset 0 0 0 2.5px var(--ink), 0 0 0 4px var(--paper), 0 0 0 5px var(--line-strong);
 }
-.platform.is-on .pv-line.is-active .is-current .pl-dot::before {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink);
-  animation: pl-ring 2.4s var(--ease-out) infinite;
-}
-@keyframes pl-ring {
-  0% {
-    opacity: 0.6;
-    scale: 1;
-  }
-  100% {
-    opacity: 0;
-    scale: 2.4;
-  }
-}
 .is-end .pl-dot {
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   rotate: 45deg;
   width: 14px;
   height: 14px;
@@ -2159,7 +1843,7 @@ textarea.input {
   background: linear-gradient(currentColor, currentColor) 50% 100% / 0 1px no-repeat;
   transition:
     color var(--dur) var(--ease-out),
-    background-size 0.45s var(--ease-out);
+    background-size var(--dur) var(--ease-out);
 }
 .pl-stations li:not(.is-done, .is-current) .pl-name {
   color: var(--muted);
@@ -2211,11 +1895,11 @@ textarea.input {
   align-items: center;
   height: 22px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   font-size: 12px;
   font-weight: 500;
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   translate: 0 -3px;
 }
 .pl-detail__status[data-state="done"] {
@@ -2260,7 +1944,7 @@ textarea.input {
   width: 15px;
   height: 15px;
   flex: none;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   box-shadow: inset 0 0 0 1.5px var(--sepia-3);
 }
 .is-done > .pl-check {
@@ -2274,18 +1958,9 @@ textarea.input {
   top: 2.4px;
   width: 4px;
   height: 7px;
-  border: solid #fff;
+  border: solid var(--paper);
   border-width: 0 1.6px 1.6px 0;
   rotate: 42deg;
-}
-.pl-detail.is-swapping > * {
-  animation: pl-swap 0.5s var(--ease-out);
-}
-@keyframes pl-swap {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
 }
 
 /* ── Timetable ── */
@@ -2376,11 +2051,9 @@ th.tt__stop span {
   width: calc((var(--b) - var(--a)) * (100% - 20px));
   height: 11px;
   margin-top: -5.5px;
-  border-radius: 3px;
   background: linear-gradient(90deg, var(--sepia-ink) calc(var(--done) * 100%), transparent 0),
     repeating-linear-gradient(-45deg, var(--sepia-4) 0 1.2px, transparent 1.2px 4px);
   box-shadow: inset 0 0 0 1px var(--sepia-ink);
-  transform-origin: 0 50%;
 }
 tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   --done: 0;
@@ -2405,7 +2078,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   height: 11px;
   margin: -5.5px 0 0 -5.5px;
   rotate: 45deg;
-  border-radius: 2px;
   background: var(--paper);
   box-shadow: inset 0 0 0 1.8px var(--sepia-3);
 }
@@ -2422,7 +2094,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   bottom: 0;
   left: calc(56% + 10px + var(--now) * (44% - 20px));
   width: 1px;
-  background: var(--signal);
+  background: var(--ink);
   pointer-events: none;
 }
 .tt__now::before {
@@ -2433,7 +2105,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--signal);
+  background: var(--ink);
 }
 .tt__now span {
   position: absolute;
@@ -2441,9 +2113,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   left: 50%;
   translate: -50% 0;
   padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--signal);
-  color: #fff;
+  border-radius: var(--r-xs);
+  background: var(--ink);
+  color: var(--paper);
   font-size: 9.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2473,7 +2145,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .bd__col {
   min-height: 350px;
   padding: 10px;
-  border-radius: 12px;
+  border-radius: var(--r);
   background: var(--paper-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -2492,7 +2164,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   place-items: center;
   width: 20px;
   height: 20px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: var(--sepia-ink);
   color: var(--paper);
   font-size: 11px;
@@ -2513,10 +2185,11 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   display: grid;
   gap: 12px;
   padding: 10px 11px;
-  border-radius: 9px;
+  border-radius: var(--r-xs);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
   font-size: 13.5px;
+  transition: box-shadow var(--dur) var(--ease-out);
 }
 .bd__title {
   font-weight: 500;
@@ -2539,7 +2212,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   top: 6px;
   padding: 2px 6px 1px;
   border: 1.5px solid var(--go);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   color: var(--go);
   font-family: var(--mono);
   font-size: 9.5px;
@@ -2548,95 +2221,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   rotate: -8deg;
   opacity: 0.85;
   pointer-events: none;
-}
-
-/* what Mira is looking at */
-.bd__card,
-.tt__bar,
-.tt__station {
-  transition: box-shadow 0.4s var(--ease-out), outline-color 0.4s var(--ease-out);
-}
-.bd__card.is-peer {
-  box-shadow: inset 0 0 0 1.5px var(--sepia-2), var(--shadow);
-}
-.tt__bar.is-peer,
-.tt__station.is-peer {
-  outline: 1.5px solid var(--sepia-2);
-  outline-offset: 3px;
-}
-.pl-stations button.is-peer .pl-name {
-  color: var(--sepia);
-}
-
-/* ── Mira's cursor ── */
-.platform__peer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 5;
-  display: none;
-  align-items: flex-start;
-  pointer-events: none;
-  transform: translate(var(--px, 60%), var(--py, 220px));
-  transition: transform 1.9s cubic-bezier(0.45, 0.05, 0.25, 1);
-}
-.platform.has-peer .platform__peer {
-  display: flex;
-}
-.platform__peer svg {
-  width: 15px;
-  height: 19px;
-  fill: var(--sepia);
-  stroke: #fff;
-  stroke-width: 1.2;
-  filter: drop-shadow(0 2px 3px rgba(46, 26, 14, 0.25));
-}
-.platform__peer span {
-  margin: 15px 0 0 -2px;
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: var(--sepia);
-  color: #fff;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-}
-
-/* ── the points under the window ── */
-.platform__points {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 48px;
-  margin-top: clamp(64px, 8vw, 104px);
-}
-.platform__points .h3 {
-  margin: 18px 0 8px;
-}
-.platform__icon {
-  width: 46px;
-  height: 46px;
-  overflow: visible;
-}
-.platform__icon .i-rail {
-  fill: none;
-  stroke: var(--sepia);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.platform__icon .i-hatch {
-  fill: none;
-  stroke: var(--sepia-3);
-  stroke-width: 1;
-  stroke-linecap: round;
-}
-.platform__icon .i-station {
-  fill: var(--paper);
-  stroke: var(--sepia);
-  stroke-width: 1.5;
-}
-.platform__icon .i-station--now {
-  fill: var(--sepia);
 }
 
 /* ── smaller screens ── */
@@ -2656,14 +2240,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .platform__side {
     display: none;
   }
-  .platform__stage::before {
-    inset: 32px -12px -16px;
-  }
-  .platform__points {
-    grid-template-columns: 1fr;
-    gap: 36px;
-    max-width: 520px;
-  }
 }
 @media (max-width: 720px) {
   .platform__bar {
@@ -2674,7 +2250,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .platform__now > span:not(.dot) {
+  .platform__now > span {
     display: none;
   }
   .platform__tabsbar {
@@ -2723,9 +2299,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .pl-stops {
     grid-column: 1;
     grid-row: auto;
-  }
-  .platform__peer {
-    display: none !important;
   }
 }
 /* without the script the stations are a picture of the line, not controls */
@@ -7009,17 +6582,17 @@ html.is-measured:has(dialog:modal) .header {
 }
 /* without scripts (or before they run) a modal holds the page itself, and keeps the room as the scrollbar's gutter.
    That shows the canvas where the backdrop does not reach: behind a slip it takes the backdrop's tone,
-   the scrim over the paper (twice over when the sign-in slip's "Get a ticket" opens the ticket on top of it).
-   A reader's stays paper, beside its paper drawer. */
+   the scrim over the paper (the scrim is the board's brown at 42%: twice over, when the sign-in slip's "Get a ticket"
+   opens the ticket on top of it, that is 1 - 0.58² = 66.36%). A reader's stays paper, beside its paper drawer. */
 html:not(.is-measured):has(dialog:modal) {
   overflow: hidden !important;
   scrollbar-gutter: stable;
 }
 html:not(.is-measured):has(dialog.sheet:modal) {
-  background-color: rgb(159, 156, 154);
+  background-color: color-mix(in srgb, var(--board) 42%, var(--paper));
 }
 html:not(.is-measured):has(dialog.sheet:modal ~ dialog.sheet:modal) {
-  background-color: rgb(104, 98, 95);
+  background-color: color-mix(in srgb, var(--board) 66.36%, var(--paper));
 }
 /* single sign-on is a script's job: without one, the button and its "or" go, and the email form stands alone */
 .no-js [data-sso],

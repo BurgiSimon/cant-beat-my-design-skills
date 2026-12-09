@@ -1,42 +1,13 @@
 /* Platform: one timetable for every project. A mock of the app (Harbour launch) with three views on a tablist —
-   the project as a line of stations, as a timetable against the calendar, and as platforms of cards — and three
-   points under it. js/platform.js drives the tabs, the stations, the board's cards, Mira's cursor and the clocks. */
+   the project as a line of stations, as a timetable against the calendar, and as platforms of cards. js/platform.js
+   drives the tabs, the stations, the engine's first run, the board's cards and the clocks. */
 
 .platform {
-  --pf-ink: var(--ink);
   overflow: clip;
-}
-.platform__aside {
-  display: grid;
-  gap: 24px;
-  justify-items: start;
-}
-/* what 3.0 brings, where the hero's "What's new" lands */
-.platform__new {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  max-width: 560px;
-  padding-top: 18px;
-  border-top: 1px dashed var(--line-strong);
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--ink-2);
-}
-.platform__new-tag {
-  flex: none;
-  padding: 3px 8px 2px;
-  border-radius: 5px;
-  background: var(--sepia-wash);
-  box-shadow: inset 0 0 0 1px var(--sepia-4);
-  color: var(--sepia);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 
 /* ── small parts the mock shares ── */
+/* people are told apart by their initials, all on one sepia paper */
 .platform .avatar {
   display: inline-grid;
   place-items: center;
@@ -44,7 +15,7 @@
   height: 22px;
   flex: none;
   border-radius: 50%;
-  background: #e8dccf;
+  background: var(--paper-4);
   color: var(--sepia-ink);
   font-family: var(--mono);
   font-size: 9px;
@@ -52,27 +23,12 @@
   letter-spacing: 0.02em;
   box-shadow: 0 0 0 1.5px var(--paper);
 }
-.platform .avatar--ml {
-  background: #dde3d7;
-  color: #2c3a2c;
-}
-.platform .avatar--tr {
-  background: #e9ded0;
-}
-.platform .avatar--sh {
-  background: #e4dbe1;
-  color: #3a2a35;
-}
-.platform .avatar--id {
-  background: #f0e5c8;
-  color: #4a3a12;
-}
 .platform .tag {
   display: inline-flex;
   align-items: center;
   height: 20px;
   padding: 0 7px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   background: var(--sepia-wash);
   color: var(--sepia);
   font-size: 11.5px;
@@ -85,7 +41,7 @@
 }
 .platform .tag--live {
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
 }
 .platform .tag--quiet {
   background: var(--paper-3);
@@ -93,24 +49,9 @@
 }
 
 /* ── the window ── */
-.platform__stage {
-  position: relative;
-}
-/* a sheet of paper under the window, a little wider, like a mount */
-.platform__stage::before {
-  content: "";
-  position: absolute;
-  inset: 48px -28px -28px;
-  border-radius: 24px;
-  background:
-    repeating-linear-gradient(-45deg, rgba(74, 45, 27, 0.045) 0 1px, transparent 1px 7px),
-    var(--paper-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-  z-index: -1;
-}
 .platform__app {
   position: relative;
-  border-radius: 16px;
+  border-radius: var(--r);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-lg);
   overflow: hidden;
@@ -123,7 +64,7 @@
   height: 44px;
   padding: 0 14px 0 16px;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(var(--paper), var(--paper-2));
+  background: var(--paper-2);
 }
 .platform__dots {
   display: inline-flex;
@@ -133,14 +74,14 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #d8c6b4;
+  background: var(--sepia-4);
   box-shadow: inset 0 0 0 0.5px rgba(46, 26, 14, 0.25);
 }
 .platform__dots i:nth-child(2) {
-  background: #c3a78e;
+  background: color-mix(in srgb, var(--sepia-4), var(--sepia-3));
 }
 .platform__dots i:nth-child(3) {
-  background: #a3836b;
+  background: var(--sepia-3);
 }
 .platform__where {
   font-size: 11.5px;
@@ -192,19 +133,6 @@
   border-right: 1px solid var(--line);
   font-size: 13.5px;
 }
-.platform__search {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 34px;
-  padding: 0 6px 0 11px;
-  margin-bottom: 14px;
-  border-radius: 8px;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  color: var(--muted);
-  font-size: 13px;
-}
 .platform__side-label {
   margin: 10px 0 4px 8px;
   font-size: 10.5px;
@@ -225,7 +153,7 @@
   gap: 9px;
   height: 32px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   color: var(--text);
 }
 .platform__teams li {
@@ -234,7 +162,7 @@
 .platform__teams .avatar {
   width: 18px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   font-size: 9px;
   box-shadow: none;
 }
@@ -327,11 +255,12 @@
   padding: 0 20px;
   border-bottom: 1px solid var(--line);
 }
+/* a toggle of three views: a pill track, pill tabs and a pill of paper under the chosen one */
 .platform__tabs {
   position: relative;
   display: inline-flex;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: var(--r-pill);
   background: var(--paper-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -340,7 +269,7 @@
   z-index: 1;
   height: 30px;
   padding: 0 14px;
-  border-radius: 7px;
+  border-radius: var(--r-pill);
   font-size: 13.5px;
   font-weight: 500;
   color: var(--muted);
@@ -362,12 +291,12 @@
   height: calc(100% - 6px);
   width: var(--w, 0);
   transform: translateX(var(--x, 0));
-  border-radius: 7px;
+  border-radius: var(--r-pill);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
   transition:
-    transform 0.55s var(--ease-out),
-    width 0.55s var(--ease-out);
+    transform var(--dur) var(--ease-out),
+    width var(--dur) var(--ease-out);
   opacity: 0;
 }
 .platform__tabs.has-ink .platform__tab-ink {
@@ -494,33 +423,6 @@
   width: 100%;
   height: 100%;
 }
-.pl-puff {
-  position: absolute;
-  right: 5px;
-  top: -4px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--sepia-2);
-  opacity: 0;
-}
-.platform.is-on .pv-line.is-active .pl-puff {
-  animation: pl-puff 1.8s var(--ease-out) infinite;
-}
-@keyframes pl-puff {
-  0% {
-    opacity: 0;
-    transform: translate(0, 2px) scale(0.5);
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-16px, -14px) scale(1.9);
-  }
-}
 .pl-stations li {
   position: absolute;
   top: 0;
@@ -531,7 +433,7 @@
   display: grid;
   justify-items: center;
   padding: 0 4px 4px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   text-align: center;
 }
 .pl-dot {
@@ -543,7 +445,7 @@
   background: var(--paper);
   box-shadow: inset 0 0 0 2px var(--sepia-3);
   transition:
-    scale 0.4s var(--ease-back),
+    scale var(--dur) var(--ease-out),
     box-shadow var(--dur) var(--ease-out);
 }
 .is-done .pl-dot {
@@ -557,33 +459,15 @@
   top: 3.4px;
   width: 4px;
   height: 6.5px;
-  border: solid #fff;
+  border: solid var(--paper);
   border-width: 0 1.6px 1.6px 0;
   rotate: 42deg;
 }
 .is-current .pl-dot {
   box-shadow: inset 0 0 0 2.5px var(--ink), 0 0 0 4px var(--paper), 0 0 0 5px var(--line-strong);
 }
-.platform.is-on .pv-line.is-active .is-current .pl-dot::before {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink);
-  animation: pl-ring 2.4s var(--ease-out) infinite;
-}
-@keyframes pl-ring {
-  0% {
-    opacity: 0.6;
-    scale: 1;
-  }
-  100% {
-    opacity: 0;
-    scale: 2.4;
-  }
-}
 .is-end .pl-dot {
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   rotate: 45deg;
   width: 14px;
   height: 14px;
@@ -599,7 +483,7 @@
   background: linear-gradient(currentColor, currentColor) 50% 100% / 0 1px no-repeat;
   transition:
     color var(--dur) var(--ease-out),
-    background-size 0.45s var(--ease-out);
+    background-size var(--dur) var(--ease-out);
 }
 .pl-stations li:not(.is-done, .is-current) .pl-name {
   color: var(--muted);
@@ -651,11 +535,11 @@
   align-items: center;
   height: 22px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   font-size: 12px;
   font-weight: 500;
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   translate: 0 -3px;
 }
 .pl-detail__status[data-state="done"] {
@@ -700,7 +584,7 @@
   width: 15px;
   height: 15px;
   flex: none;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   box-shadow: inset 0 0 0 1.5px var(--sepia-3);
 }
 .is-done > .pl-check {
@@ -714,18 +598,9 @@
   top: 2.4px;
   width: 4px;
   height: 7px;
-  border: solid #fff;
+  border: solid var(--paper);
   border-width: 0 1.6px 1.6px 0;
   rotate: 42deg;
-}
-.pl-detail.is-swapping > * {
-  animation: pl-swap 0.5s var(--ease-out);
-}
-@keyframes pl-swap {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
 }
 
 /* ── Timetable ── */
@@ -816,11 +691,9 @@ th.tt__stop span {
   width: calc((var(--b) - var(--a)) * (100% - 20px));
   height: 11px;
   margin-top: -5.5px;
-  border-radius: 3px;
   background: linear-gradient(90deg, var(--sepia-ink) calc(var(--done) * 100%), transparent 0),
     repeating-linear-gradient(-45deg, var(--sepia-4) 0 1.2px, transparent 1.2px 4px);
   box-shadow: inset 0 0 0 1px var(--sepia-ink);
-  transform-origin: 0 50%;
 }
 tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   --done: 0;
@@ -845,7 +718,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   height: 11px;
   margin: -5.5px 0 0 -5.5px;
   rotate: 45deg;
-  border-radius: 2px;
   background: var(--paper);
   box-shadow: inset 0 0 0 1.8px var(--sepia-3);
 }
@@ -862,7 +734,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   bottom: 0;
   left: calc(56% + 10px + var(--now) * (44% - 20px));
   width: 1px;
-  background: var(--signal);
+  background: var(--ink);
   pointer-events: none;
 }
 .tt__now::before {
@@ -873,7 +745,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--signal);
+  background: var(--ink);
 }
 .tt__now span {
   position: absolute;
@@ -881,9 +753,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   left: 50%;
   translate: -50% 0;
   padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--signal);
-  color: #fff;
+  border-radius: var(--r-xs);
+  background: var(--ink);
+  color: var(--paper);
   font-size: 9.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -913,7 +785,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .bd__col {
   min-height: 350px;
   padding: 10px;
-  border-radius: 12px;
+  border-radius: var(--r);
   background: var(--paper-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -932,7 +804,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   place-items: center;
   width: 20px;
   height: 20px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: var(--sepia-ink);
   color: var(--paper);
   font-size: 11px;
@@ -953,10 +825,11 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   display: grid;
   gap: 12px;
   padding: 10px 11px;
-  border-radius: 9px;
+  border-radius: var(--r-xs);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
   font-size: 13.5px;
+  transition: box-shadow var(--dur) var(--ease-out);
 }
 .bd__title {
   font-weight: 500;
@@ -979,7 +852,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   top: 6px;
   padding: 2px 6px 1px;
   border: 1.5px solid var(--go);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   color: var(--go);
   font-family: var(--mono);
   font-size: 9.5px;
@@ -988,95 +861,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   rotate: -8deg;
   opacity: 0.85;
   pointer-events: none;
-}
-
-/* what Mira is looking at */
-.bd__card,
-.tt__bar,
-.tt__station {
-  transition: box-shadow 0.4s var(--ease-out), outline-color 0.4s var(--ease-out);
-}
-.bd__card.is-peer {
-  box-shadow: inset 0 0 0 1.5px var(--sepia-2), var(--shadow);
-}
-.tt__bar.is-peer,
-.tt__station.is-peer {
-  outline: 1.5px solid var(--sepia-2);
-  outline-offset: 3px;
-}
-.pl-stations button.is-peer .pl-name {
-  color: var(--sepia);
-}
-
-/* ── Mira's cursor ── */
-.platform__peer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 5;
-  display: none;
-  align-items: flex-start;
-  pointer-events: none;
-  transform: translate(var(--px, 60%), var(--py, 220px));
-  transition: transform 1.9s cubic-bezier(0.45, 0.05, 0.25, 1);
-}
-.platform.has-peer .platform__peer {
-  display: flex;
-}
-.platform__peer svg {
-  width: 15px;
-  height: 19px;
-  fill: var(--sepia);
-  stroke: #fff;
-  stroke-width: 1.2;
-  filter: drop-shadow(0 2px 3px rgba(46, 26, 14, 0.25));
-}
-.platform__peer span {
-  margin: 15px 0 0 -2px;
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: var(--sepia);
-  color: #fff;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-}
-
-/* ── the points under the window ── */
-.platform__points {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 48px;
-  margin-top: clamp(64px, 8vw, 104px);
-}
-.platform__points .h3 {
-  margin: 18px 0 8px;
-}
-.platform__icon {
-  width: 46px;
-  height: 46px;
-  overflow: visible;
-}
-.platform__icon .i-rail {
-  fill: none;
-  stroke: var(--sepia);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.platform__icon .i-hatch {
-  fill: none;
-  stroke: var(--sepia-3);
-  stroke-width: 1;
-  stroke-linecap: round;
-}
-.platform__icon .i-station {
-  fill: var(--paper);
-  stroke: var(--sepia);
-  stroke-width: 1.5;
-}
-.platform__icon .i-station--now {
-  fill: var(--sepia);
 }
 
 /* ── smaller screens ── */
@@ -1096,14 +880,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .platform__side {
     display: none;
   }
-  .platform__stage::before {
-    inset: 32px -12px -16px;
-  }
-  .platform__points {
-    grid-template-columns: 1fr;
-    gap: 36px;
-    max-width: 520px;
-  }
 }
 @media (max-width: 720px) {
   .platform__bar {
@@ -1114,7 +890,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .platform__now > span:not(.dot) {
+  .platform__now > span {
     display: none;
   }
   .platform__tabsbar {
@@ -1163,9 +939,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .pl-stops {
     grid-column: 1;
     grid-row: auto;
-  }
-  .platform__peer {
-    display: none !important;
   }
 }
 /* without the script the stations are a picture of the line, not controls */
