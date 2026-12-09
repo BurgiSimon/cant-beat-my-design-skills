@@ -1,7 +1,8 @@
 // The footer's engraving, in motion: the viaduct builds itself course by course the first time it comes into view,
 // then a train runs across it on a loop, chuffing steam from its chimney four times a turn of its drivers. The steam
 // parts round the pointer; the scroll's speed hurries the train; a click on the engine pulls its whistle (a jet of
-// white steam and, made in WebAudio, its sound). Under reduced motion the plate is printed once, train mid-crossing.
+// white steam and, made in WebAudio, its sound). Under reduced motion the plate is printed once, train mid-crossing
+// (reprinted only if its box changes), and there is no whistle to pull.
 import { $, calm, fine, loopWhileVisible, once, clamp, damp, lenis, emit } from "./core.js";
 import { drawViaduct, makeTrain, drawTrain, Steam, TRAIN } from "./engraving.js";
 
@@ -22,13 +23,6 @@ export default function init(root) {
   const ctx = canvas.getContext("2d");
   if (!pctx || !ctx) return;
   root.classList.add("is-armed");
-
-  // a real button for the whistle, for keyboards (it shows when focused)
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "footer__whistle";
-  button.textContent = "Pull the whistle";
-  scene.append(button);
 
   const st = {
     w: 0,
@@ -246,13 +240,64 @@ export default function init(root) {
   }
 
   function whistle() {
-    if (calm) return;
     if (st.gap > 0) return; // no train on the bridge
     if (st.whistle > 0.4) return;
     st.whistle = 1.15;
     sound();
     emit("whistle");
   }
+
+  // ── reduced motion: one print, the train mid-crossing as in the shot, its steam laid out behind it ──
+  function still() {
+    size();
+    st.built = 1;
+    paintPlate();
+    // mid-span where it fits (as in the shot); on a narrow screen pulled back so the engine is still in view
+    const end = Math.min(st.wu / 2 - 125, Math.max((st.wu - TRAIN.length) / 2, st.wu - TRAIN.length - 28));
+    st.x = end - BASE_SPEED * 5.2;
+    st.speed = BASE_SPEED;
+    // a reprint (after a resize) replays the first print exactly: fresh steam, its generator and the drivers' phase
+    Object.assign(steam, new Steam(9));
+    st.turn = st.chuff = st.draft = 0;
+    const real = Math.random;
+    let seed = 42;
+    Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 5.2 * 30; i++) step(1 / 30);
+    Math.random = real;
+    st.x = end;
+    draw();
+    root.classList.add("is-live", "is-in");
+  }
+
+  if (calm) {
+    const go = () => still();
+    if (document.fonts?.ready) document.fonts.ready.then(go);
+    else go();
+    // reprinted to its new box once the box has its new size (a window's resize event comes before the scene's
+    // height has followed its width, which squashed the print); a rotation or a drag settles first
+    if (window.ResizeObserver) {
+      let t;
+      new ResizeObserver(() => {
+        clearTimeout(t);
+        t = setTimeout(() => {
+          const r = scene.getBoundingClientRect();
+          if (st.cache && (Math.round(r.width) !== st.w || Math.round(r.height) !== st.h)) still();
+        }, 80);
+      }).observe(scene);
+    } else addEventListener("resize", () => {
+      st.w = 0;
+      still();
+    });
+    // and nothing to pull: a still has no whistle, so neither a button nor the engine under the pointer offers one
+    return;
+  }
+
+  // a real button for the whistle, for keyboards (it shows when focused)
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "footer__whistle";
+  button.textContent = "Pull the whistle";
+  scene.append(button);
 
   // ── pointer: the steam parts round it; over the engine it offers the whistle ──
   const toLocal = (e) => {
@@ -294,49 +339,22 @@ export default function init(root) {
   });
   button.addEventListener("click", whistle);
 
-  // ── reduced motion: one print, the train mid-crossing as in the shot, its steam laid out behind it ──
-  function still() {
-    size();
-    st.built = 1;
-    paintPlate();
-    // mid-span where it fits (as in the shot); on a narrow screen pulled back so the engine is still in view
-    const end = Math.min(st.wu / 2 - 125, Math.max((st.wu - TRAIN.length) / 2, st.wu - TRAIN.length - 28));
-    st.x = end - BASE_SPEED * 5.2;
-    st.speed = BASE_SPEED;
-    const real = Math.random;
-    let seed = 42;
-    Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 5.2 * 30; i++) step(1 / 30);
-    Math.random = real;
-    st.x = end;
-    draw();
-    root.classList.add("is-live", "is-in");
-  }
-
-  if (calm) {
-    const go = () => still();
-    if (document.fonts?.ready) document.fonts.ready.then(go);
-    else go();
-    addEventListener("resize", () => {
-      st.w = 0;
-      still();
-    });
-    return;
-  }
-
   size();
   root.classList.add("is-live");
   // pre-roll a little steam so the very first frame isn't bare if the visitor arrives mid-run
   let started = false;
-  once(
-    scene,
-    () => {
+  const start = () => {
+    if (!started) {
       started = true;
       st.buildStart = performance.now();
-      root.classList.add("is-in");
-    },
-    "0px 0px -18% 0px",
-  );
+    }
+    root.classList.add("is-in");
+  };
+  once(scene, start, "0px 0px -18% 0px");
+  // a keyboard can reach the links before the scroll brings the scene up: focus in the footer starts the show too,
+  // so a focused link is never invisible (and once shown, the type stays)
+  root.addEventListener("focusin", start, { once: true });
+  if (root.contains(document.activeElement)) start();
   // arriving straight at the bottom (a deep link, a restored position) is no reason to skip the show
   let ro;
   if (window.ResizeObserver) {

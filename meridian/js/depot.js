@@ -2,8 +2,9 @@
 // living a little: the signal box's chimney smokes and its signal clears; the Journal's semaphore drops to clear when
 // you reach for its note, the watch keeps real time and beats five times a second, a train crosses the bridge. The
 // line so far is scrubbed by the scroll, station by station. Notes open in a drawer. The telegram is validated,
-// counted, pasted up as tape, "sent" and comes back stamped RECEIVED. Under reduced motion it all rests.
-import { $, $$, calm, fine, gsap, ScrollTrigger, loopWhileVisible, once, stopScroll, resumeScroll } from "./core.js";
+// counted, pasted up as tape, "sent" and comes back stamped RECEIVED. Under reduced motion it all rests (the watch
+// and the depots' clocks still keep the time, set on the minute). Without scripts each drawing is a print (85-depot).
+import { $, $$, calm, fine, gsap, ScrollTrigger, loopWhileVisible, onScreen, once, scrollTo, stopScroll, resumeScroll } from "./core.js";
 import { INK, INK_DEEP, PAPER, rng, makeTrain, drawTrain, Steam, TRAIN } from "./engraving.js";
 
 const TAU = Math.PI * 2;
@@ -655,6 +656,10 @@ const ARTS = {
     C: [214, 160],
     R: 92,
     state: () => ({ last: -1 }),
+    // at rest it still keeps the time, to the minute (redrawn on the minute, see arts()), its small seconds at the top
+    rest(s) {
+      s.still = true;
+    },
     base(ctx, r, lw) {
       const [cx, cy] = this.C;
       const R = this.R;
@@ -791,7 +796,7 @@ const ARTS = {
     },
     live(ctx, s, lw) {
       const [cx, cy] = this.C;
-      const now = new Date(s.time ?? Date.now());
+      const now = new Date(s.still ? Math.floor(Date.now() / 60000) * 60000 : (s.time ?? Date.now()));
       const sec = Math.floor((now.getSeconds() + now.getMilliseconds() / 1000) * 5) / 5;
       const min = now.getMinutes() + sec / 60;
       const hr = (now.getHours() % 12) + min / 60;
@@ -1103,6 +1108,8 @@ function arts(root) {
     // in the reader the signal clears and the train runs on its own
     if (c.closest(".reader")) art.s.auto = true;
     if (!calm) loopWhileVisible(c, (t, dt) => art.tick(t, dt), "60px 0px");
+    // at rest the watch is set once a minute, on the minute, while it is on screen (no frame loop)
+    else if (art.spec === ARTS.watch) everyMinute(c, () => art.draw());
     return art;
   });
   // the numerals are type: redraw once the fonts are in
@@ -1186,7 +1193,22 @@ function readers(root) {
     if (cta) cta.closest("dialog").close();
   });
   for (const d of dialogs) {
-    new MutationObserver(() => (d.open ? stopScroll() : resumeScroll())).observe(d, { attributes: true, attributeFilter: ["open"] });
+    // the page holds still while a note is open, and until its drawer has slid out again (calm has no slide): letting
+    // go sooner would bring the scrollbar back under the moving drawer, which sits against the window's edge
+    new MutationObserver(() => {
+      if (d.open) return stopScroll();
+      if (calm) return resumeScroll();
+      let gone = false;
+      const go = () => {
+        if (gone) return;
+        gone = true;
+        d.removeEventListener("transitionend", end);
+        if (!d.open) resumeScroll();
+      };
+      const end = (e) => e.target === d && e.propertyName === "translate" && go();
+      d.addEventListener("transitionend", end);
+      setTimeout(go, 700);
+    }).observe(d, { attributes: true, attributeFilter: ["open"] });
     // light dismiss where the browser has no closedby
     if (!("closedBy" in HTMLDialogElement.prototype)) {
       d.addEventListener("click", (e) => {
@@ -1230,7 +1252,21 @@ function clocks(root) {
     }
   };
   update();
-  loopWhileVisible(els[0].closest("ul") || els[0], update);
+  // the time changes once a minute: set it on the minute while the clocks are on screen (no frame loop)
+  everyMinute(els[0].closest("ul") || els[0], update);
+}
+
+/** Call fn on every minute (and as el comes on screen) while el is on screen. */
+function everyMinute(el, fn) {
+  let id = 0;
+  const next = () => {
+    fn();
+    id = setTimeout(next, 60000 - (Date.now() % 60000) + 50);
+  };
+  onScreen(el, (vis) => {
+    clearTimeout(id);
+    if (vis) next();
+  });
 }
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1328,6 +1364,10 @@ function telegram(root) {
     slip.hidden = false;
     slip.classList.remove("is-stamped");
     slip.focus({ preventScroll: true });
+    // the slip is shorter than the form: on a phone its head (and the stamp) can now be above the screen or under
+    // the header, so bring it down into view
+    const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    if (slip.getBoundingClientRect().top < pad) scrollTo(slip, { offset: -12 });
     if (calm) return;
     if (gsap) gsap.fromTo(slip, { y: 14, rotate: -0.6, opacity: 0 }, { y: 0, rotate: 0, opacity: 1, duration: 0.7, ease: "power3.out" });
     setTimeout(() => {

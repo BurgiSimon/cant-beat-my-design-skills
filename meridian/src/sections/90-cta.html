@@ -5,7 +5,7 @@
           <h2 class="cta__title title" id="cta-title" data-split>All <em>aboard.</em></h2>
           <p class="lede" data-reveal>Lay your first line in five minutes. It’s free for up to three people, and it keeps time from the very first station.</p>
           <div class="cta__actions" data-reveal>
-            <button class="btn btn--ink btn--lg" type="button" data-open="ticket" data-plan="single" data-magnetic="0.2" data-cursor="Board">
+            <button class="btn btn--ink btn--lg" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-plan="single" data-magnetic="0.2" data-cursor="Board">
               <span class="roll"><span>Get a ticket</span><span aria-hidden="true">Get a ticket</span></span>
               <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg>
             </button>
@@ -17,16 +17,17 @@
             <p class="cta__board-head mono" aria-hidden="true"><span>Time</span><span>Destination</span><span>Plat.</span><span>Departs in</span></p>
             <p class="cta__board-row">
               <span class="visually-hidden">Next departure: </span>
-              <span class="cta__time" data-cta-at>--:--</span>
+              <span class="cta__time" data-cta-at>10:15</span>
               <span class="cta__dest">Shipped</span>
               <span class="cta__plat">1</span>
-              <span class="cta__in"><span class="visually-hidden">, departs in </span><span class="cta__count" data-cta-in>--:--</span></span>
+              <span class="cta__in"><span class="visually-hidden">, departs in </span><span class="cta__count" data-cta-in>07:00</span></span>
             </p>
           </div>
         </div>
 
         <figure class="cta__face" data-reveal>
-          <svg class="cta__clock" viewBox="0 0 480 520" role="img" aria-labelledby="cta-clock-title" data-clock>
+          <div class="cta__dial">
+            <svg class="cta__clock" viewBox="0 0 480 520" role="img" aria-labelledby="cta-clock-title" data-clock>
               <title id="cta-clock-title">The station clock at platform 1</title>
               <defs>
                 <pattern id="cta-hatch" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path d="M0 .5h2.6" stroke="currentColor" stroke-width=".7" /></pattern>
@@ -61,15 +62,22 @@
               <text class="cta__maker-sub" x="240" y="230">Railway time</text>
               <text class="cta__maker-place" x="240" y="348">LEEDS · 2021</text>
               <path d="M76.82 210.07A176 176 0 0 1 215.51 101.71A196 196 0 0 0 76.82 210.07z" fill="url(#cta-hatch)" opacity=".35" />
-              <g class="cta__shadow" transform="translate(4 6)"><path d="M240 172C249 182 254 191 246 200C243 203 242.4 205 243 210L243 298A9 9 0 1 1 237 298L237 210C237.6 205 237 203 234 200C226 191 231 182 240 172Z" transform="rotate(304 240 276)" data-hand-shadow="hour" /></g>
-              <g class="cta__shadow" transform="translate(4 6)"><path d="M240 116L243.6 144L243 304A11 11 0 1 1 237 304L236.4 144Z" transform="rotate(48 240 276)" data-hand-shadow="minute" /></g>
-              <g class="cta__shadow" transform="translate(4 6)"><path d="M239.1 116h1.8v186l5 12-5.9 14-5.9-14 5-12z" transform="rotate(0 240 276)" data-hand-shadow="second" /></g>
-              <g class="cta__hand cta__hand--hour" transform="rotate(304 240 276)" data-hand="hour"><path d="M240 172C249 182 254 191 246 200C243 203 242.4 205 243 210L243 298A9 9 0 1 1 237 298L237 210C237.6 205 237 203 234 200C226 191 231 182 240 172Z" /><circle cx="240" cy="190" r="3.2" class="hole" /><circle cx="240" cy="306" r="3.6" class="hole" /></g>
-              <g class="cta__hand cta__hand--minute" transform="rotate(48 240 276)" data-hand="minute"><path d="M240 116L243.6 144L243 304A11 11 0 1 1 237 304L236.4 144Z" /><circle cx="240" cy="314" r="5" class="hole" /></g>
-              <g class="cta__hand cta__hand--second" transform="rotate(0 240 276)" data-hand="second"><path d="M239.1 116h1.8v186l5 12-5.9 14-5.9-14 5-12z" /></g>
+              <g class="cta__shadow" transform="translate(4 6)"><path d="M240 172C249 182 254 191 246 200C243 203 242.4 205 243 210L243 298A9 9 0 1 1 237 298L237 210C237.6 205 237 203 234 200C226 191 231 182 240 172Z" data-hand-shadow="hour" /></g>
+              <g class="cta__shadow" transform="translate(4 6)"><path d="M240 116L243.6 144L243 304A11 11 0 1 1 237 304L236.4 144Z" data-hand-shadow="minute" /></g>
+            </svg>
+            <!-- the hands lie over the dial as drawings of their own, in the same units, so the seconds hand and its
+                 shadow turn as whole layers (the browser turns them without laying the clock out again) -->
+            <svg class="cta__layer" viewBox="0 0 480 520" aria-hidden="true" focusable="false" data-hand-shadow="second"><g class="cta__shadow" transform="translate(4 6)"><path d="M239.1 116h1.8v186l5 12-5.9 14-5.9-14 5-12z" /></g></svg>
+            <svg class="cta__layer" viewBox="0 0 480 520" aria-hidden="true" focusable="false">
+              <g class="cta__hand cta__hand--hour" data-hand="hour"><path d="M240 172C249 182 254 191 246 200C243 203 242.4 205 243 210L243 298A9 9 0 1 1 237 298L237 210C237.6 205 237 203 234 200C226 191 231 182 240 172Z" /><circle cx="240" cy="190" r="3.2" class="hole" /><circle cx="240" cy="306" r="3.6" class="hole" /></g>
+              <g class="cta__hand cta__hand--minute" data-hand="minute"><path d="M240 116L243.6 144L243 304A11 11 0 1 1 237 304L236.4 144Z" /><circle cx="240" cy="314" r="5" class="hole" /></g>
+            </svg>
+            <svg class="cta__layer" viewBox="0 0 480 520" aria-hidden="true" focusable="false" data-hand="second"><g class="cta__hand cta__hand--second"><path d="M239.1 116h1.8v186l5 12-5.9 14-5.9-14 5-12z" /></g></svg>
+            <svg class="cta__layer" viewBox="0 0 480 520" aria-hidden="true" focusable="false">
               <circle cx="240" cy="276" r="9" class="cta__boss" />
               <circle cx="237.6" cy="273.6" r="2.4" fill="#fff" opacity=".7" />
             </svg>
+          </div>
           <figcaption class="cta__caption mono"><span class="dot" aria-hidden="true"></span> <span data-cta-now>Railway time</span></figcaption>
         </figure>
       </div>

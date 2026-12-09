@@ -2,7 +2,7 @@
       <div class="container">
         <header class="section-head section-head--split">
           <div>
-            <p class="eyebrow">Integrations</p>
+            <p class="eyebrow" data-reveal>Integrations</p>
             <h2 class="title" id="integrations-title" data-split>Change here for <em>every</em> tool.</h2>
           </div>
           <p class="lede" data-reveal>Meridian runs on the main line; the tools your crew already uses join it at their own station. Updates travel both ways, so nobody copies a status from one window to another again.</p>
@@ -62,7 +62,6 @@
                 <text x="590" y="196" text-anchor="middle">TRACK</text>
                 <text x="925" y="196" text-anchor="middle">DELIVER</text>
               </g>
-                <circle class="integrations__train" r="5" cx="-20" cy="-20" />
                 <g class="integrations__cartouche" transform="translate(30 30)">
                   <text class="integrations__cart-title" x="0" y="14">The Meridian Line</text>
                   <text class="integrations__cart-sub" x="0" y="30">CONNECTIONS · NOT TO SCALE</text>
@@ -73,36 +72,175 @@
               </g>
                 <g class="integrations__north" transform="translate(964 46)"><path d="M0-16 6 8 0 3-6 8Z" /><text y="22" text-anchor="middle">N</text></g>
               </svg>
-              <ul class="integrations__stations" role="list" aria-label="Stations: choose one to see what it carries">
-          <li><button class="integrations__stn integrations__stn--up" type="button" data-st="chat" aria-pressed="true" style="--x:21.00%;--y:27.27%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Chat</span><span class="integrations__code mono" aria-hidden="true">CH</span></button></li>
-          <li><button class="integrations__stn integrations__stn--up" type="button" data-st="code" aria-pressed="false" style="--x:38.00%;--y:17.27%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Code</span><span class="integrations__code mono" aria-hidden="true">CD</span></button></li>
-          <li><button class="integrations__stn integrations__stn--up" type="button" data-st="design" aria-pressed="false" style="--x:55.00%;--y:23.64%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Design</span><span class="integrations__code mono" aria-hidden="true">DS</span></button></li>
-          <li><button class="integrations__stn integrations__stn--up" type="button" data-st="docs" aria-pressed="false" style="--x:72.00%;--y:16.82%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Docs</span><span class="integrations__code mono" aria-hidden="true">DC</span></button></li>
-          <li><button class="integrations__stn integrations__stn--up" type="button" data-st="calendar" aria-pressed="false" style="--x:89.00%;--y:22.73%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Calendar</span><span class="integrations__code mono" aria-hidden="true">CL</span></button></li>
-          <li><button class="integrations__stn integrations__stn--down" type="button" data-st="mail" aria-pressed="false" style="--x:26.00%;--y:78.64%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Mail</span><span class="integrations__code mono" aria-hidden="true">ML</span></button></li>
-          <li><button class="integrations__stn integrations__stn--down" type="button" data-st="support" aria-pressed="false" style="--x:43.00%;--y:83.64%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Support</span><span class="integrations__code mono" aria-hidden="true">SP</span></button></li>
-          <li><button class="integrations__stn integrations__stn--down" type="button" data-st="analytics" aria-pressed="false" style="--x:60.00%;--y:78.18%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Analytics</span><span class="integrations__code mono" aria-hidden="true">AN</span></button></li>
-          <li><button class="integrations__stn integrations__stn--down" type="button" data-st="webhooks" aria-pressed="false" style="--x:77.00%;--y:83.18%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Webhooks</span><span class="integrations__code mono" aria-hidden="true">WH</span></button></li>
-          <li><button class="integrations__stn integrations__stn--down" type="button" data-st="api" aria-pressed="false" style="--x:94.00%;--y:76.36%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">API</span><span class="integrations__code mono" aria-hidden="true">API</span></button></li>
+              <span class="integrations__train" aria-hidden="true"></span>
+              <ul class="integrations__stations" role="list" aria-label="Stations: each carries its own kind of tool">
+          <li><a class="integrations__stn integrations__stn--up" href="#int-chat" data-st="chat" style="--x:21.00%;--y:27.27%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Chat</span><span class="integrations__code mono" aria-hidden="true">CH</span></a></li>
+          <li><a class="integrations__stn integrations__stn--up" href="#int-code" data-st="code" style="--x:38.00%;--y:17.27%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Code</span><span class="integrations__code mono" aria-hidden="true">CD</span></a></li>
+          <li><a class="integrations__stn integrations__stn--up" href="#int-design" data-st="design" style="--x:55.00%;--y:23.64%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Design</span><span class="integrations__code mono" aria-hidden="true">DS</span></a></li>
+          <li><a class="integrations__stn integrations__stn--up" href="#int-docs" data-st="docs" style="--x:72.00%;--y:16.82%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Docs</span><span class="integrations__code mono" aria-hidden="true">DC</span></a></li>
+          <li><a class="integrations__stn integrations__stn--up" href="#int-calendar" data-st="calendar" style="--x:89.00%;--y:22.73%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Calendar</span><span class="integrations__code mono" aria-hidden="true">CL</span></a></li>
+          <li><a class="integrations__stn integrations__stn--down" href="#int-mail" data-st="mail" style="--x:26.00%;--y:78.64%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Mail</span><span class="integrations__code mono" aria-hidden="true">ML</span></a></li>
+          <li><a class="integrations__stn integrations__stn--down" href="#int-support" data-st="support" style="--x:43.00%;--y:83.64%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Support</span><span class="integrations__code mono" aria-hidden="true">SP</span></a></li>
+          <li><a class="integrations__stn integrations__stn--down" href="#int-analytics" data-st="analytics" style="--x:60.00%;--y:78.18%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Analytics</span><span class="integrations__code mono" aria-hidden="true">AN</span></a></li>
+          <li><a class="integrations__stn integrations__stn--down" href="#int-webhooks" data-st="webhooks" style="--x:77.00%;--y:83.18%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Webhooks</span><span class="integrations__code mono" aria-hidden="true">WH</span></a></li>
+          <li><a class="integrations__stn integrations__stn--down" href="#int-api" data-st="api" style="--x:94.00%;--y:76.36%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">API</span><span class="integrations__code mono" aria-hidden="true">API</span></a></li>
               </ul>
             </div>
           </div>
           <p class="integrations__hint mono" aria-hidden="true">Drag the map →</p>
 
-          <div class="integrations__panel" aria-live="polite" data-panel>
-            <div class="integrations__panel-name">
-              <p class="mono integrations__panel-code" data-p-code>Platform CH · 9 apps</p>
-              <p class="integrations__panel-title" data-p-name>Chat</p>
+          <!-- what each station carries: listed without scripts, one at a time with them (integrations.js) -->
+          <div class="integrations__panels" aria-live="polite">
+            <div class="integrations__panel is-on" id="int-chat" data-panel="chat">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform CH · 9 apps</p>
+                <h3 class="integrations__panel-title">Chat</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Station updates post to the channel that follows the line</li>
+                <li>A reply in the thread becomes a note on its stop</li>
+                <li>Ask for any line by name, right in the conversation</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Instantly</dd></div>
+              </dl>
             </div>
-            <ul class="integrations__panel-list" role="list" data-p-list>
-              <li>Station updates post to the channel that follows the line</li>
-              <li>A reply in the thread becomes a note on its stop</li>
-              <li>Ask for any line by name, right in the conversation</li>
-            </ul>
-            <dl class="integrations__panel-meta">
-              <div><dt class="mono">Direction</dt><dd data-p-dir>Two-way</dd></div>
-              <div><dt class="mono">Runs</dt><dd data-p-every>Instantly</dd></div>
-            </dl>
+            <div class="integrations__panel" id="int-code" data-panel="code">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform CD · 7 apps</p>
+                <h3 class="integrations__panel-title">Code</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>A merged change moves its stop along the line</li>
+                <li>Branches and reviews show on the stop they belong to</li>
+                <li>A failing build sets that stop’s signal to red</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Instantly</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-design" data-panel="design">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform DS · 6 apps</p>
+                <h3 class="integrations__panel-title">Design</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Frames attach to the stop they were drawn for</li>
+                <li>Comments arrive as notes, and close when the frame does</li>
+                <li>A new version nudges whoever is waiting on it</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Every 30 seconds</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-docs" data-panel="docs">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform DC · 8 apps</p>
+                <h3 class="integrations__panel-title">Docs</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Briefs and specs travel with the line they describe</li>
+                <li>A checklist in a doc becomes a run of stops</li>
+                <li>Each arrival drafts its own release note</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Every 30 seconds</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-calendar" data-panel="calendar">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform CL · 5 apps</p>
+                <h3 class="integrations__panel-title">Calendar</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Stations appear as markers on everyone’s calendar</li>
+                <li>Leave and holidays move the timetable, not the people</li>
+                <li>A stop shows who is away the week it is due</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Every 5 minutes</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-mail" data-panel="mail">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform ML · 6 apps</p>
+                <h3 class="integrations__panel-title">Mail</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Forward an email to a line and it becomes a stop</li>
+                <li>Friday’s arrivals board lands in every inbox</li>
+                <li>Clients answer updates without an account</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>In, and a digest out</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Instantly</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-support" data-panel="support">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform SP · 5 apps</p>
+                <h3 class="integrations__panel-title">Support</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Pin a ticket to the stop that fixes it</li>
+                <li>The customer hears when the fix arrives</li>
+                <li>Volume by line shows up on the board</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Every minute</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-analytics" data-panel="analytics">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform AN · 6 apps</p>
+                <h3 class="integrations__panel-title">Analytics</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Each station can carry the number it should move</li>
+                <li>After an arrival, the line shows what changed</li>
+                <li>Charts ride along on the arrivals board</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Read only</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Hourly</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-webhooks" data-panel="webhooks">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform WH · every event</p>
+                <h3 class="integrations__panel-title">Webhooks</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Every signal, stop and arrival fires an event</li>
+                <li>Signed payloads, retried for a full day</li>
+                <li>Filter by line, crew or station</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Outbound</dd></div>
+                <div><dt class="mono">Runs</dt><dd>As it happens</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-api" data-panel="api">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform API · REST</p>
+                <h3 class="integrations__panel-title">API</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Everything the app can do, over a documented API</li>
+                <li>Tokens scoped to one line or one crew</li>
+                <li>Typed clients in three languages</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>On request</dd></div>
+              </dl>
+            </div>
           </div>
         </div>
 

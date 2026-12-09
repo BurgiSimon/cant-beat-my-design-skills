@@ -2,9 +2,9 @@
 // becomes a journey: the line ahead is laid as you go, the footer's train runs it from station to station (each car
 // following the curve on its own bogies, steam chuffing by the distance run), each station's card comes up as it
 // pulls in, the home signal stands at red until the blocker clears, and the arrivals flap turns over at the end.
-// A wide but short screen gets the same journey without the pin; narrow screens, reduced motion and no script get
-// the stations as a list, at rest.
-import { calm, gsap, ScrollTrigger, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible } from "./core.js";
+// A wide screen where the pinned frame doesn't fit under the header gets the same journey without the pin; narrow
+// screens, reduced motion and no script get the stations as a list, at rest.
+import { calm, gsap, ScrollTrigger, lenis, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible } from "./core.js";
 import { makeTrain, drawTrain, Steam, TRAIN } from "./engraving.js";
 import { Flap } from "./flap.js";
 
@@ -37,6 +37,7 @@ const CLEAR_AT = 0.665; // the blocker clears, the arm drops
 const DAYS = [-1, 0, 22, 37, 46]; // the date the plate shows at each stop (days from Mon 2 Nov 2026)
 
 export default function init(root) {
+  const pin = $(".workflows__pin", root);
   const plate = $(".workflows__plate", root);
   const svg = $(".workflows__svg", root);
   const route = $("#wf-route", root);
@@ -368,7 +369,6 @@ export default function init(root) {
     st.red = null;
     steam.puffs.length = 0;
     reflect(false);
-    const pin = $(".workflows__pin", root);
     const trigger = ScrollTrigger.create(
       pinned
         ? {
@@ -377,7 +377,7 @@ export default function init(root) {
             end: () => `+=${Math.round(innerHeight * 2.6)}`,
             pin: true,
             pinSpacing: true,
-            anticipatePin: 1,
+            anticipatePin: lenis ? 0 : 1, // Lenis moves the page and ScrollTrigger in the same tick: nothing to anticipate
             invalidateOnRefresh: true,
             onUpdate: (self) => (st.p = self.progress),
           }
@@ -400,6 +400,16 @@ export default function init(root) {
     };
   }
 
+  // the pinned frame (its padding clears the header) must fit the screen, or the cards' foot would be cut off
+  function fits() {
+    const was = root.classList.contains("is-pinned");
+    root.classList.add("is-pinned");
+    const cs = getComputedStyle(pin);
+    const need = pin.lastElementChild.getBoundingClientRect().bottom - pin.firstElementChild.getBoundingClientRect().top + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    root.classList.toggle("is-pinned", was);
+    return need <= innerHeight;
+  }
+
   // ── choose, and choose again when the screen changes ──
   new ResizeObserver(() => {
     if (size() && st.mode === "rest") rest();
@@ -410,13 +420,33 @@ export default function init(root) {
     return;
   }
   const mm = gsap.matchMedia();
-  // ("all" keeps the handler running when neither of the others matches)
-  mm.add({ all: "all", wide: "(min-width: 900px)", tall: "(min-height: 800px)" }, (c) => {
-    const { wide, tall } = c.conditions;
-    const undo = wide ? journey(tall) : list();
+  // ("all" keeps the handler running when the other doesn't match)
+  mm.add({ all: "all", wide: "(min-width: 900px)" }, (c) => {
+    const clear = () => steps.forEach((s) => s.classList.remove("is-here", "is-past"));
+    if (!c.conditions.wide) {
+      const undo = list();
+      return () => (undo(), clear());
+    }
+    // pinned where it fits; asked again after every refresh (a resize, the fonts), once the pins have settled
+    let pinned = fits();
+    let undo = journey(pinned);
+    let raf = 0;
+    const recheck = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        if (fits() === pinned) return;
+        undo();
+        pinned = !pinned;
+        undo = journey(pinned);
+        ScrollTrigger.refresh(); // the pin's room came or went: everything below moved
+      });
+    };
+    ScrollTrigger.addEventListener("refresh", recheck);
     return () => {
+      cancelAnimationFrame(raf);
+      ScrollTrigger.removeEventListener("refresh", recheck);
       undo();
-      steps.forEach((s) => s.classList.remove("is-here", "is-past"));
+      clear();
     };
   });
 }

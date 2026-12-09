@@ -109,10 +109,15 @@
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
+  /* the row clips its cards' shadows: room for the deepest (60px, and the tilt), given back to the section below */
+  margin-bottom: -28px;
+}
+/* with scripts a mouse drags the row and the buttons step it, so the scrollbar can go; without them it stays */
+.js .postcards__scroller {
   scrollbar-width: none;
   cursor: grab;
 }
-.postcards__scroller::-webkit-scrollbar {
+.js .postcards__scroller::-webkit-scrollbar {
   display: none;
 }
 .postcards__scroller:focus-visible {
@@ -132,7 +137,7 @@
   gap: clamp(20px, 2.6vw, 36px);
   width: max-content;
   margin: 0;
-  padding: 44px var(--edge) 48px;
+  padding: 44px var(--edge) 76px;
   list-style: none;
 }
 .postcards__item {
@@ -330,6 +335,6 @@
   }
   .postcards__track {
     padding-top: 30px;
-    padding-bottom: 48px;
+    padding-bottom: 76px;
   }
 }

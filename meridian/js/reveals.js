@@ -26,6 +26,8 @@ export default function init() {
 
   for (const el of titles) {
     const run = () => {
+      // a resize can set fonts loading again just as a title comes in: wait, or it splits on the fallback's lines
+      if (document.fonts?.status === "loading") return void document.fonts.ready.then(() => requestAnimationFrame(run));
       const s = split(el, "lines,words");
       if (!s) return el.classList.add("is-split");
       gsap.from(s.words, {

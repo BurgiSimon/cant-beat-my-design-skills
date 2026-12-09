@@ -207,3 +207,24 @@
     font-size: 13.5px;
   }
 }
+/* a finger needs more than an 18px line: an invisible pad around each link, as tall as the row pitch allows
+   (18px line + 15px gap) so neighbours never overlap. Nothing visible changes. */
+@media (max-width: 720px), (pointer: coarse) {
+  .footer__col a::before {
+    content: "";
+    position: absolute;
+    inset: -7.5px -8px;
+  }
+}
+@media (max-width: 340px) {
+  .footer__col a::before {
+    inset: -7.5px -6px;
+  }
+}
+/* without scripts the scene is the poster: on a phone a centred crop would cut the engine off at the right, so the
+   crop leans right far enough to keep the whole train and its steam in frame */
+@media (max-width: 720px) {
+  .footer__poster {
+    object-position: 78% 100%;
+  }
+}

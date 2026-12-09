@@ -1,6 +1,6 @@
 // Page-wide small things: a cursor that says what a click will do, magnetic buttons, anchors that glide (and open
 // the tab they point at), the header's wheel turning with the page, a tab title that waits, a note in the console.
-import { $, $$, calm, fine, gsap, loop, damp, pointer, scrollTo, on, emit } from "./core.js";
+import { $, $$, calm, fine, gsap, loop, damp, pointer, scrollTo, on, emit, onScreen } from "./core.js";
 
 export default function init() {
   anchors();
@@ -9,6 +9,7 @@ export default function init() {
     magnetic();
   }
   wheels();
+  liveDots();
   tabTitle();
   console.log(
     "%c❂ meridian%c\nAll aboard. The 18:04 to Shipped leaves from platform 1 — and if you're reading the source, you're already on it.",
@@ -33,10 +34,13 @@ function anchors() {
       emit("journey", id);
       target = target.closest("section") || target;
     }
-    scrollTo(target, { offset: id === "top" || id === "main" ? 0 : -8 });
+    scrollTo(target); // lands where the browser would, and where a deep link to it lands
     history.replaceState(null, "", `#${id}`);
     const focusTo = tab ? document.querySelector(`[aria-controls="${id}"]`) || target : target;
-    if (!focusTo.hasAttribute("tabindex") && !focusTo.matches("a, button, input, select, textarea")) focusTo.setAttribute("tabindex", "-1");
+    if (!focusTo.hasAttribute("tabindex") && !focusTo.matches("a, button, input, select, textarea")) {
+      focusTo.setAttribute("tabindex", "-1");
+      focusTo.setAttribute("data-landing", ""); // a place to read from, not a control: no focus ring (01-base)
+    }
     focusTo.focus({ preventScroll: true });
   });
 }
@@ -51,12 +55,18 @@ function cursor() {
   el.classList.add("is-hidden");
   addEventListener("pointermove", () => el.classList.remove("is-hidden"), { once: true });
   const pos = { rx: pointer.x, ry: pointer.y };
+  // written to a tenth of a pixel, and only when that changes: once the ring has caught up there is nothing to restyle
+  let last = "";
   loop((t, dt) => {
     pos.rx = damp(pos.rx, pointer.x, 16, dt);
     pos.ry = damp(pos.ry, pointer.y, 16, dt);
-    dot.style.translate = `${pointer.x}px ${pointer.y}px`;
-    ring.style.translate = `${pos.rx}px ${pos.ry}px`;
-    label.style.translate = `${pos.rx}px ${pos.ry}px`;
+    const at = `${pointer.x}px ${pointer.y}px`;
+    const lag = `${pos.rx.toFixed(1)}px ${pos.ry.toFixed(1)}px`;
+    if (at + lag === last) return;
+    last = at + lag;
+    dot.style.translate = at;
+    ring.style.translate = lag;
+    label.style.translate = lag;
   });
   const INTERACTIVE = 'a, button, [role="tab"], [role="switch"], summary, label, input, select, textarea, [data-cursor]';
   let forced = null; // a label a module asks for (the footer's engine)
@@ -118,6 +128,12 @@ function wheels() {
   };
   addEventListener("scroll", update, { passive: true });
   update();
+}
+
+// a live dot pulses only while it can be seen
+function liveDots() {
+  if (calm) return;
+  for (const dot of $$(".dot--live")) onScreen(dot, (seen) => dot.classList.toggle("is-away", !seen), "0px");
 }
 
 // a quiet tab: when you leave, the title waits for you

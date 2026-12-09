@@ -61,7 +61,7 @@
   padding: 2px 7px 1px;
   border-radius: 999px;
   background: var(--go-soft);
-  color: var(--go);
+  color: var(--go-ink, #276a43); /* the green as small type on its fill (AA) */
   font-family: var(--mono);
   font-size: 10.5px;
   letter-spacing: 0.04em;
@@ -249,10 +249,11 @@
   display: flex;
   align-items: flex-end;
   gap: 14px;
-  min-height: 64px;
+  min-height: 88px; /* as tall as a price on flaps: every ticket's rule and list line up, "Custom" too */
   margin-top: 26px;
   padding-bottom: 22px;
   border-bottom: 1px solid var(--line-strong);
+  container-type: inline-size; /* the word price sizes to the block */
 }
 .ticket__amount {
   font-family: var(--serif);
@@ -264,7 +265,10 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 .ticket__amount--word {
+  /* in a narrow ticket the word gives way, so its caption keeps the three lines it has at full width (it needs 86px
+     beside the word) and the price block keeps its height */
   font-size: 44px;
+  font-size: clamp(32px, (100cqi - 100px) * 0.3, 44px);
   line-height: 1;
 }
 .ticket__amount .flap {
@@ -529,6 +533,25 @@
   background: none;
 }
 
+/* side by side, the three tickets share one set of rows (stub, name, line, price, list, button), so the rules and
+   lists line up whatever each ticket's words wrap to; the min-heights above remain the fallback */
+@media (min-width: 961px) {
+  .fares__tickets {
+    grid-template-rows: repeat(6, auto);
+    row-gap: 0;
+  }
+  .fares__item,
+  .ticket {
+    display: grid;
+    grid-row: span 6;
+    grid-template-rows: subgrid;
+  }
+  .ticket__body {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
+}
 @media (max-width: 960px) {
   .ticket__for {
     min-height: 0;
@@ -540,7 +563,6 @@
   }
   .fares__item--season {
     transform: none;
-    order: -1;
   }
 }
 @media (max-width: 420px) {
@@ -562,5 +584,75 @@
   }
   .fares__billing label {
     padding: 0 14px;
+  }
+}
+/* narrower: the four columns still fit down to a phone */
+@media (max-width: 720px) {
+  .fares__table {
+    min-width: 420px;
+  }
+}
+/* on a phone the comparison shows two fares at a time and scrolls (snapping) to the third: the features stay pinned
+   at the left, so every value keeps its row's name, and the next fare peeks in under a soft edge */
+@media (max-width: 480px) {
+  .fares__table-wrap {
+    container-type: inline-size;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 36%;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  }
+  /* the mask (and the sticky cells over the table's edges) would hide a ring drawn on the scroller: the comparison
+     around it carries the ring instead */
+  .fares__table-wrap:focus-visible {
+    outline: none;
+  }
+  .fares__compare:has(> .fares__table-wrap:focus-visible) {
+    outline: 2px solid var(--sepia);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  /* the features take 36% of the window and two fares share the rest, less a 24px peek of the third; the last fare
+     is 16px wider, so scrolled to the end its values sit clear of the soft edge */
+  .fares__table {
+    table-layout: fixed;
+    width: calc(132cqw - 20px);
+    min-width: 0;
+  }
+  .fares__table thead th:first-child {
+    width: 36cqw;
+  }
+  .fares__table thead th:last-child {
+    width: calc(32cqw + 4px);
+  }
+  .fares__table thead th:not(:first-child) {
+    scroll-snap-align: start;
+  }
+  .fares__table thead th:first-child,
+  .fares__table th[scope="row"]:not(.fares__group) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--paper-2);
+    box-shadow: 1px 0 0 var(--line);
+  }
+  .fares__table th[scope="row"] {
+    padding-right: 10px;
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+  .fares__table thead th {
+    padding-inline: 8px;
+    font-size: 17px;
+  }
+  .fares__table td {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  /* the group's name rides along with the pinned column */
+  .fares__table .fares__group span {
+    position: sticky;
+    left: 0;
+    display: inline-block;
   }
 }

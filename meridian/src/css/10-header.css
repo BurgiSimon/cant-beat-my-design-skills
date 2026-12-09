@@ -21,12 +21,74 @@
 .header.is-tucked {
   transform: translateY(-100%);
 }
+/* at the foot it goes all the way: not even the rail's last pixel stays over the footer */
+.header.is-tucked.is-aside {
+  transform: translateY(calc(-100% - 2px));
+}
+/* without scripts nothing marks the header scrolled: the page's own scroll lays its paper in over the first 24px
+   (where scroll timelines are missing, the paper is simply there) */
+.no-js .header {
+  animation: header-paper linear both;
+  animation-timeline: scroll(root);
+  animation-range: 0px 24px;
+}
+/* and at the foot it steps aside, as header.js has it do in calm mode: once the footer's top reaches the header's
+   underside, the header slides up out of its way */
+@supports (view-timeline: --a) {
+  .no-js body {
+    timeline-scope: --meridian-foot;
+  }
+  .no-js .footer {
+    view-timeline: --meridian-foot block;
+    view-timeline-inset: 0;
+  }
+  .no-js .header {
+    animation: header-paper linear both, header-aside linear both;
+    animation-timeline: scroll(root), --meridian-foot;
+    animation-range: 0px 24px, cover calc(100vh - var(--header-h)) cover calc(100vh - var(--header-h) + 1px);
+  }
+  /* a keyboard in the header brings it back, wherever the page is */
+  .no-js .header:focus-within {
+    translate: none !important;
+  }
+}
+@keyframes header-aside {
+  to {
+    translate: 0 calc(-100% - 2px);
+  }
+}
+@keyframes header-paper {
+  from {
+    background-color: rgba(255, 255, 255, 0);
+    box-shadow: 0 1px 0 rgba(222, 222, 222, 0);
+    -webkit-backdrop-filter: saturate(1) blur(0px);
+    backdrop-filter: saturate(1) blur(0px);
+  }
+  to {
+    background-color: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 1px 0 var(--hairline);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    backdrop-filter: saturate(1.4) blur(10px);
+  }
+}
+@supports not (animation-timeline: scroll()) {
+  .no-js .header {
+    background: rgba(255, 255, 255, 0.9);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    backdrop-filter: saturate(1.4) blur(10px);
+    box-shadow: 0 1px 0 var(--hairline);
+  }
+}
 .header__inner {
   height: 100%;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 24px;
+}
+/* only the mark and the word are the way home, not the empty header beside them */
+.header__logo {
+  justify-self: start;
 }
 .header__logo .logo__mark {
   width: 22px;
@@ -227,6 +289,15 @@
   .header__menu {
     display: grid;
   }
+  /* the menu needs its script; without one the footer carries the sections, and a button that does nothing goes.
+     Sign in lives in that menu, so it stays in the bar instead */
+  .no-js .header__menu {
+    display: none;
+  }
+  .no-js .header__signin {
+    display: block;
+    white-space: nowrap;
+  }
   .header__end {
     gap: 10px;
   }
@@ -237,5 +308,17 @@
   }
   .header__logo .logo__word {
     font-size: 23px;
+  }
+  .no-js .header__inner {
+    gap: 8px;
+  }
+}
+/* without scripts the bar also carries Sign in: on the narrowest phones it draws in a little more to fit */
+@media (max-width: 340px) {
+  .no-js .header__end {
+    gap: 6px;
+  }
+  .no-js .header__logo .logo__word {
+    font-size: 21px;
   }
 }

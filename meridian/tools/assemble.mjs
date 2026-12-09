@@ -78,9 +78,19 @@ await assemble();
 
 if (process.argv.includes("--watch")) {
   let timer;
-  watch(SRC, { recursive: true }, () => {
+  const rebuild = () => {
     clearTimeout(timer);
     timer = setTimeout(() => assemble().catch((e) => console.error(e.message)), 60);
-  });
+  };
+  watch(SRC, { recursive: true }, rebuild);
+  // A file saved by rename (editors' atomic saves, sed -i) can drop out of a recursive fs.watch on Linux, and its later
+  // edits go unseen. A once-a-second look at every file's size and mtime catches whatever the watcher misses.
+  const stamp = async () =>
+    (await Promise.all((await list(SRC)).map((f) => fs.stat(f).then((s) => `${f}:${s.size}:${s.mtimeMs}`, () => f)))).join("|");
+  let last = await stamp();
+  setInterval(async () => {
+    const now = await stamp();
+    if (now !== last) (last = now), rebuild();
+  }, 1000);
   console.log("  watching meridian/src …");
 }

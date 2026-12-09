@@ -1,7 +1,8 @@
 // Postcards: a row that scrolls natively (touch, trackpad, arrow keys on the focused row). With a mouse it can also be
 // dragged, and thrown: it coasts on and slows like a card sliding across a counter. Prev/next step a card at a time.
 // However the row moves, the cards lean with its speed and settle back when it stops (never under reduced motion).
-import { calm, fine, gsap, clamp, damp, $, $$, loopWhileVisible } from "./core.js";
+// Only a moving row runs a frame loop; at rest, and always under reduced motion, nothing ticks.
+import { calm, fine, gsap, clamp, damp, $, $$, loop } from "./core.js";
 
 export default function init(root) {
   const scroller = $("[data-scroller]", root);
@@ -64,6 +65,7 @@ export default function init(root) {
 
   // ── a mouse can drag and throw the row (touch already scrolls it natively) ──
   let coast = 0; // px per second, while the row coasts after a throw
+  let wake = () => {};
   if (fine) {
     let down = null;
     let moved = false;
@@ -95,6 +97,7 @@ export default function init(root) {
       if (!down) return;
       if (moved) {
         coast = calm ? 0 : clamp(down.v, -4200, 4200);
+        wake();
         // a click that ends a drag shouldn't land on anything
         scroller.addEventListener("click", (e) => e.preventDefault(), { capture: true, once: true });
       }
@@ -105,10 +108,13 @@ export default function init(root) {
     addEventListener("pointercancel", up);
   }
 
-  // ── each frame on screen: coasting, and the lean that follows the row's speed ──
+  // ── while the row moves: coasting, and the lean that follows its speed; it stops once all has settled ──
+  if (calm) return; // no coast, no lean: the row simply scrolls
   let last = scroller.scrollLeft;
   let tilt = 0;
-  loopWhileVisible(root, (t, dt) => {
+  let still = 0;
+  let stop = null;
+  const frame = (t, dt) => {
     if (!dt) return;
     if (coast) {
       const before = scroller.scrollLeft;
@@ -116,7 +122,6 @@ export default function init(root) {
       coast *= Math.exp(-2.6 * dt);
       if (Math.abs(coast) < 12 || scroller.scrollLeft === before) coast = 0;
     }
-    if (calm) return;
     const x = scroller.scrollLeft;
     const v = (x - last) / dt;
     last = x;
@@ -124,5 +129,18 @@ export default function init(root) {
     if (Math.abs(tilt) < 0.01) tilt = 0;
     scroller.style.setProperty("--tilt", tilt.toFixed(3));
     scroller.style.setProperty("--lift", (Math.abs(tilt) * -1.4).toFixed(2));
-  });
+    // upright, not coasting, and not moved for a few frames (a held drag can pause): rest
+    still = tilt || coast || v ? 0 : still + 1;
+    if (still > 8) {
+      stop();
+      stop = null;
+    }
+  };
+  wake = () => {
+    if (stop) return;
+    last = scroller.scrollLeft;
+    still = 0;
+    stop = loop(frame);
+  };
+  scroller.addEventListener("scroll", wake, { passive: true });
 }

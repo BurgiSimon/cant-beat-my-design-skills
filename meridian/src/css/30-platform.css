@@ -11,6 +11,30 @@
   gap: 24px;
   justify-items: start;
 }
+/* what 3.0 brings, where the hero's "What's new" lands */
+.platform__new {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  max-width: 560px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line-strong);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.platform__new-tag {
+  flex: none;
+  padding: 3px 8px 2px;
+  border-radius: 5px;
+  background: var(--sepia-wash);
+  box-shadow: inset 0 0 0 1px var(--sepia-4);
+  color: var(--sepia);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
 
 /* ── small parts the mock shares ── */
 .platform .avatar {
@@ -57,7 +81,7 @@
 }
 .platform .tag--go {
   background: var(--go-soft);
-  color: var(--go);
+  color: var(--go-ink);
 }
 .platform .tag--live {
   background: var(--ink);
@@ -178,7 +202,7 @@
   border-radius: 8px;
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line-strong);
-  color: #8f8f8f;
+  color: var(--muted);
   font-size: 13px;
 }
 .platform__side-label {
@@ -335,7 +359,7 @@
   position: absolute;
   top: 3px;
   left: 0;
-  height: 30px;
+  height: calc(100% - 6px);
   width: var(--w, 0);
   transform: translateX(var(--x, 0));
   border-radius: 7px;
@@ -367,8 +391,16 @@
 .platform__view:focus-visible {
   outline-offset: -4px;
 }
+/* the three views share one cell, so the window keeps the tallest one's height whichever is shown */
+.js .platform__views {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.js .platform__view {
+  grid-area: 1 / 1;
+}
 .js .platform__view:not(.is-active) {
-  display: none;
+  visibility: hidden;
 }
 .no-js .platform__view + .platform__view {
   border-top: 1px solid var(--line);
@@ -473,7 +505,7 @@
   box-shadow: inset 0 0 0 1px var(--sepia-2);
   opacity: 0;
 }
-.platform.is-on .pl-puff {
+.platform.is-on .pv-line.is-active .pl-puff {
   animation: pl-puff 1.8s var(--ease-out) infinite;
 }
 @keyframes pl-puff {
@@ -532,7 +564,7 @@
 .is-current .pl-dot {
   box-shadow: inset 0 0 0 2.5px var(--ink), 0 0 0 4px var(--paper), 0 0 0 5px var(--line-strong);
 }
-.platform.is-on .is-current .pl-dot::before {
+.platform.is-on .pv-line.is-active .is-current .pl-dot::before {
   content: "";
   position: absolute;
   inset: -2px;
@@ -628,7 +660,7 @@
 }
 .pl-detail__status[data-state="done"] {
   background: var(--go-soft);
-  color: var(--go);
+  color: var(--go-ink);
 }
 .pl-detail__status[data-state="next"] {
   background: var(--paper-3);
@@ -646,6 +678,9 @@
   grid-column: 2;
   grid-row: 1 / span 2;
   display: grid;
+  /* four rows whatever the station, so a shorter list never moves the page */
+  grid-template-rows: repeat(4, minmax(1lh, auto));
+  align-content: start;
   gap: 7px;
   font-size: 13.5px;
   color: var(--text);
@@ -855,6 +890,14 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 
 /* ── Board ── */
+.js .pv-board {
+  display: flex;
+  flex-direction: column;
+}
+.js .pv-board .bd-scroll {
+  flex: 1;
+  display: grid;
+}
 .bd-scroll {
   margin: -4px -24px -6px;
   padding: 4px 24px 6px;
@@ -1075,9 +1118,17 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     display: none;
   }
   .platform__tabsbar {
+    height: 60px;
     padding: 0 12px;
   }
+  /* a fingertip's height on a phone */
+  .platform__tabs [role="tab"] {
+    height: 40px;
+  }
   .platform__status {
+    display: none;
+  }
+  .no-js .platform__tabsbar {
     display: none;
   }
   .platform__view {
@@ -1091,6 +1142,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     /* the views scroll sideways inside the window: a soft edge says there is more */
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  }
+  /* the mask would cut away a ring drawn outside the box: it is drawn inside */
+  .pl-scroll:focus-visible,
+  .tt-scroll:focus-visible,
+  .bd-scroll:focus-visible {
+    outline-offset: -4px;
   }
   .pl-head {
     flex-direction: column;
@@ -1110,4 +1167,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .platform__peer {
     display: none !important;
   }
+}
+/* without the script the stations are a picture of the line, not controls */
+.no-js .pl-stations button {
+  cursor: default;
+  pointer-events: none;
 }

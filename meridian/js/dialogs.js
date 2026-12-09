@@ -23,6 +23,8 @@ const planOf = (opener) => opener?.closest?.("[data-plan]")?.dataset.plan || nul
 
 export default function init() {
   const dialogs = Object.fromEntries($$("[data-dialog]").map((d) => [d.dataset.dialog, d]));
+  // the submits are authored disabled for the page without scripts, where Enter in a field would close the slip unsent
+  for (const b of $$('[data-dialog] button[type="submit"][disabled]')) b.disabled = false;
 
   const open = (name, opener) => {
     const d = dialogs[name];
@@ -67,7 +69,7 @@ export default function init() {
     });
     d.addEventListener("close", () => {
       resumeScroll();
-      d._opener?.focus?.({ preventScroll: true });
+      back(d._opener)?.focus({ preventScroll: true });
     });
     const form = $("form", d);
     form.addEventListener("submit", (e) => {
@@ -94,6 +96,15 @@ export default function init() {
       }, 900);
     });
   }
+}
+
+// where focus goes back to: the opener, or, when the opener has gone (a button in the menu, which closed as the dialog
+// opened), the control that opened the menu
+const shown = (el) => el?.isConnected && (el.checkVisibility?.() ?? el.getClientRects().length > 0);
+function back(opener) {
+  if (shown(opener)) return opener;
+  const menu = opener?.closest?.("[data-menu-panel]") && $("[data-menu]");
+  return shown(menu) ? menu : null;
 }
 
 function lede(d, plan) {

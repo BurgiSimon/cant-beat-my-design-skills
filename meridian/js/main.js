@@ -1,6 +1,6 @@
 // Meridian — entry. The page-wide modules run first; then each [data-module="name"] gets js/<name>.js (default export
 // init(root)), the hero first (it plays the page's entrance) and the rest side by side.
-import { $$, run, startScroll, ScrollTrigger, calm, html, lenis, emit } from "./core.js";
+import { $$, run, startScroll, ScrollTrigger, html, lenis, emit, landingY } from "./core.js";
 
 const GLOBAL = ["ui", "header", "dialogs", "reveals"];
 
@@ -21,18 +21,28 @@ function land() {
     emit("journey", target.id);
     target = target.closest("section") || target;
   }
-  const pad = parseFloat(getComputedStyle(html).scrollPaddingTop) || 0;
-  const y = Math.max(0, Math.round(target.getBoundingClientRect().top + scrollY - pad));
+  // its reveals land now, without their slide: measured mid-slide, it would settle short of where it should
+  for (let el = target.closest("[data-reveal]"); el; el = el.parentElement?.closest("[data-reveal]")) {
+    el.style.transition = "none";
+    el.classList.add("is-in");
+    void el.offsetHeight;
+    el.style.transition = "";
+  }
+  // where a click on a link to it lands (scroll-padding and scroll-margin, clamped to the page as it is now)
+  const y = landingY(target);
   if (Math.abs(y - scrollY) < 2) return;
-  if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
-  else window.scrollTo(0, y);
+  if (lenis) {
+    lenis.resize(); // its limit is measured on a debounce: a page that has just grown would clamp the jump short
+    lenis.scrollTo(y, { immediate: true, force: true });
+  } else window.scrollTo(0, y);
   emit("scroll:jump");
   ScrollTrigger?.update();
 }
 function holdLanding() {
   if (!html.classList.contains("is-deep") || touched || !window.ResizeObserver) return;
+  // the whole body: growth anywhere above the target (or below it, for a target near the foot) moves the landing
   const ro = new ResizeObserver(() => land());
-  ro.observe(document.querySelector("main") || document.body);
+  ro.observe(document.body);
   const stop = () => ro.disconnect();
   setTimeout(stop, 4000);
   for (const type of INPUT) addEventListener(type, stop, { once: true, passive: true });
