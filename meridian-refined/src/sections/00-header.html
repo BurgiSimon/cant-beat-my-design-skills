@@ -23,7 +23,7 @@
       <symbol id="check" viewBox="0 0 16 16">
         <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
       </symbol>
-      <!-- a little engine, side on, for the header's progress rail and small places -->
+      <!-- a little engine, side on, for small places (the Platform, Journeys and Depot sections use it) -->
       <symbol id="engine" viewBox="0 0 40 20">
         <g fill="currentColor">
           <path d="M3 4h9v9H3z" />
@@ -47,31 +47,24 @@
   <header class="header" data-header>
     <div class="header__inner container">
       <a class="logo header__logo" href="#top" aria-label="Meridian, home">
-        <svg class="logo__mark" viewBox="0 0 24 24" aria-hidden="true" data-wheel-scroll><use href="#wheel" /></svg>
+        <svg class="logo__mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#wheel" /></svg>
         <span class="logo__word">meridian</span>
       </a>
       <nav class="header__nav" aria-label="Sections">
-        <a href="#platform" data-nav="platform"><span class="roll"><span>Platform</span><span aria-hidden="true">Platform</span></span></a>
-        <a href="#workflows" data-nav="workflows"><span class="roll"><span>Workflows</span><span aria-hidden="true">Workflows</span></span></a>
-        <a href="#integrations" data-nav="integrations"><span class="roll"><span>Integrations</span><span aria-hidden="true">Integrations</span></span></a>
-        <a href="#journeys" data-nav="journeys"><span class="roll"><span>Journeys</span><span aria-hidden="true">Journeys</span></span></a>
-        <a href="#fares" data-nav="fares"><span class="roll"><span>Fares</span><span aria-hidden="true">Fares</span></span></a>
+        <a href="#platform" data-nav="platform">Platform</a>
+        <a href="#workflows" data-nav="workflows">Workflows</a>
+        <a href="#integrations" data-nav="integrations">Integrations</a>
+        <a href="#journeys" data-nav="journeys">Journeys</a>
+        <a href="#fares" data-nav="fares">Fares</a>
       </nav>
       <div class="header__end">
-        <button class="header__signin" type="button" data-open="signin" command="show-modal" commandfor="dialog-signin"><span class="roll"><span>Sign in</span><span aria-hidden="true">Sign in</span></span></button>
-        <button class="btn btn--ink btn--sm header__cta" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-magnetic="0.2">
-          <span class="roll"><span>Get a ticket</span><span aria-hidden="true">Get a ticket</span></span>
-        </button>
+        <button class="header__signin" type="button" data-open="signin" command="show-modal" commandfor="dialog-signin">Sign in</button>
+        <button class="btn btn--ink btn--sm header__cta" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket"><span>Get a ticket</span></button>
         <button class="header__menu" type="button" aria-expanded="false" aria-controls="menu" data-menu>
           <span class="visually-hidden">Menu</span>
           <span class="header__burger" aria-hidden="true"><i></i><i></i></span>
         </button>
       </div>
-    </div>
-    <!-- the page as a line: an engine runs along it as you read -->
-    <div class="header__rail" aria-hidden="true">
-      <span class="header__rail-run"></span>
-      <svg class="header__rail-engine" viewBox="0 0 40 20"><use href="#engine" /></svg>
     </div>
   </header>
 
@@ -85,7 +78,6 @@
       <a href="#depot"><span class="menu__no tnum">06</span>Depot</a>
     </nav>
     <div class="menu__end container">
-      <button class="btn btn--ink btn--lg btn--block" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket">Get a ticket</button>
-      <button class="btn btn--line btn--lg btn--block" type="button" data-open="signin" command="show-modal" commandfor="dialog-signin">Sign in</button>
+      <button class="btn btn--line btn--lg btn--block" type="button" data-open="signin" command="show-modal" commandfor="dialog-signin"><span>Sign in</span></button>
     </div>
   </div>

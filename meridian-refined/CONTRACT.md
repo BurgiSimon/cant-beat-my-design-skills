@@ -26,6 +26,9 @@ and its critique rounds are measured against. The original stays as it is, for c
   made-up people, no made-up percentages or counts. Sample data inside the product's own UI (a demo project, its
   stations and its crew) is allowed when it reads as sample data, not as a claim.
 - No inert controls: every link has a destination and every button does something. No `href="#"`.
+- No unshown capabilities: what the page names, it shows (the "network map" is never shown, so it is not named).
+- Forms say what happened. Before sending, copy describes the product; after sending, the page says plainly that it
+  is a demo and nothing was sent, rather than promising an email or a reply.
 
 ## The system
 
@@ -43,8 +46,9 @@ and its critique rounds are measured against. The original stays as it is, for c
   (times, codes, figures). Emphasis is weight or the same typeface's italic, used where it means something, not
   one coloured italic word per headline.
 - **Icons:** one family (thin line icons drawn in the same stroke); no emoji in UI chrome.
-- **One label per intent:** one phrasing for starting (the primary action), one for signing in, one for comparing
-  fares, one for contact, used everywhere that intent appears.
+- **One label per intent:** "Get a ticket" (start; the dialog's own name), "Sign in", "See it work" (to the
+  product), "Compare fares", "Contact" (the footer's word), used everywhere that intent appears. A fare button's
+  accessible name adds its fare in visually hidden text.
 - **Gradients:** only where they render a material (the engraving's shading, ticket perforations, a flap's hinge
   shadow). No decorative glows, fades or sheens. **No glass**: no frosted bars or blurred backdrops.
 
@@ -55,8 +59,12 @@ and its critique rounds are measured against. The original stays as it is, for c
   No fade-up reveals on blocks, no titles rising word by word, no custom cursor, no magnetic buttons, no tilt toward
   the pointer, no lean with scroll speed, no tab title that calls you back.
 - **Motion that stays has a one-word purpose:** feedback (press, 100 to 150ms), state change (a flap turning, a
-  status changing), explanation (the train running the line in Workflows, data running along a branch), or the
-  footer (the recreation the site was grown from, kept as it is).
+  status changing, the header stepping aside while reading down and back on the way up), explanation (the train
+  running the line in Workflows, data running along a branch), delight only on a rare first-time moment (the ticket
+  that prints when you sign up), or the footer (the recreation the site was grown from, kept as it is, its type
+  arriving and its links rolling included).
+- Ambient loops go: nothing smokes, pulses, sweeps or drifts on its own. A clock shows the time and moves on the
+  minute. Content that updates by itself (the departures board) can be paused.
 - Entrances under 300ms with a strong ease-out, never ease-in; exits faster. Data the reader is reading never moves.
 - Reduced motion: everything at rest, state changes still visible.
 

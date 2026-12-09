@@ -1,5 +1,6 @@
 /* Get a ticket / Sign in: native dialogs dressed as a booking-office counter slip. The ticket prints out of a slot
-   when the form is sent: a pass with a torn stub, a barcode made from the email, and a punch that lands last. */
+   when the form is sent: a pass with a torn stub, a barcode made from the email, and a punch that lands last. The
+   slip comes in over 240ms (a fade and a slight scale, ease-out), on a plain scrim: no blur behind it. */
 
 .sheet {
   margin: auto;
@@ -15,15 +16,23 @@
   container: sheet / inline-size;
 }
 .sheet::backdrop {
-  background: rgba(27, 19, 14, 0.42);
-  backdrop-filter: blur(5px) saturate(0.9);
+  background: var(--scrim);
 }
 .js:not(.is-calm) .sheet[open]::backdrop {
-  animation: sheet-fade 0.5s var(--ease-out);
+  animation: sheet-fade var(--dur) var(--ease-out);
+}
+.js:not(.is-calm) .sheet[open] .sheet__panel {
+  animation: sheet-in 240ms var(--ease-out);
 }
 @keyframes sheet-fade {
   from {
     opacity: 0;
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
   }
 }
 .sheet__panel {
@@ -32,7 +41,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--paper);
-  border-radius: var(--r-xl);
+  border-radius: var(--r);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-lg);
 }
 .sheet__close {
@@ -48,8 +57,7 @@
   color: var(--muted);
   transition:
     background var(--dur) var(--ease-out),
-    color var(--dur) var(--ease-out),
-    rotate 0.5s var(--ease-out);
+    color var(--dur) var(--ease-out);
 }
 .sheet__close svg {
   width: 18px;
@@ -58,7 +66,6 @@
 .sheet__close:hover {
   background: var(--paper-3);
   color: var(--ink);
-  rotate: 90deg;
 }
 
 /* the counter slip's header: a mono strip with a perforation under it, notched at both ends */
@@ -68,7 +75,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 13px 22px 14px;
-  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  border-radius: var(--r) var(--r) 0 0;
   background: var(--paper-2);
   font-size: 10.5px;
   letter-spacing: 0.12em;
@@ -100,10 +107,6 @@
   letter-spacing: -0.015em;
   font-variation-settings: "opsz" 48;
   padding-right: 32px;
-}
-.sheet__title em {
-  font-style: italic;
-  color: var(--sepia);
 }
 .sheet__title:focus {
   outline: none;
@@ -184,13 +187,13 @@
   display: grid;
   gap: 2px;
   padding: 11px 12px 10px;
-  border-radius: var(--r);
+  border-radius: var(--r-xs);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   cursor: pointer;
   transition:
     box-shadow var(--dur) var(--ease-out),
     background var(--dur) var(--ease-out),
-    transform 0.4s var(--ease-back);
+    scale var(--dur-fast) var(--ease-out);
 }
 .fare-pick__opt::after {
   /* the notch of a ticket on its right edge */
@@ -207,7 +210,7 @@
   transition: box-shadow var(--dur) var(--ease-out);
 }
 .fare-pick__opt:hover {
-  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.32);
+  box-shadow: inset 0 0 0 1px var(--line-hover);
 }
 .fare-pick__opt input {
   position: absolute;
@@ -242,7 +245,7 @@
   outline-offset: 2px;
 }
 .js:not(.is-calm) .fare-pick__opt:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 
 /* ── the printed pass ── */
@@ -250,7 +253,8 @@
   width: 100%;
   height: 10px;
   margin-bottom: -18px;
-  border-radius: 5px;
+  border-radius: var(--r-pill);
+  /* the slot's depth: lit from above, dark inside */
   background: linear-gradient(var(--board), var(--board-2));
   box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5);
   position: relative;
@@ -264,13 +268,13 @@
   width: calc(100% - 20px);
   margin-inline: 10px;
   margin-bottom: 4px;
-  border-radius: 6px;
+  /* printed card: square, with the paper's fine hatch */
   background:
     repeating-linear-gradient(135deg, rgba(74, 45, 27, 0.035) 0 1px, transparent 1px 5px),
     var(--flap);
   color: var(--board);
   box-shadow: 0 1px 0 rgba(74, 45, 27, 0.1), 0 10px 24px -12px rgba(46, 26, 14, 0.4);
-  clip-path: inset(0 0 0 0 round 6px);
+  clip-path: inset(0);
   transform-origin: 50% 0;
 }
 .pass__main {
@@ -288,7 +292,7 @@
   color: var(--sepia-2);
 }
 .pass__head span:last-child {
-  color: var(--signal-ink);
+  color: var(--sepia);
   font-weight: 600;
 }
 .pass__route {
@@ -373,7 +377,7 @@
 }
 .js:not(.is-calm) .pass.is-punched .pass__punch {
   scale: 1;
-  transition: scale 0.32s var(--ease-back);
+  transition: scale var(--dur) var(--ease-out);
 }
 
 /* a phone's slip: 442px wide is a 480px window (a modal dialog keeps 19px clear each side) */
@@ -450,12 +454,8 @@
 .sheet__panel:has([data-step="done"]:not([hidden])) .sheet__close {
   display: none;
 }
-.btn[aria-busy="true"] .btn__arrow {
-  opacity: 0;
-}
-/* while a modal is open the page behind it holds still: Lenis stops it in motion mode, and this covers calm mode,
-   touch and no scripts, where a wheel over the backdrop would otherwise scroll the page (in every mode: this wins over
-   Lenis's own overflow: clip). Where scrollbars take room, the room the scrollbar gave up is kept, so nothing behind
+/* while a modal is open the page behind it holds still, in every mode, where a wheel over the backdrop would
+   otherwise scroll the page. Where scrollbars take room, the room the scrollbar gave up is kept, so nothing behind
    shifts sideways. */
 /* With scripts, core.js holds it (html.is-held: from the open to the close, or until a reader's drawer has slid out,
    and while the menu is open) and has measured that room (--sbw; 0 for overlay scrollbars), which the page keeps as
@@ -472,7 +472,7 @@ html.is-measured:has(dialog:modal) .header {
 }
 /* without scripts (or before they run) a modal holds the page itself, and keeps the room as the scrollbar's gutter.
    That shows the canvas where the backdrop does not reach: behind a slip it takes the backdrop's tone,
-   rgba(27, 19, 14, 0.42) over the paper (twice over when the sign-in slip's "Get one" opens the ticket on top of it).
+   the scrim over the paper (twice over when the sign-in slip's "Get a ticket" opens the ticket on top of it).
    A reader's stays paper, beside its paper drawer. */
 html:not(.is-measured):has(dialog:modal) {
   overflow: hidden !important;
@@ -490,8 +490,9 @@ html:not(.is-measured):has(dialog.sheet:modal ~ dialog.sheet:modal) {
   display: none;
 }
 /* so is sending: without a script the submit goes (it is authored disabled, so Enter in a field cannot close the
-   slip either) and a line says where to write instead. Until dialogs.js has enabled it (a slip opened before the
-   scripts ran, or scripts that never arrive) the slip reads the same. */
+   slip either), and with it the fields it would send, so nothing is left to fill in that goes nowhere; a line says
+   where to write instead. Until dialogs.js has enabled it (a slip opened before the scripts ran, or scripts that never
+   arrive) the slip reads the same. */
 .sheet__nojs {
   display: none;
   margin: 0;
@@ -506,7 +507,7 @@ html:not(.is-measured):has(dialog.sheet:modal ~ dialog.sheet:modal) {
 }
 .no-js .sheet [type="submit"],
 .sheet [type="submit"]:disabled,
-.no-js .sheet__sends,
-.sheet:has([type="submit"]:disabled) .sheet__sends {
+.no-js .sheet :is(.fare-pick, .field),
+.sheet:has([type="submit"]:disabled) :is(.fare-pick, .field) {
   display: none;
 }

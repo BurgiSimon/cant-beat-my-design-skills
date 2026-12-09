@@ -1,6 +1,7 @@
 /* The split-flap display (js/flap.js). Size a display with --flap-h (cell height), on the display or on any ancestor
    (a board sizes all its displays at once), and --flap-w (cell width); the character is set at ~0.66 of the height.
-   Dark cards by default (the departures board); .flap--paper for light. */
+   Dark cards by default (the departures board); .flap--paper for light. Square cards: the board is print, radius 0.
+   The leaves' and pins' gradients are the material (a hinge's shading, a pin's dot), not decoration. */
 
 .flap {
   /* the default lives in the fallback, not in a declaration, so a size set on an ancestor reaches the cells */
@@ -23,7 +24,6 @@
   position: relative;
   width: var(--flap-w);
   height: var(--flap-size);
-  border-radius: 3px;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
 }
 .flap__half,
@@ -49,13 +49,11 @@
 .flap__top,
 .flap__leaf--top {
   top: 0;
-  border-radius: 3px 3px 0 0;
   transform-origin: 50% 100%;
 }
 .flap__bottom,
 .flap__leaf--bottom {
   bottom: 0;
-  border-radius: 0 0 3px 3px;
   transform-origin: 50% 0;
   background: linear-gradient(var(--flap-card), color-mix(in srgb, var(--flap-card) 86%, black));
 }

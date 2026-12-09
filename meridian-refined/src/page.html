@@ -19,23 +19,19 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/fonts/newsreader-latin-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/inter-latin-opsz-wght.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="vendor/lenis.css" />
   <link rel="stylesheet" href="css/meridian.css?v={{VERSION}}" />
   <script>
-    // Scripts will run: the page may hide what they are about to animate. A repeat visit in this tab skips the intro.
+    // Scripts will run: the page may hide what they are about to animate. A deep link (#fares) lands where it points.
     (function (h) {
       h.className = h.className.replace("no-js", "js");
-      try { if (sessionStorage.getItem("meridian:seen")) h.classList.add("is-repeat"); } catch (e) {}
       if (matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]reduced/.test(location.search)) h.classList.add("is-calm");
-      if (location.hash.length > 1) h.classList.add("is-repeat", "is-deep");
+      if (location.hash.length > 1) h.classList.add("is-deep");
       // if the scripts never get there, show the page anyway
       window.__meridianFallback = setTimeout(function () { h.classList.add("is-ready"); }, 5000);
     })(document.documentElement);
   </script>
   <script defer src="vendor/gsap.min.js"></script>
   <script defer src="vendor/ScrollTrigger.min.js"></script>
-  <script defer src="vendor/SplitText.min.js"></script>
-  <script defer src="vendor/lenis.min.js"></script>
   <script type="module" src="js/main.js?v={{VERSION}}"></script>
   <link rel="modulepreload" href="js/core.js" />
   <link rel="modulepreload" href="js/ui.js" />
@@ -43,7 +39,7 @@
   <link rel="modulepreload" href="js/hero.js" />
   <link rel="modulepreload" href="js/flap.js" />
   <script type="application/ld+json">
-    {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Meridian","applicationCategory":"BusinessApplication","operatingSystem":"Web, macOS, Windows, iOS, Android","description":"The project timetable your whole team can read. Plan, track, and deliver from station to station.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+    {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Meridian","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"The project timetable your whole team can read. Plan, track, and deliver from station to station.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
   </script>
 </head>
 <body id="top">
@@ -53,12 +49,10 @@
 
   <main id="main">
     <!-- @include sections/10-hero.html -->
-    <!-- @include sections/20-proof.html -->
     <!-- @include sections/30-platform.html -->
     <!-- @include sections/40-workflows.html -->
     <!-- @include sections/50-integrations.html -->
     <!-- @include sections/60-journeys.html -->
-    <!-- @include sections/70-postcards.html -->
     <!-- @include sections/80-fares.html -->
     <!-- @include sections/85-depot.html -->
     <!-- @include sections/90-cta.html -->
@@ -67,11 +61,5 @@
   <!-- @include sections/99-footer.html -->
 
   <!-- @include sections/95-dialogs.html -->
-
-  <div class="cursor" aria-hidden="true">
-    <span class="cursor__dot"></span>
-    <span class="cursor__ring"></span>
-    <span class="cursor__label"></span>
-  </div>
 </body>
 </html>

@@ -1,6 +1,6 @@
 /* The header: the footer's wordmark and wheel at the top of the page, the sections, Sign in and Get a ticket. Clear
-   over the hero, paper with a hairline once the page moves; it steps aside while reading down, and along its foot an
-   engine runs a rail the length of the page. */
+   over the hero, solid paper with a hairline once the page moves; it steps aside while reading down and comes back on
+   the way up. */
 
 .header {
   position: fixed;
@@ -8,22 +8,17 @@
   z-index: 100;
   height: var(--header-h);
   transition:
-    transform 0.6s var(--ease-out),
-    background-color 0.4s var(--ease-out),
-    box-shadow 0.4s var(--ease-out);
+    transform var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
 }
 .header.is-scrolled {
-  background: rgba(255, 255, 255, 0.9);
-  -webkit-backdrop-filter: saturate(1.4) blur(10px);
-  backdrop-filter: saturate(1.4) blur(10px);
+  background: var(--paper);
   box-shadow: 0 1px 0 var(--hairline);
 }
+/* up and out, its hairline too */
 .header.is-tucked {
-  transform: translateY(-100%);
-}
-/* at the foot it goes all the way: not even the rail's last pixel stays over the footer */
-.header.is-tucked.is-aside {
-  transform: translateY(calc(-100% - 2px));
+  transform: translateY(calc(-100% - 1px));
 }
 /* without scripts nothing marks the header scrolled: the page's own scroll lays its paper in over the first 24px
    (where scroll timelines are missing, the paper is simply there) */
@@ -54,28 +49,22 @@
 }
 @keyframes header-aside {
   to {
-    translate: 0 calc(-100% - 2px);
+    translate: 0 calc(-100% - 1px);
   }
 }
 @keyframes header-paper {
   from {
-    background-color: rgba(255, 255, 255, 0);
-    box-shadow: 0 1px 0 rgba(222, 222, 222, 0);
-    -webkit-backdrop-filter: saturate(1) blur(0px);
-    backdrop-filter: saturate(1) blur(0px);
+    background-color: transparent;
+    box-shadow: 0 1px 0 transparent;
   }
   to {
-    background-color: rgba(255, 255, 255, 0.9);
+    background-color: var(--paper);
     box-shadow: 0 1px 0 var(--hairline);
-    -webkit-backdrop-filter: saturate(1.4) blur(10px);
-    backdrop-filter: saturate(1.4) blur(10px);
   }
 }
 @supports not (animation-timeline: scroll()) {
   .no-js .header {
-    background: rgba(255, 255, 255, 0.9);
-    -webkit-backdrop-filter: saturate(1.4) blur(10px);
-    backdrop-filter: saturate(1.4) blur(10px);
+    background: var(--paper);
     box-shadow: 0 1px 0 var(--hairline);
   }
 }
@@ -125,7 +114,7 @@
   background: var(--paper);
   box-shadow: inset 0 0 0 1.4px var(--sepia);
   scale: 0;
-  transition: scale 0.45s var(--ease-back);
+  transition: scale var(--dur) var(--ease-out);
 }
 .header__nav a[aria-current]::after {
   scale: 1;
@@ -158,49 +147,13 @@
   display: block;
   height: 1.5px;
   background: var(--ink);
-  transition: transform 0.45s var(--ease-out);
+  transition: transform var(--dur) var(--ease-out);
 }
 .header__menu[aria-expanded="true"] .header__burger i:first-child {
   transform: translateY(3.25px) rotate(45deg);
 }
 .header__menu[aria-expanded="true"] .header__burger i:last-child {
   transform: translateY(-3.25px) rotate(-45deg);
-}
-
-/* the rail along the header's foot, and the engine on it */
-.header__rail {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 12px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.4s var(--ease-out);
-}
-.header.is-scrolled .header__rail {
-  opacity: 1;
-}
-.header__rail-run {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 3px;
-  width: 100%;
-  background:
-    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1px no-repeat,
-    repeating-linear-gradient(90deg, var(--sepia-3) 0 1px, transparent 1px 5px) top / 100% 2px no-repeat;
-  transform-origin: 0 0;
-  transform: scaleX(var(--progress, 0));
-}
-.header__rail-engine {
-  position: absolute;
-  bottom: 1px;
-  left: 0;
-  width: 22px;
-  height: 11px;
-  color: var(--sepia);
-  transform: translateX(calc(var(--progress, 0) * (100vw - 22px)));
 }
 
 /* the menu (under 900px) */
@@ -242,30 +195,6 @@
   display: grid;
   gap: 10px;
   margin-top: 32px;
-}
-.js:not(.is-calm) .menu:not([hidden]) .menu__nav a {
-  animation: menu-in 0.7s var(--ease-out) both;
-}
-.menu__nav a:nth-child(2) {
-  animation-delay: 0.04s !important;
-}
-.menu__nav a:nth-child(3) {
-  animation-delay: 0.08s !important;
-}
-.menu__nav a:nth-child(4) {
-  animation-delay: 0.12s !important;
-}
-.menu__nav a:nth-child(5) {
-  animation-delay: 0.16s !important;
-}
-.menu__nav a:nth-child(6) {
-  animation-delay: 0.2s !important;
-}
-@keyframes menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
 }
 .has-menu .header {
   background: var(--paper);

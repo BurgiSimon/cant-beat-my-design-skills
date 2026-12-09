@@ -10,10 +10,6 @@ html {
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 12px);
 }
-html.lenis,
-html.lenis body {
-  height: auto;
-}
 body {
   margin: 0;
   background: var(--paper);
@@ -79,12 +75,12 @@ p {
 }
 ::selection {
   background: var(--sepia);
-  color: #fff;
+  color: var(--paper);
 }
 :focus-visible {
   outline: 2px solid var(--sepia);
   outline-offset: 3px;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
 }
 /* where an in-page link lands, focus follows (ui.js) so the next Tab starts there; a whole section is a place, not a
    control, and a ring round it would only show as a stray rule under the header */
@@ -111,8 +107,8 @@ p {
   z-index: 200;
   padding: 10px 16px;
   background: var(--ink);
-  color: #fff;
-  border-radius: var(--r-sm);
+  color: var(--paper);
+  border-radius: var(--r-xs);
   font-size: 14px;
   transform: translateY(-160%);
   transition: transform var(--dur) var(--ease-out);
@@ -195,7 +191,6 @@ p {
 .title-s em {
   font-style: italic;
   font-weight: 500;
-  color: var(--sepia);
 }
 .lede {
   font-size: clamp(17px, 1.5vw, 19px);
@@ -232,23 +227,13 @@ p {
   text-transform: uppercase;
   color: var(--sepia-2);
 }
-/* a pair of rails with sleepers: the eyebrow's motif */
-.eyebrow::before {
-  content: "";
-  width: 22px;
-  height: 7px;
-  flex: none;
-  background:
-    linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
-    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
-    repeating-linear-gradient(90deg, var(--sepia-3) 0 1.25px, transparent 1.25px 5px);
-}
+/* a pair of rails with sleepers: the eyebrow's motif (a centred head has it at both ends) */
+.eyebrow::before,
 .section-head--center .eyebrow::after {
   content: "";
   width: 22px;
   height: 7px;
   flex: none;
-  background: inherit;
   background:
     linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
     linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
@@ -266,10 +251,13 @@ p {
   width: 23px;
   height: 23px;
   flex: none;
-  color: #3a3a3a;
+  color: var(--mark);
+}
+/* the footer's wheel turns an eighth on hover, as it always has; the header's stays still */
+.footer__logo .logo__mark {
   transition: rotate 1.2s var(--ease-out);
 }
-.logo:hover .logo__mark {
+.footer__logo:hover .logo__mark {
   rotate: 45deg;
 }
 .logo__word {
@@ -292,37 +280,30 @@ p {
   gap: 10px;
   height: var(--h);
   padding: 0 22px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 15px;
   font-weight: 500;
   letter-spacing: -0.005em;
   white-space: nowrap;
-  isolation: isolate;
   overflow: hidden;
   transition:
     background-color var(--dur) var(--ease-out),
     color var(--dur) var(--ease-out),
     box-shadow var(--dur) var(--ease-out),
-    border-color var(--dur) var(--ease-out);
+    border-color var(--dur) var(--ease-out),
+    scale var(--dur-fast) var(--ease-out);
 }
+/* the press: the one motion a button makes */
+.btn:active {
+  scale: 0.97;
+}
+/* the primary action: a flat ink pill, like the footer's own */
 .btn--ink {
   background: var(--ink);
-  color: #fff;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 8px 20px -10px rgba(46, 26, 14, 0.6);
+  color: var(--paper);
 }
-/* a sepia tide rises inside on hover */
-.btn--ink::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--sepia);
-  border-radius: inherit;
-  transform: translateY(101%);
-  transition: transform 0.5s var(--ease-out);
-}
-.btn--ink:hover::before {
-  transform: none;
+.btn--ink:hover {
+  background: var(--ink-2);
 }
 .btn--line {
   background: var(--paper);
@@ -331,10 +312,6 @@ p {
 }
 .btn--line:hover {
   box-shadow: inset 0 0 0 1px var(--ink);
-}
-.btn--paper {
-  background: var(--paper);
-  color: var(--ink);
 }
 .btn--lg {
   --h: 54px;
@@ -353,15 +330,12 @@ p {
   width: 16px;
   height: 16px;
   flex: none;
-  transition: transform 0.45s var(--ease-out);
 }
-.btn:hover .btn__arrow {
-  transform: translateX(3px);
-}
+/* busy: the label and its icons give way to a spinner (a button that can go busy keeps its label in an element) */
 .btn[aria-busy="true"] {
   pointer-events: none;
 }
-.btn[aria-busy="true"] .roll {
+.btn[aria-busy="true"] > * {
   opacity: 0;
 }
 .btn[aria-busy="true"]::after {
@@ -380,7 +354,7 @@ p {
   }
 }
 
-/* a label that rolls up into a copy of itself */
+/* the footer's links only: a label that rolls up into a copy of itself (the footer is kept as it was drawn) */
 .roll {
   position: relative;
   display: inline-grid;
@@ -403,17 +377,17 @@ p {
   transform: none;
 }
 
-/* a text link with a rail under it that lays itself */
+/* a text link in copy: underlined, and inked sepia under the pointer */
 .link {
-  position: relative;
   color: var(--ink);
   font-weight: 500;
-  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
-  transition: background-size 0.5s var(--ease-out);
+  text-decoration: underline 1px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.24em;
+  transition: color var(--dur) var(--ease-out);
 }
 .link:hover {
-  background-size: 0 1px;
-  background-position: 100% 100%;
+  color: var(--sepia);
 }
 
 /* ── small parts ── */
@@ -423,7 +397,7 @@ p {
   gap: 8px;
   height: 30px;
   padding: 0 12px 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   font-size: 13px;
@@ -436,70 +410,9 @@ p {
   background: var(--go);
   flex: none;
 }
+/* the current, the now: the accent's mark (red is for delays, blockers and errors), and still */
 .dot--live {
-  position: relative;
-  background: var(--signal);
-}
-/* its pulse: a disc that swells out of it and fades, in transform and opacity only (the compositor's work, not the
-   page's); it rests unseen, and ui.js holds it while the dot is off screen */
-.dot--live::after {
-  content: "";
-  position: absolute;
-  inset: -8px;
-  border-radius: 50%;
-  background: rgba(194, 65, 43, 0.45);
-  opacity: 0;
-  pointer-events: none;
-  animation: live 2.4s var(--ease-out) infinite;
-}
-.dot--live.is-away::after {
-  animation-play-state: paused;
-}
-@keyframes live {
-  0% {
-    opacity: 1;
-    transform: scale(0.304);
-  }
-  70%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-/* without scripts nothing holds a pulse off screen, so the dots keep the paint-only ring they first had: a running
-   compositor animation would lift whatever paints after it (the footer too) onto layers of its own */
-.no-js .dot--live {
-  animation: live-ring 2.4s var(--ease-out) infinite;
-}
-.no-js .dot--live::after {
-  content: none;
-}
-@keyframes live-ring {
-  0% {
-    box-shadow: 0 0 0 0 rgba(194, 65, 43, 0.45);
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 8px rgba(194, 65, 43, 0);
-  }
-}
-.kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 5px;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 0 var(--line-strong);
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--ink-2);
-}
-.card {
-  background: var(--paper);
-  border-radius: var(--r-lg);
-  box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
+  background: var(--sepia);
 }
 
 /* ── forms ── */
@@ -517,7 +430,7 @@ p {
   height: 46px;
   padding: 0 14px;
   border: 0;
-  border-radius: var(--r);
+  border-radius: var(--r-xs);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   font-size: 15px;
@@ -535,7 +448,7 @@ textarea.input {
   color: var(--muted);
 }
 .input:hover {
-  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.3);
+  box-shadow: inset 0 0 0 1px var(--line-hover);
 }
 .input:focus-visible {
   outline: none;
@@ -546,115 +459,12 @@ textarea.input {
 }
 /* still in the wrong, but plainly the one with focus: a firmer rule and a halo in the error's red */
 .input[aria-invalid="true"]:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--signal), 0 0 0 4px rgba(194, 65, 43, 0.22);
+  box-shadow: inset 0 0 0 2px var(--signal), 0 0 0 4px color-mix(in srgb, var(--signal) 22%, transparent);
 }
 .field__error {
   min-height: 18px;
   font-size: 13px;
   color: var(--signal);
-}
-
-/* ── reveals (rest visible without scripts and under reduced motion) ── */
-.js:not(.is-calm) [data-reveal] {
-  opacity: 0;
-  transform: translateY(28px);
-  transition:
-    opacity 1s var(--ease-out) var(--d, 0s),
-    transform 1.2s var(--ease-out) var(--d, 0s);
-}
-.js:not(.is-calm) [data-reveal="fade"] {
-  transform: none;
-}
-.js:not(.is-calm) [data-reveal].is-in {
-  opacity: 1;
-  transform: none;
-}
-.js:not(.is-calm) [data-split]:not(.is-split) {
-  opacity: 0;
-}
-.split-line {
-  overflow: hidden;
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
-}
-
-/* ── the cursor (fine pointers only) ── */
-.cursor {
-  display: none;
-}
-.has-cursor .cursor {
-  display: block;
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  pointer-events: none;
-}
-.cursor__dot,
-.cursor__ring,
-.cursor__label {
-  position: absolute;
-  top: 0;
-  left: 0;
-  will-change: translate;
-}
-.cursor__dot {
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
-  border-radius: 50%;
-  background: var(--ink);
-  transition: opacity 0.2s, scale 0.3s var(--ease-out);
-}
-.cursor__ring {
-  width: 34px;
-  height: 34px;
-  margin: -17px 0 0 -17px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.28);
-  transition: scale 0.45s var(--ease-out), opacity 0.3s, box-shadow 0.3s;
-}
-.cursor__label {
-  margin: 22px 0 0 18px;
-  padding: 5px 9px 4px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: #fff;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  opacity: 0;
-  scale: 0.7;
-  transform-origin: 0 0;
-  transition: opacity 0.25s, scale 0.35s var(--ease-out);
-}
-.cursor.is-link .cursor__ring {
-  scale: 1.5;
-  box-shadow: inset 0 0 0 1px rgba(74, 45, 27, 0.5);
-}
-.cursor.is-link .cursor__dot {
-  scale: 0.5;
-}
-.cursor.has-label .cursor__label {
-  opacity: 1;
-  scale: 1;
-}
-.cursor.is-down .cursor__ring {
-  scale: 0.8;
-}
-.cursor.is-hidden > * {
-  opacity: 0 !important;
-}
-.cursor.on-dark .cursor__dot {
-  background: var(--flap);
-}
-.cursor.on-dark .cursor__ring {
-  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.45);
-}
-.cursor.on-dark .cursor__label {
-  background: var(--flap);
-  color: var(--board);
 }
 
 /* calm changes states at once. Transitions go entirely, not down to 0.01ms: with the default transition-property (all)

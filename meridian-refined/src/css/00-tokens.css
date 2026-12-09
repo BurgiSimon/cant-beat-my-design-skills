@@ -1,5 +1,6 @@
 /* Meridian — design tokens. Everything comes out of the footer: white paper, near-black serif heads, grey sans
-   links, and the sepia ink of the engraving (the viaduct, the train, the steam). One signal red for what is live. */
+   links, and the sepia ink of the engraving (the viaduct, the train, the steam), the one accent. Signal red for
+   delays, blockers and errors; green for on time, shipped and success. */
 
 @font-face {
   font-family: "Newsreader";
@@ -42,10 +43,12 @@
   --link: #5c5c5c;           /* the footer's links */
   --muted: #6b6b6b;          /* secondary copy (AA on white) */
   --quiet: #767676;          /* the copyright (AA on white, just) */
-  --faint: #a3a3a3;          /* decorative only */
   --line: rgba(17, 17, 17, 0.08);
   --line-strong: rgba(17, 17, 17, 0.14);
+  --line-hover: rgba(17, 17, 17, 0.3); /* a field's or a fare's rule under the pointer */
   --hairline: #dedede;       /* the footer's top rule */
+  --mark: #3a3a3a;           /* the wheel, the footer's own grey */
+  --scrim: rgba(27, 19, 14, 0.42); /* behind a modal slip: the board's brown, thinned */
 
   /* ── the engraving's ink ── */
   --sepia: #4a2d1b;          /* lines */
@@ -56,7 +59,7 @@
   --sepia-wash: #f6efe7;     /* tinted fills */
   --sepia-tint: rgba(74, 45, 27, 0.06);
 
-  /* ── the departures board ── */
+  /* ── the departures board (its amber and flap type are the board's material, on the board only) ── */
   --board: #1b130e;
   --board-2: #2a1e17;
   --flap: #f3e8d2;
@@ -64,12 +67,14 @@
   --amber: #f0b54a;
 
   /* ── signals ── */
-  --signal: #c2412b;         /* live, delayed, the one red */
+  --signal: #c2412b;         /* delays, blockers, errors */
   --signal-soft: #f8e4de;
-  --signal-ink: #a3351f;     /* the red as small type on its soft fill or a pass (AA) */
-  --go: #2f7a4f;             /* on time, shipped */
+  --signal-ink: #a3351f;     /* the red as small type on its soft fill (AA) */
+  --signal-lit: #ff9a82;     /* the red, lit on the dark board */
+  --go: #2f7a4f;             /* on time, shipped, success */
   --go-soft: #e3f0e7;
   --go-ink: #276a43;         /* the green as small type on its soft fill (AA) */
+  --go-lit: #a8dbbe;         /* the green, lit on the dark board and in a signal lamp: --go's hue, 10:1 on the board's cards */
 
   /* ── type ── */
   --serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
@@ -84,18 +89,23 @@
   --header-h: 72px;
 
   /* ── shape, depth, motion ── */
+  /* radius: 0 printed paper (tickets, the board, the pass), 4 small (inputs, chips, tags, keys), 10 surfaces (app
+     windows, panels, dialogs), 999 pills (buttons, toggles, badges); circles are 50%, a shape and not a radius */
   --r-xs: 4px;
-  --r-sm: 6px;
   --r: 10px;
-  --r-lg: 14px;
-  --r-xl: 20px;
+  --r-pill: 999px;
   --shadow-sm: 0 1px 2px rgba(46, 26, 14, 0.06), 0 1px 1px rgba(46, 26, 14, 0.04);
   --shadow: 0 2px 6px rgba(46, 26, 14, 0.05), 0 12px 32px -12px rgba(46, 26, 14, 0.18);
   --shadow-lg: 0 4px 12px rgba(46, 26, 14, 0.06), 0 32px 64px -24px rgba(46, 26, 14, 0.28);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dur-fast: 160ms;
-  --dur: 320ms;
+  --dur-fast: 120ms;         /* press */
+  --dur: 200ms;              /* state changes, hover colour; entrances stay under 300ms, exits faster */
+
+  /* deprecated: no longer used, removed after the pass */
+  --r-sm: 6px;
+  --r-lg: 14px;
+  --r-xl: 20px;
   --dur-slow: 900ms;
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
 }

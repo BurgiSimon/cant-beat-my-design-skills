@@ -2,7 +2,8 @@
 
 /* ── 00-tokens.css ── */
 /* Meridian — design tokens. Everything comes out of the footer: white paper, near-black serif heads, grey sans
-   links, and the sepia ink of the engraving (the viaduct, the train, the steam). One signal red for what is live. */
+   links, and the sepia ink of the engraving (the viaduct, the train, the steam), the one accent. Signal red for
+   delays, blockers and errors; green for on time, shipped and success. */
 
 @font-face {
   font-family: "Newsreader";
@@ -45,10 +46,12 @@
   --link: #5c5c5c;           /* the footer's links */
   --muted: #6b6b6b;          /* secondary copy (AA on white) */
   --quiet: #767676;          /* the copyright (AA on white, just) */
-  --faint: #a3a3a3;          /* decorative only */
   --line: rgba(17, 17, 17, 0.08);
   --line-strong: rgba(17, 17, 17, 0.14);
+  --line-hover: rgba(17, 17, 17, 0.3); /* a field's or a fare's rule under the pointer */
   --hairline: #dedede;       /* the footer's top rule */
+  --mark: #3a3a3a;           /* the wheel, the footer's own grey */
+  --scrim: rgba(27, 19, 14, 0.42); /* behind a modal slip: the board's brown, thinned */
 
   /* ── the engraving's ink ── */
   --sepia: #4a2d1b;          /* lines */
@@ -59,7 +62,7 @@
   --sepia-wash: #f6efe7;     /* tinted fills */
   --sepia-tint: rgba(74, 45, 27, 0.06);
 
-  /* ── the departures board ── */
+  /* ── the departures board (its amber and flap type are the board's material, on the board only) ── */
   --board: #1b130e;
   --board-2: #2a1e17;
   --flap: #f3e8d2;
@@ -67,12 +70,14 @@
   --amber: #f0b54a;
 
   /* ── signals ── */
-  --signal: #c2412b;         /* live, delayed, the one red */
+  --signal: #c2412b;         /* delays, blockers, errors */
   --signal-soft: #f8e4de;
-  --signal-ink: #a3351f;     /* the red as small type on its soft fill or a pass (AA) */
-  --go: #2f7a4f;             /* on time, shipped */
+  --signal-ink: #a3351f;     /* the red as small type on its soft fill (AA) */
+  --signal-lit: #ff9a82;     /* the red, lit on the dark board */
+  --go: #2f7a4f;             /* on time, shipped, success */
   --go-soft: #e3f0e7;
   --go-ink: #276a43;         /* the green as small type on its soft fill (AA) */
+  --go-lit: #a8dbbe;         /* the green, lit on the dark board and in a signal lamp: --go's hue, 10:1 on the board's cards */
 
   /* ── type ── */
   --serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
@@ -87,20 +92,25 @@
   --header-h: 72px;
 
   /* ── shape, depth, motion ── */
+  /* radius: 0 printed paper (tickets, the board, the pass), 4 small (inputs, chips, tags, keys), 10 surfaces (app
+     windows, panels, dialogs), 999 pills (buttons, toggles, badges); circles are 50%, a shape and not a radius */
   --r-xs: 4px;
-  --r-sm: 6px;
   --r: 10px;
-  --r-lg: 14px;
-  --r-xl: 20px;
+  --r-pill: 999px;
   --shadow-sm: 0 1px 2px rgba(46, 26, 14, 0.06), 0 1px 1px rgba(46, 26, 14, 0.04);
   --shadow: 0 2px 6px rgba(46, 26, 14, 0.05), 0 12px 32px -12px rgba(46, 26, 14, 0.18);
   --shadow-lg: 0 4px 12px rgba(46, 26, 14, 0.06), 0 32px 64px -24px rgba(46, 26, 14, 0.28);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dur-fast: 160ms;
-  --dur: 320ms;
+  --dur-fast: 120ms;         /* press */
+  --dur: 200ms;              /* state changes, hover colour; entrances stay under 300ms, exits faster */
+
+  /* deprecated: no longer used, removed after the pass */
+  --r-sm: 6px;
+  --r-lg: 14px;
+  --r-xl: 20px;
   --dur-slow: 900ms;
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /* ── 01-base.css ── */
@@ -115,10 +125,6 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 12px);
-}
-html.lenis,
-html.lenis body {
-  height: auto;
 }
 body {
   margin: 0;
@@ -185,12 +191,12 @@ p {
 }
 ::selection {
   background: var(--sepia);
-  color: #fff;
+  color: var(--paper);
 }
 :focus-visible {
   outline: 2px solid var(--sepia);
   outline-offset: 3px;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
 }
 /* where an in-page link lands, focus follows (ui.js) so the next Tab starts there; a whole section is a place, not a
    control, and a ring round it would only show as a stray rule under the header */
@@ -217,8 +223,8 @@ p {
   z-index: 200;
   padding: 10px 16px;
   background: var(--ink);
-  color: #fff;
-  border-radius: var(--r-sm);
+  color: var(--paper);
+  border-radius: var(--r-xs);
   font-size: 14px;
   transform: translateY(-160%);
   transition: transform var(--dur) var(--ease-out);
@@ -301,7 +307,6 @@ p {
 .title-s em {
   font-style: italic;
   font-weight: 500;
-  color: var(--sepia);
 }
 .lede {
   font-size: clamp(17px, 1.5vw, 19px);
@@ -338,23 +343,13 @@ p {
   text-transform: uppercase;
   color: var(--sepia-2);
 }
-/* a pair of rails with sleepers: the eyebrow's motif */
-.eyebrow::before {
-  content: "";
-  width: 22px;
-  height: 7px;
-  flex: none;
-  background:
-    linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
-    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
-    repeating-linear-gradient(90deg, var(--sepia-3) 0 1.25px, transparent 1.25px 5px);
-}
+/* a pair of rails with sleepers: the eyebrow's motif (a centred head has it at both ends) */
+.eyebrow::before,
 .section-head--center .eyebrow::after {
   content: "";
   width: 22px;
   height: 7px;
   flex: none;
-  background: inherit;
   background:
     linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
     linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
@@ -372,10 +367,13 @@ p {
   width: 23px;
   height: 23px;
   flex: none;
-  color: #3a3a3a;
+  color: var(--mark);
+}
+/* the footer's wheel turns an eighth on hover, as it always has; the header's stays still */
+.footer__logo .logo__mark {
   transition: rotate 1.2s var(--ease-out);
 }
-.logo:hover .logo__mark {
+.footer__logo:hover .logo__mark {
   rotate: 45deg;
 }
 .logo__word {
@@ -398,37 +396,30 @@ p {
   gap: 10px;
   height: var(--h);
   padding: 0 22px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 15px;
   font-weight: 500;
   letter-spacing: -0.005em;
   white-space: nowrap;
-  isolation: isolate;
   overflow: hidden;
   transition:
     background-color var(--dur) var(--ease-out),
     color var(--dur) var(--ease-out),
     box-shadow var(--dur) var(--ease-out),
-    border-color var(--dur) var(--ease-out);
+    border-color var(--dur) var(--ease-out),
+    scale var(--dur-fast) var(--ease-out);
 }
+/* the press: the one motion a button makes */
+.btn:active {
+  scale: 0.97;
+}
+/* the primary action: a flat ink pill, like the footer's own */
 .btn--ink {
   background: var(--ink);
-  color: #fff;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 8px 20px -10px rgba(46, 26, 14, 0.6);
+  color: var(--paper);
 }
-/* a sepia tide rises inside on hover */
-.btn--ink::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--sepia);
-  border-radius: inherit;
-  transform: translateY(101%);
-  transition: transform 0.5s var(--ease-out);
-}
-.btn--ink:hover::before {
-  transform: none;
+.btn--ink:hover {
+  background: var(--ink-2);
 }
 .btn--line {
   background: var(--paper);
@@ -437,10 +428,6 @@ p {
 }
 .btn--line:hover {
   box-shadow: inset 0 0 0 1px var(--ink);
-}
-.btn--paper {
-  background: var(--paper);
-  color: var(--ink);
 }
 .btn--lg {
   --h: 54px;
@@ -459,15 +446,12 @@ p {
   width: 16px;
   height: 16px;
   flex: none;
-  transition: transform 0.45s var(--ease-out);
 }
-.btn:hover .btn__arrow {
-  transform: translateX(3px);
-}
+/* busy: the label and its icons give way to a spinner (a button that can go busy keeps its label in an element) */
 .btn[aria-busy="true"] {
   pointer-events: none;
 }
-.btn[aria-busy="true"] .roll {
+.btn[aria-busy="true"] > * {
   opacity: 0;
 }
 .btn[aria-busy="true"]::after {
@@ -486,7 +470,7 @@ p {
   }
 }
 
-/* a label that rolls up into a copy of itself */
+/* the footer's links only: a label that rolls up into a copy of itself (the footer is kept as it was drawn) */
 .roll {
   position: relative;
   display: inline-grid;
@@ -509,17 +493,17 @@ p {
   transform: none;
 }
 
-/* a text link with a rail under it that lays itself */
+/* a text link in copy: underlined, and inked sepia under the pointer */
 .link {
-  position: relative;
   color: var(--ink);
   font-weight: 500;
-  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
-  transition: background-size 0.5s var(--ease-out);
+  text-decoration: underline 1px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.24em;
+  transition: color var(--dur) var(--ease-out);
 }
 .link:hover {
-  background-size: 0 1px;
-  background-position: 100% 100%;
+  color: var(--sepia);
 }
 
 /* ── small parts ── */
@@ -529,7 +513,7 @@ p {
   gap: 8px;
   height: 30px;
   padding: 0 12px 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   font-size: 13px;
@@ -542,70 +526,9 @@ p {
   background: var(--go);
   flex: none;
 }
+/* the current, the now: the accent's mark (red is for delays, blockers and errors), and still */
 .dot--live {
-  position: relative;
-  background: var(--signal);
-}
-/* its pulse: a disc that swells out of it and fades, in transform and opacity only (the compositor's work, not the
-   page's); it rests unseen, and ui.js holds it while the dot is off screen */
-.dot--live::after {
-  content: "";
-  position: absolute;
-  inset: -8px;
-  border-radius: 50%;
-  background: rgba(194, 65, 43, 0.45);
-  opacity: 0;
-  pointer-events: none;
-  animation: live 2.4s var(--ease-out) infinite;
-}
-.dot--live.is-away::after {
-  animation-play-state: paused;
-}
-@keyframes live {
-  0% {
-    opacity: 1;
-    transform: scale(0.304);
-  }
-  70%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-/* without scripts nothing holds a pulse off screen, so the dots keep the paint-only ring they first had: a running
-   compositor animation would lift whatever paints after it (the footer too) onto layers of its own */
-.no-js .dot--live {
-  animation: live-ring 2.4s var(--ease-out) infinite;
-}
-.no-js .dot--live::after {
-  content: none;
-}
-@keyframes live-ring {
-  0% {
-    box-shadow: 0 0 0 0 rgba(194, 65, 43, 0.45);
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 8px rgba(194, 65, 43, 0);
-  }
-}
-.kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 5px;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 0 var(--line-strong);
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--ink-2);
-}
-.card {
-  background: var(--paper);
-  border-radius: var(--r-lg);
-  box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
+  background: var(--sepia);
 }
 
 /* ── forms ── */
@@ -623,7 +546,7 @@ p {
   height: 46px;
   padding: 0 14px;
   border: 0;
-  border-radius: var(--r);
+  border-radius: var(--r-xs);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   font-size: 15px;
@@ -641,7 +564,7 @@ textarea.input {
   color: var(--muted);
 }
 .input:hover {
-  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.3);
+  box-shadow: inset 0 0 0 1px var(--line-hover);
 }
 .input:focus-visible {
   outline: none;
@@ -652,115 +575,12 @@ textarea.input {
 }
 /* still in the wrong, but plainly the one with focus: a firmer rule and a halo in the error's red */
 .input[aria-invalid="true"]:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--signal), 0 0 0 4px rgba(194, 65, 43, 0.22);
+  box-shadow: inset 0 0 0 2px var(--signal), 0 0 0 4px color-mix(in srgb, var(--signal) 22%, transparent);
 }
 .field__error {
   min-height: 18px;
   font-size: 13px;
   color: var(--signal);
-}
-
-/* ── reveals (rest visible without scripts and under reduced motion) ── */
-.js:not(.is-calm) [data-reveal] {
-  opacity: 0;
-  transform: translateY(28px);
-  transition:
-    opacity 1s var(--ease-out) var(--d, 0s),
-    transform 1.2s var(--ease-out) var(--d, 0s);
-}
-.js:not(.is-calm) [data-reveal="fade"] {
-  transform: none;
-}
-.js:not(.is-calm) [data-reveal].is-in {
-  opacity: 1;
-  transform: none;
-}
-.js:not(.is-calm) [data-split]:not(.is-split) {
-  opacity: 0;
-}
-.split-line {
-  overflow: hidden;
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
-}
-
-/* ── the cursor (fine pointers only) ── */
-.cursor {
-  display: none;
-}
-.has-cursor .cursor {
-  display: block;
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  pointer-events: none;
-}
-.cursor__dot,
-.cursor__ring,
-.cursor__label {
-  position: absolute;
-  top: 0;
-  left: 0;
-  will-change: translate;
-}
-.cursor__dot {
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
-  border-radius: 50%;
-  background: var(--ink);
-  transition: opacity 0.2s, scale 0.3s var(--ease-out);
-}
-.cursor__ring {
-  width: 34px;
-  height: 34px;
-  margin: -17px 0 0 -17px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.28);
-  transition: scale 0.45s var(--ease-out), opacity 0.3s, box-shadow 0.3s;
-}
-.cursor__label {
-  margin: 22px 0 0 18px;
-  padding: 5px 9px 4px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: #fff;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  opacity: 0;
-  scale: 0.7;
-  transform-origin: 0 0;
-  transition: opacity 0.25s, scale 0.35s var(--ease-out);
-}
-.cursor.is-link .cursor__ring {
-  scale: 1.5;
-  box-shadow: inset 0 0 0 1px rgba(74, 45, 27, 0.5);
-}
-.cursor.is-link .cursor__dot {
-  scale: 0.5;
-}
-.cursor.has-label .cursor__label {
-  opacity: 1;
-  scale: 1;
-}
-.cursor.is-down .cursor__ring {
-  scale: 0.8;
-}
-.cursor.is-hidden > * {
-  opacity: 0 !important;
-}
-.cursor.on-dark .cursor__dot {
-  background: var(--flap);
-}
-.cursor.on-dark .cursor__ring {
-  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.45);
-}
-.cursor.on-dark .cursor__label {
-  background: var(--flap);
-  color: var(--board);
 }
 
 /* calm changes states at once. Transitions go entirely, not down to 0.01ms: with the default transition-property (all)
@@ -786,8 +606,8 @@ textarea.input {
 
 /* ── 10-header.css ── */
 /* The header: the footer's wordmark and wheel at the top of the page, the sections, Sign in and Get a ticket. Clear
-   over the hero, paper with a hairline once the page moves; it steps aside while reading down, and along its foot an
-   engine runs a rail the length of the page. */
+   over the hero, solid paper with a hairline once the page moves; it steps aside while reading down and comes back on
+   the way up. */
 
 .header {
   position: fixed;
@@ -795,22 +615,17 @@ textarea.input {
   z-index: 100;
   height: var(--header-h);
   transition:
-    transform 0.6s var(--ease-out),
-    background-color 0.4s var(--ease-out),
-    box-shadow 0.4s var(--ease-out);
+    transform var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
 }
 .header.is-scrolled {
-  background: rgba(255, 255, 255, 0.9);
-  -webkit-backdrop-filter: saturate(1.4) blur(10px);
-  backdrop-filter: saturate(1.4) blur(10px);
+  background: var(--paper);
   box-shadow: 0 1px 0 var(--hairline);
 }
+/* up and out, its hairline too */
 .header.is-tucked {
-  transform: translateY(-100%);
-}
-/* at the foot it goes all the way: not even the rail's last pixel stays over the footer */
-.header.is-tucked.is-aside {
-  transform: translateY(calc(-100% - 2px));
+  transform: translateY(calc(-100% - 1px));
 }
 /* without scripts nothing marks the header scrolled: the page's own scroll lays its paper in over the first 24px
    (where scroll timelines are missing, the paper is simply there) */
@@ -841,28 +656,22 @@ textarea.input {
 }
 @keyframes header-aside {
   to {
-    translate: 0 calc(-100% - 2px);
+    translate: 0 calc(-100% - 1px);
   }
 }
 @keyframes header-paper {
   from {
-    background-color: rgba(255, 255, 255, 0);
-    box-shadow: 0 1px 0 rgba(222, 222, 222, 0);
-    -webkit-backdrop-filter: saturate(1) blur(0px);
-    backdrop-filter: saturate(1) blur(0px);
+    background-color: transparent;
+    box-shadow: 0 1px 0 transparent;
   }
   to {
-    background-color: rgba(255, 255, 255, 0.9);
+    background-color: var(--paper);
     box-shadow: 0 1px 0 var(--hairline);
-    -webkit-backdrop-filter: saturate(1.4) blur(10px);
-    backdrop-filter: saturate(1.4) blur(10px);
   }
 }
 @supports not (animation-timeline: scroll()) {
   .no-js .header {
-    background: rgba(255, 255, 255, 0.9);
-    -webkit-backdrop-filter: saturate(1.4) blur(10px);
-    backdrop-filter: saturate(1.4) blur(10px);
+    background: var(--paper);
     box-shadow: 0 1px 0 var(--hairline);
   }
 }
@@ -912,7 +721,7 @@ textarea.input {
   background: var(--paper);
   box-shadow: inset 0 0 0 1.4px var(--sepia);
   scale: 0;
-  transition: scale 0.45s var(--ease-back);
+  transition: scale var(--dur) var(--ease-out);
 }
 .header__nav a[aria-current]::after {
   scale: 1;
@@ -945,49 +754,13 @@ textarea.input {
   display: block;
   height: 1.5px;
   background: var(--ink);
-  transition: transform 0.45s var(--ease-out);
+  transition: transform var(--dur) var(--ease-out);
 }
 .header__menu[aria-expanded="true"] .header__burger i:first-child {
   transform: translateY(3.25px) rotate(45deg);
 }
 .header__menu[aria-expanded="true"] .header__burger i:last-child {
   transform: translateY(-3.25px) rotate(-45deg);
-}
-
-/* the rail along the header's foot, and the engine on it */
-.header__rail {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 12px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.4s var(--ease-out);
-}
-.header.is-scrolled .header__rail {
-  opacity: 1;
-}
-.header__rail-run {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 3px;
-  width: 100%;
-  background:
-    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1px no-repeat,
-    repeating-linear-gradient(90deg, var(--sepia-3) 0 1px, transparent 1px 5px) top / 100% 2px no-repeat;
-  transform-origin: 0 0;
-  transform: scaleX(var(--progress, 0));
-}
-.header__rail-engine {
-  position: absolute;
-  bottom: 1px;
-  left: 0;
-  width: 22px;
-  height: 11px;
-  color: var(--sepia);
-  transform: translateX(calc(var(--progress, 0) * (100vw - 22px)));
 }
 
 /* the menu (under 900px) */
@@ -1029,30 +802,6 @@ textarea.input {
   display: grid;
   gap: 10px;
   margin-top: 32px;
-}
-.js:not(.is-calm) .menu:not([hidden]) .menu__nav a {
-  animation: menu-in 0.7s var(--ease-out) both;
-}
-.menu__nav a:nth-child(2) {
-  animation-delay: 0.04s !important;
-}
-.menu__nav a:nth-child(3) {
-  animation-delay: 0.08s !important;
-}
-.menu__nav a:nth-child(4) {
-  animation-delay: 0.12s !important;
-}
-.menu__nav a:nth-child(5) {
-  animation-delay: 0.16s !important;
-}
-.menu__nav a:nth-child(6) {
-  animation-delay: 0.2s !important;
-}
-@keyframes menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
 }
 .has-menu .header {
   background: var(--paper);
@@ -1113,7 +862,8 @@ textarea.input {
 /* ── 12-flap.css ── */
 /* The split-flap display (js/flap.js). Size a display with --flap-h (cell height), on the display or on any ancestor
    (a board sizes all its displays at once), and --flap-w (cell width); the character is set at ~0.66 of the height.
-   Dark cards by default (the departures board); .flap--paper for light. */
+   Dark cards by default (the departures board); .flap--paper for light. Square cards: the board is print, radius 0.
+   The leaves' and pins' gradients are the material (a hinge's shading, a pin's dot), not decoration. */
 
 .flap {
   /* the default lives in the fallback, not in a declaration, so a size set on an ancestor reaches the cells */
@@ -1136,7 +886,6 @@ textarea.input {
   position: relative;
   width: var(--flap-w);
   height: var(--flap-size);
-  border-radius: 3px;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
 }
 .flap__half,
@@ -1162,13 +911,11 @@ textarea.input {
 .flap__top,
 .flap__leaf--top {
   top: 0;
-  border-radius: 3px 3px 0 0;
   transform-origin: 50% 100%;
 }
 .flap__bottom,
 .flap__leaf--bottom {
   bottom: 0;
-  border-radius: 0 0 3px 3px;
   transform-origin: 50% 0;
   background: linear-gradient(var(--flap-card), color-mix(in srgb, var(--flap-card) 86%, black));
 }
@@ -1808,120 +1555,6 @@ textarea.input {
     position: absolute;
     inset: -8px -4px;
   }
-}
-
-/* ── 21-proof.css ── */
-/* Proof: who runs on Meridian, as a line of crests drifting past like the names of stations from a window. The
-   drift hurries with the scroll and leans with its speed. */
-
-.proof {
-  padding: clamp(24px, 4vw, 40px) 0 clamp(80px, 10vw, 128px);
-}
-.proof__head {
-  text-align: center;
-}
-.proof__title {
-  font-family: var(--sans);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.5;
-  color: var(--muted);
-  max-width: 520px;
-  margin-inline: auto;
-}
-.proof__count {
-  font-weight: 600;
-  color: var(--ink);
-}
-.proof__track {
-  margin-top: 30px;
-  overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-}
-.proof__run {
-  display: flex;
-  width: max-content;
-  will-change: transform;
-}
-.proof__run li {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 clamp(22px, 3vw, 38px);
-  font-family: var(--serif);
-  font-size: 21px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  font-variant: small-caps;
-  color: #5d5148;
-  white-space: nowrap;
-  transition: color var(--dur) var(--ease-out);
-}
-.proof__run li:hover {
-  color: var(--ink);
-}
-.proof__mark {
-  width: 17px;
-  height: 17px;
-  color: var(--sepia-2);
-}
-/* the drift can be held, by keyboard and touch as well as by a pointer resting on it (shown by proof.js, which
-   drives the drift; with no drift there is nothing to hold) */
-.proof__foot {
-  display: flex;
-  justify-content: center;
-  margin-top: 16px;
-}
-.proof__hold {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 26px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-  transition:
-    color var(--dur) var(--ease-out),
-    box-shadow var(--dur) var(--ease-out);
-}
-.proof__hold:hover {
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-.proof__hold[hidden] {
-  display: none;
-}
-.proof__hold-icon {
-  width: 9px;
-  height: 9px;
-  fill: currentColor;
-}
-.proof__hold-play,
-.proof__hold.is-held .proof__hold-pause {
-  display: none;
-}
-.proof__hold.is-held .proof__hold-play {
-  display: inline;
-}
-/* without the drift (no scripts, reduced motion) the names wrap, centred, and the copies go */
-:is(.no-js, .is-calm) .proof__track {
-  mask-image: none;
-}
-:is(.no-js, .is-calm) .proof__run {
-  width: auto;
-  flex-wrap: wrap;
-  justify-content: center;
-  row-gap: 14px;
-  padding-inline: var(--gutter);
-}
-:is(.no-js, .is-calm) .proof__run li[aria-hidden] {
-  display: none;
-}
-:is(.no-js, .is-calm) .proof__foot {
-  display: none;
 }
 
 /* ── 30-platform.css ── */
@@ -4936,348 +4569,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
 }
 
-/* ── 70-postcards.css ── */
-/* Postcards: testimonials written on the backs of postcards, each a little askew, with an engraved stamp (viaduct,
-   signal or clock) and a wavy postmark from the town it was sent from. The row scrolls natively (touch, trackpad,
-   keyboard); with scripts a mouse can drag it with inertia, prev/next buttons step through it, and the cards lean
-   with the speed of the row. */
-
-.postcards {
-  overflow-x: clip;
-}
-.postcards__defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-.postcards__head {
-  margin-bottom: clamp(24px, 3vw, 40px);
-}
-.postcards__aside {
-  display: grid;
-  gap: 26px;
-  justify-items: start;
-}
-
-/* ── controls ── */
-.postcards__controls {
-  display: none;
-  align-items: center;
-  gap: 10px;
-}
-.js .postcards__controls {
-  display: flex;
-}
-.postcards__nav {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  color: var(--ink);
-  cursor: pointer;
-  transition: box-shadow var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out), background-color var(--dur);
-}
-.postcards__nav svg {
-  width: 17px;
-  height: 17px;
-  transition: transform 0.45s var(--ease-out);
-}
-.postcards__nav[data-prev] svg {
-  transform: scaleX(-1);
-}
-.postcards__nav:hover {
-  box-shadow: inset 0 0 0 1px var(--ink);
-}
-.postcards__nav[data-next]:hover svg {
-  transform: translateX(3px);
-}
-.postcards__nav[data-prev]:hover svg {
-  transform: scaleX(-1) translateX(3px);
-}
-.postcards__nav:focus-visible {
-  outline: 2px solid var(--sepia);
-  outline-offset: 2px;
-}
-.postcards__nav[aria-disabled="true"] {
-  opacity: 0.4;
-  cursor: default;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-.postcards__nav[aria-disabled="true"] svg {
-  transform: none;
-}
-.postcards__nav[data-prev][aria-disabled="true"] svg {
-  transform: scaleX(-1);
-}
-.postcards__count {
-  margin: 0 4px 0 10px;
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.postcards__count span {
-  color: var(--ink);
-}
-/* a short length of line that fills as the row travels */
-.postcards__progress {
-  position: relative;
-  width: 84px;
-  height: 6px;
-  background: repeating-linear-gradient(90deg, var(--sepia-4) 0 1.5px, transparent 1.5px 6px) 0 50% / 100% 6px no-repeat;
-}
-.postcards__progress i {
-  position: absolute;
-  left: 0;
-  top: 2px;
-  width: 100%;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--sepia);
-  transform-origin: 0 50%;
-  transform: scaleX(var(--p, 0.18));
-}
-
-/* ── the row ── */
-.postcards__scroller {
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  /* the row clips its cards' shadows: room for the deepest (60px, and the tilt), given back to the section below */
-  margin-bottom: -28px;
-}
-/* with scripts a mouse drags the row and the buttons step it, so the scrollbar can go; without them it stays */
-.js .postcards__scroller {
-  scrollbar-width: none;
-  cursor: grab;
-}
-.js .postcards__scroller::-webkit-scrollbar {
-  display: none;
-}
-.postcards__scroller:focus-visible {
-  outline: 2px solid var(--sepia);
-  outline-offset: -4px;
-}
-.postcards__scroller.is-dragging {
-  cursor: grabbing;
-  user-select: none;
-}
-.postcards__scroller.is-dragging .postcard {
-  pointer-events: none;
-}
-.postcards__track {
-  --edge: calc((100% - min(100% - 2 * var(--gutter), var(--container))) / 2);
-  display: flex;
-  gap: clamp(20px, 2.6vw, 36px);
-  width: max-content;
-  margin: 0;
-  padding: 44px var(--edge) 76px;
-  list-style: none;
-}
-.postcards__item {
-  flex: none;
-  rotate: calc(var(--r, 0deg) + var(--tilt, 0) * var(--k, 1) * 1deg);
-  translate: 0 calc(var(--lift, 0) * 1px);
-}
-
-/* ── a postcard, written side ── */
-.postcard {
-  --stamp-ink: var(--sepia);
-  --stamp-paper: #fdf6e8;
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
-  width: clamp(300px, 42vw, 580px);
-  min-height: 360px;
-  margin: 0;
-  padding: 30px 30px 30px 34px;
-  border-radius: 5px;
-  background:
-    radial-gradient(130% 90% at 0% 0%, rgba(216, 198, 180, 0.16), transparent 60%),
-    radial-gradient(90% 70% at 100% 100%, rgba(216, 198, 180, 0.14), transparent 60%),
-    #fffcf6;
-  box-shadow:
-    inset 0 0 0 1px rgba(74, 45, 27, 0.07),
-    inset 0 0 36px rgba(216, 198, 180, 0.22),
-    0 1px 1px rgba(46, 26, 14, 0.08),
-    0 12px 24px -14px rgba(46, 26, 14, 0.3),
-    0 36px 60px -36px rgba(46, 26, 14, 0.32);
-  translate: 0 0;
-  transition: translate 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
-}
-.postcard--signal {
-  --stamp-ink: #a33522;
-}
-.postcard--go {
-  --stamp-ink: var(--go);
-}
-@media (hover: hover) and (pointer: fine) {
-  .postcards__scroller:not(.is-dragging) .postcard:hover {
-    translate: 0 -8px;
-  }
-}
-
-.postcard__write {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding-right: 26px;
-  border-right: 1px solid rgba(74, 45, 27, 0.2);
-}
-.postcard__kicker {
-  display: flex;
-  justify-content: space-between;
-  margin: 0;
-  font-size: 10.5px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--sepia-2);
-}
-.postcard__kicker span {
-  letter-spacing: 0.08em;
-}
-.postcard__msg {
-  margin: 0;
-}
-.postcard__msg p {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: clamp(19px, 1.6vw, 22px);
-  font-style: italic;
-  line-height: 1.42;
-  color: var(--ink);
-  text-wrap: pretty;
-}
-.postcard__from {
-  display: grid;
-  gap: 2px;
-  margin-top: auto;
-  font-size: 14px;
-  line-height: 1.4;
-}
-.postcard__from strong {
-  font-weight: 600;
-  color: var(--ink);
-}
-.postcard__from span {
-  color: var(--muted);
-}
-
-/* ── the address side: stamp, postmark, ruled lines ── */
-.postcard__post {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding-left: 24px;
-}
-.postcard__stamp {
-  position: relative;
-  align-self: flex-end;
-  display: block;
-  filter: drop-shadow(0 0 0.5px rgba(74, 45, 27, 0.45)) drop-shadow(0 1.5px 1.5px rgba(46, 26, 14, 0.18));
-  rotate: 2deg;
-}
-/* sized in whole 7px teeth so the perforation meets itself at the corners */
-.postcard__perf {
-  display: block;
-  width: 77px;
-  height: 91px;
-  padding: 5px;
-  background: var(--stamp-paper);
-  color: var(--stamp-ink);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    radial-gradient(circle 2.5px, #0000 92%, #000) -3.5px -3.5px / 7px 7px;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    radial-gradient(circle 2.5px, #0000 92%, #000) -3.5px -3.5px / 7px 7px;
-}
-.postcard__perf svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.postcard__postmark {
-  position: absolute;
-  top: 30px;
-  right: 30px;
-  width: 184px;
-  color: #2a211b;
-  opacity: 0.66;
-  mix-blend-mode: multiply;
-  rotate: -9deg;
-  pointer-events: none;
-}
-.postcard__address {
-  display: grid;
-  gap: 0;
-  margin: auto 0 4px;
-  font-family: var(--serif);
-  font-size: 16px;
-  font-style: italic;
-  color: var(--sepia-ink);
-}
-.postcard__address span {
-  padding: 8px 0 4px 4px;
-  border-bottom: 1px solid rgba(74, 45, 27, 0.28);
-}
-
-/* ── smaller screens: the address side folds away, the stamp stays in its corner ── */
-@media (max-width: 860px) {
-  .postcards__aside {
-    gap: 20px;
-  }
-}
-@media (max-width: 720px) {
-  .postcard {
-    grid-template-columns: minmax(0, 1fr);
-    width: min(84vw, 380px);
-    min-height: 0;
-    padding: 24px 22px 24px 24px;
-  }
-  .postcard__write {
-    padding-right: 0;
-    border-right: 0;
-  }
-  .postcard__kicker {
-    justify-content: flex-start;
-    gap: 12px;
-    padding-right: 84px;
-    min-height: 66px;
-  }
-  .postcard__msg p {
-    font-size: 19px;
-  }
-  .postcard__post {
-    position: absolute;
-    top: 18px;
-    right: 18px;
-    padding: 0;
-  }
-  .postcard__perf {
-    width: 63px;
-    height: 77px;
-    padding: 4px;
-  }
-  .postcard__postmark {
-    top: 34px;
-    right: 26px;
-    width: 128px;
-  }
-  .postcard__address {
-    display: none;
-  }
-  .postcards__track {
-    padding-top: 30px;
-    padding-bottom: 76px;
-  }
-}
-
 /* ── 80-fares.css ── */
 /* Fares: three railway tickets on the warm sheet. Each is notched at its corners and at its perforation, has a
    stub with its codes and a punched hole, and lists what it carries as a timetable with dotted leaders. The Season
@@ -7245,7 +6536,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 
 /* ── 95-dialogs.css ── */
 /* Get a ticket / Sign in: native dialogs dressed as a booking-office counter slip. The ticket prints out of a slot
-   when the form is sent: a pass with a torn stub, a barcode made from the email, and a punch that lands last. */
+   when the form is sent: a pass with a torn stub, a barcode made from the email, and a punch that lands last. The
+   slip comes in over 240ms (a fade and a slight scale, ease-out), on a plain scrim: no blur behind it. */
 
 .sheet {
   margin: auto;
@@ -7261,15 +6553,23 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   container: sheet / inline-size;
 }
 .sheet::backdrop {
-  background: rgba(27, 19, 14, 0.42);
-  backdrop-filter: blur(5px) saturate(0.9);
+  background: var(--scrim);
 }
 .js:not(.is-calm) .sheet[open]::backdrop {
-  animation: sheet-fade 0.5s var(--ease-out);
+  animation: sheet-fade var(--dur) var(--ease-out);
+}
+.js:not(.is-calm) .sheet[open] .sheet__panel {
+  animation: sheet-in 240ms var(--ease-out);
 }
 @keyframes sheet-fade {
   from {
     opacity: 0;
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
   }
 }
 .sheet__panel {
@@ -7278,7 +6578,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--paper);
-  border-radius: var(--r-xl);
+  border-radius: var(--r);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-lg);
 }
 .sheet__close {
@@ -7294,8 +6594,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   color: var(--muted);
   transition:
     background var(--dur) var(--ease-out),
-    color var(--dur) var(--ease-out),
-    rotate 0.5s var(--ease-out);
+    color var(--dur) var(--ease-out);
 }
 .sheet__close svg {
   width: 18px;
@@ -7304,7 +6603,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .sheet__close:hover {
   background: var(--paper-3);
   color: var(--ink);
-  rotate: 90deg;
 }
 
 /* the counter slip's header: a mono strip with a perforation under it, notched at both ends */
@@ -7314,7 +6612,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   justify-content: space-between;
   gap: 12px;
   padding: 13px 22px 14px;
-  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  border-radius: var(--r) var(--r) 0 0;
   background: var(--paper-2);
   font-size: 10.5px;
   letter-spacing: 0.12em;
@@ -7346,10 +6644,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   letter-spacing: -0.015em;
   font-variation-settings: "opsz" 48;
   padding-right: 32px;
-}
-.sheet__title em {
-  font-style: italic;
-  color: var(--sepia);
 }
 .sheet__title:focus {
   outline: none;
@@ -7430,13 +6724,13 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   display: grid;
   gap: 2px;
   padding: 11px 12px 10px;
-  border-radius: var(--r);
+  border-radius: var(--r-xs);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   cursor: pointer;
   transition:
     box-shadow var(--dur) var(--ease-out),
     background var(--dur) var(--ease-out),
-    transform 0.4s var(--ease-back);
+    scale var(--dur-fast) var(--ease-out);
 }
 .fare-pick__opt::after {
   /* the notch of a ticket on its right edge */
@@ -7453,7 +6747,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   transition: box-shadow var(--dur) var(--ease-out);
 }
 .fare-pick__opt:hover {
-  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.32);
+  box-shadow: inset 0 0 0 1px var(--line-hover);
 }
 .fare-pick__opt input {
   position: absolute;
@@ -7488,7 +6782,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   outline-offset: 2px;
 }
 .js:not(.is-calm) .fare-pick__opt:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 
 /* ── the printed pass ── */
@@ -7496,7 +6790,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   width: 100%;
   height: 10px;
   margin-bottom: -18px;
-  border-radius: 5px;
+  border-radius: var(--r-pill);
+  /* the slot's depth: lit from above, dark inside */
   background: linear-gradient(var(--board), var(--board-2));
   box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5);
   position: relative;
@@ -7510,13 +6805,13 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   width: calc(100% - 20px);
   margin-inline: 10px;
   margin-bottom: 4px;
-  border-radius: 6px;
+  /* printed card: square, with the paper's fine hatch */
   background:
     repeating-linear-gradient(135deg, rgba(74, 45, 27, 0.035) 0 1px, transparent 1px 5px),
     var(--flap);
   color: var(--board);
   box-shadow: 0 1px 0 rgba(74, 45, 27, 0.1), 0 10px 24px -12px rgba(46, 26, 14, 0.4);
-  clip-path: inset(0 0 0 0 round 6px);
+  clip-path: inset(0);
   transform-origin: 50% 0;
 }
 .pass__main {
@@ -7534,7 +6829,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   color: var(--sepia-2);
 }
 .pass__head span:last-child {
-  color: var(--signal-ink);
+  color: var(--sepia);
   font-weight: 600;
 }
 .pass__route {
@@ -7619,7 +6914,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .js:not(.is-calm) .pass.is-punched .pass__punch {
   scale: 1;
-  transition: scale 0.32s var(--ease-back);
+  transition: scale var(--dur) var(--ease-out);
 }
 
 /* a phone's slip: 442px wide is a 480px window (a modal dialog keeps 19px clear each side) */
@@ -7696,12 +6991,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .sheet__panel:has([data-step="done"]:not([hidden])) .sheet__close {
   display: none;
 }
-.btn[aria-busy="true"] .btn__arrow {
-  opacity: 0;
-}
-/* while a modal is open the page behind it holds still: Lenis stops it in motion mode, and this covers calm mode,
-   touch and no scripts, where a wheel over the backdrop would otherwise scroll the page (in every mode: this wins over
-   Lenis's own overflow: clip). Where scrollbars take room, the room the scrollbar gave up is kept, so nothing behind
+/* while a modal is open the page behind it holds still, in every mode, where a wheel over the backdrop would
+   otherwise scroll the page. Where scrollbars take room, the room the scrollbar gave up is kept, so nothing behind
    shifts sideways. */
 /* With scripts, core.js holds it (html.is-held: from the open to the close, or until a reader's drawer has slid out,
    and while the menu is open) and has measured that room (--sbw; 0 for overlay scrollbars), which the page keeps as
@@ -7718,7 +7009,7 @@ html.is-measured:has(dialog:modal) .header {
 }
 /* without scripts (or before they run) a modal holds the page itself, and keeps the room as the scrollbar's gutter.
    That shows the canvas where the backdrop does not reach: behind a slip it takes the backdrop's tone,
-   rgba(27, 19, 14, 0.42) over the paper (twice over when the sign-in slip's "Get one" opens the ticket on top of it).
+   the scrim over the paper (twice over when the sign-in slip's "Get a ticket" opens the ticket on top of it).
    A reader's stays paper, beside its paper drawer. */
 html:not(.is-measured):has(dialog:modal) {
   overflow: hidden !important;
@@ -7736,8 +7027,9 @@ html:not(.is-measured):has(dialog.sheet:modal ~ dialog.sheet:modal) {
   display: none;
 }
 /* so is sending: without a script the submit goes (it is authored disabled, so Enter in a field cannot close the
-   slip either) and a line says where to write instead. Until dialogs.js has enabled it (a slip opened before the
-   scripts ran, or scripts that never arrive) the slip reads the same. */
+   slip either), and with it the fields it would send, so nothing is left to fill in that goes nowhere; a line says
+   where to write instead. Until dialogs.js has enabled it (a slip opened before the scripts ran, or scripts that never
+   arrive) the slip reads the same. */
 .sheet__nojs {
   display: none;
   margin: 0;
@@ -7752,8 +7044,8 @@ html:not(.is-measured):has(dialog.sheet:modal ~ dialog.sheet:modal) {
 }
 .no-js .sheet [type="submit"],
 .sheet [type="submit"]:disabled,
-.no-js .sheet__sends,
-.sheet:has([type="submit"]:disabled) .sheet__sends {
+.no-js .sheet :is(.fare-pick, .field),
+.sheet:has([type="submit"]:disabled) :is(.fare-pick, .field) {
   display: none;
 }
 

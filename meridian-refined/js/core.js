@@ -134,6 +134,23 @@ document.addEventListener("pointerleave", () => (pointer.active = false));
 
 // ── smooth scroll (Lenis) where there is a wheel; native everywhere else ──
 export let lenis = null;
+/** How fast the page is scrolling, in px a frame, easing off once it stops: the browser's own scroll, measured (the
+ *  footer's train hurries with it). */
+let speed = 0;
+let speedY = scrollY;
+let speedAt = performance.now();
+addEventListener(
+  "scroll",
+  () => {
+    const now = performance.now();
+    const frames = Math.max(1, (now - speedAt) / 16.7);
+    speed = speed * 0.5 + ((scrollY - speedY) / frames) * 0.5;
+    speedY = scrollY;
+    speedAt = now;
+  },
+  { passive: true },
+);
+export const scrollSpeed = () => speed * Math.exp(-(performance.now() - speedAt) / 150);
 export function startScroll() {
   if (calm || !window.Lenis || !fine) {
     if (ScrollTrigger) ScrollTrigger.refresh();
