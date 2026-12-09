@@ -4,8 +4,20 @@ export const html = document.documentElement;
 export const calm = html.classList.contains("is-calm"); // reduced motion (or ?reduced): no animation, all content shown
 export const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
 export const touch = !fine;
-// a classic scrollbar takes room and an overlay one does not: where none does, an open modal keeps no gutter for it
-if (innerWidth === html.clientWidth) html.classList.add("is-overlay-bars");
+// the room a classic scrollbar takes (0 for an overlay one), measured on a probe so an open modal cannot hide it: an
+// open modal keeps that room as padding (95-dialogs.css). Zooming changes it, and zooming fires resize.
+const measureBars = () => {
+  const p = document.createElement("div");
+  p.style.cssText = "position:absolute;top:0;left:0;width:60px;height:60px;overflow:scroll;visibility:hidden";
+  document.body.append(p);
+  html.style.setProperty("--sbw", `${p.offsetWidth - p.clientWidth}px`);
+  p.remove();
+};
+measureBars();
+html.classList.add("is-measured");
+addEventListener("resize", measureBars);
+// a slip opened before the scripts ran (through its command) holds the page already
+if (document.querySelector("dialog:modal")) html.classList.add("is-held");
 export const gsap = window.gsap || null;
 // under calm nothing pins or scrubs: ScrollTrigger (which switches itself on as it loads) is switched off, so its rAF
 // and 250ms timer stop, and it is not handed out, so every section takes its resting path
@@ -148,8 +160,20 @@ export function scrollTo(target, opts = {}) {
   if (lenis) lenis.scrollTo(top, { duration: opts.duration ?? 1.4 });
   else window.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
 }
-export const stopScroll = () => lenis?.stop();
-export const resumeScroll = () => lenis?.start();
+// while the page is held (a modal or the menu open) scroll anchoring rests too (95-dialogs.css): as the root's scrollbar
+// goes and comes back the page is laid out once more at the other width, inside the browser's own close, and anchoring
+// would move it by the difference. It wakes two frames after the hold ends, once the scrollbar is back.
+const modal = () => document.querySelector("dialog:modal");
+export const stopScroll = () => {
+  html.classList.add("is-held");
+  lenis?.stop();
+};
+// (not while a modal is still open: the one a swap opened, or one opened from the menu as it closed)
+export const resumeScroll = () => {
+  if (modal()) return;
+  lenis?.start();
+  requestAnimationFrame(() => requestAnimationFrame(() => modal() || html.classList.remove("is-held")));
+};
 
 /** Split an element's text into lines (each wrapped in .split-line) and, optionally, words/chars.
  *  Returns the SplitText instance, or null without GSAP or under reduced motion. */
