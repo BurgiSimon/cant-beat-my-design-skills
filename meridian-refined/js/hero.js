@@ -2,9 +2,9 @@
 // departure starts boarding, ships, and the board rolls up to make room for the next one; a delay clears now and then.
 // Its clock keeps the board's own time (the departure now boarding, or else the next one due), so the rows and the
 // clock always agree. The board holds still while you read it (pointer over its table, or focus on it), while it is
-// paused (its Pause button, by pointer, keyboard or touch) and while it is off screen. Under reduced motion it rests as
-// written.
-import { $, $$, calm, onScreen } from "./core.js";
+// paused (its Pause button, by pointer, keyboard or touch), while a slip, a note or the menu is open over the page, and
+// while it is off screen. Under reduced motion it rests as written.
+import { $, $$, calm, html, onScreen } from "./core.js";
 import { Flap } from "./flap.js";
 
 const COLS = [
@@ -58,7 +58,7 @@ export default function init(root) {
     r.status = status;
     r.el.dataset.status = status;
     return Promise.all(
-      r.flaps.map((f, j) => f.set(values[j], { instant: !vis[j], delay: (opts.delay || 0) + j * 0.05, stagger: 0.02, speed: 0.05 })),
+      r.flaps.map((f, j) => f.set(values[j], { instant: !vis[j] || covered(), delay: (opts.delay || 0) + j * 0.05, stagger: 0.02, speed: 0.05 })),
     );
   };
 
@@ -75,8 +75,10 @@ export default function init(root) {
   }
   let visible = false;
   onScreen(board, (v) => (visible = v), "0px");
-  // nothing moves while the board is paused, off screen, or being read
-  const still = () => held || !visible || document.hidden || table.matches(":hover, :focus-within");
+  // a slip, a note or the menu open over the page (core.js holds the page: html.is-held)
+  const covered = () => html.classList.contains("is-held");
+  // nothing moves while the board is paused, covered, off screen, or being read
+  const still = () => held || covered() || !visible || document.hidden || table.matches(":hover, :focus-within");
 
   let tick = 0;
   let busy = false;
@@ -101,8 +103,8 @@ export default function init(root) {
       const to = r.status === "ontime" ? "boarding" : "shipped";
       await setRow(r, [...r.values.slice(0, 4), REMARK[to]], to);
     }
-    // and every few ticks a delay clears, a day at a time (unless the board was paused meanwhile)
-    if (tick % 3 === 0 && !held) {
+    // and every few ticks a delay clears, a day at a time (unless the board was paused or covered meanwhile)
+    if (tick % 3 === 0 && !held && !covered()) {
       const d = rows.find((x) => x.status === "delayed");
       if (d) {
         const days = parseInt(d.values[4].replace(/\D/g, ""), 10) || 1;
@@ -112,8 +114,18 @@ export default function init(root) {
     }
     // the clock follows the board
     const at = boardTime();
-    if (at) await clockFlap?.set(at, { speed: 0.07 });
+    if (at) await clockFlap?.set(at, { speed: 0.07, instant: covered() });
     busy = false;
   };
+  // covered while it turns: what is turning lands at once where it was going, and the board waits there (its next turn
+  // comes on its usual beat once the last slip, note or menu has closed)
+  let wasCovered = false;
+  new MutationObserver(() => {
+    if (covered() === wasCovered) return;
+    wasCovered = covered();
+    if (!wasCovered || !busy) return;
+    for (const r of rows) r.flaps.forEach((f, j) => f.set(r.values[j], { instant: true }));
+    if (boardTime()) clockFlap?.set(boardTime(), { instant: true });
+  }).observe(html, { attributes: true, attributeFilter: ["class"] });
   setTimeout(() => setInterval(step, 4200), 3600);
 }

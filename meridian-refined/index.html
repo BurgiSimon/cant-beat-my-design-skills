@@ -529,7 +529,7 @@
             <p class="eyebrow">Integrations</p>
             <h2 class="title" id="integrations-title">Change here for your other tools.</h2>
           </div>
-          <p class="lede">Meridian runs on the main line; the tools your crew already uses join it at their own station. Updates travel both ways, so nobody copies a status from one window to another again.</p>
+          <p class="lede">Meridian runs on the main line; the tools your crew already uses join it at their own station. Each one carries its updates to the line or from it, so nobody copies a status from one window to another again.</p>
         </header>
 
         <div class="integrations__map">
@@ -698,7 +698,6 @@
               <ul class="integrations__panel-list" role="list">
                 <li>Forward an email to a line and it becomes a stop</li>
                 <li>Friday’s arrivals board lands in every inbox</li>
-                <li>Clients answer updates without an account</li>
               </ul>
               <dl class="integrations__panel-meta">
                 <div><dt class="mono">Direction</dt><dd>In, and a digest out</dd></div>
@@ -712,7 +711,7 @@
               </div>
               <ul class="integrations__panel-list" role="list">
                 <li>Pin a ticket to the stop that fixes it</li>
-                <li>The customer hears when the fix arrives</li>
+                <li>The ticket closes when the fix arrives</li>
                 <li>Volume by line shows up on the board</li>
               </ul>
               <dl class="integrations__panel-meta">
@@ -1037,7 +1036,7 @@
             <h2 class="title" id="depot-title">Where the trains sleep.</h2>
           </div>
           <div class="depot__intro">
-            <p class="lede">The people who keep the timetable, the notes they write on the way, and the window where you can reach them.</p>
+            <p class="lede">The people who keep the timetable, the notes they write on the way, and the two offices they keep it from.</p>
             <nav class="depot__index" aria-label="In the depot">
               <a href="#about"><span class="mono tnum">01</span> About</a>
               <a href="#journal"><span class="mono tnum">02</span> Journal</a>
@@ -1134,6 +1133,7 @@
               <li>
                 <span class="depot__city">Lisbon</span>
                 <span class="small">Armazém 7, on the river</span>
+                <span class="depot__clock mono"><i>Same clock as Leeds</i></span>
               </li>
             </ul>
             <p class="small">This page is a demo, so the depot has no inbox: the telegram shows how a message would go, and nothing is sent.</p>
@@ -1163,12 +1163,12 @@
                 </div>
                 <div class="field telegram__field">
                   <label class="field__label" for="tg-email">Reply to</label>
-                  <input class="input telegram__input" id="tg-email" name="email" type="email" autocomplete="email" placeholder="Where we should answer" required aria-describedby="tg-email-error" />
+                  <input class="input telegram__input" id="tg-email" name="email" type="email" autocomplete="email" placeholder="Your email" required aria-describedby="tg-email-error" />
                   <p class="field__error" id="tg-email-error" aria-live="polite"></p>
                 </div>
                 <div class="field telegram__field telegram__field--message">
                   <label class="field__label" for="tg-message">Message</label>
-                  <textarea class="input telegram__input telegram__message" id="tg-message" name="message" rows="5" placeholder="Arriving Friday with questions about Season tickets for twelve." required aria-describedby="tg-count tg-message-error"></textarea>
+                  <textarea class="input telegram__input telegram__message" id="tg-message" name="message" rows="5" placeholder="e.g. Questions about Season tickets for twelve." required aria-describedby="tg-count tg-message-error"></textarea>
                   <p class="telegram__count mono tnum" id="tg-count"><span data-tg-words>0</span> words</p>
                   <p class="field__error" id="tg-message-error" aria-live="polite"></p>
                 </div>
@@ -1236,7 +1236,7 @@
           <div class="reader__body">
             <p>Before the railways, every town kept its own time. Noon was when the sun was highest over the church, and Bristol ran ten minutes behind London. It did not matter, until a train had to leave one and arrive at the other.</p>
             <p>The railways did not fix time by building better clocks. They fixed it by publishing a timetable and holding themselves to it, in public, every day. Punctuality became a habit because lateness became visible.</p>
-            <p>Estimates in most teams are private promises, made once and never revisited. In Meridian every station has an arrival time on the board, and every day the board compares it with where the line actually is. Drift shows up as a gentle amber long before it becomes a red. You re-time the station, and everyone downstream sees the new time at once.</p>
+            <p>Estimates in most teams are private promises, made once and never revisited. In Meridian every station has an arrival time on the board, and every day the board compares it with where the line actually is. Drift shows early, long before a station turns red. You re-time the station, and everyone downstream sees the new time at once.</p>
             <p>The result is not perfect estimates. It is estimates that get better, because they are checked against the clock every day, like a timetable. Not because anyone guesses well, but because the board notices early.</p>
           </div>
           <footer class="reader__foot">
@@ -1423,7 +1423,7 @@
             <p class="pass__head mono"><span>Meridian</span><span data-pass-fare>Single</span></p>
             <p class="pass__route"><span class="pass__from">Today</span><svg class="pass__arrow" aria-hidden="true"><use href="#arrow" /></svg><span class="pass__to"><em>Shipped</em></span></p>
             <dl class="pass__grid mono">
-              <div><dt>Line</dt><dd data-pass-line>Your first</dd></div>
+              <div><dt>Line</dt><dd data-pass-line>To be named</dd></div>
               <div><dt>Plat.</dt><dd>1</dd></div>
               <div><dt>Coach</dt><dd>A</dd></div>
               <div><dt>Seat</dt><dd>01</dd></div>
@@ -1435,8 +1435,8 @@
             <span class="pass__punch" aria-hidden="true"></span>
           </div>
         </div>
-        <h2 class="sheet__title" tabindex="-1">You’re on the platform.</h2>
-        <p class="sheet__lede">Here is your ticket. This page is a demo, so nothing was sent to <strong data-email>your inbox</strong>. <span data-plan-done></span></p>
+        <h2 class="sheet__title" tabindex="-1">Here is your ticket.</h2>
+        <p class="sheet__lede">This page is a demo, so nothing was sent to <strong data-email>your inbox</strong>. <span data-plan-done></span></p>
         <button class="btn btn--line" type="button" data-close command="close" commandfor="dialog-ticket"><span>Close</span></button>
       </div>
     </form>

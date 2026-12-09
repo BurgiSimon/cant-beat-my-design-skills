@@ -8,11 +8,11 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PLANS = {
   single: {
     lede: "Single is free for up to three people, for as long as you like. No card, so nothing to cancel.",
-    done: "Single is free for up to three of you; invite the other two from the platform.",
+    done: "No account was made, either: a real Single is free for up to three people and takes no card.",
   },
   season: {
     lede: "Season is $12 a seat a month ($10 paid yearly), and the first 14 days are on us.",
-    done: "Your 14 days of Season start when you first open it.",
+    done: "No trial has started, either: a real Season is $12 a seat a month, after 14 days free.",
   },
   charter: {
     lede: "Charter is a train of your own: your SSO, your audit trail, someone from our depot on call.",
@@ -20,6 +20,11 @@ const PLANS = {
   },
 };
 const FARE = { single: "Single", season: "Season", charter: "Charter" };
+// what an empty address is told, slip by slip: neither promises to send anything (the page is a demo)
+const NEED = {
+  ticket: "We’ll need an email: the ticket’s number is drawn from it.",
+  signin: "We’ll need the email a boarding link would go to.",
+};
 const planOf = (opener) => opener?.closest?.("[data-plan]")?.dataset.plan || null;
 
 export default function init() {
@@ -155,7 +160,7 @@ function submit(d, form) {
   const value = email.value.trim();
   if (!EMAIL.test(value)) {
     email.setAttribute("aria-invalid", "true");
-    err.textContent = value ? "That doesn’t look like an email address yet." : "We’ll need an email to send your boarding link to.";
+    err.textContent = value ? "That doesn’t look like an email address yet." : NEED[d.dataset.dialog];
     email.focus();
     return;
   }
@@ -177,7 +182,7 @@ function submit(d, form) {
       const h = hash(value.toLowerCase());
       $("[data-pass-fare]", pass).textContent = FARE[plan] || "Single";
       const line = form.elements.line?.value.trim();
-      $("[data-pass-line]", pass).textContent = line || "Your first";
+      $("[data-pass-line]", pass).textContent = line || "To be named";
       $("[data-pass-no]", pass).textContent = String(h % 1000000).padStart(6, "0");
       bars($("[data-pass-bars]", pass), h);
       pass.classList.remove("is-punched");

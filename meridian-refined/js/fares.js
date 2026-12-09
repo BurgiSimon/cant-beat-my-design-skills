@@ -36,10 +36,20 @@ export default function init(root) {
     return { el, flap, m, y };
   });
 
+  // A price turns through digits only, counting the short way to the new figure (up when it rises, down when it
+  // falls, at most three cards), so either way the switch reads the same and lands in about a third of a second. A
+  // character off the digits (the "$", a blank) turns over in one card.
+  const UP = "0123456789";
+  const DOWN = [...UP].reverse().join("");
+  const amount = (s) => parseFloat(String(s).replace(/[^\d.]/g, "")) || 0;
   const update = () => {
     measure();
     const p = period();
-    flaps.forEach(({ flap, m, y }, i) => flap.set(p === "yearly" ? y : m, { delay: i * 0.08, stagger: 0.05, speed: 0.07 }));
+    flaps.forEach(({ flap, m, y }, i) => {
+      const to = p === "yearly" ? y : m;
+      flap.spindle = amount(to) < amount(flap.text) ? DOWN : UP;
+      flap.set(to, { delay: i * 0.06, stagger: 0.04, speed: 0.08, maxSteps: 3 });
+    });
   };
   radios.forEach((r) => r.addEventListener("change", update));
 }

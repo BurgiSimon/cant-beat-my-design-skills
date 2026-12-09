@@ -1184,7 +1184,7 @@ function telegram(root) {
 
   const rules = [
     [name, () => (name.value.trim().length >= 2 ? "" : "Who is it from? A name, please.")],
-    [email, () => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim()) ? "" : email.value.trim() ? "That address doesn’t look right." : "We need an address to answer to.")],
+    [email, () => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim()) ? "" : email.value.trim() ? "That address doesn’t look right." : "An address for the slip, please.")],
     [msg, () => (wc() >= 3 ? (wc() > 250 ? "Under 250 words, please: it’s a telegram." : "") : "A telegram needs at least three words.")],
   ];
   const check = (input, rule) => {

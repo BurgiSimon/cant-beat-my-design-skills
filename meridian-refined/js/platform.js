@@ -1,9 +1,9 @@
 // Platform — the app mock. Real tabs (arrows, Home/End, roving tabindex) over three views of the Harbour launch, which
 // swap at once: the Line (stations you can hover or press for their detail, and an engine that runs up to where the
 // work is the first time the line is shown), the Timetable (a "today" line that keeps the time) and the Board (a card
-// moves on, column to column, every few seconds, holding still while you point at or focus the board). Every timer
-// runs only while the window is on screen.
-import { calm, $, $$, onScreen } from "./core.js";
+// moves on, column to column, every few seconds, holding still while you point at or focus the board, and while a slip,
+// a note or the menu is open over the page). Every timer runs only while the window is on screen.
+import { calm, html, $, $$, onScreen } from "./core.js";
 
 const STATIONS = [
   {
@@ -319,7 +319,8 @@ export default function init(root) {
       }
     });
     mover.classList.add("is-moving");
-    setTimeout(() => mover.classList.remove("is-moving"), 760);
+    // (lifted for as long as it travels, a hold included)
+    Promise.allSettled(mover.getAnimations().map((a) => a.finished)).then(() => mover.classList.remove("is-moving"));
     // keep Arrived short, Planned stocked
     if (lists[3].children.length > 3) {
       const old = lists[3].lastElementChild;
@@ -338,15 +339,36 @@ export default function init(root) {
   }
   recount();
   let boardTimer = 0;
+  // a slip, a note or the menu open over the page (core.js holds the page: html.is-held)
+  const covered = () => html.classList.contains("is-held");
   if (!calm) {
-    live.add({
+    const beat = {
       start: () =>
         (boardTimer = setInterval(() => {
           const pv = panels[current];
-          if (pv.id === "pv-board" && !document.hidden && !pv.matches(":hover, :focus-within")) step();
+          if (pv.id === "pv-board" && !document.hidden && !covered() && !pv.matches(":hover, :focus-within")) step();
         }, 3600)),
       stop: () => clearInterval(boardTimer),
-    });
+    };
+    live.add(beat);
+    // covered while a card is on its way: it stops where it is, and goes on from there once the last slip, note or
+    // menu has closed (and the next card a full beat after that)
+    const boardView = cols[0]?.closest("[role=tabpanel]") || app;
+    let stopped = null;
+    new MutationObserver(() => {
+      if (covered() === !!stopped) return;
+      if (stopped) {
+        stopped.forEach((a) => a.play());
+        stopped = null;
+        if (visible) {
+          beat.stop();
+          beat.start();
+        }
+      } else {
+        stopped = boardView.getAnimations({ subtree: true }).filter((a) => a.playState === "running");
+        stopped.forEach((a) => a.pause());
+      }
+    }).observe(html, { attributes: true, attributeFilter: ["class"] });
   }
 
   // ── on screen: start what moves; off screen: stop it ──

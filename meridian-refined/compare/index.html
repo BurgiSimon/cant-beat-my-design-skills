@@ -37,6 +37,7 @@
       --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
       --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       --bar-h: 60px;
+      --tags-h: 32px;
       --x: 50%;
       color-scheme: light;
     }
@@ -108,37 +109,60 @@
       overflow: hidden;
       background: var(--paper);
     }
-    .is-phone .stage { padding: 20px; }
-    .is-phone .frames {
-      width: 390px;
-      height: min(844px, 100%);
-      border: 1px solid var(--hairline);
-      border-radius: 10px;
+    /* (a phone's 390 only where the window has room for it; narrower, both pages are at phone width already) */
+    @media (min-width: 721px) {
+      .is-phone .stage { padding: 20px; }
+      .is-phone .frames {
+        width: 390px;
+        height: min(calc(844px + var(--tags-h)), 100%);
+        border: 1px solid var(--hairline);
+        border-radius: 10px;
+      }
     }
     .frames iframe {
       position: absolute;
-      inset: 0;
+      top: var(--tags-h);
+      left: 0;
       width: 100%;
-      height: 100%;
+      height: calc(100% - var(--tags-h));
       border: 0;
       background: var(--paper);
     }
     #after { clip-path: inset(0 0 0 var(--x)); }
     .is-dragging iframe { pointer-events: none; }
 
-    .tag {
+    /* the names sit in a strip of their own above the pages, either side of the divider, so they hide nothing */
+    .tags {
       position: absolute;
-      top: 12px;
-      z-index: 2;
+      inset: 0 0 auto;
+      display: grid;
+      grid-template-columns: var(--x) minmax(0, 1fr);
+      height: var(--tags-h);
+      overflow: hidden;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--paper-2);
+      pointer-events: none;
+    }
+    .tags > span {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      overflow: hidden;
+      container-type: inline-size;
+    }
+    .tags > span:first-child { justify-content: flex-end; padding-right: 12px; }
+    .tags > span:last-child { padding-left: 12px; }
+    .tag {
+      flex: none;
       padding: 5px 10px;
       border-radius: 999px;
       background: var(--ink);
       color: #fff;
       font: 500 12px/1 var(--sans);
-      pointer-events: none;
     }
-    .tag--before { left: 12px; }
-    .tag--after { right: 12px; background: var(--sepia); }
+    .tag--after { background: var(--sepia); }
+    /* a side too narrow for its name shows none rather than half of one */
+    @container (max-width: 70px) { .tag { visibility: hidden; } }
 
     .divider {
       position: absolute;
@@ -162,7 +186,7 @@
     }
     .handle {
       position: absolute;
-      top: 50%;
+      top: calc(50% + var(--tags-h) / 2);
       left: 50%;
       display: grid;
       place-items: center;
@@ -180,6 +204,8 @@
     @media (max-width: 720px) {
       .bar h1 span { display: none; }
       .links { display: none; }
+      /* the window is narrower than a desktop page: both pages show their phone layout, and there is nothing to choose */
+      .seg { display: none; }
     }
   </style>
 </head>
@@ -203,8 +229,10 @@
     <div class="frames" id="frames">
       <iframe id="before" src="../../meridian/" title="Meridian, the original page"></iframe>
       <iframe id="after" src="../" title="Meridian, the refined page"></iframe>
-      <span class="tag tag--before" aria-hidden="true">Original</span>
-      <span class="tag tag--after" aria-hidden="true">Refined</span>
+      <div class="tags" aria-hidden="true">
+        <span><span class="tag tag--before">Original</span></span>
+        <span><span class="tag tag--after">Refined</span></span>
+      </div>
       <div class="divider" id="divider">
         <div
           class="handle"
