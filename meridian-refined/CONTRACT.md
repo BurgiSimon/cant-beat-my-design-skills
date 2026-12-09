@@ -64,7 +64,9 @@ and its critique rounds are measured against. The original stays as it is, for c
   that prints when you sign up), or the footer (the recreation the site was grown from, kept as it is, its type
   arriving and its links rolling included).
 - Ambient loops go: nothing smokes, pulses, sweeps or drifts on its own. A clock shows the time and moves on the
-  minute. Content that updates by itself (the departures board) can be paused.
+  minute. Content that updates by itself (the departures board) can be paused, and holds still while a slip, a note
+  or the menu is open over it. A deliberate exception: the departures board's clock keeps the board's own time (the
+  departure now boarding), not the visitor's, so its rows and its clock always agree; it is labelled "Board time".
 - Entrances under 300ms with a strong ease-out, never ease-in; exits faster. Data the reader is reading never moves.
 - Reduced motion: everything at rest, state changes still visible.
 
