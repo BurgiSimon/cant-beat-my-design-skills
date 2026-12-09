@@ -1,0 +1,130 @@
+    <section class="section section--warm workflows" id="workflows" aria-labelledby="workflows-title" data-module="workflows">
+      <div class="workflows__pin">
+        <div class="container">
+          <div class="section-head section-head--split workflows__head">
+            <div>
+              <p class="eyebrow" data-reveal>Workflows</p>
+              <h2 class="title" id="workflows-title" data-split>Plan, track, deliver — <em>station</em> to station.</h2>
+            </div>
+            <p class="lede" data-reveal>From the first idea to the arrivals report: Meridian lays the line, keeps the work moving along it and tells everyone when it gets in.</p>
+          </div>
+        </div>
+
+        <div class="container container--wide workflows__stage">
+          <!-- the plate: a line surveyed across the page, laid as the train comes; the train is drawn on the canvas -->
+          <div class="workflows__plate" aria-hidden="true">
+            <svg class="workflows__svg" viewBox="0 0 1200 280" focusable="false">
+              <defs>
+                <path id="wf-route" d="M-460 206C-416.7 206 -280 206.5 -200 206C-120 205.5 -38.3 204.3 20 203C78.3 201.7 103.3 203.5 150 198C196.7 192.5 250 178 300 170C350 162 400 151.2 450 150C500 148.8 550 156.7 600 163C650 169.3 700 186.5 750 188C800 189.5 850 180.3 900 172C950 163.7 1000 146 1050 138C1100 130 1131.7 127.3 1200 124C1268.3 120.7 1416.7 119 1460 118" />
+                <mask id="wf-laid" maskUnits="userSpaceOnUse" x="-500" y="0" width="2000" height="280">
+                  <use class="wf-laid" href="#wf-route" />
+                </mask>
+              </defs>
+              <!-- the surveyor's line, ahead of the rails -->
+              <use class="wf-survey" href="#wf-route" />
+              <g mask="url(#wf-laid)">
+                <use class="wf-ballast" href="#wf-route" transform="translate(0 7)" />
+                <use class="wf-sleepers" href="#wf-route" />
+                <use class="wf-rails" href="#wf-route" />
+                <use class="wf-rails-gap" href="#wf-route" />
+              </g>
+              <!-- the stations -->
+              <g class="wf-stop" data-stop="0" transform="translate(150 198)"><circle r="9" /><circle class="wf-stop__in" r="3.6" /></g>
+              <g class="wf-stop" data-stop="1" transform="translate(450 150)"><circle r="9" /><circle class="wf-stop__in" r="3.6" /></g>
+              <g class="wf-stop" data-stop="2" transform="translate(750 188)"><circle r="9" /><circle class="wf-stop__in" r="3.6" /></g>
+              <g class="wf-stop" data-stop="3" transform="translate(1050 138)"><circle r="9" /><circle class="wf-stop__in" r="3.6" /></g>
+              <!-- the home signal, a lower-quadrant semaphore: arm level is danger, dropped is clear -->
+              <g class="wf-semaphore" transform="translate(800 184)">
+                <path class="wf-semaphore__post" d="M0 0V-84M-5 0h10M-2.4 -84h4.8l-2.4 -6z" />
+                <path class="wf-semaphore__ladder" d="M-7 0V-74M-7 -6h5M-7 -18h5M-7 -30h5M-7 -42h5M-7 -54h5M-7 -66h5" />
+                <g class="wf-semaphore__arm">
+                  <path class="wf-semaphore__blade" d="M2 -76h30v8h-30z" />
+                  <path class="wf-semaphore__stripe" d="M26 -76v8" />
+                  <circle class="wf-semaphore__glass" cx="-5" cy="-72" r="4.4" />
+                  <path class="wf-semaphore__frame" d="M2 -72h-11" />
+                </g>
+                <circle class="wf-semaphore__pivot" cx="0" cy="-72" r="1.8" />
+              </g>
+            </svg>
+            <canvas class="workflows__train"></canvas>
+            <span class="wf-tag" style="--x: 12.5%; --y: 70.7%"><b class="mono">01</b>Plan</span>
+            <span class="wf-tag" style="--x: 37.5%; --y: 53.6%"><b class="mono">02</b>Track</span>
+            <span class="wf-tag" style="--x: 62.5%; --y: 67.1%"><b class="mono">03</b>Signal</span>
+            <span class="wf-tag" style="--x: 87.5%; --y: 49.3%"><b class="mono">04</b>Deliver</span>
+            <p class="workflows__caption mono"><span>Pl. II</span> The Harbour launch, kickoff to arrival</p>
+            <p class="workflows__date mono"><span data-wf-date>Fri 18 Dec</span></p>
+          </div>
+
+          <ol class="workflows__steps">
+            <li class="wf-step" data-step="0">
+              <div class="wf-step__head">
+                <span class="wf-step__dot" aria-hidden="true"></span>
+                <span class="wf-step__no mono">01 · Roadmaps</span>
+                <h3 class="wf-step__name">Plan</h3>
+              </div>
+              <p class="wf-step__text">Stations for what matters, with a driver and a date on each.</p>
+              <div class="wf-ui wf-plan" role="img" aria-label="A roadmap of three lines across November and December: Harbour launch, Billing v2 and Brand refresh.">
+                <div class="wf-plan__months mono" aria-hidden="true"><span>Nov</span><span>Dec</span><span>Jan</span></div>
+                <div class="wf-plan__row" aria-hidden="true"><span>Harbour</span><span class="wf-plan__lane"><i style="--a: 0.02; --b: 0.52"></i><b style="--x: 0.52"></b></span></div>
+                <div class="wf-plan__row" aria-hidden="true"><span>Billing v2</span><span class="wf-plan__lane"><i class="is-dash" style="--a: 0.24; --b: 0.82"></i><b style="--x: 0.82"></b></span></div>
+                <div class="wf-plan__row" aria-hidden="true"><span>Brand</span><span class="wf-plan__lane"><i class="is-thin" style="--a: 0.48; --b: 0.97"></i><b style="--x: 0.97"></b></span></div>
+              </div>
+            </li>
+            <li class="wf-step" data-step="1">
+              <div class="wf-step__head">
+                <span class="wf-step__dot" aria-hidden="true"></span>
+                <span class="wf-step__no mono">02 · Live status</span>
+                <h3 class="wf-step__name">Track</h3>
+              </div>
+              <p class="wf-step__text">Every stop reports in as the work moves. Nobody has to ask.</p>
+              <div class="wf-ui wf-track" role="img" aria-label="Live status: Beta build 72 percent, API and sync 90 percent, store assets 15 percent.">
+                <div class="wf-track__row" aria-hidden="true"><span class="wf-av wf-av--tr">TR</span><span class="wf-track__name">Beta build</span><b class="mono tnum" data-to="72">72%</b><span class="wf-track__bar"><i style="--p: 0.72"></i></span></div>
+                <div class="wf-track__row" aria-hidden="true"><span class="wf-av wf-av--tr">TR</span><span class="wf-track__name">API &amp; sync</span><b class="mono tnum" data-to="90">90%</b><span class="wf-track__bar"><i style="--p: 0.9"></i></span></div>
+                <div class="wf-track__row" aria-hidden="true"><span class="wf-av wf-av--sh">SH</span><span class="wf-track__name">Store assets</span><b class="mono tnum" data-to="15">15%</b><span class="wf-track__bar"><i style="--p: 0.15"></i></span></div>
+                <p class="wf-track__live mono" aria-hidden="true"><span class="dot dot--live"></span>Live · updated just now</p>
+              </div>
+            </li>
+            <li class="wf-step" data-step="2">
+              <div class="wf-step__head">
+                <span class="wf-step__dot" aria-hidden="true"></span>
+                <span class="wf-step__no mono">03 · Blockers</span>
+                <h3 class="wf-step__name">Signal</h3>
+              </div>
+              <p class="wf-step__text">A blocker sets the signal at red for everyone down the line.</p>
+              <div class="wf-ui wf-sig" data-state="clear" role="img" aria-label="A blocker on store certificates held three stops at red; Sol cleared it and the line moved again.">
+                <div class="wf-sig__top" aria-hidden="true">
+                  <span class="wf-sig__lamp"><i></i><i></i></span>
+                  <p class="wf-sig__msg">
+                    <span class="wf-sig__red"><b>Blocked:</b> store certificates</span>
+                    <span class="wf-sig__go"><b>Clear:</b> certificates renewed</span>
+                  </p>
+                </div>
+                <p class="wf-sig__meta mono" aria-hidden="true">
+                  <span class="wf-sig__red">Waiting on Sol · 3 stops held</span>
+                  <span class="wf-sig__go">Cleared by Sol · 2 min ago</span>
+                </p>
+                <p class="wf-sig__held" aria-hidden="true"><span>Store assets</span><span>Store review</span><span>Launch</span></p>
+              </div>
+            </li>
+            <li class="wf-step" data-step="3">
+              <div class="wf-step__head">
+                <span class="wf-step__dot" aria-hidden="true"></span>
+                <span class="wf-step__no mono">04 · Release notes</span>
+                <h3 class="wf-step__name">Deliver</h3>
+              </div>
+              <p class="wf-step__text">Release notes write themselves; the arrivals report goes out.</p>
+              <div class="wf-ui wf-deliver" role="img" aria-label="The Harbour launch arrived on Friday 18 December; release notes with 14 changes, and the arrivals report sent to 24 people.">
+                <div class="wf-deliver__board" aria-hidden="true">
+                  <span class="wf-deliver__line mono">Harbour · 18 Dec</span>
+                  <span class="wf-deliver__flap" data-wf-flap>ARRIVED</span>
+                </div>
+                <ul class="wf-deliver__notes" aria-hidden="true">
+                  <li><span class="wf-tick"></span>Release notes · 14 changes</li>
+                  <li><span class="wf-tick"></span>Arrivals report → 24 people</li>
+                </ul>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>

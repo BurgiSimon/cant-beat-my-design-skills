@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Meridian — the original and the refined page, compared</title>
+  <meta name="description" content="Meridian before and after its anti-UI-slop pass: drag the divider to compare the two pages, which scroll together." />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="../assets/fonts/inter-latin-opsz-wght.woff2" as="font" type="font/woff2" crossorigin />
+  <script>
+    // both pages skip their arrival sequence here: two at once would only be noise
+    try { sessionStorage.setItem("meridian:seen", "1"); } catch (e) {}
+  </script>
+  <style>
+    @font-face {
+      font-family: "Newsreader";
+      src: url("../assets/fonts/newsreader-latin-normal.woff2") format("woff2");
+      font-weight: 400 800;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("../assets/fonts/inter-latin-opsz-wght.woff2") format("woff2");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    :root {
+      --paper: #ffffff;
+      --paper-2: #fbf9f6;
+      --ink: #111111;
+      --text: #4a4a4a;
+      --muted: #6b6b6b;
+      --hairline: #dedede;
+      --sepia: #4a2d1b;
+      --sepia-wash: #f6efe7;
+      --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+      --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --bar-h: 60px;
+      --x: 50%;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      background: var(--paper-2);
+      color: var(--text);
+      font: 14px/1.4 var(--sans);
+      overflow: hidden;
+    }
+    a { color: var(--sepia); text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--sepia); outline-offset: 2px; }
+
+    /* ── the bar ── */
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 24px;
+      min-height: var(--bar-h);
+      padding: 10px 20px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .bar h1 {
+      margin: 0 auto 0 0;
+      font: 600 20px/1.1 var(--serif);
+      color: var(--ink);
+    }
+    .bar h1 span { font: 400 14px/1 var(--sans); color: var(--muted); margin-left: 8px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      background: var(--paper);
+    }
+    .seg button {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 6px 14px;
+      background: none;
+      color: var(--text);
+      font: 500 13px/1 var(--sans);
+      cursor: pointer;
+    }
+    .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--ink); }
+    .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--sepia); }
+    .links { display: inline-flex; gap: 16px; }
+
+    /* ── the stage: the refined page lies over the original, cut at the divider ── */
+    .stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 0;
+      padding: 0;
+    }
+    .frames {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--paper);
+    }
+    .is-phone .stage { padding: 20px; }
+    .is-phone .frames {
+      width: 390px;
+      height: min(844px, 100%);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+    }
+    .frames iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: var(--paper);
+    }
+    #after { clip-path: inset(0 0 0 var(--x)); }
+    .is-dragging iframe { pointer-events: none; }
+
+    .tag {
+      position: absolute;
+      top: 12px;
+      z-index: 2;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fff;
+      font: 500 12px/1 var(--sans);
+      pointer-events: none;
+    }
+    .tag--before { left: 12px; }
+    .tag--after { right: 12px; background: var(--sepia); }
+
+    .divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--x);
+      z-index: 3;
+      width: 24px;
+      margin-left: -12px;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+    .divider::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 11px;
+      width: 2px;
+      background: var(--ink);
+    }
+    .handle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      margin: -20px 0 0 -20px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .handle svg { width: 20px; height: 20px; }
+    .is-dragging .handle { background: var(--sepia-wash); }
+
+    @media (max-width: 720px) {
+      .bar h1 span { display: none; }
+      .links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <h1>Meridian <span>the original on the left, the refined page on the right</span></h1>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Page width">
+        <button type="button" data-width="desktop" aria-pressed="true">Desktop</button>
+        <button type="button" data-width="phone" aria-pressed="false">Phone</button>
+      </div>
+      <label class="check"><input type="checkbox" id="sync" checked /> Scroll together</label>
+      <nav class="links" aria-label="Open a page on its own">
+        <a href="../../meridian/">Open the original</a>
+        <a href="../">Open the refined page</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="frames" id="frames">
+      <iframe id="before" src="../../meridian/" title="Meridian, the original page"></iframe>
+      <iframe id="after" src="../" title="Meridian, the refined page"></iframe>
+      <span class="tag tag--before" aria-hidden="true">Original</span>
+      <span class="tag tag--after" aria-hidden="true">Refined</span>
+      <div class="divider" id="divider">
+        <div
+          class="handle"
+          id="handle"
+          role="slider"
+          tabindex="0"
+          aria-label="Divider between the original and the refined page"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="50"
+          aria-valuetext="Half of each"
+        >
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5 2 10l5 5M13 5l5 5-5 5" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    const root = document.documentElement;
+    const frames = document.getElementById("frames");
+    const divider = document.getElementById("divider");
+    const handle = document.getElementById("handle");
+    const before = document.getElementById("before");
+    const after = document.getElementById("after");
+    const sync = document.getElementById("sync");
+
+    // ── the divider: dragged, or moved with the keys ──
+    let x = 50;
+    const set = (v) => {
+      x = Math.min(100, Math.max(0, v));
+      root.style.setProperty("--x", `${x}%`);
+      handle.setAttribute("aria-valuenow", String(Math.round(x)));
+      handle.setAttribute(
+        "aria-valuetext",
+        x <= 0 ? "All refined" : x >= 100 ? "All original" : `${Math.round(x)}% original, ${Math.round(100 - x)}% refined`,
+      );
+    };
+    const fromPointer = (e) => {
+      const r = frames.getBoundingClientRect();
+      set(((e.clientX - r.left) / r.width) * 100);
+    };
+    divider.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      divider.setPointerCapture(e.pointerId);
+      document.body.classList.add("is-dragging");
+      handle.focus({ preventScroll: true });
+      fromPointer(e);
+    });
+    divider.addEventListener("pointermove", (e) => divider.hasPointerCapture(e.pointerId) && fromPointer(e));
+    const drop = () => document.body.classList.remove("is-dragging");
+    divider.addEventListener("pointerup", drop);
+    divider.addEventListener("pointercancel", drop);
+    divider.addEventListener("lostpointercapture", drop);
+    handle.addEventListener("keydown", (e) => {
+      const step = { ArrowLeft: -2, ArrowDown: -2, ArrowRight: 2, ArrowUp: 2, PageDown: -10, PageUp: 10 }[e.key];
+      if (step !== undefined) set(x + step);
+      else if (e.key === "Home") set(0);
+      else if (e.key === "End") set(100);
+      else return;
+      e.preventDefault();
+    });
+
+    // ── the width: the pages as they are on a desktop, or at a phone's 390 ──
+    for (const b of document.querySelectorAll("[data-width]")) {
+      b.addEventListener("click", () => {
+        for (const o of document.querySelectorAll("[data-width]")) o.setAttribute("aria-pressed", String(o === b));
+        document.body.classList.toggle("is-phone", b.dataset.width === "phone");
+      });
+    }
+
+    // ── scrolling together: the page under the pointer leads, the other follows to the same place ──
+    // (the same place, not the same pixels: the refined page is shorter where something was taken out, so each
+    // section the two share is matched top to top, and between them the scroll is shared out evenly)
+    const LINE = 1 / 3;
+    const sections = (win) =>
+      [...win.document.querySelectorAll("main > section[id], body > footer[id]")].map((el) => ({
+        id: el.id,
+        top: el.getBoundingClientRect().top + win.scrollY,
+      }));
+    const end = (win) => win.document.documentElement.scrollHeight;
+    function follow(from, to) {
+      const a = sections(from);
+      const b = new Map(sections(to).map((s) => [s.id, s.top]));
+      const pairs = [[0, 0]];
+      for (const s of a) {
+        const t = b.get(s.id);
+        if (t !== undefined && s.top > pairs.at(-1)[0] && t > pairs.at(-1)[1]) pairs.push([s.top, t]);
+      }
+      pairs.push([end(from), end(to)]);
+      const y = from.scrollY + from.innerHeight * LINE;
+      let i = 1;
+      while (i < pairs.length - 1 && pairs[i][0] < y) i++;
+      const [x0, y0] = pairs[i - 1];
+      const [x1, y1] = pairs[i];
+      const at = y0 + (x1 > x0 ? ((y - x0) / (x1 - x0)) * (y1 - y0) : 0);
+      const max = end(to) - to.innerHeight;
+      const top = Math.round(Math.min(max, Math.max(0, at - to.innerHeight * LINE)));
+      if (Math.abs(top - to.scrollY) < 1) return;
+      if (to.__lenis) to.__lenis.scrollTo(top, { immediate: true, force: true });
+      else to.scrollTo({ top, behavior: "instant" });
+    }
+    let leader = null;
+    const pair = { before, after };
+    for (const [name, frame] of Object.entries(pair)) {
+      const other = name === "before" ? after : before;
+      const hook = () => {
+        const win = frame.contentWindow;
+        if (!win) return;
+        const lead = () => (leader = frame);
+        for (const type of ["pointermove", "pointerdown", "wheel", "touchstart", "keydown", "focusin"])
+          win.addEventListener(type, lead, { passive: true, capture: true });
+        win.addEventListener(
+          "scroll",
+          () => {
+            if (leader !== frame || !sync.checked || !other.contentWindow) return;
+            try {
+              follow(win, other.contentWindow);
+            } catch (e) {
+              // (a page that has navigated off this site can't be followed)
+            }
+          },
+          { passive: true },
+        );
+      };
+      frame.addEventListener("load", hook);
+      if (frame.contentDocument?.readyState === "complete") hook();
+    }
+    sync.addEventListener("change", () => {
+      if (sync.checked && leader) follow(leader.contentWindow, (leader === before ? after : before).contentWindow);
+    });
+  </script>
+</body>
+</html>

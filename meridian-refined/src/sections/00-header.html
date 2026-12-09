@@ -1,0 +1,91 @@
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- the mark: a wheel of eight spokes -->
+      <symbol id="wheel" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.35">
+          <circle cx="12" cy="12" r="10.2" />
+          <circle cx="12" cy="12" r="2.5" />
+          <g stroke-width="1.1" stroke-linejoin="round">
+            <path id="spoke" d="M12 9.5C10.75 7.1 10.75 4.6 12 2.1 13.25 4.6 13.25 7.1 12 9.5Z" />
+            <use href="#spoke" transform="rotate(45 12 12)" />
+            <use href="#spoke" transform="rotate(90 12 12)" />
+            <use href="#spoke" transform="rotate(135 12 12)" />
+            <use href="#spoke" transform="rotate(180 12 12)" />
+            <use href="#spoke" transform="rotate(225 12 12)" />
+            <use href="#spoke" transform="rotate(270 12 12)" />
+            <use href="#spoke" transform="rotate(315 12 12)" />
+          </g>
+        </g>
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 16 16">
+        <path d="M2.5 8h10.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="check" viewBox="0 0 16 16">
+        <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <!-- a little engine, side on, for the header's progress rail and small places -->
+      <symbol id="engine" viewBox="0 0 40 20">
+        <g fill="currentColor">
+          <path d="M3 4h9v9H3z" />
+          <path d="M1.5 3h12v1.6h-12z" />
+          <path d="M12 7h18v6H12z" />
+          <path d="M27 2.5h3.4v5H27z" />
+          <path d="M26.2 1.4h5v1.6h-5z" />
+          <path d="M18.5 5h3v2.2h-3z" />
+          <path d="M2 13h31v2H2z" />
+          <path d="M33 12.4h3v1.4h-3z" />
+        </g>
+        <g fill="#fff" stroke="currentColor" stroke-width="1.3">
+          <circle cx="7" cy="16" r="3" />
+          <circle cx="16.5" cy="16" r="3" />
+          <circle cx="26" cy="16.6" r="2.3" />
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="header" data-header>
+    <div class="header__inner container">
+      <a class="logo header__logo" href="#top" aria-label="Meridian, home">
+        <svg class="logo__mark" viewBox="0 0 24 24" aria-hidden="true" data-wheel-scroll><use href="#wheel" /></svg>
+        <span class="logo__word">meridian</span>
+      </a>
+      <nav class="header__nav" aria-label="Sections">
+        <a href="#platform" data-nav="platform"><span class="roll"><span>Platform</span><span aria-hidden="true">Platform</span></span></a>
+        <a href="#workflows" data-nav="workflows"><span class="roll"><span>Workflows</span><span aria-hidden="true">Workflows</span></span></a>
+        <a href="#integrations" data-nav="integrations"><span class="roll"><span>Integrations</span><span aria-hidden="true">Integrations</span></span></a>
+        <a href="#journeys" data-nav="journeys"><span class="roll"><span>Journeys</span><span aria-hidden="true">Journeys</span></span></a>
+        <a href="#fares" data-nav="fares"><span class="roll"><span>Fares</span><span aria-hidden="true">Fares</span></span></a>
+      </nav>
+      <div class="header__end">
+        <button class="header__signin" type="button" data-open="signin" command="show-modal" commandfor="dialog-signin"><span class="roll"><span>Sign in</span><span aria-hidden="true">Sign in</span></span></button>
+        <button class="btn btn--ink btn--sm header__cta" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-magnetic="0.2">
+          <span class="roll"><span>Get a ticket</span><span aria-hidden="true">Get a ticket</span></span>
+        </button>
+        <button class="header__menu" type="button" aria-expanded="false" aria-controls="menu" data-menu>
+          <span class="visually-hidden">Menu</span>
+          <span class="header__burger" aria-hidden="true"><i></i><i></i></span>
+        </button>
+      </div>
+    </div>
+    <!-- the page as a line: an engine runs along it as you read -->
+    <div class="header__rail" aria-hidden="true">
+      <span class="header__rail-run"></span>
+      <svg class="header__rail-engine" viewBox="0 0 40 20"><use href="#engine" /></svg>
+    </div>
+  </header>
+
+  <div class="menu" id="menu" data-menu-panel hidden>
+    <nav class="menu__nav container" aria-label="Menu">
+      <a href="#platform"><span class="menu__no tnum">01</span>Platform</a>
+      <a href="#workflows"><span class="menu__no tnum">02</span>Workflows</a>
+      <a href="#integrations"><span class="menu__no tnum">03</span>Integrations</a>
+      <a href="#journeys"><span class="menu__no tnum">04</span>Journeys</a>
+      <a href="#fares"><span class="menu__no tnum">05</span>Fares</a>
+      <a href="#depot"><span class="menu__no tnum">06</span>Depot</a>
+    </nav>
+    <div class="menu__end container">
+      <button class="btn btn--ink btn--lg btn--block" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket">Get a ticket</button>
+      <button class="btn btn--line btn--lg btn--block" type="button" data-open="signin" command="show-modal" commandfor="dialog-signin">Sign in</button>
+    </div>
+  </div>
