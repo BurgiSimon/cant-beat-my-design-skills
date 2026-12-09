@@ -279,21 +279,29 @@ function remember() {
   if (!hit?.inside) return (mark = null);
   // and inside it, the smallest block across the line: how far through it the line is. Between two blocks (the gap
   // in a list), the nearer one, and how far the line is from its top.
-  const section = hit.el;
-  let el = section;
+  // Not into a title's lines: they are put back together once it has come in. The way down is kept too, each block
+  // with how far through it the line is, for when the smallest is gone or hidden at another width.
+  const up = [];
+  let el = hit.el;
   let inside = true;
-  for (let i = 0, kid; i < 6 && inside && (kid = across(el.children, y)); i++) ({ el, inside } = kid);
+  for (let i = 0, kid; i < 6 && inside && !el.hasAttribute("data-split") && (kid = across(el.children, y)); i++) {
+    const b = laid(el);
+    up.push([el, (at + line - b.top) / b.height]);
+    ({ el, inside } = kid);
+  }
   const b = laid(el);
-  mark = inside ? { el, section, f: (at + line - b.top) / b.height } : { el, section, px: at + line - b.top };
+  mark = inside ? { el, up, f: (at + line - b.top) / b.height } : { el, up, px: at + line - b.top };
 }
 // the scroll that puts the mark back on the line
 function placeOf(m) {
   const max = Math.max(0, html.scrollHeight - innerHeight);
   if (!m.el) return m.top ? 0 : max;
-  // (hidden at this width: its section stands in, from its top)
-  const el = m.el.isConnected && m.el.getClientRects().length ? m.el : m.section;
+  // (gone, or hidden at this width: the nearest block above it still shown stands in, from as far through it)
+  const shown = (el) => el.isConnected && el.getClientRects().length;
+  let [el, f] = [m.el, m.f];
+  for (let i = m.up.length; !shown(el) && i--; ) [el, f] = m.up[i];
   const b = laid(el);
-  const into = el !== m.el ? 0 : m.px ?? m.f * b.height;
+  const into = el === m.el ? (m.px ?? f * b.height) : f * b.height;
   return clamp(Math.round(b.top + into - innerHeight * LINE), 0, max);
 }
 function restore() {
@@ -310,7 +318,7 @@ function restore() {
 /** Set while something else keeps the place: main.js holding a deep link's landing. */
 export const keeper = { off: false };
 let width = innerWidth;
-let settling = 0; // when the current change of width began (0: none)
+let settling = 0; // when the width last changed, while its place is being kept (0: not)
 let measured = true; // the pins have measured the new width (they do on their own clock, and then grow or shrink the page)
 let quiet = 0;
 let runs = 0;
@@ -320,7 +328,8 @@ const settle = () => {
   const run = ++runs;
   // (ended after the scroll that restore made has been seen, so the mark stays the reader's own: a way back returns)
   const end = () => requestAnimationFrame(() => requestAnimationFrame(() => run === runs && (settling = 0)));
-  // done once the pins have measured and the page has not changed for a moment (or after two seconds, whatever moves)
+  // done once the pins have measured and the page has not changed for a moment (or two seconds after the width last
+  // changed, whatever moves)
   if (performance.now() - settling > 2000) return end();
   quiet = setTimeout(function wait() {
     restore();
@@ -348,7 +357,8 @@ addEventListener("resize", () => {
   if (innerWidth === width) return;
   width = innerWidth;
   if (keeper.off) return;
-  if (!settling) settling = performance.now();
+  // (timed from the latest step: a window dragged wider for longer than the cap is still settling)
+  settling = performance.now();
   measured = !ScrollTrigger;
   settle();
 });
