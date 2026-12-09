@@ -3034,6 +3034,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .platform__status {
     display: none;
   }
+  .no-js .platform__tabsbar {
+    display: none;
+  }
   .platform__view {
     padding: 18px 16px 18px;
   }
@@ -6905,9 +6908,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .no-js .telegram__nojs {
   display: block;
-  max-width: 26ch;
-  margin-left: auto;
-  text-align: right;
+  max-width: 20ch;
+  margin: 0;
 }
 .no-js .telegram__send {
   display: none;
@@ -7234,6 +7236,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   max-height: calc(100dvh - 24px);
   overflow: visible;
   color: var(--ink);
+  /* the slip lays out by its own width, not the window's: while a modal holds the page still the window keeps its
+     scrollbar's gutter, so the two differ by that much on desktops with classic scrollbars */
+  container: sheet / inline-size;
 }
 .sheet::backdrop {
   background: rgba(27, 19, 14, 0.42);
@@ -7597,7 +7602,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   transition: scale 0.32s var(--ease-back);
 }
 
-@media (max-width: 480px) {
+/* a phone's slip: 442px wide is a 480px window (a modal dialog keeps 19px clear each side) */
+@container sheet (max-width: 442px) {
   .sheet__body {
     padding: 22px 20px 24px;
   }
@@ -7624,7 +7630,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     padding: 15px 16px 13px;
   }
   .pass__route {
-    font-size: clamp(19px, 5.9vw, 23px);
+    font-size: clamp(19px, calc(5.9cqi + 2.242px), 23px);
   }
   .pass__grid {
     grid-template-columns: minmax(0, 1fr) repeat(3, auto);
@@ -7644,7 +7650,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 /* the narrowest phones: the line gets a row of its own (where "Harbour launch" would not fit beside the rest), and
    plat., coach and seat share the next; a longer name still ellipsizes rather than widening the grid */
-@media (max-width: 383px) {
+@container sheet (max-width: 345px) {
   .pass__grid {
     grid-template-columns: repeat(3, auto);
   }
@@ -7669,9 +7675,38 @@ html:has(dialog:modal) {
   overflow: hidden !important;
   scrollbar-gutter: stable;
 }
+/* where scrollbars take no room (overlay ones, as core.js finds), there is nothing to keep */
+html.is-overlay-bars:has(dialog:modal) {
+  scrollbar-gutter: auto;
+}
+/* the kept gutter shows the canvas, which the backdrop does not reach: behind a slip it takes the backdrop's tone
+   (rgba(27, 19, 14, 0.42) over the paper), fading in with it in motion. A reader's gutter stays paper, beside its
+   paper drawer. */
+html:has(dialog.sheet:modal) {
+  background-color: rgb(159, 156, 154);
+}
+html.js:not(.is-calm):has(dialog.sheet:modal) {
+  transition: background-color 0.5s var(--ease-out);
+}
 /* single sign-on is a script's job: without one, the button and its "or" go, and the email form stands alone */
 .no-js [data-sso],
 .no-js .sheet__or {
+  display: none;
+}
+/* so is sending: without a script the submit goes (it is authored disabled, so Enter in a field cannot close the
+   slip either) and a line says where to write instead */
+.sheet__nojs {
+  display: none;
+}
+.no-js .sheet__nojs {
+  display: block;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--paper-3);
+  color: var(--text);
+}
+.no-js .sheet [type="submit"] {
   display: none;
 }
 
@@ -7894,7 +7929,7 @@ html:has(dialog:modal) {
     inset: -7.5px -8px;
   }
 }
-@media (max-width: 420px) {
+@media (max-width: 340px) {
   .footer__col a::before {
     inset: -7.5px -6px;
   }

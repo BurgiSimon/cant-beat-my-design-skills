@@ -4,6 +4,8 @@ export const html = document.documentElement;
 export const calm = html.classList.contains("is-calm"); // reduced motion (or ?reduced): no animation, all content shown
 export const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
 export const touch = !fine;
+// a classic scrollbar takes room and an overlay one does not: where none does, an open modal keeps no gutter for it
+if (innerWidth === html.clientWidth) html.classList.add("is-overlay-bars");
 export const gsap = window.gsap || null;
 // under calm nothing pins or scrubs: ScrollTrigger (which switches itself on as it loads) is switched off, so its rAF
 // and 250ms timer stop, and it is not handed out, so every section takes its resting path

@@ -23,6 +23,8 @@ const planOf = (opener) => opener?.closest?.("[data-plan]")?.dataset.plan || nul
 
 export default function init() {
   const dialogs = Object.fromEntries($$("[data-dialog]").map((d) => [d.dataset.dialog, d]));
+  // the submits are authored disabled for the page without scripts, where Enter in a field would close the slip unsent
+  for (const b of $$('[data-dialog] button[type="submit"][disabled]')) b.disabled = false;
 
   const open = (name, opener) => {
     const d = dialogs[name];
