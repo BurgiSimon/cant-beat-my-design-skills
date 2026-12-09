@@ -202,10 +202,10 @@ const meridianRefined = async (page, viewport) => {
 };
 
 // Meridian, compared: the compare page with its divider in the middle, the original's hero on the left (its globe) and
-// the refined one's on the right, the headline and copy taken off both, its bar and tags too.
+// the refined one's on the right, the headline and copy taken off both, its bar and its strip of tags too.
 const meridianCompare = async (page) => {
   await page.goto(`${site}/meridian-refined/compare/`, { waitUntil: "load" });
-  await page.addStyleTag({ content: ".bar, .tag { display: none !important; } .stage { inset: 0 !important; height: 100vh !important; }" });
+  await page.addStyleTag({ content: ".bar, .tags { display: none !important; } .stage { inset: 0 !important; height: 100vh !important; } .frames { --tags-h: 0px; }" });
   for (const id of ["before", "after"]) {
     const frame = await (await page.$(`#${id}`)).contentFrame();
     await frame.waitForFunction(() => document.documentElement.classList.contains("is-ready"), null, { timeout: 20000 });
