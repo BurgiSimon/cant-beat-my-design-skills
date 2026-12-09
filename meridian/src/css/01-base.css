@@ -665,6 +665,11 @@ textarea.input {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+  /* except the page's root, whose padding is the hold's (95-dialogs.css): eased even for 0.01ms, it would lag the
+     scrollbar by a frame and the page would be laid out at the wrong width */
+  html {
+    transition: none !important;
+  }
 }
 .is-calm *,
 .is-calm *::before,

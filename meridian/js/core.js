@@ -16,8 +16,13 @@ const measureBars = () => {
 measureBars();
 html.classList.add("is-measured");
 addEventListener("resize", measureBars);
-// a slip opened before the scripts ran (through its command) holds the page already
-if (document.querySelector("dialog:modal")) html.classList.add("is-held");
+// a slip opened before the scripts ran (through its command) holds the page already, until it closes
+const modal = () => document.querySelector("dialog:modal");
+const early = modal();
+if (early) {
+  html.classList.add("is-held");
+  early.addEventListener("close", () => resumeScroll(), { once: true });
+}
 export const gsap = window.gsap || null;
 // under calm nothing pins or scrubs: ScrollTrigger (which switches itself on as it loads) is switched off, so its rAF
 // and 250ms timer stop, and it is not handed out, so every section takes its resting path
@@ -133,6 +138,7 @@ export function startScroll() {
   }
   lenis = new window.Lenis({ duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 4), smoothWheel: true });
   window.__lenis = lenis; // for tools/shoot.mjs
+  if (html.classList.contains("is-held")) lenis.stop();
   if (gsap && ScrollTrigger) {
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add((time) => lenis.raf(time * 1000));
@@ -160,19 +166,19 @@ export function scrollTo(target, opts = {}) {
   if (lenis) lenis.scrollTo(top, { duration: opts.duration ?? 1.4 });
   else window.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
 }
-// while the page is held (a modal or the menu open) scroll anchoring rests too (95-dialogs.css): as the root's scrollbar
-// goes and comes back the page is laid out once more at the other width, inside the browser's own close, and anchoring
-// would move it by the difference. It wakes two frames after the hold ends, once the scrollbar is back.
-const modal = () => document.querySelector("dialog:modal");
+// while a modal or the menu is open the page holds still (html.is-held, 95-dialogs.css): no scroll, and where a
+// scrollbar takes room the page keeps that room, so nothing behind moves or reflows
 export const stopScroll = () => {
   html.classList.add("is-held");
   lenis?.stop();
 };
-// (not while a modal is still open: the one a swap opened, or one opened from the menu as it closed)
+// (not while a modal is still open: the one a swap opened, or one opened from the menu as it closed).
+// Lenis starts first, while the hold still keeps the width: its start reads the scroll, and a read between the two
+// would lay the page out once at the full width, where scroll anchoring moves the page by hundreds of pixels
 export const resumeScroll = () => {
   if (modal()) return;
   lenis?.start();
-  requestAnimationFrame(() => requestAnimationFrame(() => modal() || html.classList.remove("is-held")));
+  html.classList.remove("is-held");
 };
 
 /** Split an element's text into lines (each wrapped in .split-line) and, optionally, words/chars.
@@ -210,3 +216,106 @@ export async function run(name, root) {
 const bus = new EventTarget();
 export const emit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));
 export const on = (type, fn) => bus.addEventListener(type, (e) => fn(e.detail));
+
+// ── the reader keeps their place when the width changes ──
+// A new width reflows every section above the view by hundreds of pixels, and the page settles in steps (pins,
+// fonts, scripts), so the browser's own scroll anchoring loses the place. Remember where the view is (the block that
+// crosses a third of its height, and how far through it), and put that back while the page settles at the new width.
+const LINE = 1 / 3;
+let mark = null;
+const crossing = (els, y) =>
+  els.find((el) => {
+    // (not a pin's wrapper: the pins build it again whenever they come or go, so it would not be there to come back to)
+    if (!(el instanceof HTMLElement) || el.classList.contains("pin-spacer")) return false;
+    const r = el.getBoundingClientRect();
+    return r.top <= y && r.bottom > y && r.height >= 40 && /^(static|relative)$/.test(getComputedStyle(el).position);
+  });
+// where a block sits in the page's layout, before any transform (a card mid-reveal is still sliding in)
+const laid = (el) => {
+  let top = 0;
+  for (let n = el; n; n = n.offsetParent) top += n.offsetTop;
+  return { top, height: el.offsetHeight };
+};
+function remember() {
+  const y = innerHeight * LINE;
+  const max = html.scrollHeight - innerHeight;
+  if (scrollY < 1) return (mark = { top: true });
+  if (scrollY > max - 1) return (mark = { end: true });
+  const section = crossing([...document.querySelectorAll("main > *, body > .footer")], y);
+  if (!section) return (mark = null);
+  // and inside it, the smallest block in the flow across the line (three levels down at most)
+  let el = section;
+  for (let i = 0, kid; i < 3 && (kid = crossing([...el.children], y)); i++) el = kid;
+  const b = laid(el);
+  mark = { el, section, f: (scrollY + y - b.top) / b.height };
+}
+function restore() {
+  if (!mark) return;
+  const max = Math.max(0, html.scrollHeight - innerHeight);
+  let y = mark.top ? 0 : max;
+  if (mark.el) {
+    // (hidden at this width: its section stands in, from its top)
+    const el = mark.el.getClientRects().length ? mark.el : mark.section;
+    const b = laid(el);
+    y = b.top + (el === mark.el ? mark.f : 0) * b.height - innerHeight * LINE;
+  }
+  y = clamp(Math.round(y), 0, max);
+  if (Math.abs(y - scrollY) < 1) return;
+  if (lenis) {
+    lenis.resize(); // its limit is measured on a debounce: the page has just changed length
+    lenis.scrollTo(y, { immediate: true, force: true });
+  } else window.scrollTo({ top: y, behavior: "instant" });
+  emit("scroll:jump");
+  ScrollTrigger?.update();
+}
+let width = innerWidth;
+let settling = 0; // when the current change of width began (0: none)
+let measured = true; // the pins have measured the new width (they do on their own clock, and then grow or shrink the page)
+let quiet = 0;
+let pending = 0;
+let runs = 0;
+const settle = () => {
+  restore();
+  clearTimeout(quiet);
+  // done once the pins have measured and the page has not changed for a moment (or after two seconds, whatever moves)
+  if (performance.now() - settling > 2000) return (settling = 0);
+  const run = ++runs;
+  quiet = setTimeout(function wait() {
+    restore();
+    if (!measured && performance.now() - settling < 2000) return (quiet = setTimeout(wait, 250));
+    // (after the scroll that restore made has been seen, so the mark stays the reader's own and survives a way back)
+    requestAnimationFrame(() => requestAnimationFrame(() => run === runs && (settling = 0)));
+  }, 250);
+};
+// the visitor moving the page ends it: their place is wherever they take it
+for (const type of ["wheel", "touchmove", "keydown", "pointerdown"])
+  addEventListener(type, () => settling && ((settling = 0), clearTimeout(quiet)), { passive: true });
+addEventListener(
+  "scroll",
+  () => {
+    if (settling) return;
+    clearTimeout(pending);
+    pending = setTimeout(remember, 120);
+  },
+  { passive: true },
+);
+addEventListener("resize", () => {
+  // (a phone's toolbar coming and going changes the height alone: the layout keeps its width and its place)
+  if (innerWidth === width) return;
+  width = innerWidth;
+  if (!settling) {
+    clearTimeout(pending);
+    settling = performance.now();
+  }
+  measured = !ScrollTrigger;
+  settle();
+});
+if (window.ResizeObserver) new ResizeObserver(() => settling && settle()).observe(document.body);
+// (the pins measure again on their own clock after a resize, and keep the scroll's pixels, not the place)
+ScrollTrigger?.addEventListener("refresh", () => {
+  if (!settling) return;
+  measured = true;
+  settle();
+});
+addEventListener("load", () => setTimeout(remember, 0), { once: true });
+remember();

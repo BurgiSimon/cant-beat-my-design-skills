@@ -80,6 +80,10 @@ Below the hero every section is its own HTML, stylesheet and module (`src/sectio
   back, the train's whistle on a button.
 - From 360 px to wide screens with no horizontal scroll. Canvases and loops run only while on screen and while the
   tab is visible; Lenis only where there is a wheel.
+- The page holds still behind a slip, a note or the menu: it doesn't scroll, and where a scrollbar takes room it
+  keeps that room, so nothing behind moves as they open and close. When the width changes (a window resized, a phone
+  turned, a zoom), `core.js` keeps the reader's place: the block they were reading stays under the same line of the
+  view.
 
 ## Tools (not published)
 

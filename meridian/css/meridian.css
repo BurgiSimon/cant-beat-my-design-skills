@@ -771,6 +771,11 @@ textarea.input {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+  /* except the page's root, whose padding is the hold's (95-dialogs.css): eased even for 0.01ms, it would lag the
+     scrollbar by a frame and the page would be laid out at the wrong width */
+  html {
+    transition: none !important;
+  }
 }
 .is-calm *,
 .is-calm *::before,
@@ -7666,10 +7671,16 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 /* the narrowest phones: the line gets a row of its own (where "Harbour launch" would not fit beside the rest), and
    plat., coach and seat share the next; a longer name still ellipsizes rather than widening the grid */
-/* the narrowest slips, a window under about 317px: the big buttons give their labels room */
+/* the narrowest slips, a window under about 317px (and again under about 291px): the big buttons give their labels room */
 @container sheet (max-width: 278px) {
   .sheet .btn--lg {
     padding-inline: 16px;
+  }
+}
+@container sheet (max-width: 253px) {
+  .sheet .btn--lg {
+    padding-inline: 12px;
+    font-size: 15px;
   }
 }
 @container sheet (max-width: 345px) {
@@ -7693,30 +7704,25 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
    touch and no scripts, where a wheel over the backdrop would otherwise scroll the page (in every mode: this wins over
    Lenis's own overflow: clip). Where scrollbars take room, the room the scrollbar gave up is kept, so nothing behind
    shifts sideways. */
-html:has(dialog:modal) {
-  overflow: hidden !important;
-}
-/* with scripts the page's layout holds still behind a modal, but as the scrollbar goes and comes back the browser lays
-   it out once more at the other width, and scroll anchoring would move it by the difference: anchoring rests while a
-   modal is open and for as long as core.js holds the page (from the open until two frames after the close). Without
-   them the kept gutter does reflow the page, and anchoring is what keeps the visitor's place, so it stays on. */
-html.is-measured:has(dialog:modal),
-html.is-held {
-  overflow-anchor: none;
-}
-/* with scripts core.js has measured that room (--sbw, 0 for overlay scrollbars) and the page keeps it as padding: the
-   layout and every vw size hold still (a gutter would shrink 100vw and reflow the page behind), the backdrop covers
-   the whole window, and the fixed header keeps clear of it */
+/* With scripts, core.js holds it (html.is-held: from the open to the close, or until a reader's drawer has slid out,
+   and while the menu is open) and has measured that room (--sbw; 0 for overlay scrollbars), which the page keeps as
+   padding: the layout and every vw size hold still (a gutter would shrink 100vw and reflow the page behind), the
+   backdrop covers the whole window, and the fixed header keeps clear of it. */
+html.is-held,
 html.is-measured:has(dialog:modal) {
+  overflow: hidden !important;
   padding-right: var(--sbw, 0px);
 }
+html.is-held .header,
 html.is-measured:has(dialog:modal) .header {
   right: var(--sbw, 0px);
 }
-/* without them (or before they run) it is kept as the scrollbar's gutter, which shows the canvas where the backdrop
-   does not reach: behind a slip that takes the backdrop's tone, rgba(27, 19, 14, 0.42) over the paper (twice over
-   when the sign-in slip's "Get one" opens the ticket on top of it). A reader's stays paper, beside its paper drawer. */
+/* without scripts (or before they run) a modal holds the page itself, and keeps the room as the scrollbar's gutter.
+   That shows the canvas where the backdrop does not reach: behind a slip it takes the backdrop's tone,
+   rgba(27, 19, 14, 0.42) over the paper (twice over when the sign-in slip's "Get one" opens the ticket on top of it).
+   A reader's stays paper, beside its paper drawer. */
 html:not(.is-measured):has(dialog:modal) {
+  overflow: hidden !important;
   scrollbar-gutter: stable;
 }
 html:not(.is-measured):has(dialog.sheet:modal) {

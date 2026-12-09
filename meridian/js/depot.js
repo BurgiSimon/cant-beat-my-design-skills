@@ -1193,7 +1193,22 @@ function readers(root) {
     if (cta) cta.closest("dialog").close();
   });
   for (const d of dialogs) {
-    new MutationObserver(() => (d.open ? stopScroll() : resumeScroll())).observe(d, { attributes: true, attributeFilter: ["open"] });
+    // the page holds still while a note is open, and until its drawer has slid out again (calm has no slide): letting
+    // go sooner would bring the scrollbar back under the moving drawer, which sits against the window's edge
+    new MutationObserver(() => {
+      if (d.open) return stopScroll();
+      if (calm) return resumeScroll();
+      let gone = false;
+      const go = () => {
+        if (gone) return;
+        gone = true;
+        d.removeEventListener("transitionend", end);
+        if (!d.open) resumeScroll();
+      };
+      const end = (e) => e.target === d && e.propertyName === "translate" && go();
+      d.addEventListener("transitionend", end);
+      setTimeout(go, 700);
+    }).observe(d, { attributes: true, attributeFilter: ["open"] });
     // light dismiss where the browser has no closedby
     if (!("closedBy" in HTMLDialogElement.prototype)) {
       d.addEventListener("click", (e) => {
