@@ -27,7 +27,7 @@ in a separate context.
 | **Six names for one action.** "Get a ticket", "Get your ticket", "Board for free", "Board with your team", "Board with your studio", "Start a timetable" | One label per intent: Get a ticket, Sign in, See it work, Compare fares, Contact. A fare button adds its fare for screen readers |
 
 The page went from ten sections to eight (Proof and Voices were only invented social proof), and its HTML, CSS and
-scripts from about 745 KB to 575 KB.
+scripts from about 745 KB to 578 KB.
 
 ## How it was done
 
@@ -42,8 +42,19 @@ scripts from about 745 KB to 575 KB.
    600, 721, 1024, 1440 and 1920 px, at rest and without JavaScript: identical.
 6. **Critique rounds.** A fresh critic, who never saw the code being written, gets the contract, the captures and the
    counter's output and names the one difference that matters most; it is fixed, recaptured, and the next critic
-   gets the list of what was fixed. At most three rounds.
-
+   gets the list of what was fixed. Three rounds ran, and all three found a truth problem the pass had carried over
+   from the original:
+   - the "Continue with SSO" note made up a fact about the visitor's company ("acme.com hasn't set up SSO with us
+     yet"); it now says the page is a demo;
+   - the Contact block gave an address on a real domain someone else owns and promised a reply; the page now says
+     the depot has no inbox, and nothing points at that address;
+   - the Studios and Agencies tickets promised client views, budgets and templates the page never shows; their ticks
+     now name only what it shows.
+7. **The critics' side notes.** What they saw in passing was fixed in one sweep, and a verifier who tried to refute
+   each fix confirmed all eleven: honest empty-email errors and success lines in the slips, a pass that reads "To be
+   named" when no line is given, a telegram that asks for an address without promising an answer, the departures
+   board and Platform's board holding still under a slip, a note or the menu, prices that flip through digits only
+   (under 400 ms, not 1.8 s of letters), and the compare page's tags and width toggle at phone width.
 **Skipped, and why:** the skill can ground a contract in real screens through the paid Uizze MCP and set an image
 target before building. Neither was available here (no Uizze connection, no image generation), so the contract and
 the critique are measured against the existing system and the contract alone, not a reference screen. The skill's
