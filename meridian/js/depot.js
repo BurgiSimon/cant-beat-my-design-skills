@@ -1196,14 +1196,14 @@ function readers(root) {
     // the page holds still while a note is open, and until its drawer has slid out again (calm has no slide): letting
     // go sooner would bring the scrollbar back under the moving drawer, which sits against the window's edge
     new MutationObserver(() => {
-      if (d.open) return stopScroll();
-      if (calm) return resumeScroll();
+      if (d.open) return stopScroll(d);
+      if (calm) return resumeScroll(d);
       let gone = false;
       const go = () => {
         if (gone) return;
         gone = true;
         d.removeEventListener("transitionend", end);
-        if (!d.open) resumeScroll();
+        if (!d.open) resumeScroll(d);
       };
       const end = (e) => e.target === d && e.propertyName === "translate" && go();
       d.addEventListener("transitionend", end);

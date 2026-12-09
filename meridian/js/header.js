@@ -93,11 +93,11 @@ export default function init() {
     html.classList.toggle("has-menu", open);
     for (const el of behind()) el.inert = open;
     if (open) {
-      stopScroll();
+      stopScroll("menu");
       document.body.style.overflow = "hidden";
       panel.querySelector("a")?.focus();
     } else {
-      resumeScroll();
+      resumeScroll("menu");
       document.body.style.overflow = "";
     }
   };

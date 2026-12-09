@@ -1,6 +1,6 @@
 // Meridian — entry. The page-wide modules run first; then each [data-module="name"] gets js/<name>.js (default export
 // init(root)), the hero first (it plays the page's entrance) and the rest side by side.
-import { $$, run, startScroll, ScrollTrigger, html, lenis, emit, landingY } from "./core.js";
+import { $$, run, startScroll, ScrollTrigger, html, lenis, emit, landingY, keeper } from "./core.js";
 
 const GLOBAL = ["ui", "header", "dialogs", "reveals"];
 
@@ -43,7 +43,12 @@ function holdLanding() {
   // the whole body: growth anywhere above the target (or below it, for a target near the foot) moves the landing
   const ro = new ResizeObserver(() => land());
   ro.observe(document.body);
-  const stop = () => ro.disconnect();
+  // (a change of width meanwhile is this hold's to answer too: core.js's place keeper stands aside until it ends)
+  keeper.off = true;
+  const stop = () => {
+    ro.disconnect();
+    keeper.off = false;
+  };
   setTimeout(stop, 4000);
   for (const type of INPUT) addEventListener(type, stop, { once: true, passive: true });
 }
