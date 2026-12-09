@@ -17,7 +17,9 @@
  * stone ring, the vault, the mound) on the water, without its giant word, the tall one cut likewise; Crestora's is
  * its night (the road of light, the car, its dust) with the type taken off, the tall one cut from a wider render
  * round the car; Lansen's is its painted meadow with the type painted out; Meridian's is its footer's engraved
- * viaduct, train and steam as they rest, without the type, cut from wider renders round the engine.
+ * viaduct, train and steam as they rest, without the type, cut from wider renders round the engine; Meridian,
+ * refined's is its departures board at rest, alone; Meridian, compared's is the compare page split down the middle
+ * (the original's globe, the refined page's plain paper), its copy taken off.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
 import { promises as fs } from "node:fs";
@@ -182,7 +184,38 @@ const meridian = async (page, viewport) => {
   return tall ? { x: W / 2 + 447, y: 0, width: 900, height: 1600 } : { x: W / 2 - 680, y: 0, width: 1600, height: 1000 };
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, vizen, unorouter, offform, oquro, crestora, lansen, meridian })) {
+// Meridian, refined: its departures board at rest, alone on the board's own brown, scaled to fill the screen (the
+// tall still takes the board's narrow layout, time and destination).
+const meridianRefined = async (page, viewport) => {
+  const tall = viewport.height > viewport.width;
+  await page.goto(`${site}/meridian-refined/`, { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.addStyleTag({
+    content: `.skip, .header, .hero__inner, .hero__caption, main > :not(.hero), .footer, .board__hold { display: none !important; }
+      html, body { background: var(--board) !important; overflow: hidden !important; }
+      body { min-height: 100vh; display: grid !important; place-items: center; }
+      main, .hero { padding: 0 !important; margin: 0 !important; }
+      .hero__stage { margin: 0 !important; padding: 0 !important; max-width: none !important; width: ${tall ? 600 : 1180}px !important; zoom: ${tall ? 1.45 : 1.3}; }
+      .board { border-radius: 0 !important; box-shadow: none !important; }`,
+  });
+  await page.waitForTimeout(400);
+};
+
+// Meridian, compared: the compare page with its divider in the middle, the original's hero on the left (its globe) and
+// the refined one's on the right, the headline and copy taken off both, its bar and tags too.
+const meridianCompare = async (page) => {
+  await page.goto(`${site}/meridian-refined/compare/`, { waitUntil: "load" });
+  await page.addStyleTag({ content: ".bar, .tag { display: none !important; } .stage { inset: 0 !important; height: 100vh !important; }" });
+  for (const id of ["before", "after"]) {
+    const frame = await (await page.$(`#${id}`)).contentFrame();
+    await frame.waitForFunction(() => document.documentElement.classList.contains("is-ready"), null, { timeout: 20000 });
+    await frame.evaluate(() => document.fonts.ready);
+    await frame.addStyleTag({ content: ".skip, .header, .hero__inner > *, .hero__caption, .hero__ticker, .hero__foot, main > :not(.hero), .footer { visibility: hidden !important; }" });
+  }
+  await page.waitForTimeout(1500);
+};
+
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, vizen, unorouter, offform, oquro, crestora, lansen, meridian, "meridian-refined": meridianRefined, "meridian-compare": meridianCompare })) {
   if (only.length && !only.includes(name)) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go);
   await shoot(TALL, `stills/${name}-tall.jpg`, go);

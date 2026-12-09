@@ -16,6 +16,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **Crestora**, a footer recreated from one shot and set in motion (a car drifting down a road of light), grown into the whole 30-page website it belongs to | [`/crestora/`](https://burgisimon.github.io/cant-beat-my-design-skills/crestora/) |
 | **Lansen**, a calm workspace's hero recreated from one shot, its painted meadow brought to life in WebGL, and grown into a full landing page | [`/lansen/`](https://burgisimon.github.io/cant-beat-my-design-skills/lansen/) |
 | **Meridian**, a footer recreated from three frames (a steam train crossing an engraved viaduct), drawn and set in motion in code, and grown into the landing page it belongs to | [`/meridian/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian/) |
+| **Meridian, refined**: the same page after an anti-UI-slop pass (no invented proof, one accent, motion only where it means something), and a slider comparing the two | [`/meridian-refined/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-refined/), [`/meridian-refined/compare/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-refined/compare/) |
 
 ## The picker
 
@@ -200,6 +201,19 @@ stroke, in the frames' sepia, and the page it closes is built in the same langua
 No build step to publish: plain HTML, CSS and ES modules, copied into `dist/meridian/` by `build.mjs`; its page is
 assembled from `meridian/src/` by `meridian/tools/assemble.mjs`. See [`meridian/README.md`](meridian/README.md).
 
+### Meridian, refined
+
+[`meridian-refined/`](meridian-refined/) is a copy of Meridian after a pass with the
+[anti-ui-slop skill](https://github.com/uizze/uizze/tree/main/skills/anti-ui-slop): a design contract first
+([`CONTRACT.md`](meridian-refined/CONTRACT.md)), then an audit against it, the fixes, a counted finish gate and critique
+rounds from a separate context. Invented proof (the crews, the postcards, the figures), unshown capabilities and
+promises a static page can't keep are gone; so are smooth scroll, fade-ups, rising titles, the custom cursor, magnetic
+buttons, glass, glows and ambient loops. What moves now has a purpose (a flap turning, the train explaining Workflows,
+the ticket printing once), on one sepia accent and one radius scale. The footer is pixel-identical to the original's.
+[`/meridian-refined/compare/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-refined/compare/)
+lays the two pages one over the other with a slider between them, scrolling together. See
+[`meridian-refined/README.md`](meridian-refined/README.md).
+
 ## Develop
 
 Requires Node 20+. No dependencies to install.
@@ -239,6 +253,7 @@ oquro/                 separate project, no build step, published under /oquro/ 
 crestora/              separate project, published under /crestora/ (its README, src/ and tools/ stay behind)
 lansen/                separate project, published under /lansen/ (its README, src/ and tools/ stay behind)
 meridian/              separate project, published under /meridian/ (its README, src/ and tools/ stay behind)
+meridian-refined/      Meridian after an anti-slop pass, published under /meridian-refined/ (README, CONTRACT, src/, tools/ stay behind)
 ```
 
 ## Deploy
