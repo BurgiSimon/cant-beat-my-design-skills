@@ -1,7 +1,7 @@
 // All aboard: the station clock keeps the visitor's own time, set on the minute the way a railway clock is. The hour
 // and minute hands step to each new minute (a short ease-out, 90-cta.css) and the caption gives the time in figures.
 // Nothing runs between minutes: a timer wakes the clock on the minute, and again when the tab is shown after being
-// away. Under reduced motion the hands are simply set.
+// away. Under reduced motion the page's calm rules take the step's transition away, and the hands are simply set.
 import { $, $$ } from "./core.js";
 
 export default function init(root) {

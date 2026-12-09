@@ -3,7 +3,6 @@
 export const html = document.documentElement;
 export const calm = html.classList.contains("is-calm"); // reduced motion (or ?reduced): no animation, all content shown
 export const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
-export const touch = !fine;
 // the room a classic scrollbar takes (0 for an overlay one), measured on a probe so an open modal cannot hide it: an
 // open modal keeps that room as padding (95-dialogs.css). Zooming changes it, and zooming fires resize.
 const measureBars = () => {
@@ -32,12 +31,9 @@ export const gsap = window.gsap || null;
 if (calm) window.ScrollTrigger?.disable?.();
 export const ScrollTrigger = (!calm && window.ScrollTrigger) || null;
 if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
-// (titles no longer rise word by word, so SplitText is not loaded: kept as null until no module imports it)
-export const SplitText = null;
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
-export const map = (v, a, b, c = 0, d = 1) => c + ((v - a) / (b - a)) * (d - c);
 export const smooth = (t) => t * t * (3 - 2 * t);
 /** Frame-rate independent easing toward a target: damp(current, target, 8, dt) */
 export const damp = (a, b, lambda, dt) => lerp(a, b, 1 - Math.exp(-lambda * dt));
@@ -109,13 +105,7 @@ export function once(el, fn, rootMargin = "0px 0px -12% 0px") {
   io.observe(el);
 }
 
-// (nothing leans toward the pointer any more, so it is no longer followed: a pointer at rest, never active, kept until
-// no module imports it)
-export const pointer = { x: 0, y: 0, nx: 0, ny: 0, vx: 0, vy: 0, active: false };
-
 // ── the scroll: the browser's own (no smooth-scroll library) ──
-// (no Lenis: always null, kept until no module imports it)
-export let lenis = null;
 /** How fast the page is scrolling, in px a frame, easing off once it stops: the browser's own scroll, measured (the
  *  footer's train hurries with it). */
 let speed = 0;
@@ -165,11 +155,6 @@ export const resumeScroll = (by = "page") => {
   html.classList.remove("is-held");
 };
 
-// Stubs for what the page no longer does (titles rising word by word, figures counting up), kept until no module
-// imports them: split() hands back no split, so a title stays whole; countUp() writes the figure at once.
-export const split = () => null;
-export const countUp = (el, to, { prefix = "", suffix = "" } = {}) => (el.textContent = `${prefix}${to.toLocaleString("en-US")}${suffix}`);
-
 /** Run a section module safely: one broken module never takes the page down. */
 export async function run(name, root) {
   try {
@@ -180,7 +165,7 @@ export async function run(name, root) {
   }
 }
 
-/** Event bus between modules (e.g. the intro telling the hero to play). */
+/** Event bus between modules (e.g. the header and the menu). */
 const bus = new EventTarget();
 export const emit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));
 export const on = (type, fn) => bus.addEventListener(type, (e) => fn(e.detail));
