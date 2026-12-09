@@ -3,7 +3,7 @@
 // parts round the pointer; the scroll's speed hurries the train; a click on the engine pulls its whistle (a jet of
 // white steam and, made in WebAudio, its sound). Under reduced motion the plate is printed once, train mid-crossing
 // (reprinted only if its box changes), and there is no whistle to pull.
-import { $, calm, fine, loopWhileVisible, once, clamp, damp, lenis, emit } from "./core.js";
+import { $, calm, fine, loopWhileVisible, once, clamp, damp, scrollSpeed } from "./core.js";
 import { drawViaduct, makeTrain, drawTrain, Steam, TRAIN } from "./engraving.js";
 
 const DESIGN_H = 640; // the scene's height in u (at 1440 wide it is 640px)
@@ -112,7 +112,7 @@ export default function init(root) {
 
   function step(dt) {
     // the scroll hurries the train (and the page's own momentum carries it a moment)
-    const v = Math.abs(lenis?.velocity || 0);
+    const v = Math.abs(scrollSpeed());
     const target = BASE_SPEED + Math.min(320, v * 9) + (st.whistle > 0 ? 18 : 0);
     if (st.gap > 0) {
       st.gap -= dt;
@@ -244,7 +244,6 @@ export default function init(root) {
     if (st.whistle > 0.4) return;
     st.whistle = 1.15;
     sound();
-    emit("whistle");
   }
 
   // ── reduced motion: one print, the train mid-crossing as in the shot, its steam laid out behind it ──
@@ -319,7 +318,6 @@ export default function init(root) {
       if (over !== st.over) {
         st.over = over;
         root.classList.toggle("is-over-train", over);
-        emit("cursor", over ? "Pull the whistle" : null);
       }
     },
     { passive: true },
@@ -329,7 +327,6 @@ export default function init(root) {
     if (st.over) {
       st.over = false;
       root.classList.remove("is-over-train");
-      emit("cursor", null);
     }
   });
   scene.addEventListener("click", (e) => {

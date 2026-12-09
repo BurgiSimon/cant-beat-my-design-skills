@@ -3823,7 +3823,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   font-size: 10.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  transition: background-color var(--dur), color var(--dur);
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
 }
 .fares__billing input:checked + label .fares__save {
   background: rgba(255, 255, 255, 0.16);
@@ -5011,6 +5013,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   display: grid;
   gap: 6px;
   margin: 0;
+  padding-right: 160px; /* the stamp sits beside the details, clear of a long name or address */
   font-size: 12px;
 }
 .telegram__slip-meta > div {
@@ -5195,6 +5198,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
   /* a phone's slip is too narrow to stamp beside the sender's details: the stamp takes a row of its own, under the
      taped message */
+  .telegram__slip-meta {
+    padding-right: 0;
+  }
   .telegram__stamp {
     position: relative;
     top: auto;
@@ -5220,9 +5226,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 
 /* ── 90-cta.css ── */
-/* ── 90 · All aboard: the last call. A big engraved station clock keeps the visitor's own time (the seconds hand
-   sweeps the dial in 58.5 s, waits at the top, and the minute hand jumps); a little departures board counts down to
-   the next quarter-hour train to Shipped. ── */
+/* ── 90 · All aboard: the last call. A big engraved station clock keeps the visitor's own time, set on the minute as
+   a railway clock is (js/cta.js), beside the one action and the way to the fares. ── */
 
 .cta {
   overflow: clip;
@@ -5258,76 +5263,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   margin-top: -6px;
 }
 
-/* the departures board: one row, dark, with flaps */
-.cta__board {
-  --flap-h: 30px;
-  width: min(100%, 470px);
-  margin-top: 18px;
-  padding: 14px 16px 16px;
-  border-radius: var(--r);
-  background: var(--board);
-  color: var(--flap);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
-    var(--shadow);
-}
-.cta__board-head,
-.cta__board-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 14px;
-}
-.cta__board-head {
-  margin-bottom: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(243, 232, 210, 0.12);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--flap-dim);
-}
-.cta__board-head span:nth-child(1) {
-  width: calc(var(--flap-h) * 0.68 * 5 + 8px);
-}
-.cta__board-head span:nth-child(3),
-.cta__board-row .cta__plat {
-  width: 44px;
-  text-align: center;
-}
-.cta__board-head span:nth-child(4) {
-  width: calc(var(--flap-h) * 0.68 * 5 + 8px);
-}
-.cta__time,
-.cta__count {
-  font-family: var(--mono);
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--flap);
-}
-.cta__dest {
-  font-family: var(--mono);
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--amber);
-}
-.cta__plat {
-  font-family: var(--mono);
-  font-size: 15px;
-  color: var(--flap);
-}
-/* the last minute: the countdown turns amber */
-.cta__count.is-due {
-  --flap-ink: var(--amber);
-  color: var(--amber);
-}
-
 /* the clock */
 .cta__face {
-  position: relative;
   justify-self: center;
   width: min(100%, 500px);
   margin: 0;
@@ -5423,9 +5360,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .cta__hand path {
   fill: var(--ink);
 }
-.cta__hand--second path {
-  fill: var(--sepia);
-}
 .cta__hand .hole {
   fill: var(--paper);
 }
@@ -5436,49 +5370,25 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .cta__boss {
   fill: var(--ink);
 }
-/* the hands turn about the dial's centre (in the drawing's units); cta.js sets the time on their transform, and
-   until it does (or without scripts) they rest at 10:08 */
-.cta__dial :is([data-hand="hour"], [data-hand="minute"], [data-hand-shadow="hour"], [data-hand-shadow="minute"]) {
+/* the hour and minute hands turn about the dial's centre (in the drawing's units); cta.js sets the time on their
+   transform, and until it does (or without scripts) they rest at 10:08 */
+.cta__clock :is([data-hand], [data-hand-shadow]) {
   transform-box: view-box;
   transform-origin: 240px 276px;
-  will-change: transform;
 }
-.cta__dial :is([data-hand="hour"], [data-hand-shadow="hour"]) {
+.cta__clock :is([data-hand="hour"], [data-hand-shadow="hour"]) {
   transform: rotate(304deg);
 }
-.cta__dial :is([data-hand="minute"], [data-hand-shadow="minute"]) {
+.cta__clock :is([data-hand="minute"], [data-hand-shadow="minute"]) {
   transform: rotate(48deg);
 }
-/* the hands lie over the dial as layers of the same size and units. the seconds hand and its shadow are turned
-   whole (a box turns on the compositor; a part of a drawing has the drawing laid out again, every frame): the hand
-   about the dial's centre, the shadow about its own, set off 4, 6 like its drawing. their corners swing out of the
-   clock as they turn, so the dial clips them (nothing of the clock is drawn there) */
-.cta__dial {
-  position: relative;
-  overflow: hidden;
-  overflow: clip;
-}
-.cta__layer {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.cta__dial [data-hand="second"] {
-  transform-origin: 50% calc(100% * 276 / 520);
-  will-change: transform;
-}
-.cta__dial [data-hand-shadow="second"] {
-  transform-origin: calc(100% * 244 / 480) calc(100% * 282 / 520);
-  will-change: transform;
+/* once set, they step to each new minute: a short ease-out, no recoil (the first setting is not seen to move) */
+.cta__clock.is-running :is([data-hand], [data-hand-shadow]) {
+  transition: transform var(--dur) var(--ease-out);
 }
 .cta__caption {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
   margin-top: 6px;
+  text-align: center;
   font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -5492,39 +5402,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .cta__face {
     width: min(100%, 420px);
   }
-}
-@media (max-width: 560px) {
-  .cta__board {
-    --flap-h: 26px;
-    padding: 12px;
-  }
-  .cta__board-head,
-  .cta__board-row {
-    gap: 10px;
-  }
-  .cta__board-head,
-  .cta__board-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  .cta__board-head span:nth-child(3),
-  .cta__board-row .cta__plat {
-    display: none;
-  }
-  .cta__dest {
-    font-size: 13px;
-    letter-spacing: 0.06em;
-  }
-}
-@media (max-width: 380px) {
-  .cta__board {
-    --flap-h: 23px;
-  }
-}
-/* the board's authored time (10:15, in 07:00) is the rest pose for a page without scripts; with one, it stays unseen
-   until the flaps take over (or, should the script not arrive, until the page gives up waiting for it) */
-.js:not(.is-ready) .cta__time:not(.flap),
-.js:not(.is-ready) .cta__count:not(.flap) {
-  visibility: hidden;
 }
 
 /* ── 95-dialogs.css ── */
@@ -6125,7 +6002,7 @@ html:not(.is-measured):has(dialog.sheet:modal ~ dialog.sheet:modal) {
   font-size: 14px;
   line-height: 18px;
   color: var(--link);
-  transition: color var(--dur) var(--ease-out);
+  transition: color 320ms var(--ease-out);
 }
 .footer__col a:hover {
   color: var(--ink);
