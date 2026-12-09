@@ -1,10 +1,11 @@
 // Workflows — plan, track, deliver, station to station. On a wide, tall screen the section pins and the scroll
 // becomes a journey: the line ahead is laid as you go, the footer's train runs it from station to station (each car
-// following the curve on its own bogies, steam chuffing by the distance run), each station's card comes up as it
+// following the curve on its own bogies, steam chuffing by the distance run), each station's card is ringed as it
 // pulls in, the home signal stands at red until the blocker clears, and the arrivals flap turns over at the end.
+// The train moves only when the scroll moves it: standing, it lets its steam clear and does nothing on its own.
 // A wide screen where the pinned frame doesn't fit under the header gets the same journey without the pin; narrow
-// screens, reduced motion and no script get the stations as a list, at rest.
-import { calm, gsap, ScrollTrigger, lenis, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible } from "./core.js";
+// screens get the stations as a list along a rail; reduced motion and no script get the picture at rest.
+import { calm, gsap, ScrollTrigger, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible } from "./core.js";
 import { makeTrain, drawTrain, Steam, TRAIN } from "./engraving.js";
 import { Flap } from "./flap.js";
 
@@ -196,8 +197,9 @@ export default function init(root) {
     }
   }
 
-  // ── steam: by the distance run, a simmer at rest, the whistle on arrival ──
-  function breathe(dt, dF) {
+  // ── steam: by the distance run and the whistle on arrival; a standing engine simmers only in the still picture
+  // (rest), so nothing smokes on its own while the journey waits for the scroll ──
+  function breathe(dt, dF, simmer = false) {
     const engine = carFrame(st.F, CARS[3]);
     const chimney = toPlate(engine, TRAIN.chimney.x, TRAIN.chimney.y - 3);
     const cx = chimney.x / KT;
@@ -220,7 +222,7 @@ export default function init(root) {
         if (Math.abs(v) > 30 && steam.puffs.length < 90) steam.emit(cx + (Math.random() - 0.5) * 2, cy + 2, { vx: v * 0.4, vy: -76 - Math.random() * 22, kind: "draft" });
       }
     }
-    if (Math.abs(v) < 20) {
+    if (simmer && Math.abs(v) < 20) {
       // standing: the engine simmers
       st.simmer -= dt;
       if (st.simmer <= 0) {
@@ -251,16 +253,10 @@ export default function init(root) {
     root.classList.toggle("is-red", red);
     sigCard.dataset.state = red ? "red" : "clear";
   }
+  // on arrival the roadmap's lanes are drawn and the progress bars fill (the figures beside them stay as printed)
   const arrive = [
-    () => gsap && gsap.fromTo($$(".wf-plan__lane i, .wf-plan__lane b", steps[0]), { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.9, ease: "expo.out", stagger: 0.06, clearProps: "transform,opacity" }),
-    () => {
-      if (!gsap) return;
-      gsap.fromTo($$(".wf-track__bar i", steps[1]), { scaleX: 0.2 }, { scaleX: 1, duration: 1.2, ease: "expo.out", stagger: 0.08, clearProps: "transform" });
-      for (const b of $$("[data-to]", steps[1])) {
-        const o = { v: 0 };
-        gsap.to(o, { v: +b.dataset.to, duration: 1.2, ease: "expo.out", onUpdate: () => (b.textContent = `${Math.round(o.v)}%`) });
-      }
-    },
+    () => gsap && gsap.fromTo($$(".wf-plan__lane i, .wf-plan__lane b", steps[0]), { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.3, ease: "power3.out", stagger: 0.04, clearProps: "transform,opacity" }),
+    () => gsap && gsap.fromTo($$(".wf-track__bar i", steps[1]), { scaleX: 0.2 }, { scaleX: 1, duration: 0.3, ease: "power3.out", stagger: 0.04, clearProps: "transform" }),
     () => {},
     () => {
       flap?.set("ARRIVED", { stagger: 0.04, speed: 0.05 });
@@ -328,7 +324,7 @@ export default function init(root) {
         const c = toPlate(carFrame(st.F, CARS[3]), TRAIN.chimney.x, TRAIN.chimney.y - 3);
         steam.emit(c.x / KT, c.y / KT, { vx: 0, vy: -44, size: 0.7 });
       }
-      breathe(1 / 15, 0);
+      breathe(1 / 15, 0, true);
     }
     if (size() || st.sprites) draw();
   }
@@ -374,10 +370,10 @@ export default function init(root) {
         ? {
             trigger: pin,
             start: "top top",
-            end: () => `+=${Math.round(innerHeight * 2.6)}`,
+            end: () => `+=${Math.round(innerHeight * 1.8)}`,
             pin: true,
             pinSpacing: true,
-            anticipatePin: lenis ? 0 : 1, // Lenis moves the page and ScrollTrigger in the same tick: nothing to anticipate
+            anticipatePin: 1,
             invalidateOnRefresh: true,
             onUpdate: (self) => (st.p = self.progress),
           }

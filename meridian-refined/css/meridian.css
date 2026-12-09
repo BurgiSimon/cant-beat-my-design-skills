@@ -1232,8 +1232,9 @@ textarea.input {
   --flap-ink: var(--signal-lit);
   color: var(--signal-lit);
 }
-/* a shipped row dims to the column heads' ink (5.8:1 on the lightest part of its cards), its remark still green */
-.board__row[data-status="shipped"] {
+/* a shipped row dims to the column heads' ink, every cell of it (5.8:1 on the lightest part of its cards), its remark
+   still green */
+.board__row[data-status="shipped"] > span {
   --flap-ink: var(--flap-dim);
   color: var(--flap-dim);
 }
@@ -2310,8 +2311,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 /* ── 40-workflows.css ── */
 /* Workflows: plan, track, deliver — station to station. On a wide screen the section pins and the scroll drives a
    journey across an engraved plate: the line is surveyed, laid ahead of the train, and the footer's engine runs it
-   from station to station; each station's card comes up as the train pulls in, and the signal drops from red to
-   clear. Narrow screens, reduced motion and no script get the four stations as a list, everything at rest. */
+   from station to station; each station's card is ringed in ink as the train pulls in, and the signal drops from red
+   to clear. Narrow screens get the four stations as a list along a rail; reduced motion and no script get it at rest. */
 
 .workflows {
   overflow: clip;
@@ -2328,7 +2329,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .workflows__plate {
   position: relative;
   aspect-ratio: 1200 / 280;
-  border-radius: 18px;
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow);
   overflow: hidden;
@@ -2339,7 +2339,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   content: "";
   position: absolute;
   inset: 9px;
-  border-radius: 11px;
   box-shadow: inset 0 0 0 1px rgba(74, 45, 27, 0.16);
   pointer-events: none;
   z-index: 3;
@@ -2367,7 +2366,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .wf-laid {
   fill: none;
-  stroke: #fff;
+  stroke: #fff; /* a mask: white is laid */
   stroke-width: 44;
 }
 .wf-ballast {
@@ -2403,7 +2402,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   fill: var(--sepia-ink);
   stroke: none;
   transform: scale(0);
-  transition: transform 0.5s var(--ease-back);
+  transition: transform 0.25s var(--ease-out);
 }
 .wf-stop.is-reached .wf-stop__in {
   transform: none;
@@ -2430,7 +2429,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .wf-semaphore__arm {
   transform-origin: 0 -72px;
   transform: rotate(var(--arm, 40deg));
-  transition: transform 0.9s var(--ease-back);
+  transition: transform 0.3s var(--ease-out);
 }
 .wf-semaphore__blade {
   fill: var(--signal);
@@ -2438,14 +2437,14 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   stroke-width: 1.4;
 }
 .wf-semaphore__stripe {
-  stroke: #fff;
+  stroke: var(--paper);
   stroke-width: 3;
 }
 .wf-semaphore__glass {
   fill: var(--sig-lamp, var(--go));
   stroke: var(--sepia-ink);
   stroke-width: 1.4;
-  transition: fill 0.4s var(--ease-out);
+  transition: fill 0.25s var(--ease-out);
 }
 .wf-semaphore__pivot {
   fill: var(--paper);
@@ -2465,7 +2464,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   gap: 6px;
   translate: -50% 18px;
   padding: 3px 8px 3px 7px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: var(--paper);
   font-family: var(--serif);
   font-size: clamp(14px, 1.25vw, 17px);
@@ -2524,13 +2523,10 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   flex-direction: column;
   gap: 10px;
   padding: 14px 16px 16px;
-  border-radius: 14px;
+  border-radius: var(--r);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
-  transition:
-    opacity 0.6s var(--ease-out),
-    transform 0.7s var(--ease-out),
-    box-shadow 0.6s var(--ease-out);
+  transition: box-shadow 0.25s var(--ease-out);
 }
 .wf-step__head {
   display: grid;
@@ -2561,32 +2557,29 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .wf-ui {
   margin-top: auto;
   padding: 12px;
-  border-radius: 10px;
+  border-radius: var(--r);
   background: var(--paper-2);
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 12.5px;
 }
-/* while the journey runs: what is ahead waits (its picture in pencil), what is here comes up, what is past settles */
+/* while the journey runs: what is ahead waits (its picture faint, still in its colours), what is here is ringed in
+   ink, what is past settles. Nothing moves: the cards stay where they are read */
 .wf-ui,
 .wf-step__name {
   transition:
-    opacity 0.6s var(--ease-out),
-    filter 0.6s var(--ease-out),
-    color 0.6s var(--ease-out);
+    opacity 0.25s var(--ease-out),
+    color 0.25s var(--ease-out);
 }
 .workflows.is-running .wf-step:not(.is-here, .is-past) {
-  transform: translateY(8px);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .workflows.is-running .wf-step:not(.is-here, .is-past) .wf-ui {
-  opacity: 0.42;
-  filter: grayscale(1);
+  opacity: 0.6;
 }
 .workflows.is-running .wf-step:not(.is-here, .is-past) .wf-step__name {
   color: var(--muted);
 }
 .workflows.is-running .wf-step.is-here {
-  transform: translateY(-4px);
   box-shadow: inset 0 0 0 1.5px var(--sepia-3), var(--shadow-lg);
 }
 .workflows.is-running .wf-step.is-here::before {
@@ -2630,7 +2623,21 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .wf-plan__lane {
   position: relative;
   height: 16px;
-  background: repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px calc(100% / 3));
+  box-shadow: inset 1px 0 var(--line-strong);
+}
+/* the month rules */
+.wf-plan__lane::before,
+.wf-plan__lane::after {
+  content: "";
+  position: absolute;
+  left: calc(100% / 3);
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line-strong);
+}
+.wf-plan__lane::after {
+  left: calc(200% / 3);
 }
 .wf-plan__lane i {
   position: absolute;
@@ -2641,6 +2648,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   background: var(--sepia-ink);
   transform-origin: 0 50%;
 }
+/* a tentative lane, dashed as a timetable prints it (line work) */
 .wf-plan__lane i.is-dash {
   background: repeating-linear-gradient(90deg, var(--sepia-ink) 0 5px, transparent 5px 8px);
 }
@@ -2679,15 +2687,14 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #e9ded0;
+  background: var(--paper-4);
   color: var(--sepia-ink);
   font-family: var(--mono);
   font-size: 8.5px;
   font-weight: 600;
 }
 .wf-av--sh {
-  background: #e4dbe1;
-  color: #3a2a35;
+  background: var(--sepia-4);
 }
 .wf-track__name {
   grid-area: name;
@@ -2703,7 +2710,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .wf-track__bar {
   grid-area: bar;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-pill);
   background: var(--paper-4);
   overflow: hidden;
 }
@@ -2737,26 +2744,22 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   display: grid;
   gap: 3px;
   padding: 3px;
-  border-radius: 7px;
-  background: var(--sepia-ink);
+  border-radius: var(--r-pill);
+  background: var(--board);
   flex: none;
 }
 .wf-sig__lamp i {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #4a3a30;
-  transition:
-    background 0.4s var(--ease-out),
-    box-shadow 0.4s var(--ease-out);
+  background: var(--board-2);
+  transition: background-color 0.25s var(--ease-out);
 }
 .wf-sig[data-state="red"] .wf-sig__lamp i:first-child {
   background: var(--signal);
-  box-shadow: 0 0 8px 1px rgba(194, 65, 43, 0.7);
 }
 .wf-sig[data-state="clear"] .wf-sig__lamp i:last-child {
-  background: #5fbf86;
-  box-shadow: 0 0 8px 1px rgba(95, 191, 134, 0.6);
+  background: var(--go-lit);
 }
 .wf-sig__msg {
   display: grid;
@@ -2773,8 +2776,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .wf-sig__meta > span {
   grid-area: 1 / 1;
   transition:
-    opacity 0.45s var(--ease-out),
-    transform 0.55s var(--ease-out);
+    opacity 0.25s var(--ease-out),
+    transform 0.25s var(--ease-out);
 }
 .wf-sig__red b {
   color: var(--signal);
@@ -2796,23 +2799,23 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .wf-sig__held span {
   padding: 2px 7px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   font-size: 11px;
   background: var(--go-soft);
   color: var(--go-ink);
   transition:
-    background 0.4s var(--ease-out),
-    color 0.4s var(--ease-out);
+    background-color 0.25s var(--ease-out),
+    color 0.25s var(--ease-out);
 }
 .wf-sig[data-state="red"] .wf-sig__held span {
   background: var(--signal-soft);
   color: var(--signal-ink);
 }
 .wf-sig__held span:nth-child(2) {
-  transition-delay: 0.08s;
+  transition-delay: 0.06s;
 }
 .wf-sig__held span:nth-child(3) {
-  transition-delay: 0.16s;
+  transition-delay: 0.12s;
 }
 
 /* Deliver: the arrivals board and the notes */
@@ -2827,7 +2830,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   justify-content: space-between;
   gap: 6px 10px;
   padding: 8px 8px 8px 10px;
-  border-radius: 8px;
   background: var(--board);
 }
 .wf-deliver__line {
@@ -2873,7 +2875,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   top: 2.6px;
   width: 3.6px;
   height: 6.4px;
-  border: solid #fff;
+  border: solid var(--paper);
   border-width: 0 1.5px 1.5px 0;
   rotate: 42deg;
 }
@@ -2980,7 +2982,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     border-radius: 50%;
     background: var(--sepia-ink);
     transform: scale(var(--dot, 1));
-    transition: transform 0.5s var(--ease-back);
+    transition: transform 0.25s var(--ease-out);
   }
   .js:not(.is-calm) .wf-step:not(.is-past) .wf-step__dot {
     --dot: 0;
@@ -3007,9 +3009,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .integrations__map {
   position: relative;
-  border-radius: var(--r-lg);
-  background: var(--paper-2);
-  box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
 }
 .integrations__scroll {
@@ -3029,6 +3028,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   position: relative;
   min-width: 880px;
   aspect-ratio: 1000 / 440;
+  background: var(--paper-2);
 }
 .integrations__svg {
   position: absolute;
@@ -3054,7 +3054,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   stroke-width: 8;
   stroke-dasharray: 1.1 6;
   opacity: 0.55;
-  transition: opacity 0.6s var(--ease-out), stroke 0.4s var(--ease-out);
+  transition:
+    opacity var(--dur) var(--ease-out),
+    stroke var(--dur) var(--ease-out);
 }
 .integrations__branches path {
   fill: none;
@@ -3062,8 +3064,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   stroke-width: 2.2;
   stroke-linecap: round;
   transition:
-    stroke 0.4s var(--ease-out),
-    stroke-width 0.4s var(--ease-out);
+    stroke var(--dur) var(--ease-out),
+    stroke-width var(--dur) var(--ease-out);
 }
 .integrations__branches path.is-on {
   stroke: var(--ink);
@@ -3142,30 +3144,22 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   margin: -0.6% 0 0 -0.6%;
   padding: 0.2%;
   border-radius: 50%;
-  background: linear-gradient(var(--ink) 0 0) content-box, var(--paper);
+  background: var(--paper);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s;
+  transition: opacity var(--dur) var(--ease-out);
   will-change: transform;
+}
+/* the ink dot inside its paper ring (the ring is 2 of the train's 12) */
+.integrations__train::before {
+  content: "";
+  position: absolute;
+  inset: 16.667%;
+  border-radius: 50%;
+  background: var(--ink);
 }
 .integrations__train.is-running {
   opacity: 1;
-}
-
-/* the line lays itself as the map comes into view */
-.js:not(.is-calm) .integrations__map:not(.is-laid) :is(.integrations__main, .integrations__branches path) {
-  stroke-dasharray: 1 1;
-  stroke-dashoffset: 1;
-}
-.js:not(.is-calm) .integrations__map:not(.is-laid) :is(.integrations__ties, .integrations__junctions, .integrations__hubs, .integrations__hub-labels, .integrations__stn) {
-  opacity: 0;
-}
-.js:not(.is-calm) .integrations__map.is-laying :is(.integrations__main, .integrations__branches path) {
-  stroke-dasharray: 1 1;
-  transition: stroke-dashoffset 1.6s var(--ease-in-out) var(--d, 0s);
-}
-.js:not(.is-calm) .integrations__map :is(.integrations__ties, .integrations__junctions, .integrations__hubs, .integrations__hub-labels) {
-  transition: opacity 0.8s var(--ease-out) 0.9s;
 }
 
 /* stations: buttons over the map, each a ring and a name */
@@ -3185,12 +3179,10 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   gap: 4px;
   min-width: 64px;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   transform: translate(-50%, -14px);
   color: var(--ink-2);
-  transition:
-    opacity 0.6s var(--ease-out) var(--d, 1s),
-    color var(--dur) var(--ease-out);
+  transition: color var(--dur) var(--ease-out);
 }
 .integrations__stn--up {
   transform: translate(-50%, calc(-100% + 13px));
@@ -3211,9 +3203,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   background: var(--paper);
   box-shadow: inset 0 0 0 2.4px var(--sepia-2);
   transition:
-    transform 0.5s var(--ease-back),
-    box-shadow 0.3s var(--ease-out),
-    background-color 0.3s var(--ease-out);
+    transform 0.15s var(--ease-out),
+    box-shadow 0.15s var(--ease-out),
+    background-color 0.15s var(--ease-out);
 }
 .integrations__name {
   font-family: var(--serif);
@@ -3234,8 +3226,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   transform: scale(1.25);
   box-shadow: inset 0 0 0 3px var(--ink);
 }
+/* chosen: an ink ring, a paper gap and an ink centre */
 .integrations__stn[aria-pressed="true"] .integrations__dot {
-  background: radial-gradient(circle, var(--ink) 0 3px, var(--paper) 3.5px);
+  background: var(--ink);
+  box-shadow:
+    inset 0 0 0 3px var(--ink),
+    inset 0 0 0 4px var(--paper);
 }
 .integrations__stn[aria-pressed="true"] .integrations__name {
   text-decoration: underline;
@@ -3244,13 +3240,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .integrations__stn:focus-visible {
   outline-offset: 0;
-}
-/* focus never waits for the line to lay itself: a station tabbed to shows at once, the rest without their delay */
-.integrations__map:focus-within .integrations__stn {
-  transition-delay: 0s;
-}
-.integrations__map:focus-within .integrations__stn:focus {
-  transition: color var(--dur) var(--ease-out);
 }
 
 .integrations__hint {
@@ -3360,60 +3349,15 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   color: var(--ink);
 }
 .integrations__panel.is-changing > * {
-  animation: integrations-in 0.55s var(--ease-out);
+  animation: integrations-in 0.2s var(--ease-out);
 }
 @keyframes integrations-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
 }
 
-/* a timetable row of facts, with dotted leaders */
-.integrations__facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px 40px;
-  margin-top: 36px;
-}
-.integrations__facts li {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-}
-.integrations__facts .mono {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.integrations__facts i {
-  flex: 1;
-  min-width: 16px;
-  height: 1px;
-  transform: translateY(-3px);
-  background: radial-gradient(circle, var(--sepia-3) 0.8px, transparent 1px) 0 50% / 5px 2px repeat-x;
-}
-.integrations__facts strong {
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: 19px;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  white-space: nowrap;
-}
-
-@media (max-width: 1100px) {
-  .integrations__facts {
-    gap: 0 28px;
-  }
-  .integrations__facts strong {
-    font-size: 17px;
-  }
-}
 @media (max-width: 860px) {
   .integrations__panel {
     grid-template-columns: 1fr 1fr;
@@ -3422,9 +3366,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .integrations__panel-list {
     grid-column: 1 / -1;
     grid-row: 2;
-  }
-  .integrations__facts {
-    grid-template-columns: 1fr;
   }
 }
 /* the plate keeps its proportions; narrower than it, the map scrolls inside its frame */
@@ -3437,7 +3378,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     top: calc(880px * 0.44 - 44px); /* the foot of the plate, which is at its narrowest here */
     margin: 0;
     padding: 5px 9px 4px;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--paper-2) 88%, transparent);
     box-shadow: inset 0 0 0 1px var(--line);
     font-size: 10px;
@@ -3445,7 +3386,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     text-transform: uppercase;
     color: var(--muted);
     pointer-events: none;
-    transition: opacity 0.4s;
+    transition: opacity var(--dur) var(--ease-out);
   }
   .integrations__map.is-dragged .integrations__hint {
     opacity: 0;
@@ -3461,9 +3402,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 
 /* ── 60-journeys.css ── */
-/* Journeys: one big crew ticket per kind of crew, handed over the counter when you switch tabs. The stub carries its
-   codes in mono and can be punched (a hole, a chad that flies off, a "Checked" stamp). Under the tickets, an arrivals
-   board whose figures clatter into place on split flaps. Without scripts all three tickets are simply listed. */
+/* Journeys: one big crew ticket per kind of crew, printed on paper, behind tabs; choosing a tab swaps the ticket at
+   once. The stub carries its codes in mono. Without scripts all three tickets are simply listed. */
 
 .journeys {
   --j-bg: var(--paper-2);
@@ -3492,7 +3432,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   height: 44px;
   padding: 0 20px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: none;
   font-family: var(--sans);
   font-size: 15.5px;
@@ -3531,9 +3471,10 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   bottom: 2px;
   width: var(--tw, 0px);
   height: 3px;
-  border-radius: 2px;
   background: var(--sepia);
-  transition: left 0.7s var(--ease-in-out), width 0.7s var(--ease-in-out);
+  transition:
+    left var(--dur) var(--ease-out),
+    width var(--dur) var(--ease-out);
 }
 .journeys__engine {
   position: absolute;
@@ -3543,7 +3484,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   height: 13px;
   color: var(--sepia);
   transform: translateX(var(--ex, 0px));
-  transition: transform 0.7s var(--ease-in-out);
+  transition: transform var(--dur) var(--ease-out);
 }
 .journeys__engine.is-reversed {
   transform: translateX(var(--ex, 0px)) scaleX(-1);
@@ -3566,20 +3507,17 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .journeys.is-live .journeys__ticket {
   grid-area: 1 / 1;
 }
-.journeys.is-live .journeys__ticket:not(.is-on):not(.is-leaving) {
+.journeys.is-live .journeys__ticket:not(.is-on) {
   visibility: hidden;
 }
 
-/* ── the ticket ── */
+/* ── the ticket: print, square-cornered ── */
 /* the ticket itself has no paper: its two halves do, so the notches their masks cut are holes to the section behind */
 .journeys__ticket {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--j-stub-w);
-  border-radius: var(--r-lg);
   overflow: hidden;
-  transform-origin: 50% 130%;
-  will-change: transform;
   scroll-margin-top: 140px;
 }
 .journeys__ticket:focus-visible {
@@ -3590,15 +3528,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .journeys__main {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas:
-    "line line"
-    "title title"
-    "body body"
-    "benefits quote"
-    "cta cta";
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  column-gap: 40px;
   padding: 44px 52px 48px;
   background: var(--j-paper);
   /* half a notch at each end of the perforation; the stub cuts the other half */
@@ -3616,11 +3547,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   inset: 12px 0 12px 12px;
   border: 1px solid var(--sepia-4);
   border-right: 0;
-  border-radius: 8px 0 0 8px;
   pointer-events: none;
 }
 .journeys__line {
-  grid-area: line;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
@@ -3631,20 +3560,18 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   color: var(--sepia-2);
 }
 .journeys__title {
-  grid-area: title;
   max-width: 17ch;
   margin: 0 0 16px;
 }
 .journeys__body {
-  grid-area: body;
   max-width: 52ch;
   margin: 0 0 30px;
 }
 .journeys__benefits {
-  grid-area: benefits;
   display: grid;
   align-content: start;
   gap: 14px;
+  max-width: 60ch;
   margin: 0;
   padding: 22px 0 0;
   list-style: none;
@@ -3664,42 +3591,10 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   height: 22px;
   padding: 4px;
   border-radius: 50%;
-  background: var(--go-soft);
-  color: var(--go);
-}
-.journeys__quote {
-  grid-area: quote;
-  margin: 0;
-  padding: 22px 0 0;
-  border-top: 1px solid var(--line-strong);
-}
-.journeys__quote blockquote {
-  margin: 0 0 14px;
-}
-.journeys__quote blockquote p {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 19px;
-  font-style: italic;
-  line-height: 1.42;
-  color: var(--ink);
-  text-wrap: pretty;
-}
-.journeys__quote figcaption {
-  display: grid;
-  gap: 2px;
-  font-size: 14px;
-  line-height: 1.4;
-}
-.journeys__quote figcaption strong {
-  font-weight: 600;
-  color: var(--ink);
-}
-.journeys__quote figcaption span {
-  color: var(--muted);
+  background: var(--sepia-wash);
+  color: var(--sepia);
 }
 .journeys__cta {
-  grid-area: cta;
   justify-self: start;
   margin-top: 34px;
 }
@@ -3781,91 +3676,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   -webkit-mask: linear-gradient(90deg, #000 0 72%, transparent 72% 76%, #000 76%);
   mask: linear-gradient(90deg, #000 0 72%, transparent 72% 76%, #000 76%);
 }
-
-/* the punch: holes appear where the conductor's pliers bit, each in this ticket's shape */
-.journeys__holes {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.journeys__hole {
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  margin: -8px 0 0 -8px;
-  border-radius: 50%;
-  background: var(--j-bg);
-  box-shadow:
-    inset 0 2.5px 3px rgba(46, 26, 14, 0.42),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.7),
-    0 0 0 1.5px rgba(74, 45, 27, 0.16),
-    0 1px 0 1.5px rgba(255, 255, 255, 0.5);
-}
-.journeys__hole--diamond,
-.journeys__chad--diamond {
-  border-radius: 2px;
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-}
-.journeys__hole--star,
-.journeys__chad--star {
-  border-radius: 0;
-  clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 98%, 50% 76%, 20% 98%, 30% 60%, 0 38%, 38% 36%);
-}
-.journeys__hole--diamond,
-.journeys__hole--star {
-  width: 17px;
-  height: 17px;
-  margin: -8.5px 0 0 -8.5px;
-  background: linear-gradient(rgba(46, 26, 14, 0.34), transparent 45%), var(--j-bg);
-}
-/* the bit of card that falls out: it lives on the stage so it can leave the ticket */
-.journeys__chad {
-  position: absolute;
-  z-index: 3;
-  top: 0;
-  left: 0;
-  width: 15px;
-  height: 15px;
-  margin: -7.5px 0 0 -7.5px;
-  border-radius: 50%;
-  background: var(--j-stub);
-  box-shadow: 0 1px 2px rgba(46, 26, 14, 0.25);
-  pointer-events: none;
-}
-
-.journeys__stamp {
-  position: absolute;
-  right: 24px;
-  bottom: 118px;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding: 7px 12px 6px;
-  border: 2px solid currentColor;
-  border-radius: 7px;
-  box-shadow: inset 0 0 0 2px var(--j-stub), inset 0 0 0 3px currentColor;
-  color: var(--signal);
-  font-family: var(--mono);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  line-height: 1.1;
-  text-transform: uppercase;
-  opacity: 0;
-  transform: rotate(-12deg) scale(1.4);
-  mix-blend-mode: multiply;
-  pointer-events: none;
-}
-.journeys__stamp-date {
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-}
-.journeys__ticket.is-punched .journeys__stamp {
-  opacity: 0.86;
-  transform: rotate(-12deg) scale(1);
-}
-
 .journeys__fine {
   margin: auto 0 0;
   padding-top: 18px;
@@ -3874,150 +3684,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   line-height: 1.55;
   letter-spacing: 0.04em;
   color: var(--muted);
-}
-.journeys__punch {
-  display: none;
-  align-self: flex-start;
-  align-items: center;
-  gap: 10px;
-  height: 40px;
-  margin-top: 4px;
-  padding: 0 16px 0 7px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--j-paper);
-  box-shadow: inset 0 0 0 1px rgba(74, 45, 27, 0.22);
-  font-family: var(--sans);
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--sepia-ink);
-  cursor: pointer;
-  transition: box-shadow var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
-}
-.journeys.is-live .journeys__punch {
-  display: inline-flex;
-}
-.journeys__punch:hover {
-  box-shadow: inset 0 0 0 1px var(--sepia);
-}
-.journeys__punch:focus-visible {
-  outline: 2px solid var(--sepia);
-  outline-offset: 2px;
-}
-.journeys__punch-ring {
-  position: relative;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1.5px dashed var(--sepia-2);
-  transition: transform 0.6s var(--ease-out);
-}
-.journeys__punch-ring::after {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border-radius: 50%;
-  background: var(--sepia);
-  transition: transform 0.3s var(--ease-back);
-}
-.journeys__punch:hover .journeys__punch-ring {
-  transform: rotate(60deg);
-}
-.journeys__punch:active .journeys__punch-ring::after {
-  transform: scale(0.6);
-}
-
-/* ── the arrivals board ── */
-.journeys__board {
-  margin-top: clamp(48px, 6vw, 72px);
-  padding: 20px 28px 28px;
-  border-radius: var(--r-lg);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
-    var(--board);
-  box-shadow:
-    inset 0 0 0 1px rgba(243, 232, 210, 0.06),
-    0 0 0 6px var(--paper-3),
-    0 0 0 7px var(--line-strong),
-    var(--shadow);
-  color: var(--flap);
-}
-.journeys__board-head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 0;
-  padding-bottom: 16px;
-  border-bottom: 1px solid rgba(243, 232, 210, 0.1);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--flap-dim);
-}
-.journeys__board-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--amber);
-  font-weight: 500;
-}
-.journeys__lamp {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--amber);
-  box-shadow: 0 0 10px rgba(240, 181, 74, 0.7);
-}
-.journeys__clock {
-  margin-left: auto;
-  color: var(--flap);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.1em;
-}
-.journeys__clock i {
-  font-style: normal;
-}
-.journeys__clock.is-tick i {
-  opacity: 0.25;
-}
-.journeys__figures {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0;
-}
-.journeys__figures > div {
-  display: grid;
-  gap: 14px;
-  align-content: start;
-  padding: 22px 24px 0;
-}
-.journeys__figures > div:first-child {
-  padding-left: 0;
-}
-.journeys__figures > div + div {
-  border-left: 1px solid rgba(243, 232, 210, 0.1);
-}
-.journeys__figures dt {
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--flap-dim);
-}
-.journeys__figures dd {
-  margin: 0;
-}
-/* before the flaps are built (or without scripts) the figure is plain type in the board's ink */
-.journeys__flap:not(.flap) {
-  font-family: var(--mono);
-  font-size: clamp(32px, 3.6vw, 42px);
-  line-height: 1;
-  color: var(--flap);
-}
-.journeys__flap {
-  --flap-h: 54px;
-  --flap-gap: 3px;
-  display: inline-block;
 }
 
 /* ── smaller screens ── */
@@ -4028,27 +3694,18 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .journeys__main {
     padding: 40px 40px 44px;
   }
-  .journeys__flap {
-    --flap-h: 46px;
-  }
 }
 @media (max-width: 860px) {
   .journeys__ticket {
     grid-template-columns: minmax(0, 1fr);
   }
   .journeys__main {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "line" "title" "body" "benefits" "quote" "cta";
     padding: 36px 32px 38px;
   }
   .journeys__main::before {
     inset: 12px 12px 0 12px;
     border-right: 1px solid var(--sepia-4);
     border-bottom: 0;
-    border-radius: 8px 8px 0 0;
-  }
-  .journeys__quote {
-    margin-top: 26px;
   }
   .journeys__stub {
     padding: 34px 32px 28px;
@@ -4081,28 +3738,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .journeys__code {
     max-width: 260px;
   }
-  .journeys__stamp {
-    right: 30px;
-    bottom: 30px;
-  }
-  .journeys__figures {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .journeys__figures > div {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    padding: 16px 0;
-  }
-  .journeys__figures > div + div {
-    border-left: 0;
-    border-top: 1px solid rgba(243, 232, 210, 0.1);
-  }
-  .journeys__figures > div:last-child {
-    padding-bottom: 0;
-  }
-  .journeys__flap {
-    --flap-h: 42px;
-  }
 }
 @media (max-width: 560px) {
   .journeys__tabs {
@@ -4122,23 +3757,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
   .journeys__fields {
     grid-template-columns: 1fr 1fr;
-  }
-  .journeys__quote blockquote p {
-    font-size: 18px;
-  }
-  .journeys__board {
-    padding: 18px 20px 22px;
-  }
-  .journeys__board-sub {
-    order: 3;
-    flex-basis: 100%;
-  }
-  .journeys__figures > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-  .journeys__flap {
-    --flap-h: 40px;
   }
 }
 

@@ -1,9 +1,8 @@
-// Integrations: the connections diagram. When it comes into view the main line lays itself from the left and each
-// branch follows from its junction. Point at a station (or focus it) and its branch is inked while a data train runs
-// from the station down to the main line; choose it and the panel below says what that station carries. Every
-// station's panel is in the page: without scripts they are listed and each station links to its own; here the links
-// become toggle buttons and the panels share one place, the chosen one shown.
-import { $, $$, calm, fine, once, loopWhileVisible } from "./core.js";
+// Integrations: the connections diagram, drawn at rest. Point at a station (or focus it) and its branch is inked
+// while a data train runs from the station down to the main line; choose it and the panel below says what that
+// station carries. Every station's panel is in the page: without scripts they are listed and each station links to
+// its own; here the links become toggle buttons and the panels share one place, the chosen one shown.
+import { $, $$, calm, fine, loopWhileVisible } from "./core.js";
 
 export default function init(root) {
   const map = $(".integrations__map", root);
@@ -27,26 +26,6 @@ export default function init(root) {
   const lines = Object.fromEntries($$("[data-line]", root).map((p) => [p.dataset.line, p]));
   const ties = Object.fromEntries($$("[data-tie]", root).map((p) => [p.dataset.tie, p]));
 
-  // ── the line lays itself ──
-  const lay = () => {
-    if (map.classList.contains("is-laying")) return;
-    map.classList.add("is-laying");
-    requestAnimationFrame(() => requestAnimationFrame(() => map.classList.add("is-laid")));
-  };
-  if (calm) map.classList.add("is-laid");
-  else {
-    // each branch waits for the main line to reach its junction
-    for (const [key, p] of Object.entries(lines)) {
-      const jx = parseFloat(p.getAttribute("d").slice(1));
-      p.style.setProperty("--d", `${(0.25 + (jx / 1000) * 1.1).toFixed(2)}s`);
-      const b = buttons.find((x) => x.dataset.st === key);
-      b?.style.setProperty("--d", `${(1.2 + (jx / 1000) * 1.1).toFixed(2)}s`);
-    }
-    once(map, lay);
-    // a station reached by keyboard doesn't wait for the map to come far enough into view
-    map.addEventListener("focusin", lay);
-  }
-
   // ── the map can be dragged sideways where it is wider than its frame ──
   if (scroller) {
     let down = null;
@@ -67,19 +46,26 @@ export default function init(root) {
   // station's panel opens on that one
   let shown = $(".integrations__panel.is-on", root);
   let selected = Object.keys(panels).find((k) => `#${panels[k].id}` === location.hash) || shown?.dataset.panel || "chat";
+  // the chosen station's branch stays inked; the data train runs only while a station is pointed at or focused (and
+  // once after a tap), so at rest nothing on the map moves
   let lit = null;
-  const light = (key) => {
-    if (lit === key) return;
-    if (lit) {
-      lines[lit]?.classList.remove("is-on");
-      ties[lit]?.classList.remove("is-on");
+  let pointed = null;
+  let focused = null;
+  const light = (key, go) => {
+    if (lit !== key) {
+      if (lit) {
+        lines[lit]?.classList.remove("is-on");
+        ties[lit]?.classList.remove("is-on");
+      }
+      lit = key;
+      if (key) {
+        lines[key]?.classList.add("is-on");
+        ties[key]?.classList.add("is-on");
+      }
+      run.pts = null;
     }
-    lit = key;
-    if (key) {
-      lines[key]?.classList.add("is-on");
-      ties[key]?.classList.add("is-on");
-      run.start(key);
-    }
+    if (!go) run.pts = null;
+    else if (!run.pts) run.start(key);
   };
   const show = (key, animate) => {
     const p = panels[key];
@@ -97,21 +83,30 @@ export default function init(root) {
     selected = key;
     for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.st === key));
     show(key, animate);
-    light(key);
+    light(key, animate);
   };
   for (const b of buttons) {
     const key = b.dataset.st;
     b.addEventListener("click", () => select(key));
-    b.addEventListener("focus", () => light(key));
-    b.addEventListener("blur", () => light(selected));
+    // keyboard focus counts; the focus a click or a tap leaves behind does not (that one runs its train once)
+    b.addEventListener("focus", () => b.matches(":focus-visible") && light((focused = key), true));
+    b.addEventListener("blur", () => {
+      if (focused !== key) return;
+      focused = null;
+      light(pointed || selected, !!pointed);
+    });
     if (fine) {
-      b.addEventListener("pointerenter", () => light(key));
-      b.addEventListener("pointerleave", () => light(selected));
+      b.addEventListener("pointerenter", () => light((pointed = key), true));
+      b.addEventListener("pointerleave", () => {
+        pointed = null;
+        light(focused || selected, !!focused);
+      });
     }
   }
 
-  // ── the data train: from the station down its branch to the junction, again and again while it is lit ──
-  // each branch is sampled once when it is lit; the loop only moves the train (a transform) and never reads layout
+  // ── the data train: from the station down its branch to the junction, again while a station is pointed at or
+  // focused ── each branch is sampled when its train sets off; the loop only moves the train (a transform) and never
+  // reads layout
   const N = 120;
   const run = { t: 0, pts: null, on: false };
   run.start = (key) => {
@@ -135,10 +130,13 @@ export default function init(root) {
     new ResizeObserver(([e]) => (k = e.contentRect.width / 1000)).observe(plate);
     // the train only shows on the map: the loop wakes when the map itself is in view, not the section's margin
     loopWhileVisible(plate, (time, dt) => {
-      if (!run.pts || !map.classList.contains("is-laid")) return running(false);
+      if (!run.pts) return running(false);
       run.t += dt / 1.5;
       const u = run.t % 1.25; // a beat's rest at the junction before the next one sets off
-      if (u > 1) return running(false);
+      if (u > 1) {
+        if (!pointed && !focused) run.pts = null; // nobody is asking: the run that was tapped for ends here
+        return running(false);
+      }
       const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       // the path is drawn junction → station: the train runs it backwards
       const f = (1 - e) * N;

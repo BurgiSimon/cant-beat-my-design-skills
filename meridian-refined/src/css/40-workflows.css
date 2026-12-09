@@ -1,7 +1,7 @@
 /* Workflows: plan, track, deliver — station to station. On a wide screen the section pins and the scroll drives a
    journey across an engraved plate: the line is surveyed, laid ahead of the train, and the footer's engine runs it
-   from station to station; each station's card comes up as the train pulls in, and the signal drops from red to
-   clear. Narrow screens, reduced motion and no script get the four stations as a list, everything at rest. */
+   from station to station; each station's card is ringed in ink as the train pulls in, and the signal drops from red
+   to clear. Narrow screens get the four stations as a list along a rail; reduced motion and no script get it at rest. */
 
 .workflows {
   overflow: clip;
@@ -18,7 +18,6 @@
 .workflows__plate {
   position: relative;
   aspect-ratio: 1200 / 280;
-  border-radius: 18px;
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow);
   overflow: hidden;
@@ -29,7 +28,6 @@
   content: "";
   position: absolute;
   inset: 9px;
-  border-radius: 11px;
   box-shadow: inset 0 0 0 1px rgba(74, 45, 27, 0.16);
   pointer-events: none;
   z-index: 3;
@@ -57,7 +55,7 @@
 }
 .wf-laid {
   fill: none;
-  stroke: #fff;
+  stroke: #fff; /* a mask: white is laid */
   stroke-width: 44;
 }
 .wf-ballast {
@@ -93,7 +91,7 @@
   fill: var(--sepia-ink);
   stroke: none;
   transform: scale(0);
-  transition: transform 0.5s var(--ease-back);
+  transition: transform 0.25s var(--ease-out);
 }
 .wf-stop.is-reached .wf-stop__in {
   transform: none;
@@ -120,7 +118,7 @@
 .wf-semaphore__arm {
   transform-origin: 0 -72px;
   transform: rotate(var(--arm, 40deg));
-  transition: transform 0.9s var(--ease-back);
+  transition: transform 0.3s var(--ease-out);
 }
 .wf-semaphore__blade {
   fill: var(--signal);
@@ -128,14 +126,14 @@
   stroke-width: 1.4;
 }
 .wf-semaphore__stripe {
-  stroke: #fff;
+  stroke: var(--paper);
   stroke-width: 3;
 }
 .wf-semaphore__glass {
   fill: var(--sig-lamp, var(--go));
   stroke: var(--sepia-ink);
   stroke-width: 1.4;
-  transition: fill 0.4s var(--ease-out);
+  transition: fill 0.25s var(--ease-out);
 }
 .wf-semaphore__pivot {
   fill: var(--paper);
@@ -155,7 +153,7 @@
   gap: 6px;
   translate: -50% 18px;
   padding: 3px 8px 3px 7px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: var(--paper);
   font-family: var(--serif);
   font-size: clamp(14px, 1.25vw, 17px);
@@ -214,13 +212,10 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px 16px 16px;
-  border-radius: 14px;
+  border-radius: var(--r);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
-  transition:
-    opacity 0.6s var(--ease-out),
-    transform 0.7s var(--ease-out),
-    box-shadow 0.6s var(--ease-out);
+  transition: box-shadow 0.25s var(--ease-out);
 }
 .wf-step__head {
   display: grid;
@@ -251,32 +246,29 @@
 .wf-ui {
   margin-top: auto;
   padding: 12px;
-  border-radius: 10px;
+  border-radius: var(--r);
   background: var(--paper-2);
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 12.5px;
 }
-/* while the journey runs: what is ahead waits (its picture in pencil), what is here comes up, what is past settles */
+/* while the journey runs: what is ahead waits (its picture faint, still in its colours), what is here is ringed in
+   ink, what is past settles. Nothing moves: the cards stay where they are read */
 .wf-ui,
 .wf-step__name {
   transition:
-    opacity 0.6s var(--ease-out),
-    filter 0.6s var(--ease-out),
-    color 0.6s var(--ease-out);
+    opacity 0.25s var(--ease-out),
+    color 0.25s var(--ease-out);
 }
 .workflows.is-running .wf-step:not(.is-here, .is-past) {
-  transform: translateY(8px);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .workflows.is-running .wf-step:not(.is-here, .is-past) .wf-ui {
-  opacity: 0.42;
-  filter: grayscale(1);
+  opacity: 0.6;
 }
 .workflows.is-running .wf-step:not(.is-here, .is-past) .wf-step__name {
   color: var(--muted);
 }
 .workflows.is-running .wf-step.is-here {
-  transform: translateY(-4px);
   box-shadow: inset 0 0 0 1.5px var(--sepia-3), var(--shadow-lg);
 }
 .workflows.is-running .wf-step.is-here::before {
@@ -320,7 +312,21 @@
 .wf-plan__lane {
   position: relative;
   height: 16px;
-  background: repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px calc(100% / 3));
+  box-shadow: inset 1px 0 var(--line-strong);
+}
+/* the month rules */
+.wf-plan__lane::before,
+.wf-plan__lane::after {
+  content: "";
+  position: absolute;
+  left: calc(100% / 3);
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line-strong);
+}
+.wf-plan__lane::after {
+  left: calc(200% / 3);
 }
 .wf-plan__lane i {
   position: absolute;
@@ -331,6 +337,7 @@
   background: var(--sepia-ink);
   transform-origin: 0 50%;
 }
+/* a tentative lane, dashed as a timetable prints it (line work) */
 .wf-plan__lane i.is-dash {
   background: repeating-linear-gradient(90deg, var(--sepia-ink) 0 5px, transparent 5px 8px);
 }
@@ -369,15 +376,14 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #e9ded0;
+  background: var(--paper-4);
   color: var(--sepia-ink);
   font-family: var(--mono);
   font-size: 8.5px;
   font-weight: 600;
 }
 .wf-av--sh {
-  background: #e4dbe1;
-  color: #3a2a35;
+  background: var(--sepia-4);
 }
 .wf-track__name {
   grid-area: name;
@@ -393,7 +399,7 @@
 .wf-track__bar {
   grid-area: bar;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-pill);
   background: var(--paper-4);
   overflow: hidden;
 }
@@ -427,26 +433,22 @@
   display: grid;
   gap: 3px;
   padding: 3px;
-  border-radius: 7px;
-  background: var(--sepia-ink);
+  border-radius: var(--r-pill);
+  background: var(--board);
   flex: none;
 }
 .wf-sig__lamp i {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #4a3a30;
-  transition:
-    background 0.4s var(--ease-out),
-    box-shadow 0.4s var(--ease-out);
+  background: var(--board-2);
+  transition: background-color 0.25s var(--ease-out);
 }
 .wf-sig[data-state="red"] .wf-sig__lamp i:first-child {
   background: var(--signal);
-  box-shadow: 0 0 8px 1px rgba(194, 65, 43, 0.7);
 }
 .wf-sig[data-state="clear"] .wf-sig__lamp i:last-child {
-  background: #5fbf86;
-  box-shadow: 0 0 8px 1px rgba(95, 191, 134, 0.6);
+  background: var(--go-lit);
 }
 .wf-sig__msg {
   display: grid;
@@ -463,8 +465,8 @@
 .wf-sig__meta > span {
   grid-area: 1 / 1;
   transition:
-    opacity 0.45s var(--ease-out),
-    transform 0.55s var(--ease-out);
+    opacity 0.25s var(--ease-out),
+    transform 0.25s var(--ease-out);
 }
 .wf-sig__red b {
   color: var(--signal);
@@ -486,23 +488,23 @@
 }
 .wf-sig__held span {
   padding: 2px 7px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   font-size: 11px;
   background: var(--go-soft);
   color: var(--go-ink);
   transition:
-    background 0.4s var(--ease-out),
-    color 0.4s var(--ease-out);
+    background-color 0.25s var(--ease-out),
+    color 0.25s var(--ease-out);
 }
 .wf-sig[data-state="red"] .wf-sig__held span {
   background: var(--signal-soft);
   color: var(--signal-ink);
 }
 .wf-sig__held span:nth-child(2) {
-  transition-delay: 0.08s;
+  transition-delay: 0.06s;
 }
 .wf-sig__held span:nth-child(3) {
-  transition-delay: 0.16s;
+  transition-delay: 0.12s;
 }
 
 /* Deliver: the arrivals board and the notes */
@@ -517,7 +519,6 @@
   justify-content: space-between;
   gap: 6px 10px;
   padding: 8px 8px 8px 10px;
-  border-radius: 8px;
   background: var(--board);
 }
 .wf-deliver__line {
@@ -563,7 +564,7 @@
   top: 2.6px;
   width: 3.6px;
   height: 6.4px;
-  border: solid #fff;
+  border: solid var(--paper);
   border-width: 0 1.5px 1.5px 0;
   rotate: 42deg;
 }
@@ -670,7 +671,7 @@
     border-radius: 50%;
     background: var(--sepia-ink);
     transform: scale(var(--dot, 1));
-    transition: transform 0.5s var(--ease-back);
+    transition: transform 0.25s var(--ease-out);
   }
   .js:not(.is-calm) .wf-step:not(.is-past) .wf-step__dot {
     --dot: 0;
