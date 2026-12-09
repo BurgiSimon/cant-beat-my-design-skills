@@ -1,0 +1,356 @@
+/* Journeys: one big crew ticket per kind of crew, printed on paper, behind tabs; choosing a tab swaps the ticket at
+   once. The stub carries its codes in mono. Without scripts all three tickets are simply listed. */
+
+.journeys {
+  --j-bg: var(--paper-2);
+  --j-paper: var(--paper);
+  --j-notch: 11px;
+  --j-stub: var(--sepia-wash);
+  --j-stub-w: 300px;
+  overflow-x: clip;
+}
+
+/* ── tabs, on a short length of track with an engine that runs to the one you chose ── */
+.journeys__tabs {
+  position: relative;
+  display: none;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 40px;
+  padding-bottom: 14px;
+  gap: 4px;
+}
+.journeys.is-live .journeys__tabs {
+  display: flex;
+}
+.journeys__tab {
+  position: relative;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  font-family: var(--sans);
+  font-size: 15.5px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.journeys__tab:hover {
+  color: var(--ink);
+}
+.journeys__tab[aria-selected="true"] {
+  color: var(--ink);
+}
+/* the ring sits inside the pill, clear of the track and its engine below */
+.journeys__tab:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: -4px;
+}
+.journeys__rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--sepia-4), var(--sepia-4)) 0 calc(100% - 3px) / 100% 1.5px no-repeat,
+    repeating-linear-gradient(90deg, var(--sepia-4) 0 1.5px, transparent 1.5px 7px) 0 100% / 100% 6px no-repeat;
+}
+/* the stretch of line under the chosen tab is inked */
+.journeys__rail::after {
+  content: "";
+  position: absolute;
+  left: var(--tl, 0px);
+  bottom: 2px;
+  width: var(--tw, 0px);
+  height: 3px;
+  background: var(--sepia);
+  transition:
+    left var(--dur) var(--ease-out),
+    width var(--dur) var(--ease-out);
+}
+.journeys__engine {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 26px;
+  height: 13px;
+  color: var(--sepia);
+  transform: translateX(var(--ex, 0px));
+  transition: transform var(--dur) var(--ease-out);
+}
+.journeys__engine.is-reversed {
+  transform: translateX(var(--ex, 0px)) scaleX(-1);
+}
+.is-calm .journeys__rail::after,
+.is-calm .journeys__engine {
+  transition: none;
+}
+
+/* ── the stage: without scripts the tickets stack; with them they share one place ── */
+.journeys__stage {
+  display: grid;
+  gap: 32px;
+  filter: drop-shadow(0 1px 0 rgba(46, 26, 14, 0.07)) drop-shadow(0 22px 28px rgba(46, 26, 14, 0.11));
+}
+.journeys.is-live .journeys__stage {
+  gap: 0;
+}
+.journeys.is-live .journeys__ticket {
+  grid-area: 1 / 1;
+}
+.journeys.is-live .journeys__ticket:not(.is-on) {
+  visibility: hidden;
+}
+
+/* ── the ticket: print, square-cornered ── */
+/* the ticket itself has no paper: its two halves do, so the notches their masks cut are holes to the section behind */
+.journeys__ticket {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--j-stub-w);
+  scroll-margin-top: 140px;
+}
+.journeys__ticket:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 4px;
+}
+
+.journeys__main {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding: 44px 52px 48px;
+  background: var(--j-paper);
+  /* half a notch at each end of the perforation; the stub cuts the other half */
+  -webkit-mask:
+    radial-gradient(circle var(--j-notch) at 100% 0, #0000 96%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--j-notch) at 100% 100%, #0000 96%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--j-notch) at 100% 0, #0000 96%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--j-notch) at 100% 100%, #0000 96%, #000) bottom / 100% 51% no-repeat;
+}
+/* an engraved frame, set in from the edge */
+.journeys__main::before {
+  content: "";
+  position: absolute;
+  inset: 12px 0 12px 12px;
+  border: 1px solid var(--sepia-4);
+  border-right: 0;
+  pointer-events: none;
+}
+.journeys__line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 0 22px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.journeys__title {
+  max-width: 17ch;
+  margin: 0 0 16px;
+}
+.journeys__body {
+  max-width: 52ch;
+  margin: 0 0 30px;
+}
+.journeys__benefits {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  max-width: 60ch;
+  margin: 0;
+  padding: 22px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--line-strong);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.journeys__benefits li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.journeys__check {
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--sepia-wash);
+  color: var(--sepia);
+}
+.journeys__cta {
+  justify-self: start;
+  margin-top: 34px;
+}
+
+/* ── the stub: a perforation, notches at both ends of it, the codes ── */
+.journeys__stub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+  padding: 40px 34px 30px 38px;
+  -webkit-mask:
+    radial-gradient(circle var(--j-notch) at 0 0, #0000 96%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--j-notch) at 0 100%, #0000 96%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--j-notch) at 0 0, #0000 96%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--j-notch) at 0 100%, #0000 96%, #000) bottom / 100% 51% no-repeat;
+  background:
+    radial-gradient(circle at 50% 50%, var(--j-bg) 0 1.7px, transparent 2.1px) 0 0 / 6px 10px repeat-y,
+    repeating-radial-gradient(circle at 115% -10%, transparent 0 9px, rgba(74, 45, 27, 0.035) 9px 10px),
+    var(--j-stub);
+}
+.journeys__admit {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.journeys__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 16px;
+  margin: 0;
+  padding: 18px 0;
+  border-block: 1px solid rgba(74, 45, 27, 0.16);
+}
+.journeys__fields dt {
+  margin-bottom: 4px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.journeys__fields dd {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--sepia-ink);
+}
+.journeys__valid,
+.journeys__serial {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sepia-ink);
+}
+.journeys__valid span {
+  margin-right: 8px;
+  color: var(--sepia-2);
+}
+.journeys__serial {
+  margin-top: -12px;
+  font-variant-numeric: tabular-nums;
+}
+/* a printed control strip, like the bars down the edge of an old ticket */
+.journeys__code {
+  display: block;
+  height: 28px;
+  opacity: 0.8;
+  background:
+    repeating-linear-gradient(90deg, var(--sepia-ink) 0 1px, transparent 1px 4px, var(--sepia-ink) 4px 6px, transparent 6px 7px, var(--sepia-ink) 7px 8px, transparent 8px 11px, var(--sepia-ink) 11px 14px, transparent 14px 16px)
+    0 0 / 100% 100%;
+  -webkit-mask: linear-gradient(90deg, #000 0 72%, transparent 72% 76%, #000 76%);
+  mask: linear-gradient(90deg, #000 0 72%, transparent 72% 76%, #000 76%);
+}
+.journeys__fine {
+  margin: auto 0 0;
+  padding-top: 18px;
+  max-width: 30ch;
+  font-size: 10.5px;
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* ── smaller screens ── */
+@media (max-width: 1100px) {
+  .journeys {
+    --j-stub-w: 270px;
+  }
+  .journeys__main {
+    padding: 40px 40px 44px;
+  }
+}
+@media (max-width: 860px) {
+  .journeys__ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .journeys__main {
+    padding: 36px 32px 38px;
+  }
+  .journeys__main::before {
+    inset: 12px 12px 0 12px;
+    border-right: 1px solid var(--sepia-4);
+    border-bottom: 0;
+  }
+  .journeys__stub {
+    padding: 34px 32px 28px;
+    background:
+      radial-gradient(circle at 50% 50%, var(--j-bg) 0 1.7px, transparent 2.1px) 0 0 / 10px 6px repeat-x,
+      repeating-radial-gradient(circle at 115% -10%, transparent 0 9px, rgba(74, 45, 27, 0.035) 9px 10px),
+      var(--j-stub);
+  }
+  .journeys__main {
+    -webkit-mask:
+      radial-gradient(circle var(--j-notch) at 0 100%, #0000 96%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--j-notch) at 100% 100%, #0000 96%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--j-notch) at 0 100%, #0000 96%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--j-notch) at 100% 100%, #0000 96%, #000) right / 51% 100% no-repeat;
+  }
+  .journeys__stub {
+    -webkit-mask:
+      radial-gradient(circle var(--j-notch) at 0 0, #0000 96%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--j-notch) at 100% 0, #0000 96%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--j-notch) at 0 0, #0000 96%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--j-notch) at 100% 0, #0000 96%, #000) right / 51% 100% no-repeat;
+  }
+  .journeys__fields {
+    grid-template-columns: repeat(4, minmax(0, auto));
+    justify-content: start;
+    column-gap: 32px;
+  }
+  .journeys__code {
+    max-width: 260px;
+  }
+}
+@media (max-width: 560px) {
+  .journeys__tabs {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .journeys__tab {
+    padding: 0 10px;
+    font-size: 14.5px;
+  }
+  .journeys__main {
+    padding: 30px 24px 34px;
+  }
+  .journeys__stub {
+    padding: 30px 24px 26px;
+  }
+  .journeys__fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}

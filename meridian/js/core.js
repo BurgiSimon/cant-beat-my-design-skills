@@ -16,12 +16,15 @@ const measureBars = () => {
 measureBars();
 html.classList.add("is-measured");
 addEventListener("resize", measureBars);
-// a slip opened before the scripts ran (through its command) holds the page already, until it closes
+// who holds the page still (see stopScroll): the menu, and each open slip or note
+const holds = new Set();
 const modal = () => document.querySelector("dialog:modal");
+// a slip opened before the scripts ran (through its command) holds the page already, until it closes
 const early = modal();
 if (early) {
+  holds.add(early);
   html.classList.add("is-held");
-  early.addEventListener("close", () => resumeScroll(), { once: true });
+  early.addEventListener("close", () => resumeScroll(early), { once: true });
 }
 export const gsap = window.gsap || null;
 // under calm nothing pins or scrubs: ScrollTrigger (which switches itself on as it loads) is switched off, so its rAF
@@ -167,16 +170,20 @@ export function scrollTo(target, opts = {}) {
   else window.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
 }
 // while a modal or the menu is open the page holds still (html.is-held, 95-dialogs.css): no scroll, and where a
-// scrollbar takes room the page keeps that room, so nothing behind moves or reflows
-export const stopScroll = () => {
+// scrollbar takes room the page keeps that room, so nothing behind moves or reflows. Each holder lets go for itself
+// (by: the menu, the dialog), and the page moves again once none is left: a note's drawer that lets go only after it
+// has slid out does not let go of the menu opened meanwhile.
+export const stopScroll = (by = "page") => {
+  holds.add(by);
   html.classList.add("is-held");
   lenis?.stop();
 };
-// (not while a modal is still open: the one a swap opened, or one opened from the menu as it closed).
+// (nor while a modal is still open that took no hold: one opened through its command before its module ran).
 // Lenis starts first, while the hold still keeps the width: its start reads the scroll, and a read between the two
 // would lay the page out once at the full width, where scroll anchoring moves the page by hundreds of pixels
-export const resumeScroll = () => {
-  if (modal()) return;
+export const resumeScroll = (by = "page") => {
+  holds.delete(by);
+  if (holds.size || modal()) return;
   lenis?.start();
   html.classList.remove("is-held");
 };
@@ -223,43 +230,83 @@ export const on = (type, fn) => bus.addEventListener(type, (e) => fn(e.detail));
 // crosses a third of its height, and how far through it), and put that back while the page settles at the new width.
 const LINE = 1 / 3;
 let mark = null;
-const crossing = (els, y) =>
-  els.find((el) => {
-    // (not a pin's wrapper: the pins build it again whenever they come or go, so it would not be there to come back to)
-    if (!(el instanceof HTMLElement) || el.classList.contains("pin-spacer")) return false;
+// a block the place can be kept by: one in the flow (not fixed, sticky or absolute, not inline), and not a pin's
+// wrapper, which the pins build again whenever they come or go, so it would not be there to come back to
+const flows = (el) => {
+  if (!(el instanceof HTMLElement) || el.classList.contains("pin-spacer")) return false;
+  const cs = getComputedStyle(el);
+  return /^(static|relative)$/.test(cs.position) && !/^(inline|contents|none)/.test(cs.display);
+};
+// the block across the line y (in the window), or, where the line falls in a gap between blocks, the nearest one
+const across = (els, y) => {
+  let near = null;
+  let gap = 80; // (no further than a gap in a list or a grid)
+  for (const el of els) {
+    if (!(el instanceof HTMLElement)) continue;
     const r = el.getBoundingClientRect();
-    return r.top <= y && r.bottom > y && r.height >= 40 && /^(static|relative)$/.test(getComputedStyle(el).position);
-  });
-// where a block sits in the page's layout, before any transform (a card mid-reveal is still sliding in)
+    if (r.height < 24) continue;
+    const d = r.top > y ? r.top - y : r.bottom <= y ? y - r.bottom : 0;
+    if (d === 0 && flows(el)) return { el, inside: true };
+    if (d > 0 && d < gap && flows(el)) (near = el), (gap = d);
+  }
+  return near && { el: near, inside: false };
+};
+// where a block sits in the page's layout, before any transform (a card mid-reveal is still sliding in). A pinned
+// frame is fixed to the window and its offsets end there: it is measured from its spacer, which keeps its place.
 const laid = (el) => {
   let top = 0;
-  for (let n = el; n; n = n.offsetParent) top += n.offsetTop;
+  for (let n = el; n; n = n.offsetParent) {
+    const spacer = !n.offsetParent && n.parentElement?.classList.contains("pin-spacer") && n.parentElement;
+    if (spacer) return { top: top + laid(spacer).top, height: el.offsetHeight };
+    top += n.offsetTop;
+  }
   return { top, height: el.offsetHeight };
 };
+// Where the reader is going: mid-glide (a wheel's ease, a link's journey) where the glide ends. Lenis (1.3) keeps that
+// in its animator, as targetScroll follows a link's glide frame by frame.
+const heading = () => {
+  const glide = lenis?.animate;
+  return glide?.isRunning && typeof glide.to === "number" ? glide.to : scrollY;
+};
 function remember() {
-  const y = innerHeight * LINE;
+  const at = heading();
+  const line = innerHeight * LINE;
+  const y = line + at - scrollY; // the line where the glide ends, in the window as it is now
   const max = html.scrollHeight - innerHeight;
-  if (scrollY < 1) return (mark = { top: true });
-  if (scrollY > max - 1) return (mark = { end: true });
-  const section = crossing([...document.querySelectorAll("main > *, body > .footer")], y);
-  if (!section) return (mark = null);
-  // and inside it, the smallest block in the flow across the line (three levels down at most)
-  let el = section;
-  for (let i = 0, kid; i < 3 && (kid = crossing([...el.children], y)); i++) el = kid;
+  if (at < 1) return (mark = { top: true });
+  if (at > max - 1) return (mark = { end: true });
+  const hit = across(document.querySelectorAll("main > *, body > .footer"), y);
+  if (!hit?.inside) return (mark = null);
+  // and inside it, the smallest block across the line: how far through it the line is. Between two blocks (the gap
+  // in a list), the nearer one, and how far the line is from its top.
+  // Not into a title's lines: they are put back together once it has come in. The way down is kept too, each block
+  // with how far through it the line is, for when the smallest is gone or hidden at another width.
+  const up = [];
+  let el = hit.el;
+  let inside = true;
+  for (let i = 0, kid; i < 6 && inside && !el.hasAttribute("data-split") && (kid = across(el.children, y)); i++) {
+    const b = laid(el);
+    up.push([el, (at + line - b.top) / b.height]);
+    ({ el, inside } = kid);
+  }
   const b = laid(el);
-  mark = { el, section, f: (scrollY + y - b.top) / b.height };
+  mark = inside ? { el, up, f: (at + line - b.top) / b.height } : { el, up, px: at + line - b.top };
+}
+// the scroll that puts the mark back on the line
+function placeOf(m) {
+  const max = Math.max(0, html.scrollHeight - innerHeight);
+  if (!m.el) return m.top ? 0 : max;
+  // (gone, or hidden at this width: the nearest block above it still shown stands in, from as far through it)
+  const shown = (el) => el.isConnected && el.getClientRects().length;
+  let [el, f] = [m.el, m.f];
+  for (let i = m.up.length; !shown(el) && i--; ) [el, f] = m.up[i];
+  const b = laid(el);
+  const into = el === m.el ? (m.px ?? f * b.height) : f * b.height;
+  return clamp(Math.round(b.top + into - innerHeight * LINE), 0, max);
 }
 function restore() {
   if (!mark) return;
-  const max = Math.max(0, html.scrollHeight - innerHeight);
-  let y = mark.top ? 0 : max;
-  if (mark.el) {
-    // (hidden at this width: its section stands in, from its top)
-    const el = mark.el.getClientRects().length ? mark.el : mark.section;
-    const b = laid(el);
-    y = b.top + (el === mark.el ? mark.f : 0) * b.height - innerHeight * LINE;
-  }
-  y = clamp(Math.round(y), 0, max);
+  const y = placeOf(mark);
   if (Math.abs(y - scrollY) < 1) return;
   if (lenis) {
     lenis.resize(); // its limit is measured on a debounce: the page has just changed length
@@ -268,34 +315,40 @@ function restore() {
   emit("scroll:jump");
   ScrollTrigger?.update();
 }
+/** Set while something else keeps the place: main.js holding a deep link's landing. */
+export const keeper = { off: false };
 let width = innerWidth;
-let settling = 0; // when the current change of width began (0: none)
+let settling = 0; // when the width last changed, while its place is being kept (0: not)
 let measured = true; // the pins have measured the new width (they do on their own clock, and then grow or shrink the page)
 let quiet = 0;
-let pending = 0;
 let runs = 0;
 const settle = () => {
   restore();
   clearTimeout(quiet);
-  // done once the pins have measured and the page has not changed for a moment (or after two seconds, whatever moves)
-  if (performance.now() - settling > 2000) return (settling = 0);
   const run = ++runs;
+  // (ended after the scroll that restore made has been seen, so the mark stays the reader's own: a way back returns)
+  const end = () => requestAnimationFrame(() => requestAnimationFrame(() => run === runs && (settling = 0)));
+  // done once the pins have measured and the page has not changed for a moment (or two seconds after the width last
+  // changed, whatever moves)
+  if (performance.now() - settling > 2000) return end();
   quiet = setTimeout(function wait() {
     restore();
     if (!measured && performance.now() - settling < 2000) return (quiet = setTimeout(wait, 250));
-    // (after the scroll that restore made has been seen, so the mark stays the reader's own and survives a way back)
-    requestAnimationFrame(() => requestAnimationFrame(() => run === runs && (settling = 0)));
+    end();
   }, 250);
 };
 // the visitor moving the page ends it: their place is wherever they take it
 for (const type of ["wheel", "touchmove", "keydown", "pointerdown"])
   addEventListener(type, () => settling && ((settling = 0), clearTimeout(quiet)), { passive: true });
+// A new mark at every scroll the reader makes. A scroll that leaves the page where the mark puts it is the browser
+// keeping the place through a late change of layout: the mark stays, and with it a block hidden at this width, so a
+// way back to the width that shows it returns exactly. (A frame's resize comes before its scroll events, so no mark is
+// taken at a new width before the settle has begun.)
 addEventListener(
   "scroll",
   () => {
-    if (settling) return;
-    clearTimeout(pending);
-    pending = setTimeout(remember, 120);
+    if (settling || (mark && Math.abs(placeOf(mark) - heading()) < 2)) return;
+    remember();
   },
   { passive: true },
 );
@@ -303,10 +356,9 @@ addEventListener("resize", () => {
   // (a phone's toolbar coming and going changes the height alone: the layout keeps its width and its place)
   if (innerWidth === width) return;
   width = innerWidth;
-  if (!settling) {
-    clearTimeout(pending);
-    settling = performance.now();
-  }
+  if (keeper.off) return;
+  // (timed from the latest step: a window dragged wider for longer than the cap is still settling)
+  settling = performance.now();
   measured = !ScrollTrigger;
   settle();
 });

@@ -1,0 +1,1475 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Meridian — The scenic route to shipped work</title>
+  <meta name="description" content="Meridian is the project timetable your whole team can read. Plan, track, and deliver from station to station." />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="color-scheme" content="light" />
+  <link rel="canonical" href="{{SITE_URL}}/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{{SITE_URL}}/" />
+  <meta property="og:title" content="Meridian — The scenic route to shipped work" />
+  <meta property="og:description" content="Plan, track, and deliver from station to station." />
+  <meta property="og:image" content="{{SITE_URL}}/assets/img/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/newsreader-latin-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/inter-latin-opsz-wght.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/meridian.css?v={{VERSION}}" />
+  <script>
+    // Scripts will run: the page may hide what they are about to animate. A deep link (#fares) lands where it points.
+    (function (h) {
+      h.className = h.className.replace("no-js", "js");
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]reduced/.test(location.search)) h.classList.add("is-calm");
+      if (location.hash.length > 1) h.classList.add("is-deep");
+      // if the scripts never get there, show the page anyway
+      window.__meridianFallback = setTimeout(function () { h.classList.add("is-ready"); }, 5000);
+    })(document.documentElement);
+  </script>
+  <script defer src="vendor/gsap.min.js"></script>
+  <script defer src="vendor/ScrollTrigger.min.js"></script>
+  <script type="module" src="js/main.js?v={{VERSION}}"></script>
+  <link rel="modulepreload" href="js/core.js" />
+  <link rel="modulepreload" href="js/ui.js" />
+  <link rel="modulepreload" href="js/header.js" />
+  <link rel="modulepreload" href="js/hero.js" />
+  <link rel="modulepreload" href="js/flap.js" />
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Meridian","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"The project timetable your whole team can read. Plan, track, and deliver from station to station.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- the mark: a wheel of eight spokes -->
+      <symbol id="wheel" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.35">
+          <circle cx="12" cy="12" r="10.2" />
+          <circle cx="12" cy="12" r="2.5" />
+          <g stroke-width="1.1" stroke-linejoin="round">
+            <path id="spoke" d="M12 9.5C10.75 7.1 10.75 4.6 12 2.1 13.25 4.6 13.25 7.1 12 9.5Z" />
+            <use href="#spoke" transform="rotate(45 12 12)" />
+            <use href="#spoke" transform="rotate(90 12 12)" />
+            <use href="#spoke" transform="rotate(135 12 12)" />
+            <use href="#spoke" transform="rotate(180 12 12)" />
+            <use href="#spoke" transform="rotate(225 12 12)" />
+            <use href="#spoke" transform="rotate(270 12 12)" />
+            <use href="#spoke" transform="rotate(315 12 12)" />
+          </g>
+        </g>
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 16 16">
+        <path d="M2.5 8h10.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="check" viewBox="0 0 16 16">
+        <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <!-- a little engine, side on, for small places (the Platform, Journeys and Depot sections use it) -->
+      <symbol id="engine" viewBox="0 0 40 20">
+        <g fill="currentColor">
+          <path d="M3 4h9v9H3z" />
+          <path d="M1.5 3h12v1.6h-12z" />
+          <path d="M12 7h18v6H12z" />
+          <path d="M27 2.5h3.4v5H27z" />
+          <path d="M26.2 1.4h5v1.6h-5z" />
+          <path d="M18.5 5h3v2.2h-3z" />
+          <path d="M2 13h31v2H2z" />
+          <path d="M33 12.4h3v1.4h-3z" />
+        </g>
+        <g fill="#fff" stroke="currentColor" stroke-width="1.3">
+          <circle cx="7" cy="16" r="3" />
+          <circle cx="16.5" cy="16" r="3" />
+          <circle cx="26" cy="16.6" r="2.3" />
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="header" data-header>
+    <div class="header__inner container">
+      <a class="logo header__logo" href="#top" aria-label="Meridian, home">
+        <svg class="logo__mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#wheel" /></svg>
+        <span class="logo__word">meridian</span>
+      </a>
+      <nav class="header__nav" aria-label="Sections">
+        <a href="#platform" data-nav="platform">Platform</a>
+        <a href="#workflows" data-nav="workflows">Workflows</a>
+        <a href="#integrations" data-nav="integrations">Integrations</a>
+        <a href="#journeys" data-nav="journeys">Journeys</a>
+        <a href="#fares" data-nav="fares">Fares</a>
+      </nav>
+      <div class="header__end">
+        <button class="header__signin" type="button" data-open="signin" command="show-modal" commandfor="dialog-signin">Sign in</button>
+        <button class="btn btn--ink btn--sm header__cta" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket"><span>Get a ticket</span></button>
+        <button class="header__menu" type="button" aria-expanded="false" aria-controls="menu" data-menu>
+          <span class="visually-hidden">Menu</span>
+          <span class="header__burger" aria-hidden="true"><i></i><i></i></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="menu" id="menu" data-menu-panel hidden>
+    <nav class="menu__nav container" aria-label="Menu">
+      <a href="#platform"><span class="menu__no tnum">01</span>Platform</a>
+      <a href="#workflows"><span class="menu__no tnum">02</span>Workflows</a>
+      <a href="#integrations"><span class="menu__no tnum">03</span>Integrations</a>
+      <a href="#journeys"><span class="menu__no tnum">04</span>Journeys</a>
+      <a href="#fares"><span class="menu__no tnum">05</span>Fares</a>
+      <a href="#depot"><span class="menu__no tnum">06</span>Depot</a>
+    </nav>
+    <div class="menu__end container">
+      <button class="btn btn--line btn--lg btn--block" type="button" data-open="signin" command="show-modal" commandfor="dialog-signin"><span>Sign in</span></button>
+    </div>
+  </div>
+
+  <main id="main">
+        <section class="hero" id="hero" aria-labelledby="hero-title" data-module="hero">
+      <div class="hero__inner container">
+        <h1 class="display hero__title" id="hero-title">
+          <span class="hero__line">The scenic route</span>
+          <span class="hero__line">to shipped work.</span>
+        </h1>
+        <p class="lede hero__lede">Plan, track, and deliver from station to station. Meridian turns every project into a line your whole crew can read: its stops, its signals, and the hour it arrives.</p>
+        <div class="hero__actions">
+          <button class="btn btn--ink btn--lg" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket">
+            <span>Get a ticket</span>
+            <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg>
+          </button>
+          <a class="btn btn--line btn--lg" href="#platform">See it work</a>
+        </div>
+        <p class="hero__note small">Free for crews of three. No card, and no timetable to learn.</p>
+      </div>
+
+      <div class="hero__stage container--wide">
+        <div class="board" data-board>
+          <div class="board__head">
+            <p class="board__title">
+              <span class="board__name">Departures</span>
+              <span class="board__sub mono">Meridian Works · all lines</span>
+            </p>
+            <p class="board__clock">
+              <span class="visually-hidden">Board time </span>
+              <span class="board__hm tnum" data-clock>09:40</span>
+            </p>
+            <button class="board__hold mono" type="button" aria-pressed="false" data-board-hold hidden>Pause<span class="board__hold-d" aria-hidden="true">d</span><span class="visually-hidden"> the departures</span></button>
+          </div>
+          <div class="board__table" role="table" aria-label="Departures: the projects leaving today, with their line, platform and status" tabindex="0">
+            <div class="board__cols" role="row">
+              <span class="board__time" role="columnheader">Time</span>
+              <span class="board__dest" role="columnheader">Destination</span>
+              <span class="board__line" role="columnheader">Line</span>
+              <span class="board__plat" role="columnheader">Plat.</span>
+              <span class="board__rem" role="columnheader">Remarks</span>
+            </div>
+            <div class="board__rows" role="rowgroup">
+              <div class="board__row" role="row" data-status="shipped">
+                <span class="board__time" role="cell">09:15</span>
+                <span class="board__dest" role="cell">DOCS SITE</span>
+                <span class="board__line" role="cell">GROWTH</span>
+                <span class="board__plat" role="cell">2</span>
+                <span class="board__rem" role="cell">SHIPPED ✓</span>
+              </div>
+              <div class="board__row" role="row" data-status="boarding">
+                <span class="board__time" role="cell">09:40</span>
+                <span class="board__dest" role="cell">HARBOUR COPY</span>
+                <span class="board__line" role="cell">DESIGN</span>
+                <span class="board__plat" role="cell">2</span>
+                <span class="board__rem" role="cell">BOARDING</span>
+              </div>
+              <div class="board__row" role="row" data-status="ontime">
+                <span class="board__time" role="cell">10:05</span>
+                <span class="board__dest" role="cell">BILLING V2</span>
+                <span class="board__line" role="cell">CORE</span>
+                <span class="board__plat" role="cell">4</span>
+                <span class="board__rem" role="cell">ON TIME</span>
+              </div>
+              <div class="board__row" role="row" data-status="ontime">
+                <span class="board__time" role="cell">10:30</span>
+                <span class="board__dest" role="cell">Q1 ROADMAP</span>
+                <span class="board__line" role="cell">PRODUCT</span>
+                <span class="board__plat" role="cell">1</span>
+                <span class="board__rem" role="cell">ON TIME</span>
+              </div>
+              <div class="board__row" role="row" data-status="delayed">
+                <span class="board__time" role="cell">11:00</span>
+                <span class="board__dest" role="cell">BRAND REFRESH</span>
+                <span class="board__line" role="cell">STUDIO</span>
+                <span class="board__plat" role="cell">3</span>
+                <span class="board__rem" role="cell">DELAYED 2D</span>
+              </div>
+              <div class="board__row" role="row" data-status="ontime">
+                <span class="board__time" role="cell">11:20</span>
+                <span class="board__dest" role="cell">SSO FOR TEAMS</span>
+                <span class="board__line" role="cell">PLATFORM</span>
+                <span class="board__plat" role="cell">5</span>
+                <span class="board__rem" role="cell">ON TIME</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="hero__caption small">Your projects, as a station sees them. <span class="hero__caption-hint">Every line updates itself as the work moves.</span></p>
+      </div>
+    </section>
+        <section class="section platform" id="platform" aria-labelledby="platform-title" data-module="platform">
+      <div class="container">
+        <div class="section-head section-head--split">
+          <div class="platform__headline">
+            <p class="eyebrow">Platform</p>
+            <h2 class="title" id="platform-title">One timetable for every project.</h2>
+          </div>
+          <div class="platform__aside">
+            <p class="lede">Every project in Meridian is a line, every milestone a station. See where each one is, who is driving it and when it gets in — on a line, a timetable or a board.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="container container--wide platform__stage">
+        <div class="platform__app" role="group" aria-label="The Meridian app, showing the Harbour launch: six stations from kickoff on 2 November to launch on Friday 18 December, three passed, the beta next, arriving on time.">
+          <div class="platform__bar">
+            <span class="platform__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <p class="platform__where mono"><span>Harbour launch</span> <span aria-hidden="true">·</span> <span data-view-name>Line view</span></p>
+            <div class="platform__bar-end">
+              <span class="platform__aboard">
+                <span class="visually-hidden">Three people aboard: Ada, Mira and Tomás</span>
+                <span class="avatar avatar--ao" aria-hidden="true">AO</span><span class="avatar avatar--ml" aria-hidden="true">ML</span><span class="avatar avatar--tr" aria-hidden="true">TR</span>
+              </span>
+              <span class="platform__now mono"><span>Now</span> <time class="tnum" data-now>14:32</time></span>
+            </div>
+          </div>
+
+          <div class="platform__body">
+            <div class="platform__side">
+              <p class="platform__side-label mono">Lines</p>
+              <ul class="platform__lines">
+                <li class="is-current" aria-current="true"><span class="line-mark line-mark--solid" aria-hidden="true"></span><span>Harbour launch</span><span class="mono tnum">3/6</span></li>
+                <li><span class="line-mark line-mark--dash" aria-hidden="true"></span><span>Billing v2</span><span class="mono tnum">5/8</span></li>
+                <li><span class="line-mark line-mark--double" aria-hidden="true"></span><span>Brand refresh</span><span class="mono tnum">2/5</span></li>
+                <li><span class="line-mark line-mark--dot" aria-hidden="true"></span><span>Q1 roadmap</span><span class="mono tnum">1/7</span></li>
+                <li><span class="line-mark line-mark--thin" aria-hidden="true"></span><span>Onboarding</span><span class="mono tnum">4/4</span></li>
+              </ul>
+              <p class="platform__side-label mono">Platforms</p>
+              <ul class="platform__teams">
+                <li><span class="avatar avatar--ao" aria-hidden="true">P</span>Product</li>
+                <li><span class="avatar avatar--ml" aria-hidden="true">D</span>Design</li>
+                <li><span class="avatar avatar--tr" aria-hidden="true">C</span>Core</li>
+                <li><span class="avatar avatar--sh" aria-hidden="true">O</span>Ops</li>
+              </ul>
+              <p class="platform__signal"><span class="platform__lamp" aria-hidden="true"></span>All signals clear</p>
+            </div>
+
+            <div class="platform__main">
+              <div class="platform__tabsbar">
+                <div class="platform__tabs" role="tablist" aria-label="Views">
+                  <button type="button" role="tab" id="pt-line" aria-controls="pv-line" aria-selected="true">Line</button>
+                  <button type="button" role="tab" id="pt-timetable" aria-controls="pv-timetable" aria-selected="false" tabindex="-1">Timetable</button>
+                  <button type="button" role="tab" id="pt-board" aria-controls="pv-board" aria-selected="false" tabindex="-1">Board</button>
+                  <span class="platform__tab-ink" aria-hidden="true"></span>
+                </div>
+                <span class="chip platform__status"><span class="dot"></span>On time</span>
+              </div>
+
+              <div class="platform__views">
+                <!-- ── Line: the project as a railway line ── -->
+                <div class="platform__view pv-line is-active" role="tabpanel" id="pv-line" aria-labelledby="pt-line" tabindex="0">
+                  <div class="pl-head">
+                    <div>
+                      <p class="pl-kicker mono">Line · 6 stations · 19 stops</p>
+                      <p class="pl-eta">Arriving <b>Fri 18 Dec</b>, on time</p>
+                    </div>
+                    <p class="pl-left mono tnum"><span>10</span> days to run</p>
+                  </div>
+                  <div class="pl-scroll">
+                    <div class="pl-track" style="--at: 0.55">
+                      <div class="pl-rail" aria-hidden="true"><span class="pl-rail__done"></span></div>
+                      <div class="pl-engine" aria-hidden="true"><svg viewBox="0 0 40 20"><use href="#engine" /></svg></div>
+                      <ol class="pl-stations">
+                        <li class="is-done" style="--x: 0"><button type="button" tabindex="-1" aria-disabled="true" data-station="0" aria-controls="pl-detail"><span class="pl-dot"></span><span class="pl-name">Kickoff</span><span class="pl-date mono">2 Nov</span></button></li>
+                        <li class="is-done" style="--x: 0.2"><button type="button" tabindex="-1" aria-disabled="true" data-station="1" aria-controls="pl-detail"><span class="pl-dot"></span><span class="pl-name">Brief signed</span><span class="pl-date mono">13 Nov</span></button></li>
+                        <li class="is-done" style="--x: 0.4"><button type="button" tabindex="-1" aria-disabled="true" data-station="2" aria-controls="pl-detail"><span class="pl-dot"></span><span class="pl-name">Design freeze</span><span class="pl-date mono">27 Nov</span></button></li>
+                        <li class="is-current" style="--x: 0.6"><button type="button" tabindex="-1" aria-disabled="true" data-station="3" aria-controls="pl-detail" aria-pressed="true"><span class="pl-dot"></span><span class="pl-name">Beta</span><span class="pl-date mono">10 Dec</span></button></li>
+                        <li style="--x: 0.8"><button type="button" tabindex="-1" aria-disabled="true" data-station="4" aria-controls="pl-detail"><span class="pl-dot"></span><span class="pl-name">Store review</span><span class="pl-date mono">14 Dec</span></button></li>
+                        <li class="is-end" style="--x: 1"><button type="button" tabindex="-1" aria-disabled="true" data-station="5" aria-controls="pl-detail"><span class="pl-dot"></span><span class="pl-name">Launch</span><span class="pl-date mono">18 Dec</span></button></li>
+                      </ol>
+                    </div>
+                  </div>
+                  <div class="pl-detail" id="pl-detail" aria-live="polite">
+                    <div class="pl-detail__head">
+                      <p class="pl-detail__name" data-d="name">Beta</p>
+                      <p class="pl-detail__meta mono" data-d="meta">Thu 10 Dec · Platform 3, Core</p>
+                      <span class="pl-detail__status" data-d="status" data-state="current">Next stop · 72%</span>
+                    </div>
+                    <p class="pl-detail__who"><span class="avatar avatar--tr" aria-hidden="true" data-d="initials">TR</span><span data-d="owner">Tomás Reyes drives this one</span></p>
+                    <ul class="pl-stops" data-d="stops">
+                      <li class="is-done"><span class="pl-check" aria-hidden="true"></span>Crash reporting wired in</li>
+                      <li class="is-done"><span class="pl-check" aria-hidden="true"></span>TestFlight group of 40</li>
+                      <li><span class="pl-check" aria-hidden="true"></span>Onboarding copy pass</li>
+                      <li><span class="pl-check" aria-hidden="true"></span>Release notes, first draft</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- ── Timetable: every stop against the calendar ── -->
+                <div class="platform__view pv-timetable" role="tabpanel" id="pv-timetable" aria-labelledby="pt-timetable" tabindex="0">
+                  <div class="tt-scroll">
+                    <div class="tt-inner">
+                    <table class="tt">
+                      <caption class="visually-hidden">The Harbour launch timetable: its key stops from 2 November to 18 December, with who drives each and where it stands.</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col" class="tt__due">Due</th>
+                          <th scope="col" class="tt__stop">Stop</th>
+                          <th scope="col" class="tt__who">Driver</th>
+                          <th scope="col" class="tt__state">Status</th>
+                          <th scope="col" class="tt__lane">
+                            <span class="visually-hidden">Weeks</span>
+                            <span class="tt__weeks" aria-hidden="true"><span>W45</span><span>W46</span><span>W47</span><span>W48</span><span>W49</span><span>W50</span><span>W51</span></span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr class="is-arrived"><td class="tt__due mono tnum">02 Nov</td><th scope="row" class="tt__stop"><span>Kickoff workshop</span></th><td class="tt__who"><span class="avatar avatar--id" role="img" aria-label="Ines Duarte" title="Ines Duarte">ID</span></td><td class="tt__state"><span class="tag tag--go">Arrived</span></td><td class="tt__lane"><span class="tt__bar" style="--a: 0.000; --b: 0.031"></span></td></tr>
+                        <tr class="is-arrived"><td class="tt__due mono tnum">13 Nov</td><th scope="row" class="tt__stop"><span>Scope &amp; brief</span></th><td class="tt__who"><span class="avatar avatar--ao" role="img" aria-label="Ada Okafor" title="Ada Okafor">AO</span></td><td class="tt__state"><span class="tag tag--go">Arrived</span></td><td class="tt__lane"><span class="tt__bar" style="--a: 0.020; --b: 0.245"></span></td></tr>
+                        <tr class="is-arrived"><td class="tt__due mono tnum">25 Nov</td><th scope="row" class="tt__stop"><span>Flows &amp; screens</span></th><td class="tt__who"><span class="avatar avatar--ml" role="img" aria-label="Mira Lind" title="Mira Lind">ML</span></td><td class="tt__state"><span class="tag tag--go">Arrived</span></td><td class="tt__lane"><span class="tt__bar" style="--a: 0.184; --b: 0.490"></span></td></tr>
+                        <tr class="is-arrived is-milestone"><td class="tt__due mono tnum">27 Nov</td><th scope="row" class="tt__stop"><span>Design freeze</span></th><td class="tt__who"><span class="avatar avatar--ml" role="img" aria-label="Mira Lind" title="Mira Lind">ML</span></td><td class="tt__state"><span class="tag tag--go">Arrived</span></td><td class="tt__lane"><span class="tt__station" style="--a: 0.520"></span></td></tr>
+                        <tr class="is-transit"><td class="tt__due mono tnum">09 Dec</td><th scope="row" class="tt__stop"><span>API &amp; sync</span></th><td class="tt__who"><span class="avatar avatar--tr" role="img" aria-label="Tomás Reyes" title="Tomás Reyes">TR</span></td><td class="tt__state"><span class="tag">In transit</span></td><td class="tt__lane"><span class="tt__bar" style="--a: 0.327; --b: 0.776; --done: 0.9"></span></td></tr>
+                        <tr class="is-boarding"><td class="tt__due mono tnum">10 Dec</td><th scope="row" class="tt__stop"><span>Beta build</span></th><td class="tt__who"><span class="avatar avatar--tr" role="img" aria-label="Tomás Reyes" title="Tomás Reyes">TR</span></td><td class="tt__state"><span class="tag tag--live">72% there</span></td><td class="tt__lane"><span class="tt__bar" style="--a: 0.551; --b: 0.796; --done: 0.72"></span></td></tr>
+                        <tr><td class="tt__due mono tnum">11 Dec</td><th scope="row" class="tt__stop"><span>Store assets</span></th><td class="tt__who"><span class="avatar avatar--sh" role="img" aria-label="Sol Haddad" title="Sol Haddad">SH</span></td><td class="tt__state"><span class="tag tag--quiet">Planned</span></td><td class="tt__lane"><span class="tt__bar" style="--a: 0.694; --b: 0.816"></span></td></tr>
+                        <tr class="is-milestone"><td class="tt__due mono tnum">14 Dec</td><th scope="row" class="tt__stop"><span>Store review</span></th><td class="tt__who"><span class="avatar avatar--sh" role="img" aria-label="Sol Haddad" title="Sol Haddad">SH</span></td><td class="tt__state"><span class="tag tag--quiet">Planned</span></td><td class="tt__lane"><span class="tt__station" style="--a: 0.867"></span></td></tr>
+                        <tr class="is-milestone is-end"><td class="tt__due mono tnum">18 Dec</td><th scope="row" class="tt__stop"><span>Launch</span></th><td class="tt__who"><span class="avatar avatar--ao" role="img" aria-label="Ada Okafor" title="Ada Okafor">AO</span></td><td class="tt__state"><span class="tag tag--quiet">Due</span></td><td class="tt__lane"><span class="tt__station" style="--a: 0.949"></span></td></tr>
+                      </tbody>
+                    </table>
+                    <span class="tt__now" aria-hidden="true" style="--now: 0.747"><span class="mono">Today</span></span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- ── Board: the work by status ── -->
+                <div class="platform__view pv-board" role="tabpanel" id="pv-board" aria-labelledby="pt-board" tabindex="0">
+                  <div class="bd-scroll">
+                    <div class="bd">
+                      <div class="bd__col" role="group" aria-label="Planned, 3 cards" data-col="0">
+                        <p class="bd__head"><span class="bd__no mono" aria-hidden="true">1</span>Planned <span class="bd__count mono tnum">3</span></p>
+                        <ul class="bd__cards">
+                          <li class="bd__card"><span class="bd__title">Store screenshots</span><span class="bd__meta"><span class="tag tag--quiet">Ops</span><span class="avatar avatar--sh" role="img" aria-label="Sol Haddad">SH</span></span></li>
+                          <li class="bd__card"><span class="bd__title">Press kit</span><span class="bd__meta"><span class="tag tag--quiet">Product</span><span class="avatar avatar--ao" role="img" aria-label="Ada Okafor">AO</span></span></li>
+                          <li class="bd__card"><span class="bd__title">Launch email</span><span class="bd__meta"><span class="tag tag--quiet">Ops</span><span class="avatar avatar--id" role="img" aria-label="Ines Duarte">ID</span></span></li>
+                        </ul>
+                      </div>
+                      <div class="bd__col" role="group" aria-label="Boarding, 2 cards" data-col="1">
+                        <p class="bd__head"><span class="bd__no mono" aria-hidden="true">2</span>Boarding <span class="bd__count mono tnum">2</span></p>
+                        <ul class="bd__cards">
+                          <li class="bd__card"><span class="bd__title">Onboarding copy pass</span><span class="bd__meta"><span class="tag tag--quiet">Design</span><span class="avatar avatar--ml" role="img" aria-label="Mira Lind">ML</span></span></li>
+                          <li class="bd__card"><span class="bd__title">Release notes</span><span class="bd__meta"><span class="tag tag--quiet">Product</span><span class="avatar avatar--ao" role="img" aria-label="Ada Okafor">AO</span></span></li>
+                        </ul>
+                      </div>
+                      <div class="bd__col" role="group" aria-label="In transit, 2 cards" data-col="2">
+                        <p class="bd__head"><span class="bd__no mono" aria-hidden="true">3</span>In transit <span class="bd__count mono tnum">2</span></p>
+                        <ul class="bd__cards">
+                          <li class="bd__card"><span class="bd__title">Beta build 4.2</span><span class="bd__meta"><span class="tag tag--live">72%</span><span class="avatar avatar--tr" role="img" aria-label="Tomás Reyes">TR</span></span></li>
+                          <li class="bd__card"><span class="bd__title">Sync conflict fix</span><span class="bd__meta"><span class="tag tag--quiet">Core</span><span class="avatar avatar--tr" role="img" aria-label="Tomás Reyes">TR</span></span></li>
+                        </ul>
+                      </div>
+                      <div class="bd__col" role="group" aria-label="Arrived, 2 cards" data-col="3">
+                        <p class="bd__head"><span class="bd__no mono" aria-hidden="true">4</span>Arrived <span class="bd__count mono tnum">2</span></p>
+                        <ul class="bd__cards">
+                          <li class="bd__card is-arrived"><span class="bd__title">Design freeze</span><span class="bd__meta"><span class="tag tag--go">Arrived</span><span class="avatar avatar--ml" role="img" aria-label="Mira Lind">ML</span></span></li>
+                          <li class="bd__card is-arrived"><span class="bd__title">TestFlight group</span><span class="bd__meta"><span class="tag tag--go">Arrived</span><span class="avatar avatar--sh" role="img" aria-label="Sol Haddad">SH</span></span></li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+        <section class="section section--warm workflows" id="workflows" aria-labelledby="workflows-title" data-module="workflows">
+      <div class="workflows__pin">
+        <div class="container">
+          <div class="section-head section-head--split workflows__head">
+            <div>
+              <p class="eyebrow">Workflows</p>
+              <h2 class="title" id="workflows-title">Plan, track, deliver — station to station.</h2>
+            </div>
+            <p class="lede">From the first idea to the arrivals report: Meridian lays the line, keeps the work moving along it and tells everyone when it gets in.</p>
+          </div>
+        </div>
+
+        <div class="container container--wide workflows__stage">
+          <!-- the plate: a line surveyed across the page, laid as the train comes; the train is drawn on the canvas -->
+          <div class="workflows__plate" aria-hidden="true">
+            <svg class="workflows__svg" viewBox="0 0 1200 280" focusable="false">
+              <defs>
+                <path id="wf-route" d="M-460 206C-416.7 206 -280 206.5 -200 206C-120 205.5 -38.3 204.3 20 203C78.3 201.7 103.3 203.5 150 198C196.7 192.5 250 178 300 170C350 162 400 151.2 450 150C500 148.8 550 156.7 600 163C650 169.3 700 186.5 750 188C800 189.5 850 180.3 900 172C950 163.7 1000 146 1050 138C1100 130 1131.7 127.3 1200 124C1268.3 120.7 1416.7 119 1460 118" />
+                <mask id="wf-laid" maskUnits="userSpaceOnUse" x="-500" y="0" width="2000" height="280">
+                  <use class="wf-laid" href="#wf-route" />
+                </mask>
+              </defs>
+              <!-- the surveyor's line, ahead of the rails -->
+              <use class="wf-survey" href="#wf-route" />
+              <g mask="url(#wf-laid)">
+                <use class="wf-ballast" href="#wf-route" transform="translate(0 7)" />
+                <use class="wf-sleepers" href="#wf-route" />
+                <use class="wf-rails" href="#wf-route" />
+                <use class="wf-rails-gap" href="#wf-route" />
+              </g>
+              <!-- the stations -->
+              <g class="wf-stop" data-stop="0" transform="translate(150 198)"><circle r="9" /><circle class="wf-stop__in" r="3.6" /></g>
+              <g class="wf-stop" data-stop="1" transform="translate(450 150)"><circle r="9" /><circle class="wf-stop__in" r="3.6" /></g>
+              <g class="wf-stop" data-stop="2" transform="translate(750 188)"><circle r="9" /><circle class="wf-stop__in" r="3.6" /></g>
+              <g class="wf-stop" data-stop="3" transform="translate(1050 138)"><circle r="9" /><circle class="wf-stop__in" r="3.6" /></g>
+              <!-- the home signal, a lower-quadrant semaphore: arm level is danger, dropped is clear -->
+              <g class="wf-semaphore" transform="translate(800 184)">
+                <path class="wf-semaphore__post" d="M0 0V-84M-5 0h10M-2.4 -84h4.8l-2.4 -6z" />
+                <path class="wf-semaphore__ladder" d="M-7 0V-74M-7 -6h5M-7 -18h5M-7 -30h5M-7 -42h5M-7 -54h5M-7 -66h5" />
+                <g class="wf-semaphore__arm">
+                  <path class="wf-semaphore__blade" d="M2 -76h30v8h-30z" />
+                  <path class="wf-semaphore__stripe" d="M26 -76v8" />
+                  <circle class="wf-semaphore__glass" cx="-5" cy="-72" r="4.4" />
+                  <path class="wf-semaphore__frame" d="M2 -72h-11" />
+                </g>
+                <circle class="wf-semaphore__pivot" cx="0" cy="-72" r="1.8" />
+              </g>
+            </svg>
+            <canvas class="workflows__train"></canvas>
+            <span class="wf-tag" style="--x: 12.5%; --y: 70.7%"><b class="mono">01</b>Plan</span>
+            <span class="wf-tag" style="--x: 37.5%; --y: 53.6%"><b class="mono">02</b>Track</span>
+            <span class="wf-tag" style="--x: 62.5%; --y: 67.1%"><b class="mono">03</b>Signal</span>
+            <span class="wf-tag" style="--x: 87.5%; --y: 49.3%"><b class="mono">04</b>Deliver</span>
+            <p class="workflows__caption mono"><span>Pl. II</span> The Harbour launch, kickoff to arrival</p>
+            <p class="workflows__date mono"><span data-wf-date>Fri 18 Dec</span></p>
+          </div>
+
+          <ol class="workflows__steps">
+            <li class="wf-step" data-step="0">
+              <div class="wf-step__head">
+                <span class="wf-step__dot" aria-hidden="true"></span>
+                <span class="wf-step__no mono">01 · Roadmaps</span>
+                <h3 class="wf-step__name">Plan</h3>
+              </div>
+              <p class="wf-step__text">Stations for what matters, with a driver and a date on each.</p>
+              <div class="wf-ui wf-plan" role="img" aria-label="A roadmap of three lines across November and December: Harbour launch, Billing v2 and Brand refresh.">
+                <div class="wf-plan__months mono" aria-hidden="true"><span>Nov</span><span>Dec</span><span>Jan</span></div>
+                <div class="wf-plan__row" aria-hidden="true"><span>Harbour</span><span class="wf-plan__lane"><i style="--a: 0.02; --b: 0.52"></i><b style="--x: 0.52"></b></span></div>
+                <div class="wf-plan__row" aria-hidden="true"><span>Billing v2</span><span class="wf-plan__lane"><i class="is-dash" style="--a: 0.24; --b: 0.82"></i><b style="--x: 0.82"></b></span></div>
+                <div class="wf-plan__row" aria-hidden="true"><span>Brand</span><span class="wf-plan__lane"><i class="is-thin" style="--a: 0.48; --b: 0.97"></i><b style="--x: 0.97"></b></span></div>
+              </div>
+            </li>
+            <li class="wf-step" data-step="1">
+              <div class="wf-step__head">
+                <span class="wf-step__dot" aria-hidden="true"></span>
+                <span class="wf-step__no mono">02 · Live status</span>
+                <h3 class="wf-step__name">Track</h3>
+              </div>
+              <p class="wf-step__text">Every stop reports in as the work moves. Nobody has to ask.</p>
+              <div class="wf-ui wf-track" role="img" aria-label="Live status: Beta build 72 percent, API and sync 90 percent, store assets 15 percent.">
+                <div class="wf-track__row" aria-hidden="true"><span class="wf-av wf-av--tr">TR</span><span class="wf-track__name">Beta build</span><b class="mono tnum">72%</b><span class="wf-track__bar"><i style="--p: 0.72"></i></span></div>
+                <div class="wf-track__row" aria-hidden="true"><span class="wf-av wf-av--tr">TR</span><span class="wf-track__name">API &amp; sync</span><b class="mono tnum">90%</b><span class="wf-track__bar"><i style="--p: 0.9"></i></span></div>
+                <div class="wf-track__row" aria-hidden="true"><span class="wf-av wf-av--sh">SH</span><span class="wf-track__name">Store assets</span><b class="mono tnum">15%</b><span class="wf-track__bar"><i style="--p: 0.15"></i></span></div>
+                <p class="wf-track__live mono" aria-hidden="true">Live · updated just now</p>
+              </div>
+            </li>
+            <li class="wf-step" data-step="2">
+              <div class="wf-step__head">
+                <span class="wf-step__dot" aria-hidden="true"></span>
+                <span class="wf-step__no mono">03 · Blockers</span>
+                <h3 class="wf-step__name">Signal</h3>
+              </div>
+              <p class="wf-step__text">A blocker sets the signal at red for everyone down the line.</p>
+              <div class="wf-ui wf-sig" data-state="clear" role="img" aria-label="A blocker on store certificates held three stops at red; Sol cleared it and the line moved again.">
+                <div class="wf-sig__top" aria-hidden="true">
+                  <span class="wf-sig__lamp"><i></i><i></i></span>
+                  <p class="wf-sig__msg">
+                    <span class="wf-sig__red"><b>Blocked:</b> store certificates</span>
+                    <span class="wf-sig__go"><b>Clear:</b> certificates renewed</span>
+                  </p>
+                </div>
+                <p class="wf-sig__meta mono" aria-hidden="true">
+                  <span class="wf-sig__red">Waiting on Sol · 3 stops held</span>
+                  <span class="wf-sig__go">Cleared by Sol · 2 min ago</span>
+                </p>
+                <p class="wf-sig__held" aria-hidden="true"><span>Store assets</span><span>Store review</span><span>Launch</span></p>
+              </div>
+            </li>
+            <li class="wf-step" data-step="3">
+              <div class="wf-step__head">
+                <span class="wf-step__dot" aria-hidden="true"></span>
+                <span class="wf-step__no mono">04 · Release notes</span>
+                <h3 class="wf-step__name">Deliver</h3>
+              </div>
+              <p class="wf-step__text">Release notes write themselves; the arrivals report goes out.</p>
+              <div class="wf-ui wf-deliver" role="img" aria-label="The Harbour launch arrived on Friday 18 December; release notes with 14 changes, and the arrivals report sent to 24 people.">
+                <div class="wf-deliver__board" aria-hidden="true">
+                  <span class="wf-deliver__line mono">Harbour · 18 Dec</span>
+                  <span class="wf-deliver__flap" data-wf-flap>ARRIVED</span>
+                </div>
+                <ul class="wf-deliver__notes" aria-hidden="true">
+                  <li><span class="wf-tick"></span>Release notes · 14 changes</li>
+                  <li><span class="wf-tick"></span>Arrivals report → 24 people</li>
+                </ul>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+        <section class="section integrations" id="integrations" aria-labelledby="integrations-title" data-module="integrations">
+      <div class="container">
+        <header class="section-head section-head--split">
+          <div>
+            <p class="eyebrow">Integrations</p>
+            <h2 class="title" id="integrations-title">Change here for your other tools.</h2>
+          </div>
+          <p class="lede">Meridian runs on the main line; the tools your crew already uses join it at their own station. Each one carries its updates to the line or from it, so nobody copies a status from one window to another again.</p>
+        </header>
+
+        <div class="integrations__map">
+          <div class="integrations__scroll" data-map>
+            <div class="integrations__plate">
+              <svg class="integrations__svg" viewBox="0 0 1000 440" aria-hidden="true" focusable="false">
+                <rect class="integrations__frame" x="6" y="6" width="988" height="428" />
+                <rect class="integrations__frame integrations__frame--in" x="12" y="12" width="976" height="416" />
+                <g class="integrations__ties">
+                  <path d="M82 220C144 220 132 120 210 120" data-tie="chat" />
+                  <path d="M252 220C314 220 302 76 380 76" data-tie="code" />
+                  <path d="M422 220C484 220 472 104 550 104" data-tie="design" />
+                  <path d="M592 220C654 220 642 74 720 74" data-tie="docs" />
+                  <path d="M762 220C824 220 812 100 890 100" data-tie="calendar" />
+                  <path d="M132 220C194 220 182 346 260 346" data-tie="mail" />
+                  <path d="M302 220C364 220 352 368 430 368" data-tie="support" />
+                  <path d="M472 220C534 220 522 344 600 344" data-tie="analytics" />
+                  <path d="M642 220C704 220 692 366 770 366" data-tie="webhooks" />
+                  <path d="M812 220C874 220 862 336 940 336" data-tie="api" />
+                </g>
+                <g class="integrations__branches">
+                  <path d="M82 220C144 220 132 120 210 120" pathLength="1" data-line="chat" />
+                  <path d="M252 220C314 220 302 76 380 76" pathLength="1" data-line="code" />
+                  <path d="M422 220C484 220 472 104 550 104" pathLength="1" data-line="design" />
+                  <path d="M592 220C654 220 642 74 720 74" pathLength="1" data-line="docs" />
+                  <path d="M762 220C824 220 812 100 890 100" pathLength="1" data-line="calendar" />
+                  <path d="M132 220C194 220 182 346 260 346" pathLength="1" data-line="mail" />
+                  <path d="M302 220C364 220 352 368 430 368" pathLength="1" data-line="support" />
+                  <path d="M472 220C534 220 522 344 600 344" pathLength="1" data-line="analytics" />
+                  <path d="M642 220C704 220 692 366 770 366" pathLength="1" data-line="webhooks" />
+                  <path d="M812 220C874 220 862 336 940 336" pathLength="1" data-line="api" />
+                </g>
+                <path class="integrations__main" d="M34 220H966" pathLength="1" />
+                <path class="integrations__main-dash" d="M34 220H966" />
+                <g class="integrations__junctions">
+                <circle cx="82" cy="220" r="3.4" />
+                <circle cx="252" cy="220" r="3.4" />
+                <circle cx="422" cy="220" r="3.4" />
+                <circle cx="592" cy="220" r="3.4" />
+                <circle cx="762" cy="220" r="3.4" />
+                <circle cx="132" cy="220" r="3.4" />
+                <circle cx="302" cy="220" r="3.4" />
+                <circle cx="472" cy="220" r="3.4" />
+                <circle cx="642" cy="220" r="3.4" />
+                <circle cx="812" cy="220" r="3.4" />
+              </g>
+                <g class="integrations__hubs">
+                  <g transform="translate(105 220)"><circle r="12" /><circle class="integrations__hub-in" r="5" /></g>
+                  <g transform="translate(590 220)"><circle r="12" /><circle class="integrations__hub-in" r="5" /></g>
+                  <g transform="translate(925 220)"><circle r="12" /><circle class="integrations__hub-in" r="5" /></g>
+                </g>
+                <g class="integrations__hub-labels">
+                <text x="105" y="254" text-anchor="middle">PLAN</text>
+                <text x="590" y="196" text-anchor="middle">TRACK</text>
+                <text x="925" y="196" text-anchor="middle">DELIVER</text>
+              </g>
+                <g class="integrations__cartouche" transform="translate(30 30)">
+                  <text class="integrations__cart-title" x="0" y="14">The Meridian Line</text>
+                  <text class="integrations__cart-sub" x="0" y="30">CONNECTIONS · NOT TO SCALE</text>
+                </g>
+                <g class="integrations__scale" transform="translate(842 414)">
+                <rect class="is-ink" x="0" y="0" width="24" height="5" /><rect x="24" y="0" width="24" height="5" /><rect class="is-ink" x="48" y="0" width="24" height="5" /><rect x="72" y="0" width="24" height="5" />
+                <text x="-8" y="5" text-anchor="end">0</text><text x="104" y="5">1 MIN</text>
+              </g>
+                <g class="integrations__north" transform="translate(964 46)"><path d="M0-16 6 8 0 3-6 8Z" /><text y="22" text-anchor="middle">N</text></g>
+              </svg>
+              <span class="integrations__train" aria-hidden="true"></span>
+              <ul class="integrations__stations" role="list" aria-label="Stations: each carries its own kind of tool">
+          <li><a class="integrations__stn integrations__stn--up" href="#int-chat" data-st="chat" style="--x:21.00%;--y:27.27%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Chat</span><span class="integrations__code mono" aria-hidden="true">CH</span></a></li>
+          <li><a class="integrations__stn integrations__stn--up" href="#int-code" data-st="code" style="--x:38.00%;--y:17.27%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Code</span><span class="integrations__code mono" aria-hidden="true">CD</span></a></li>
+          <li><a class="integrations__stn integrations__stn--up" href="#int-design" data-st="design" style="--x:55.00%;--y:23.64%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Design</span><span class="integrations__code mono" aria-hidden="true">DS</span></a></li>
+          <li><a class="integrations__stn integrations__stn--up" href="#int-docs" data-st="docs" style="--x:72.00%;--y:16.82%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Docs</span><span class="integrations__code mono" aria-hidden="true">DC</span></a></li>
+          <li><a class="integrations__stn integrations__stn--up" href="#int-calendar" data-st="calendar" style="--x:89.00%;--y:22.73%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Calendar</span><span class="integrations__code mono" aria-hidden="true">CL</span></a></li>
+          <li><a class="integrations__stn integrations__stn--down" href="#int-mail" data-st="mail" style="--x:26.00%;--y:78.64%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Mail</span><span class="integrations__code mono" aria-hidden="true">ML</span></a></li>
+          <li><a class="integrations__stn integrations__stn--down" href="#int-support" data-st="support" style="--x:43.00%;--y:83.64%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Support</span><span class="integrations__code mono" aria-hidden="true">SP</span></a></li>
+          <li><a class="integrations__stn integrations__stn--down" href="#int-analytics" data-st="analytics" style="--x:60.00%;--y:78.18%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Analytics</span><span class="integrations__code mono" aria-hidden="true">AN</span></a></li>
+          <li><a class="integrations__stn integrations__stn--down" href="#int-webhooks" data-st="webhooks" style="--x:77.00%;--y:83.18%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">Webhooks</span><span class="integrations__code mono" aria-hidden="true">WH</span></a></li>
+          <li><a class="integrations__stn integrations__stn--down" href="#int-api" data-st="api" style="--x:94.00%;--y:76.36%"><span class="integrations__dot" aria-hidden="true"></span><span class="integrations__name">API</span><span class="integrations__code mono" aria-hidden="true">API</span></a></li>
+              </ul>
+            </div>
+          </div>
+          <p class="integrations__hint mono" aria-hidden="true">Drag the map →</p>
+
+          <!-- what each station carries: listed without scripts, one at a time with them (integrations.js) -->
+          <div class="integrations__panels" aria-live="polite">
+            <div class="integrations__panel is-on" id="int-chat" data-panel="chat">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform CH</p>
+                <h3 class="integrations__panel-title">Chat</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Station updates post to the channel that follows the line</li>
+                <li>A reply in the thread becomes a note on its stop</li>
+                <li>Ask for any line by name, right in the conversation</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Instantly</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-code" data-panel="code">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform CD</p>
+                <h3 class="integrations__panel-title">Code</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>A merged change moves its stop along the line</li>
+                <li>Branches and reviews show on the stop they belong to</li>
+                <li>A failing build sets that stop’s signal to red</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Instantly</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-design" data-panel="design">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform DS</p>
+                <h3 class="integrations__panel-title">Design</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Frames attach to the stop they were drawn for</li>
+                <li>Comments arrive as notes, and close when the frame does</li>
+                <li>A new version nudges whoever is waiting on it</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Every 30 seconds</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-docs" data-panel="docs">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform DC</p>
+                <h3 class="integrations__panel-title">Docs</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Briefs and specs travel with the line they describe</li>
+                <li>A checklist in a doc becomes a run of stops</li>
+                <li>Each arrival drafts its own release note</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Every 30 seconds</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-calendar" data-panel="calendar">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform CL</p>
+                <h3 class="integrations__panel-title">Calendar</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Stations appear as markers on everyone’s calendar</li>
+                <li>Leave and holidays move the timetable, not the people</li>
+                <li>A stop shows who is away the week it is due</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Every 5 minutes</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-mail" data-panel="mail">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform ML</p>
+                <h3 class="integrations__panel-title">Mail</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Forward an email to a line and it becomes a stop</li>
+                <li>Friday’s arrivals board lands in every inbox</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>In, and a digest out</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Instantly</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-support" data-panel="support">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform SP</p>
+                <h3 class="integrations__panel-title">Support</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Pin a ticket to the stop that fixes it</li>
+                <li>The ticket closes when the fix arrives</li>
+                <li>Volume by line shows up on the board</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Every minute</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-analytics" data-panel="analytics">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform AN</p>
+                <h3 class="integrations__panel-title">Analytics</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Each station can carry the number it should move</li>
+                <li>After an arrival, the line shows what changed</li>
+                <li>Charts ride along on the arrivals board</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Read only</dd></div>
+                <div><dt class="mono">Runs</dt><dd>Hourly</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-webhooks" data-panel="webhooks">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform WH</p>
+                <h3 class="integrations__panel-title">Webhooks</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Every signal, stop and arrival fires an event</li>
+                <li>Signed payloads, retried for a full day</li>
+                <li>Filter by line, crew or station</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Outbound</dd></div>
+                <div><dt class="mono">Runs</dt><dd>As it happens</dd></div>
+              </dl>
+            </div>
+            <div class="integrations__panel" id="int-api" data-panel="api">
+              <div class="integrations__panel-name">
+                <p class="mono integrations__panel-code">Platform API</p>
+                <h3 class="integrations__panel-title">API</h3>
+              </div>
+              <ul class="integrations__panel-list" role="list">
+                <li>Everything the app can do, over a documented API</li>
+                <li>Tokens scoped to one line or one crew</li>
+              </ul>
+              <dl class="integrations__panel-meta">
+                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
+                <div><dt class="mono">Runs</dt><dd>On request</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+        <section class="section section--warm journeys" id="journeys" aria-labelledby="journeys-title" data-module="journeys">
+      <div class="container">
+        <header class="section-head section-head--center">
+          <p class="eyebrow">Journeys</p>
+          <h2 class="title" id="journeys-title">A journey for every crew.</h2>
+          <p class="lede">The same line runs through a studio of five and an agency of four hundred. What changes is who rides it, and what each of them needs to see from the window.</p>
+        </header>
+
+        <div class="journeys__tabs" role="tablist" aria-label="Who Meridian is for">
+          <button class="journeys__tab" type="button" role="tab" id="tab-teams" aria-controls="teams" aria-selected="true" tabindex="0">For Teams</button>
+          <button class="journeys__tab" type="button" role="tab" id="tab-studios" aria-controls="studios" aria-selected="false" tabindex="-1">For Studios</button>
+          <button class="journeys__tab" type="button" role="tab" id="tab-agencies" aria-controls="agencies" aria-selected="false" tabindex="-1">For Agencies</button>
+          <span class="journeys__rail" aria-hidden="true"><svg class="journeys__engine" viewBox="0 0 40 20"><use href="#engine" /></svg></span>
+        </div>
+
+        <div class="journeys__stage">
+          <article class="journeys__ticket" role="tabpanel" id="teams" aria-labelledby="tab-teams" data-tab-target data-plan="season">
+            <div class="journeys__main">
+              <p class="journeys__line mono"><span>Meridian Railway</span><span aria-hidden="true">·</span><span>Crew ticket · For Teams</span></p>
+              <h3 class="journeys__title title-s">The whole crew on one line.</h3>
+              <p class="journeys__body body">Product, engineering and design on the same line, so the plan you agree in the meeting is the plan everyone sees afterwards.</p>
+              <ul class="journeys__benefits" role="list">
+                <li><svg class="journeys__check" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg>Lines for every project, stations for every milestone</li>
+                <li><svg class="journeys__check" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg>Signals turn red the moment something blocks a stop</li>
+                <li><svg class="journeys__check" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg>A Friday arrivals board instead of a status meeting</li>
+              </ul>
+              <button class="btn btn--ink journeys__cta" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-plan="season">
+                <span>Get a ticket</span>
+                <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg>
+              </button>
+            </div>
+            <div class="journeys__stub">
+              <p class="journeys__admit mono">Admit one crew</p>
+              <dl class="journeys__fields">
+                <div><dt>From</dt><dd>Backlog</dd></div>
+                <div><dt>To</dt><dd>Shipped</dd></div>
+                <div><dt>Class</dt><dd>Season</dd></div>
+                <div><dt>Crew</dt><dd>4 – 40</dd></div>
+              </dl>
+              <p class="journeys__valid mono"><span>Valid</span> Mon – Fri</p>
+              <p class="journeys__serial mono">No. 0042 1187</p>
+              <span class="journeys__code" aria-hidden="true"></span>
+              <p class="journeys__fine mono">Issued by Meridian Works Ltd. Valid on every line the crew runs. Not transferable between crews.</p>
+            </div>
+          </article>
+          <article class="journeys__ticket" role="tabpanel" id="studios" aria-labelledby="tab-studios" data-tab-target data-plan="season">
+            <div class="journeys__main">
+              <p class="journeys__line mono"><span>Meridian Railway</span><span aria-hidden="true">·</span><span>Crew ticket · For Studios</span></p>
+              <h3 class="journeys__title title-s">Make the work, not the status update.</h3>
+              <p class="journeys__body body">For studios running a few big launches at once: the app release, the rebrand, the pitch that has to be ready by Thursday.</p>
+              <ul class="journeys__benefits" role="list">
+                <li><svg class="journeys__check" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg>Each launch its own line, with the review as a station on it</li>
+                <li><svg class="journeys__check" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg>Every stop reports in as the work moves, so nobody writes the update</li>
+                <li><svg class="journeys__check" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg>Release notes that write themselves when the launch gets in</li>
+              </ul>
+              <button class="btn btn--ink journeys__cta" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-plan="season">
+                <span>Get a ticket</span>
+                <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg>
+              </button>
+            </div>
+            <div class="journeys__stub">
+              <p class="journeys__admit mono">Admit one crew</p>
+              <dl class="journeys__fields">
+                <div><dt>From</dt><dd>Brief</dd></div>
+                <div><dt>To</dt><dd>Launch</dd></div>
+                <div><dt>Class</dt><dd>Season</dd></div>
+                <div><dt>Crew</dt><dd>3 – 25</dd></div>
+              </dl>
+              <p class="journeys__valid mono"><span>Valid</span> Any day</p>
+              <p class="journeys__serial mono">No. 0042 1188</p>
+              <span class="journeys__code" aria-hidden="true"></span>
+              <p class="journeys__fine mono">Issued by Meridian Works Ltd. Valid on every line the crew runs. Not transferable between crews.</p>
+            </div>
+          </article>
+          <article class="journeys__ticket" role="tabpanel" id="agencies" aria-labelledby="tab-agencies" data-tab-target data-plan="charter">
+            <div class="journeys__main">
+              <p class="journeys__line mono"><span>Meridian Railway</span><span aria-hidden="true">·</span><span>Crew ticket · For Agencies</span></p>
+              <h3 class="journeys__title title-s">Many clients. One clear line each.</h3>
+              <p class="journeys__body body">For agencies with clients on different clocks: every account its own line, and one board for all of them.</p>
+              <ul class="journeys__benefits" role="list">
+                <li><svg class="journeys__check" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg>A timetable for every account, with a driver and a date on each stop</li>
+                <li><svg class="journeys__check" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg>A signal at red while a stop waits on a client’s sign-off</li>
+                <li><svg class="journeys__check" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg>An arrivals report when each account’s line gets in</li>
+              </ul>
+              <button class="btn btn--ink journeys__cta" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-plan="charter">
+                <span>Get a ticket</span>
+                <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg>
+              </button>
+            </div>
+            <div class="journeys__stub">
+              <p class="journeys__admit mono">Admit one crew</p>
+              <dl class="journeys__fields">
+                <div><dt>From</dt><dd>Pitch</dd></div>
+                <div><dt>To</dt><dd>Invoice</dd></div>
+                <div><dt>Class</dt><dd>Charter</dd></div>
+                <div><dt>Crew</dt><dd>50 – 400</dd></div>
+              </dl>
+              <p class="journeys__valid mono"><span>Valid</span> All year</p>
+              <p class="journeys__serial mono">No. 0042 1189</p>
+              <span class="journeys__code" aria-hidden="true"></span>
+              <p class="journeys__fine mono">Issued by Meridian Works Ltd. Valid on every line the crew runs. Not transferable between crews.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+        <section class="section section--warm fares" id="fares" aria-labelledby="fares-title" data-module="fares">
+      <div class="container">
+        <div class="section-head section-head--split fares__head">
+          <div>
+            <p class="eyebrow">Fares</p>
+            <h2 class="title" id="fares-title">Three fares, one timetable.</h2>
+          </div>
+          <div class="fares__intro">
+            <p class="lede">Start on a single, travel on a season, charter the whole line. Every fare rides the same timetable, and you can change trains at any station.</p>
+            <fieldset class="fares__billing">
+              <legend class="visually-hidden">Billing period</legend>
+              <input class="visually-hidden" type="radio" name="fares-billing" id="fares-monthly" value="monthly" checked />
+              <label for="fares-monthly">Monthly</label>
+              <input class="visually-hidden" type="radio" name="fares-billing" id="fares-yearly" value="yearly" />
+              <label for="fares-yearly">Yearly <span class="fares__save">2 months free</span></label>
+              <span class="fares__thumb" aria-hidden="true"></span>
+            </fieldset>
+          </div>
+        </div>
+
+        <ol class="fares__tickets" role="list">
+          <!-- Single -->
+          <li class="fares__item" data-plan="single">
+            <article class="ticket" aria-labelledby="fare-single">
+              <div class="ticket__stub">
+                <span class="ticket__code mono">MRD·01·SGL</span>
+                <span class="ticket__route mono">Backlog <svg class="ticket__to" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg> Shipped</span>
+                <span class="ticket__class mono">3rd class</span>
+                <span class="ticket__hole" aria-hidden="true"></span>
+              </div>
+              <div class="ticket__body">
+                <h3 class="ticket__name" id="fare-single">Single</h3>
+                <p class="ticket__for">For a small crew on its first line.</p>
+                <p class="ticket__price">
+                  <span class="ticket__amount" data-monthly="$0" data-yearly="$0"><span class="ticket__m">$0</span><span class="ticket__y">$0</span></span>
+                  <span class="ticket__per">free, for good<br />up to 3 people</span>
+                </p>
+                <ul class="ticket__list" role="list">
+                  <li><span>Lines</span><i aria-hidden="true"></i><span>3</span></li>
+                  <li><span>Stations per line</span><i aria-hidden="true"></i><span>Unlimited</span></li>
+                  <li><span>Timetable &amp; board views</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Signals (blockers)</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Arrivals board</span><i aria-hidden="true"></i><span>Weekly</span></li>
+                  <li><span>History kept</span><i aria-hidden="true"></i><span>90 days</span></li>
+                </ul>
+                <button class="btn btn--line btn--block ticket__cta" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-plan="single">
+                  <span>Get a ticket<span class="visually-hidden">, Single</span></span>
+                </button>
+              </div>
+            </article>
+          </li>
+
+          <!-- Season -->
+          <li class="fares__item" data-plan="season">
+            <article class="ticket ticket--season" aria-labelledby="fare-season">
+              <div class="ticket__stub">
+                <span class="ticket__code mono">MRD·02·SSN</span>
+                <span class="ticket__route mono">Any station <svg class="ticket__to" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg> Any station</span>
+                <span class="ticket__class mono">1st class</span>
+                <span class="ticket__hole" aria-hidden="true"></span>
+              </div>
+              <div class="ticket__body">
+                <h3 class="ticket__name" id="fare-season">Season</h3>
+                <p class="ticket__for">For teams running several lines at once.</p>
+                <p class="ticket__price">
+                  <span class="ticket__amount" data-monthly="$12" data-yearly="$10"><span class="ticket__m">$12</span><span class="ticket__y">$10</span></span>
+                  <span class="ticket__per">per seat, a month<br /><span class="ticket__m">billed monthly</span><span class="ticket__y">billed yearly</span></span>
+                </p>
+                <ul class="ticket__list" role="list">
+                  <li><span>Lines</span><i aria-hidden="true"></i><span>Unlimited</span></li>
+                  <li><span>Junctions (dependencies)</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Signals with escalation</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Arrivals board</span><i aria-hidden="true"></i><span>Daily, live</span></li>
+                  <li><span>Connections</span><i aria-hidden="true"></i><span>All 10</span></li>
+                  <li><span>History kept</span><i aria-hidden="true"></i><span>Forever</span></li>
+                </ul>
+                <button class="btn btn--ink btn--block ticket__cta" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-plan="season">
+                  <span>Get a ticket<span class="visually-hidden">, Season</span></span>
+                  <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg>
+                </button>
+              </div>
+            </article>
+          </li>
+
+          <!-- Charter -->
+          <li class="fares__item" data-plan="charter">
+            <article class="ticket" aria-labelledby="fare-charter">
+              <div class="ticket__stub">
+                <span class="ticket__code mono">MRD·03·CHR</span>
+                <span class="ticket__route mono">Your line <svg class="ticket__to" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg> Your rules</span>
+                <span class="ticket__class mono">Private car</span>
+                <span class="ticket__hole" aria-hidden="true"></span>
+              </div>
+              <div class="ticket__body">
+                <h3 class="ticket__name" id="fare-charter">Charter</h3>
+                <p class="ticket__for">For organisations with a network of lines.</p>
+                <p class="ticket__price">
+                  <span class="ticket__amount ticket__amount--word">Custom</span>
+                  <span class="ticket__per">priced by the network<br />from 50 seats</span>
+                </p>
+                <ul class="ticket__list" role="list">
+                  <li><span>Everything in Season</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Single sign-on &amp; SCIM</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Audit log</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Data residency</span><i aria-hidden="true"></i><span>EU · US</span></li>
+                  <li><span>A named conductor</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>An uptime SLA, in writing</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                </ul>
+                <button class="btn btn--line btn--block ticket__cta" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-plan="charter">
+                  <span>Get a ticket<span class="visually-hidden">, Charter</span></span>
+                </button>
+              </div>
+            </article>
+          </li>
+        </ol>
+
+        <p class="fares__fine small">Prices in US dollars, before tax. Nonprofits and schools travel at half fare: <a class="link" href="#contact">contact us</a> to arrange it.</p>
+
+        <details class="fares__compare">
+          <summary>
+            <span class="fares__compare-label">Compare fares</span>
+            <span class="fares__compare-icon" aria-hidden="true"></span>
+          </summary>
+          <div class="fares__table-wrap">
+            <table class="fares__table">
+              <caption class="visually-hidden">Fares compared, feature by feature</caption>
+              <thead>
+                <tr>
+                  <th scope="col"><span class="visually-hidden">Feature</span></th>
+                  <th scope="col">Single</th>
+                  <th scope="col">Season</th>
+                  <th scope="col">Charter</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row" colspan="4" class="fares__group"><span>The timetable</span></th></tr>
+                <tr><th scope="row">Lines (projects)</th><td>3</td><td>Unlimited</td><td>Unlimited</td></tr>
+                <tr><th scope="row">People</th><td>Up to 3</td><td>Any number</td><td>From 50</td></tr>
+                <tr><th scope="row">Line, timetable and board views</th><td><svg class="ticket__tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg><span class="visually-hidden">Included</span></td><td><svg class="ticket__tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg><span class="visually-hidden">Included</span></td><td><svg class="ticket__tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg><span class="visually-hidden">Included</span></td></tr>
+                <tr><th scope="row">Junctions (dependencies)</th><td><span aria-hidden="true">—</span><span class="visually-hidden">Not included</span></td><td><svg class="ticket__tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg><span class="visually-hidden">Included</span></td><td><svg class="ticket__tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg><span class="visually-hidden">Included</span></td></tr>
+                <tr><th scope="row" colspan="4" class="fares__group"><span>On the way</span></th></tr>
+                <tr><th scope="row">Signals (blockers)</th><td><svg class="ticket__tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg><span class="visually-hidden">Included</span></td><td><svg class="ticket__tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg><span class="visually-hidden">Included</span></td><td><svg class="ticket__tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg><span class="visually-hidden">Included</span></td></tr>
+                <tr><th scope="row">Signal escalation</th><td><span aria-hidden="true">—</span><span class="visually-hidden">Not included</span></td><td><svg class="ticket__tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg><span class="visually-hidden">Included</span></td><td><svg class="ticket__tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg><span class="visually-hidden">Included</span></td></tr>
+                <tr><th scope="row">Arrivals board</th><td>Weekly</td><td>Daily, live</td><td>Daily, live</td></tr>
+                <tr><th scope="row">Connections</th><td>5</td><td>All 10</td><td>All 10, and private</td></tr>
+                <tr><th scope="row" colspan="4" class="fares__group"><span>The depot</span></th></tr>
+                <tr><th scope="row">History kept</th><td>90 days</td><td>Forever</td><td>Forever</td></tr>
+                <tr><th scope="row">Single sign-on, SCIM, audit log</th><td><span aria-hidden="true">—</span><span class="visually-hidden">Not included</span></td><td><span aria-hidden="true">—</span><span class="visually-hidden">Not included</span></td><td><svg class="ticket__tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg><span class="visually-hidden">Included</span></td></tr>
+                <tr><th scope="row">Support</th><td>The Journal</td><td>Within a day</td><td>A named conductor</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+        <section class="section depot" id="depot" aria-labelledby="depot-title" data-module="depot">
+      <div class="container">
+        <div class="section-head section-head--split">
+          <div>
+            <p class="eyebrow">The depot</p>
+            <h2 class="title" id="depot-title">Where the trains sleep.</h2>
+          </div>
+          <div class="depot__intro">
+            <p class="lede">The people who keep the timetable, the notes they write on the way, and the two offices they keep it from.</p>
+            <nav class="depot__index" aria-label="In the depot">
+              <a href="#about"><span class="mono tnum">01</span> About</a>
+              <a href="#journal"><span class="mono tnum">02</span> Journal</a>
+              <a href="#contact"><span class="mono tnum">03</span> Contact</a>
+            </nav>
+          </div>
+        </div>
+
+        <!-- ── About ── -->
+        <div class="depot__about" id="about" tabindex="-1">
+          <div class="depot__story">
+            <p class="depot__label mono">About</p>
+            <h3 class="title-s">Built by people who missed a few trains.</h3>
+            <p class="body">Meridian began in 2021 in a converted signal box in Leeds, where Ines Duarte, three launches late and out of sticky notes, drew her team’s work on a whiteboard as a railway line: stations for the milestones, stops for the tasks, a red signal wherever someone was waiting on someone else. People who had never read a Gantt chart read it at a glance.</p>
+            <p class="body">Five years on, the whiteboard is software, the team is thirty-four people in Leeds and Lisbon, and the rule is the same: a plan should be as easy to read as a departures board, and as honest. If a line is late, the board says so.</p>
+          </div>
+          <figure class="depot__art">
+            <canvas class="depot__canvas" data-art="signalbox" aria-hidden="true"></canvas>
+            <img class="depot__still" src="assets/img/depot-signalbox.webp" alt="" width="800" height="629" loading="lazy" decoding="async" />
+            <figcaption class="depot__caption"><span class="mono">Fig. 1</span> The signal box at Meridian Junction, where the first timetable was drawn.</figcaption>
+          </figure>
+        </div>
+
+        <!-- the company as a line, station by station -->
+        <div class="depot__route">
+          <p class="visually-hidden" id="depot-route-title">The line so far</p>
+          <ol class="depot__stations" role="list" aria-labelledby="depot-route-title">
+            <li class="depot__station"><span class="depot__year mono tnum">2021</span><span class="depot__stop" aria-hidden="true"></span><span class="depot__what">Departs Leeds, from a signal box</span></li>
+            <li class="depot__station"><span class="depot__year mono tnum">2022</span><span class="depot__stop" aria-hidden="true"></span><span class="depot__what">Junctions: stops that wait on each other</span></li>
+            <li class="depot__station"><span class="depot__year mono tnum">2023</span><span class="depot__stop" aria-hidden="true"></span><span class="depot__what">The Lisbon depot opens</span></li>
+            <li class="depot__station"><span class="depot__year mono tnum">2024</span><span class="depot__stop" aria-hidden="true"></span><span class="depot__what">Signals that escalate themselves</span></li>
+            <li class="depot__station"><span class="depot__year mono tnum">2025</span><span class="depot__stop" aria-hidden="true"></span><span class="depot__what">The arrivals board, daily and live</span></li>
+            <li class="depot__station"><span class="depot__year mono tnum">2026</span><span class="depot__stop" aria-hidden="true"></span><span class="depot__what">Change here: the tools join the line</span></li>
+          </ol>
+          <span class="depot__track" aria-hidden="true"></span>
+        </div>
+
+        <!-- ── Journal ── -->
+        <div class="depot__journal" id="journal" tabindex="-1">
+          <div class="depot__subhead">
+            <p class="depot__label mono">Journal</p>
+            <h3 class="title-s">Notes from the line.</h3>
+            <p class="small">Written by the crew, every other Thursday. On planning, on keeping time, and on the engine room.</p>
+          </div>
+          <ul class="depot__posts" role="list">
+            <li>
+              <article class="post">
+                <button class="post__open" type="button" command="show-modal" commandfor="post-signal" data-reader="post-signal" aria-labelledby="post-signal-card" aria-describedby="post-signal-excerpt">
+                  <span class="post__art"><canvas class="depot__canvas" data-art="semaphore" aria-hidden="true"></canvas><img class="depot__still" src="assets/img/depot-semaphore.webp" alt="" width="1040" height="780" loading="lazy" decoding="async" /></span>
+                  <span class="post__meta mono"><time datetime="2026-12-03">3 Dec 2026</time><span aria-hidden="true">·</span><span>6 min read</span></span>
+                  <span class="post__title" id="post-signal-card">Why every project needs a signal at red</span>
+                  <span class="post__excerpt" id="post-signal-excerpt">A blocker nobody can see is a train standing in a tunnel. On making waiting visible, and why red is the kindest colour on the board.</span>
+                  <span class="post__more">Read the note <svg viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg></span>
+                </button>
+              </article>
+            </li>
+            <li>
+              <article class="post">
+                <button class="post__open" type="button" command="show-modal" commandfor="post-watch" data-reader="post-watch" aria-labelledby="post-watch-card" aria-describedby="post-watch-excerpt">
+                  <span class="post__art"><canvas class="depot__canvas" data-art="watch" aria-hidden="true"></canvas><img class="depot__still" src="assets/img/depot-watch.webp" alt="" width="1040" height="780" loading="lazy" decoding="async" /></span>
+                  <span class="post__meta mono"><time datetime="2026-11-19">19 Nov 2026</time><span aria-hidden="true">·</span><span>8 min read</span></span>
+                  <span class="post__title" id="post-watch-card">Keeping time: estimates that actually arrive</span>
+                  <span class="post__excerpt" id="post-watch-excerpt">Railways learned to keep time by publishing it. What a century of timetables can teach a team that is always “nearly done”.</span>
+                  <span class="post__more">Read the note <svg viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg></span>
+                </button>
+              </article>
+            </li>
+            <li>
+              <article class="post">
+                <button class="post__open" type="button" command="show-modal" commandfor="post-bridge" data-reader="post-bridge" aria-labelledby="post-bridge-card" aria-describedby="post-bridge-excerpt">
+                  <span class="post__art"><canvas class="depot__canvas" data-art="bridge" aria-hidden="true"></canvas><img class="depot__still" src="assets/img/depot-bridge.webp" alt="" width="1040" height="780" loading="lazy" decoding="async" /></span>
+                  <span class="post__meta mono"><time datetime="2026-11-05">5 Nov 2026</time><span aria-hidden="true">·</span><span>11 min read</span></span>
+                  <span class="post__title" id="post-bridge-card">Building the viaduct: a new timeline engine</span>
+                  <span class="post__excerpt" id="post-bridge-excerpt">How we rebuilt the thing that draws every line on every board, without stopping a single train. From the engine room.</span>
+                  <span class="post__more">Read the note <svg viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg></span>
+                </button>
+              </article>
+            </li>
+          </ul>
+        </div>
+
+        <!-- ── Contact ── -->
+        <div class="depot__contact" id="contact" tabindex="-1">
+          <div class="depot__office">
+            <p class="depot__label mono">Contact</p>
+            <h3 class="title-s">Send us a telegram.</h3>
+            <p class="body">Questions about fares, a line that won’t run, or just a kind word for the crew.</p>
+            <ul class="depot__depots" role="list">
+              <li>
+                <span class="depot__city">Leeds</span>
+                <span class="small">The Signal Box, Meridian Junction</span>
+                <span class="depot__clock mono tnum" data-tz="Europe/London"><span class="visually-hidden">Local time </span>—</span>
+              </li>
+              <li>
+                <span class="depot__city">Lisbon</span>
+                <span class="small">Armazém 7, on the river</span>
+                <span class="depot__clock mono"><i>Same clock as Leeds</i></span>
+              </li>
+            </ul>
+            <p class="small">This page is a demo, so the depot has no inbox: the telegram shows how a message would go, and nothing is sent.</p>
+          </div>
+
+          <div class="telegram">
+            <!-- the ink of the RECEIVED stamp: a rough, uneven edge -->
+            <svg class="telegram__defs" width="0" height="0" aria-hidden="true" focusable="false">
+              <filter id="stamp-ink" x="-10%" y="-10%" width="120%" height="120%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="grain" />
+                <feDisplacementMap in="SourceGraphic" in2="grain" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="rough" />
+                <feTurbulence type="fractalNoise" baseFrequency="0.06 0.5" numOctaves="2" seed="9" result="patches" />
+                <feColorMatrix in="patches" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.7 1.75" result="wear" />
+                <feComposite in="rough" in2="wear" operator="in" />
+              </filter>
+            </svg>
+            <form class="telegram__form" method="dialog" novalidate data-telegram aria-labelledby="telegram-title">
+              <div class="telegram__head">
+                <p class="telegram__co mono" id="telegram-title">Meridian Telegraph Co. <span>· Form T.1</span></p>
+                <p class="telegram__no mono tnum" aria-hidden="true">Nº <span data-tg-no>0417</span></p>
+              </div>
+              <div class="telegram__fields">
+                <div class="field telegram__field">
+                  <label class="field__label" for="tg-name">From</label>
+                  <input class="input telegram__input" id="tg-name" name="name" type="text" autocomplete="name" placeholder="Your name" required aria-describedby="tg-name-error" />
+                  <p class="field__error" id="tg-name-error" aria-live="polite"></p>
+                </div>
+                <div class="field telegram__field">
+                  <label class="field__label" for="tg-email">Reply to</label>
+                  <input class="input telegram__input" id="tg-email" name="email" type="email" autocomplete="email" placeholder="Your email" required aria-describedby="tg-email-error" />
+                  <p class="field__error" id="tg-email-error" aria-live="polite"></p>
+                </div>
+                <div class="field telegram__field telegram__field--message">
+                  <label class="field__label" for="tg-message">Message</label>
+                  <textarea class="input telegram__input telegram__message" id="tg-message" name="message" rows="5" placeholder="e.g. Questions about Season tickets for twelve." required aria-describedby="tg-count tg-message-error"></textarea>
+                  <p class="telegram__count mono tnum" id="tg-count"><span data-tg-words>0</span> words</p>
+                  <p class="field__error" id="tg-message-error" aria-live="polite"></p>
+                </div>
+              </div>
+              <p class="telegram__preview mono" aria-hidden="true"><span class="telegram__preview-label">As sent</span> <span data-tg-preview>YOUR MESSAGE HERE STOP</span></p>
+              <div class="telegram__foot">
+                <p class="small">No backend: nothing leaves this page.</p>
+                <p class="small telegram__nojs">Sending needs a script.</p>
+                <button class="btn btn--ink telegram__send" type="submit">
+                  <span>Send telegram</span>
+                  <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg>
+                </button>
+              </div>
+            </form>
+
+            <div class="telegram__slip" data-tg-slip hidden tabindex="-1" role="region" aria-label="Telegram received">
+              <div class="telegram__head">
+                <p class="telegram__co mono">Meridian Telegraph Co. <span>· Received</span></p>
+                <p class="telegram__no mono tnum">Nº <span data-tg-no-slip>0417</span></p>
+              </div>
+              <dl class="telegram__slip-meta mono">
+                <div><dt>From</dt><dd data-tg-from></dd></div>
+                <div><dt>Reply to</dt><dd data-tg-to></dd></div>
+                <div><dt>Handed in</dt><dd data-tg-when></dd></div>
+              </dl>
+              <p class="telegram__slip-text mono" data-tg-text></p>
+              <p class="telegram__stamp mono" aria-hidden="true"><span>Received</span><span class="telegram__stamp-date" data-tg-stamp-date></span></p>
+              <p class="body telegram__thanks">Stamped on this page only: there is no backend, so nothing was sent.</p>
+              <button class="btn btn--line btn--sm" type="button" data-tg-again>Send another</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- the Journal's notes, read in a drawer -->
+      <dialog class="reader" id="post-signal" aria-labelledby="post-signal-title" closedby="any">
+        <article class="reader__panel">
+          <header class="reader__head">
+            <button class="reader__close" type="button" command="close" commandfor="post-signal"><span class="visually-hidden">Close</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
+            <p class="reader__meta mono">Journal · 3 Dec 2026 · Ada Okafor, product lead</p>
+            <h3 class="reader__title" id="post-signal-title">Why every project needs a signal at red</h3>
+          </header>
+          <div class="reader__art"><canvas class="depot__canvas" data-art="semaphore" aria-hidden="true"></canvas><img class="depot__still" src="assets/img/depot-semaphore.webp" alt="" width="1040" height="780" loading="lazy" decoding="async" /></div>
+          <div class="reader__body">
+            <p>On a railway, a red signal is not a failure. It is information, placed exactly where the driver needs it, early enough to stop. Nobody is embarrassed by a red signal. The embarrassing thing is a train that runs through one.</p>
+            <p>Most project tools hide waiting. A task is “in progress” for nine days, and only on the ninth does anyone learn it was waiting on a contract, a decision or a person on holiday. The line looked green the whole time.</p>
+            <p>So in Meridian, waiting is a first-class thing. Mark a stop as held and a signal goes up on the line, red, with who it is waiting on and since when. Leave it there for a day and it tells the next person along; leave it for three and it tells the line’s owner. Nobody has to chase. The board simply says what is true.</p>
+            <p>Expect the first week to be uncomfortable: suddenly the line is full of red. The second week, the red starts clearing faster than it ever did, because everyone can finally see it. That is the whole trick. Make the waiting visible, and people stop waiting.</p>
+          </div>
+          <footer class="reader__foot">
+            <button class="btn btn--ink btn--sm" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket"><span>Get a ticket</span></button>
+            <button class="btn btn--line btn--sm" type="button" command="close" commandfor="post-signal">Back to the depot</button>
+          </footer>
+        </article>
+      </dialog>
+
+      <dialog class="reader" id="post-watch" aria-labelledby="post-watch-title" closedby="any">
+        <article class="reader__panel">
+          <header class="reader__head">
+            <button class="reader__close" type="button" command="close" commandfor="post-watch"><span class="visually-hidden">Close</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
+            <p class="reader__meta mono">Journal · 19 Nov 2026 · Sol Haddad, operations</p>
+            <h3 class="reader__title" id="post-watch-title">Keeping time: estimates that actually arrive</h3>
+          </header>
+          <div class="reader__art"><canvas class="depot__canvas" data-art="watch" aria-hidden="true"></canvas><img class="depot__still" src="assets/img/depot-watch.webp" alt="" width="1040" height="780" loading="lazy" decoding="async" /></div>
+          <div class="reader__body">
+            <p>Before the railways, every town kept its own time. Noon was when the sun was highest over the church, and Bristol ran ten minutes behind London. It did not matter, until a train had to leave one and arrive at the other.</p>
+            <p>The railways did not fix time by building better clocks. They fixed it by publishing a timetable and holding themselves to it, in public, every day. Punctuality became a habit because lateness became visible.</p>
+            <p>Estimates in most teams are private promises, made once and never revisited. In Meridian every station has an arrival time on the board, and every day the board compares it with where the line actually is. Drift shows early, long before a station turns red. You re-time the station, and everyone downstream sees the new time at once.</p>
+            <p>The result is not perfect estimates. It is estimates that get better, because they are checked against the clock every day, like a timetable. Not because anyone guesses well, but because the board notices early.</p>
+          </div>
+          <footer class="reader__foot">
+            <button class="btn btn--ink btn--sm" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket"><span>Get a ticket</span></button>
+            <button class="btn btn--line btn--sm" type="button" command="close" commandfor="post-watch">Back to the depot</button>
+          </footer>
+        </article>
+      </dialog>
+
+      <dialog class="reader" id="post-bridge" aria-labelledby="post-bridge-title" closedby="any">
+        <article class="reader__panel">
+          <header class="reader__head">
+            <button class="reader__close" type="button" command="close" commandfor="post-bridge"><span class="visually-hidden">Close</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
+            <p class="reader__meta mono">Journal · 5 Nov 2026 · Tomás Reyes, engineering</p>
+            <h3 class="reader__title" id="post-bridge-title">Building the viaduct: a new timeline engine</h3>
+          </header>
+          <div class="reader__art"><canvas class="depot__canvas" data-art="bridge" aria-hidden="true"></canvas><img class="depot__still" src="assets/img/depot-bridge.webp" alt="" width="1040" height="780" loading="lazy" decoding="async" /></div>
+          <div class="reader__body">
+            <p>Every line you see in Meridian, on every board, is drawn by one piece of code we call the viaduct. Last spring it was creaking: a big network took seconds to draw, and you could watch it think.</p>
+            <p>Rebuilding it was like replacing a bridge while trains run over it. We could not stop the service, so we built the new engine alongside the old one and ran both on every board for six weeks, comparing their drawings pixel by pixel and logging every place they disagreed.</p>
+            <p>In the first week they disagreed often; by the last, not once. Most were the old engine’s bugs, quietly fixed by the new one; a few were ours, and taught us things about time zones that we would rather not know.</p>
+            <p>The new viaduct draws the same network before you notice it drawing, and it does it a station at a time, so the board is useful before it is finished. You probably did not notice the day we switched. That was the point.</p>
+          </div>
+          <footer class="reader__foot">
+            <button class="btn btn--ink btn--sm" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket"><span>Get a ticket</span></button>
+            <button class="btn btn--line btn--sm" type="button" command="close" commandfor="post-bridge">Back to the depot</button>
+          </footer>
+        </article>
+      </dialog>
+    </section>
+        <section class="section cta" id="aboard" aria-labelledby="cta-title" data-module="cta">
+      <div class="container cta__inner">
+        <div class="cta__copy">
+          <p class="eyebrow">Platform 1</p>
+          <h2 class="cta__title title" id="cta-title">All aboard.</h2>
+          <p class="lede">Lay your first line today. It’s free for up to three people, and it keeps time from the very first station.</p>
+          <div class="cta__actions">
+            <button class="btn btn--ink btn--lg" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-plan="single">
+              <span>Get a ticket</span>
+              <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg>
+            </button>
+            <a class="btn btn--line btn--lg" href="#fares">Compare fares</a>
+          </div>
+          <p class="small cta__fine">No card needed · Bring your team when you’re ready</p>
+        </div>
+
+        <figure class="cta__face">
+          <svg class="cta__clock" viewBox="0 0 480 520" role="img" aria-labelledby="cta-clock-title" data-clock>
+            <title id="cta-clock-title">The station clock at platform 1</title>
+            <defs>
+              <pattern id="cta-hatch" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path d="M0 .5h2.6" stroke="currentColor" stroke-width=".7" /></pattern>
+              <pattern id="cta-hatch-x" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(52)"><path d="M0 .5h3.2" stroke="currentColor" stroke-width=".6" /></pattern>
+              <linearGradient id="cta-shade-g" x1="0.15" y1="0.1" x2="0.9" y2="0.95"><stop offset="0.38" stop-color="#000" /><stop offset="0.62" stop-color="#777" /><stop offset="1" stop-color="#fff" /></linearGradient>
+              <mask id="cta-shade" maskUnits="userSpaceOnUse" x="0" y="0" width="480" height="520"><rect width="480" height="520" fill="url(#cta-shade-g)" /></mask>
+            </defs>
+            <g class="cta__hanger">
+              <path d="M196 6h88v7h-88z" class="paper" />
+              <path d="M240 13v39" class="rod" />
+              <circle cx="240" cy="36" r="9" class="ring" />
+              <path d="M240 50c-14 0-30 4-38 16-6 9 2 19 10 13 6-4 2-12-4-10" class="scroll" />
+              <path d="M240 50c14 0 30 4 38 16 6 9-2 19-10 13-6-4-2-12 4-10" class="scroll" />
+              <path d="M226 60h28l-4-12h-20z" class="paper" />
+            </g>
+            <ellipse cx="252" cy="292" rx="214" ry="212" fill="url(#cta-hatch)" opacity=".42" />
+            <g class="cta__case">
+              <circle cx="240" cy="276" r="214" class="paper heavy" />
+              <g class="cta__turned" mask="url(#cta-shade)"><circle cx="240" cy="276" r="186.6" /><circle cx="240" cy="276" r="188.05" /><circle cx="240" cy="276" r="189.5" /><circle cx="240" cy="276" r="190.95" /><circle cx="240" cy="276" r="192.4" /><circle cx="240" cy="276" r="193.85" /><circle cx="240" cy="276" r="195.3" /><circle cx="240" cy="276" r="196.75" /><circle cx="240" cy="276" r="198.2" /><circle cx="240" cy="276" r="199.65" /><circle cx="240" cy="276" r="201.1" /><circle cx="240" cy="276" r="202.55" /><circle cx="240" cy="276" r="204" /><circle cx="240" cy="276" r="205.45" /><circle cx="240" cy="276" r="206.9" /><circle cx="240" cy="276" r="208.35" /><circle cx="240" cy="276" r="209.8" /><circle cx="240" cy="276" r="211.25" /><circle cx="240" cy="276" r="212.7" /></g>
+              <path d="M240 62a214 214 0 1 0 .01 0zM240 90a186 186 0 1 1-.01 0z" fill="url(#cta-hatch-x)" fill-rule="evenodd" mask="url(#cta-shade)" opacity=".75" />
+              <circle cx="240" cy="276" r="209" class="line thin" />
+              <circle cx="240" cy="276" r="200" class="line" />
+              <circle cx="240" cy="276" r="190" class="line thin" />
+              <circle cx="240" cy="276" r="186" class="line heavy" />
+            </g>
+            <circle cx="240" cy="276" r="184" class="paper" />
+            <g class="cta__track"><circle cx="240" cy="276" r="172" /><circle cx="240" cy="276" r="162" /><line x1="240" y1="120" x2="240" y2="100" class="big" /><line x1="256.93" y1="114.89" x2="257.98" y2="104.94" /><line x1="273.68" y1="117.54" x2="275.76" y2="107.76" /><line x1="290.06" y1="121.93" x2="293.15" y2="112.42" /><line x1="305.89" y1="128.01" x2="309.96" y2="118.87" /><line x1="318" y1="140.9" x2="328" y2="123.58" class="big" /><line x1="335.22" y1="144.94" x2="341.1" y2="136.85" /><line x1="348.4" y1="155.61" x2="355.09" y2="148.18" /><line x1="360.39" y1="167.6" x2="367.82" y2="160.91" /><line x1="371.06" y1="180.78" x2="379.15" y2="174.9" /><line x1="375.1" y1="198" x2="392.42" y2="188" class="big" /><line x1="387.99" y1="210.11" x2="397.13" y2="206.04" /><line x1="394.07" y1="225.94" x2="403.58" y2="222.85" /><line x1="398.46" y1="242.32" x2="408.24" y2="240.24" /><line x1="401.11" y1="259.07" x2="411.06" y2="258.02" /><line x1="396" y1="276" x2="416" y2="276" class="big" /><line x1="401.11" y1="292.93" x2="411.06" y2="293.98" /><line x1="398.46" y1="309.68" x2="408.24" y2="311.76" /><line x1="394.07" y1="326.06" x2="403.58" y2="329.15" /><line x1="387.99" y1="341.89" x2="397.13" y2="345.96" /><line x1="375.1" y1="354" x2="392.42" y2="364" class="big" /><line x1="371.06" y1="371.22" x2="379.15" y2="377.1" /><line x1="360.39" y1="384.4" x2="367.82" y2="391.09" /><line x1="348.4" y1="396.39" x2="355.09" y2="403.82" /><line x1="335.22" y1="407.06" x2="341.1" y2="415.15" /><line x1="318" y1="411.1" x2="328" y2="428.42" class="big" /><line x1="305.89" y1="423.99" x2="309.96" y2="433.13" /><line x1="290.06" y1="430.07" x2="293.15" y2="439.58" /><line x1="273.68" y1="434.46" x2="275.76" y2="444.24" /><line x1="256.93" y1="437.11" x2="257.98" y2="447.06" /><line x1="240" y1="432" x2="240" y2="452" class="big" /><line x1="223.07" y1="437.11" x2="222.02" y2="447.06" /><line x1="206.32" y1="434.46" x2="204.24" y2="444.24" /><line x1="189.94" y1="430.07" x2="186.85" y2="439.58" /><line x1="174.11" y1="423.99" x2="170.04" y2="433.13" /><line x1="162" y1="411.1" x2="152" y2="428.42" class="big" /><line x1="144.78" y1="407.06" x2="138.9" y2="415.15" /><line x1="131.6" y1="396.39" x2="124.91" y2="403.82" /><line x1="119.61" y1="384.4" x2="112.18" y2="391.09" /><line x1="108.94" y1="371.22" x2="100.85" y2="377.1" /><line x1="104.9" y1="354" x2="87.58" y2="364" class="big" /><line x1="92.01" y1="341.89" x2="82.87" y2="345.96" /><line x1="85.93" y1="326.06" x2="76.42" y2="329.15" /><line x1="81.54" y1="309.68" x2="71.76" y2="311.76" /><line x1="78.89" y1="292.93" x2="68.94" y2="293.98" /><line x1="84" y1="276" x2="64" y2="276" class="big" /><line x1="78.89" y1="259.07" x2="68.94" y2="258.02" /><line x1="81.54" y1="242.32" x2="71.76" y2="240.24" /><line x1="85.93" y1="225.94" x2="76.42" y2="222.85" /><line x1="92.01" y1="210.11" x2="82.87" y2="206.04" /><line x1="104.9" y1="198" x2="87.58" y2="188" class="big" /><line x1="108.94" y1="180.78" x2="100.85" y2="174.9" /><line x1="119.61" y1="167.6" x2="112.18" y2="160.91" /><line x1="131.6" y1="155.61" x2="124.91" y2="148.18" /><line x1="144.78" y1="144.94" x2="138.9" y2="136.85" /><line x1="162" y1="140.9" x2="152" y2="123.58" class="big" /><line x1="174.11" y1="128.01" x2="170.04" y2="118.87" /><line x1="189.94" y1="121.93" x2="186.85" y2="112.42" /><line x1="206.32" y1="117.54" x2="204.24" y2="107.76" /><line x1="223.07" y1="114.89" x2="222.02" y2="104.94" /></g>
+            <g class="cta__numerals"><text x="240" y="146" transform="rotate(0 240 276)">XII</text><text x="240" y="146" transform="rotate(30 240 276)">I</text><text x="240" y="146" transform="rotate(60 240 276)">II</text><text x="240" y="146" transform="rotate(90 240 276)">III</text><text x="240" y="146" transform="rotate(120 240 276)">IIII</text><text x="240" y="146" transform="rotate(150 240 276)">V</text><text x="240" y="146" transform="rotate(180 240 276)">VI</text><text x="240" y="146" transform="rotate(210 240 276)">VII</text><text x="240" y="146" transform="rotate(240 240 276)">VIII</text><text x="240" y="146" transform="rotate(270 240 276)">IX</text><text x="240" y="146" transform="rotate(300 240 276)">X</text><text x="240" y="146" transform="rotate(330 240 276)">XI</text></g>
+            <text class="cta__maker" x="240" y="214">MERIDIAN</text>
+            <text class="cta__maker-sub" x="240" y="230">Railway time</text>
+            <text class="cta__maker-place" x="240" y="348">LEEDS · 2021</text>
+            <path d="M76.82 210.07A176 176 0 0 1 215.51 101.71A196 196 0 0 0 76.82 210.07z" fill="url(#cta-hatch)" opacity=".35" />
+            <g class="cta__shadow" transform="translate(4 6)"><path d="M240 172C249 182 254 191 246 200C243 203 242.4 205 243 210L243 298A9 9 0 1 1 237 298L237 210C237.6 205 237 203 234 200C226 191 231 182 240 172Z" data-hand-shadow="hour" /></g>
+            <g class="cta__shadow" transform="translate(4 6)"><path d="M240 116L243.6 144L243 304A11 11 0 1 1 237 304L236.4 144Z" data-hand-shadow="minute" /></g>
+            <g class="cta__hand" data-hand="hour"><path d="M240 172C249 182 254 191 246 200C243 203 242.4 205 243 210L243 298A9 9 0 1 1 237 298L237 210C237.6 205 237 203 234 200C226 191 231 182 240 172Z" /><circle cx="240" cy="190" r="3.2" class="hole" /><circle cx="240" cy="306" r="3.6" class="hole" /></g>
+            <g class="cta__hand" data-hand="minute"><path d="M240 116L243.6 144L243 304A11 11 0 1 1 237 304L236.4 144Z" /><circle cx="240" cy="314" r="5" class="hole" /></g>
+            <circle cx="240" cy="276" r="9" class="cta__boss" />
+            <circle cx="237.6" cy="273.6" r="2.4" fill="#fff" opacity=".7" />
+          </svg>
+          <figcaption class="cta__caption mono" data-cta-now>Railway time</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+    <footer class="footer" id="footer" data-module="footer">
+    <div class="footer__top container">
+      <div class="footer__brand">
+        <a class="logo footer__logo" href="#top" aria-label="Meridian, back to the top">
+          <svg class="logo__mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#wheel" /></svg>
+          <span class="logo__word">meridian</span>
+        </a>
+        <p class="footer__tag">The scenic route to shipped work. Plan, track, and deliver from station to station</p>
+        <p class="footer__copy">© 2026 Meridian Works LTD.</p>
+      </div>
+      <nav class="footer__cols" aria-label="Footer">
+        <div class="footer__col">
+          <h2 class="footer__head">Explore</h2>
+          <ul>
+            <li><a href="#platform"><span class="roll"><span>Platform</span><span aria-hidden="true">Platform</span></span></a></li>
+            <li><a href="#workflows"><span class="roll"><span>Workflows</span><span aria-hidden="true">Workflows</span></span></a></li>
+            <li><a href="#integrations"><span class="roll"><span>Integrations</span><span aria-hidden="true">Integrations</span></span></a></li>
+          </ul>
+        </div>
+        <div class="footer__col">
+          <h2 class="footer__head">Journeys</h2>
+          <ul>
+            <li><a href="#teams"><span class="roll"><span>For Teams</span><span aria-hidden="true">For Teams</span></span></a></li>
+            <li><a href="#studios"><span class="roll"><span>For Studios</span><span aria-hidden="true">For Studios</span></span></a></li>
+            <li><a href="#agencies"><span class="roll"><span>For Agencies</span><span aria-hidden="true">For Agencies</span></span></a></li>
+          </ul>
+        </div>
+        <div class="footer__col">
+          <h2 class="footer__head">Depot</h2>
+          <ul>
+            <li><a href="#about"><span class="roll"><span>About</span><span aria-hidden="true">About</span></span></a></li>
+            <li><a href="#journal"><span class="roll"><span>Journal</span><span aria-hidden="true">Journal</span></span></a></li>
+            <li><a href="#contact"><span class="roll"><span>Contact</span><span aria-hidden="true">Contact</span></span></a></li>
+          </ul>
+        </div>
+      </nav>
+    </div>
+
+    <div class="footer__scene" data-scene>
+      <img class="footer__poster" src="assets/img/viaduct.webp" alt="" width="2880" height="1280" decoding="async" loading="lazy" />
+      <canvas class="footer__canvas" aria-hidden="true"></canvas>
+      <p class="visually-hidden">An engraving of a steam train with two wagons crossing a stone viaduct of many arches, its steam trailing behind it.</p>
+    </div>
+  </footer>
+
+    <!-- Get a ticket and Sign in. Native dialogs: focus stays inside, Escape closes, focus returns to the opener. -->
+  <dialog class="sheet" id="dialog-ticket" data-dialog="ticket" aria-labelledby="ticket-title">
+    <form class="sheet__panel" method="dialog" novalidate>
+      <button class="sheet__close" type="button" data-close command="close" commandfor="dialog-ticket" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
+      <p class="sheet__strip mono" aria-hidden="true"><span>Meridian Works · Booking office</span><span>Admit one crew</span></p>
+      <div class="sheet__body" data-step="form">
+        <h2 class="sheet__title" id="ticket-title">Get a ticket.</h2>
+        <p class="sheet__lede" data-plan-lede>Pick a fare, tell us where to send it. You can change trains whenever you like.</p>
+        <fieldset class="fare-pick">
+          <legend class="field__label">Fare</legend>
+          <label class="fare-pick__opt">
+            <input type="radio" name="plan" value="single" checked />
+            <span class="fare-pick__name">Single</span>
+            <span class="fare-pick__price mono">Free</span>
+          </label>
+          <label class="fare-pick__opt">
+            <input type="radio" name="plan" value="season" />
+            <span class="fare-pick__name">Season</span>
+            <span class="fare-pick__price mono">$12/seat</span>
+          </label>
+          <label class="fare-pick__opt">
+            <input type="radio" name="plan" value="charter" />
+            <span class="fare-pick__name">Charter</span>
+            <span class="fare-pick__price mono">Let’s talk</span>
+          </label>
+        </fieldset>
+        <div class="field">
+          <label class="field__label" for="ticket-email">Work email</label>
+          <input class="input" id="ticket-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required aria-describedby="ticket-email-error" />
+          <p class="field__error" id="ticket-email-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="ticket-line">Your first line <span class="sheet__opt">Optional</span></label>
+          <input class="input" id="ticket-line" name="line" type="text" autocomplete="off" placeholder="e.g. Harbour launch" maxlength="40" />
+        </div>
+        <p class="sheet__fine sheet__nojs">Printing a ticket takes a script.</p>
+        <button class="btn btn--ink btn--block btn--lg" type="submit" disabled><span>Print my ticket</span>
+          <svg class="btn__arrow" aria-hidden="true"><use href="#arrow" /></svg>
+        </button>
+        <p class="sheet__fine">No card for Single, and no tickets sold on to anyone, ever.</p>
+      </div>
+      <div class="sheet__body sheet__done" data-step="done" hidden>
+        <div class="sheet__slot" aria-hidden="true"><span></span></div>
+        <div class="pass" data-pass>
+          <div class="pass__main">
+            <p class="pass__head mono"><span>Meridian</span><span data-pass-fare>Single</span></p>
+            <p class="pass__route"><span class="pass__from">Today</span><svg class="pass__arrow" aria-hidden="true"><use href="#arrow" /></svg><span class="pass__to"><em>Shipped</em></span></p>
+            <dl class="pass__grid mono">
+              <div><dt>Line</dt><dd data-pass-line>To be named</dd></div>
+              <div><dt>Plat.</dt><dd>1</dd></div>
+              <div><dt>Coach</dt><dd>A</dd></div>
+              <div><dt>Seat</dt><dd>01</dd></div>
+            </dl>
+          </div>
+          <div class="pass__stub">
+            <p class="pass__no mono">No. <span data-pass-no>004213</span></p>
+            <span class="pass__bars" data-pass-bars aria-hidden="true"></span>
+            <span class="pass__punch" aria-hidden="true"></span>
+          </div>
+        </div>
+        <h2 class="sheet__title" tabindex="-1">Here is your ticket.</h2>
+        <p class="sheet__lede">This page is a demo, so nothing was sent to <strong data-email>your inbox</strong>. <span data-plan-done></span></p>
+        <button class="btn btn--line" type="button" data-close command="close" commandfor="dialog-ticket"><span>Close</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="dialog-signin" data-dialog="signin" aria-labelledby="signin-title">
+    <form class="sheet__panel" method="dialog" novalidate>
+      <button class="sheet__close" type="button" data-close command="close" commandfor="dialog-signin" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
+      <p class="sheet__strip mono" aria-hidden="true"><span>Meridian Works · Barrier</span><span>Ticket holders</span></p>
+      <div class="sheet__body" data-step="form">
+        <h2 class="sheet__title" id="signin-title">Welcome back aboard.</h2>
+        <p class="sheet__lede">Your lines are where you left them, running on time we hope.</p>
+        <div class="field">
+          <label class="field__label" for="signin-email">Work email</label>
+          <input class="input" id="signin-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required aria-describedby="signin-email-error" />
+          <p class="field__error" id="signin-email-error" aria-live="polite"></p>
+        </div>
+        <p class="sheet__fine sheet__nojs">Sending a boarding link takes a script.</p>
+        <button class="btn btn--ink btn--block btn--lg" type="submit" disabled><span>Email me a boarding link</span></button>
+        <div class="sheet__or"><span>or</span></div>
+        <button class="btn btn--line btn--block" type="button" data-sso>
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M7 8.5V6.2a3 3 0 0 1 6 0v2.3" fill="none" stroke="currentColor" stroke-width="1.5" /><circle cx="10" cy="12.7" r="1.2" fill="currentColor" /></svg>
+          <span>Continue with SSO</span>
+        </button>
+        <p class="sheet__fine sheet__note" role="status" data-sso-note></p>
+        <p class="sheet__fine">No ticket yet? <button class="link" type="button" data-swap="ticket" command="show-modal" commandfor="dialog-ticket">Get a ticket</button></p>
+      </div>
+      <div class="sheet__body sheet__done" data-step="done" hidden>
+        <h2 class="sheet__title" tabindex="-1">You’re at the barrier.</h2>
+        <p class="sheet__lede">This page is a demo, so no link went to <strong data-email>your inbox</strong>.</p>
+        <button class="btn btn--line" type="button" data-close command="close" commandfor="dialog-signin"><span>Close</span></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

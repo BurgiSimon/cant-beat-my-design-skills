@@ -1,0 +1,253 @@
+/* The header: the footer's wordmark and wheel at the top of the page, the sections, Sign in and Get a ticket. Clear
+   over the hero, solid paper with a hairline once the page moves; it steps aside while reading down and comes back on
+   the way up. */
+
+.header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: var(--header-h);
+  transition:
+    transform var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+.header.is-scrolled {
+  background: var(--paper);
+  box-shadow: 0 1px 0 var(--hairline);
+}
+/* up and out, its hairline too */
+.header.is-tucked {
+  transform: translateY(calc(-100% - 1px));
+}
+/* without scripts nothing marks the header scrolled: the page's own scroll lays its paper in over the first 24px
+   (where scroll timelines are missing, the paper is simply there) */
+.no-js .header {
+  animation: header-paper linear both;
+  animation-timeline: scroll(root);
+  animation-range: 0px 24px;
+}
+/* and at the foot it steps aside, as header.js has it do in calm mode: once the footer's top reaches the header's
+   underside, the header slides up out of its way */
+@supports (view-timeline: --a) {
+  .no-js body {
+    timeline-scope: --meridian-foot;
+  }
+  .no-js .footer {
+    view-timeline: --meridian-foot block;
+    view-timeline-inset: 0;
+  }
+  .no-js .header {
+    animation: header-paper linear both, header-aside linear both;
+    animation-timeline: scroll(root), --meridian-foot;
+    animation-range: 0px 24px, cover calc(100vh - var(--header-h)) cover calc(100vh - var(--header-h) + 1px);
+  }
+  /* a keyboard in the header brings it back, wherever the page is */
+  .no-js .header:focus-within {
+    translate: none !important;
+  }
+}
+@keyframes header-aside {
+  to {
+    translate: 0 calc(-100% - 1px);
+  }
+}
+@keyframes header-paper {
+  from {
+    background-color: transparent;
+    box-shadow: 0 1px 0 transparent;
+  }
+  to {
+    background-color: var(--paper);
+    box-shadow: 0 1px 0 var(--hairline);
+  }
+}
+@supports not (animation-timeline: scroll()) {
+  .no-js .header {
+    background: var(--paper);
+    box-shadow: 0 1px 0 var(--hairline);
+  }
+}
+.header__inner {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+}
+/* only the mark and the word are the way home, not the empty header beside them */
+.header__logo {
+  justify-self: start;
+}
+.header__logo .logo__mark {
+  width: 22px;
+  height: 22px;
+}
+.header__logo .logo__word {
+  font-size: 26px;
+}
+.header__nav {
+  display: flex;
+  gap: 4px;
+}
+.header__nav a {
+  position: relative;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: var(--link);
+  transition: color var(--dur) var(--ease-out);
+}
+.header__nav a:hover,
+.header__nav a[aria-current] {
+  color: var(--ink);
+}
+/* the current section: a little station marker under its name */
+.header__nav a::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.4px var(--sepia);
+  scale: 0;
+  transition: scale var(--dur) var(--ease-out);
+}
+.header__nav a[aria-current]::after {
+  scale: 1;
+}
+.header__end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+}
+.header__signin {
+  font-size: 14px;
+  color: var(--ink-2);
+  padding: 8px 2px;
+}
+.header__menu {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  place-items: center;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.header__burger {
+  display: grid;
+  gap: 5px;
+  width: 16px;
+}
+.header__burger i {
+  display: block;
+  height: 1.5px;
+  background: var(--ink);
+  transition: transform var(--dur) var(--ease-out);
+}
+.header__menu[aria-expanded="true"] .header__burger i:first-child {
+  transform: translateY(3.25px) rotate(45deg);
+}
+.header__menu[aria-expanded="true"] .header__burger i:last-child {
+  transform: translateY(-3.25px) rotate(-45deg);
+}
+
+/* the menu (under 900px) */
+.menu {
+  position: fixed;
+  inset: var(--header-h) 0 0;
+  z-index: 99;
+  display: grid;
+  align-content: space-between;
+  padding: 24px 0 calc(28px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  overflow-y: auto;
+}
+.menu[hidden] {
+  display: none;
+}
+.menu__nav {
+  display: grid;
+}
+.menu__nav a {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 34px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.menu__no {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sepia-2);
+}
+.menu__end {
+  display: grid;
+  gap: 10px;
+  margin-top: 32px;
+}
+.has-menu .header {
+  background: var(--paper);
+  box-shadow: 0 1px 0 var(--hairline);
+  transform: none;
+}
+
+@media (max-width: 1020px) {
+  .header__nav a {
+    padding: 8px 9px;
+  }
+}
+@media (max-width: 900px) {
+  .header__inner {
+    grid-template-columns: 1fr auto;
+  }
+  .header__nav,
+  .header__signin {
+    display: none;
+  }
+  .header__menu {
+    display: grid;
+  }
+  /* the menu needs its script; without one the footer carries the sections, and a button that does nothing goes.
+     Sign in lives in that menu, so it stays in the bar instead */
+  .no-js .header__menu {
+    display: none;
+  }
+  .no-js .header__signin {
+    display: block;
+    white-space: nowrap;
+  }
+  .header__end {
+    gap: 10px;
+  }
+}
+@media (max-width: 380px) {
+  .header__cta {
+    padding: 0 12px;
+  }
+  .header__logo .logo__word {
+    font-size: 23px;
+  }
+  .no-js .header__inner {
+    gap: 8px;
+  }
+}
+/* without scripts the bar also carries Sign in: on the narrowest phones it draws in a little more to fit */
+@media (max-width: 340px) {
+  .no-js .header__end {
+    gap: 6px;
+  }
+  .no-js .header__logo .logo__word {
+    font-size: 21px;
+  }
+}

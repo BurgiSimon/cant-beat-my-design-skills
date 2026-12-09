@@ -33,7 +33,7 @@ export default function init() {
     d._opener = opener;
     reset(d, planOf(opener));
     d.showModal();
-    stopScroll();
+    stopScroll(d);
     if (!calm && gsap) {
       const panel = $(".sheet__panel", d);
       gsap.fromTo(panel, { y: 28, rotateX: -8, opacity: 0, transformPerspective: 900, transformOrigin: "50% 0%" }, { y: 0, rotateX: 0, opacity: 1, duration: 0.8, ease: "expo.out", clearProps: "transform" });
@@ -68,9 +68,11 @@ export default function init() {
       if (e.target === d) d.close();
     });
     d.addEventListener("close", () => {
-      resumeScroll();
+      resumeScroll(d);
       back(d._opener)?.focus({ preventScroll: true });
     });
+    // opened through its command before this module ran: the page holds still for it from now until it closes
+    if (d.matches(":modal")) stopScroll(d);
     const form = $("form", d);
     form.addEventListener("submit", (e) => {
       e.preventDefault();

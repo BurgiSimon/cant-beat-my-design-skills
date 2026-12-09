@@ -657,24 +657,23 @@ textarea.input {
   color: var(--board);
 }
 
+/* calm changes states at once. Transitions go entirely, not down to 0.01ms: with the default transition-property (all)
+   that would ease every property of every element, so after a resize the titles would take their new size frames
+   late, moving the page under the reader once its place had been kept (and the root's padding, the hold's, would lag
+   the scrollbar) */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
+    transition: none !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-  }
-  /* except the page's root, whose padding is the hold's (95-dialogs.css): eased even for 0.01ms, it would lag the
-     scrollbar by a frame and the page would be laid out at the wrong width */
-  html {
-    transition: none !important;
   }
 }
 .is-calm *,
 .is-calm *::before,
 .is-calm *::after {
-  transition-duration: 0.01ms !important;
+  transition: none !important;
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
 }
