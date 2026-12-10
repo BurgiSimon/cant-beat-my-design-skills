@@ -3,7 +3,6 @@
 export const html = document.documentElement;
 export const calm = html.classList.contains("is-calm"); // reduced motion (or ?reduced): no animation, all content shown
 export const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
-export const touch = !fine;
 // the room a classic scrollbar takes (0 for an overlay one), measured on a probe so an open modal cannot hide it: an
 // open modal keeps that room as padding (95-dialogs.css). Zooming changes it, and zooming fires resize.
 const measureBars = () => {
@@ -35,7 +34,6 @@ if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
-export const map = (v, a, b, c = 0, d = 1) => c + ((v - a) / (b - a)) * (d - c);
 export const smooth = (t) => t * t * (3 - 2 * t);
 /** Frame-rate independent easing toward a target: damp(current, target, 8, dt) */
 export const damp = (a, b, lambda, dt) => lerp(a, b, 1 - Math.exp(-lambda * dt));
@@ -185,18 +183,6 @@ export const resumeScroll = (by = "page") => {
   lenis?.start();
   html.classList.remove("is-held");
 };
-
-/** Count a number up in an element's text (keeps any prefix/suffix in data attributes). */
-export function countUp(el, to, { duration = 1.6, decimals = 0, prefix = "", suffix = "", format = true } = {}) {
-  const fmt = (v) =>
-    prefix + (format ? v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : v.toFixed(decimals)) + suffix;
-  if (calm || !gsap) {
-    el.textContent = fmt(to);
-    return;
-  }
-  const o = { v: 0 };
-  gsap.to(o, { v: to, duration, ease: "power3.out", onUpdate: () => (el.textContent = fmt(o.v)) });
-}
 
 /** Run a section module safely: one broken module never takes the page down. */
 export async function run(name, root) {

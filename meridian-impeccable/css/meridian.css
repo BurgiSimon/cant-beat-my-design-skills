@@ -1167,6 +1167,12 @@ textarea.input {
     position: absolute;
     inset: -3px -6px;
   }
+  /* the section links on a touch screen wide enough to show them (a tablet held landscape) */
+  .header__nav a::before {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
   /* the way home is a 26px line of type: its pad reaches 44px, still inside the bar */
   .header__logo {
     position: relative;
@@ -5181,6 +5187,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .journeys__tab {
     padding: 0 10px;
     font-size: 14.5px;
+  }
+  /* on the narrowest phones the three names keep inside the gutter: the pads give, the type does not */
+  @media (max-width: 359px) {
+    .journeys__tab {
+      padding: 0 6px;
+    }
   }
   .journeys__main {
     padding: 30px 24px 34px;
