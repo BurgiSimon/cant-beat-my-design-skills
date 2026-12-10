@@ -685,10 +685,6 @@ TRACES.meridian = (() => {
   };
 })();
 
-// the refined and the Impeccable Meridian, and the pages that compare each with the original, run the same track
-TRACES["meridian-refined"] = TRACES["meridian-compare"] = TRACES.meridian;
-TRACES["meridian-impeccable"] = TRACES["meridian-impeccable-compare"] = TRACES.meridian;
-
 function within(r) { g.save(); g.beginPath(); g.roundRect(r.left, r.top, r.width, r.height, 14); g.clip(); }
 
 function draw(dt) {

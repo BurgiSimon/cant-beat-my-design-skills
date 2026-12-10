@@ -18,11 +18,12 @@
  *   oquro/       →  /oquro/       the OQURO project, the same way
  *   crestora/    →  /crestora/    the Crestora footer, the same way
  *   lansen/      →  /lansen/      the Lansen hero, the same way (its src/ is what lansen/tools/assemble.mjs assembles)
- *   meridian/    →  /meridian/    the Meridian footer, the same way (its src/ is what meridian/tools/assemble.mjs assembles)
- *   meridian-refined/ → /meridian-refined/  Meridian after an anti-slop pass, the same way; its compare/ is a slider
- *                 between the two
+ *   meridian/    →  /meridian/    the Meridian footer, the same way (its src/ is what meridian/tools/assemble.mjs assembles);
+ *                 its versions/ shows any of the three Meridians, or two of them with a slider between them
+ *   meridian-refined/ → /meridian-refined/  Meridian after an anti-slop pass, the same way (its compare/ redirects
+ *                 into /meridian/versions/)
  *   meridian-impeccable/ → /meridian-impeccable/  Meridian after an Impeccable pass, started again from meridian/, the same
- *                 way; its compare/ is a slider between it and the original
+ *                 way (its compare/ redirects likewise)
  * Mist used to live at the root, so each of its old page URLs gets a small redirect into /mist/.
  *
  * Mist pages live in src/pages/*.html and may include partials from src/partials with
@@ -311,10 +312,9 @@ async function build() {
     ...crestoraPages.map((r) => `${SITE_URL}/crestora/${r}`),
     `${SITE_URL}/lansen/`,
     `${SITE_URL}/meridian/`,
+    `${SITE_URL}/meridian/versions/`,
     `${SITE_URL}/meridian-refined/`,
-    `${SITE_URL}/meridian-refined/compare/`,
     `${SITE_URL}/meridian-impeccable/`,
-    `${SITE_URL}/meridian-impeccable/compare/`,
   ];
   const sitemap =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +

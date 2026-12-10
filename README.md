@@ -15,8 +15,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **OQURO**, a cyber-security page recreated from one shot, its 3D renders rebuilt as real-time 3D in code | [`/oquro/`](https://burgisimon.github.io/cant-beat-my-design-skills/oquro/) |
 | **Crestora**, a footer recreated from one shot and set in motion (a car drifting down a road of light), grown into the whole 30-page website it belongs to | [`/crestora/`](https://burgisimon.github.io/cant-beat-my-design-skills/crestora/) |
 | **Lansen**, a calm workspace's hero recreated from one shot, its painted meadow brought to life in WebGL, and grown into a full landing page | [`/lansen/`](https://burgisimon.github.io/cant-beat-my-design-skills/lansen/) |
-| **Meridian**, a footer recreated from three frames (a steam train crossing an engraved viaduct), drawn and set in motion in code, and grown into the landing page it belongs to | [`/meridian/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian/) |
-| **Meridian, refined**: the same page after an anti-UI-slop pass (no invented proof, one accent, motion only where it means something), and a slider comparing the two | [`/meridian-refined/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-refined/), [`/meridian-refined/compare/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-refined/compare/) |
+| **Meridian**, a footer recreated from three frames (a steam train crossing an engraved viaduct), drawn and set in motion in code, and grown into the landing page it belongs to; then made twice more, after an anti-UI-slop pass and after an Impeccable pass, with one page to view any of the three or slide between two | [`/meridian/versions/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian/versions/) (all three), [`/meridian/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian/), [`/meridian-refined/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-refined/), [`/meridian-impeccable/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-impeccable/) |
 
 ## The picker
 
@@ -201,6 +200,16 @@ stroke, in the frames' sepia, and the page it closes is built in the same langua
 No build step to publish: plain HTML, CSS and ES modules, copied into `dist/meridian/` by `build.mjs`; its page is
 assembled from `meridian/src/` by `meridian/tools/assemble.mjs`. See [`meridian/README.md`](meridian/README.md).
 
+### Meridian, three versions
+
+The page has been made three times: as first made (`/meridian/`), after an anti-slop pass (`/meridian-refined/`) and
+after an Impeccable pass (`/meridian-impeccable/`). The picker has one card for all three:
+[`/meridian/versions/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian/versions/) shows one of them under a bar that switches between them, or,
+under Compare, any two of them, one over the other with a divider between them (dragged, or moved with the arrow
+keys), at desktop or phone width, scrolling together section by section. The address keeps the choice
+(`?v=refined`, `?a=original&b=impeccable`), and the old compare pages (`/meridian-refined/compare/`,
+`/meridian-impeccable/compare/`) redirect to the pair they showed.
+
 ### Meridian, refined
 
 [`meridian-refined/`](meridian-refined/) is a copy of Meridian after a pass with the
@@ -210,7 +219,7 @@ rounds from a separate context. Invented proof (the crews, the postcards, the fi
 promises a static page can't keep are gone; so are smooth scroll, fade-ups, rising titles, the custom cursor, magnetic
 buttons, glass, glows and ambient loops. What moves now has a purpose (a flap turning, the train explaining Workflows,
 the ticket printing once), on one sepia accent and one radius scale. The footer is pixel-identical to the original's.
-[`/meridian-refined/compare/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-refined/compare/)
+[`/meridian/versions/?a=original&b=refined`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian/versions/?a=original&b=refined)
 lays the two pages one over the other with a slider between them, scrolling together. See
 [`meridian-refined/README.md`](meridian-refined/README.md).
 
@@ -253,7 +262,9 @@ oquro/                 separate project, no build step, published under /oquro/ 
 crestora/              separate project, published under /crestora/ (its README, src/ and tools/ stay behind)
 lansen/                separate project, published under /lansen/ (its README, src/ and tools/ stay behind)
 meridian/              separate project, published under /meridian/ (its README, src/ and tools/ stay behind)
+  versions/            the three Meridians: view one, or compare two with a slider
 meridian-refined/      Meridian after an anti-slop pass, published under /meridian-refined/ (README, CONTRACT, src/, tools/ stay behind)
+meridian-impeccable/   Meridian after an Impeccable pass, published under /meridian-impeccable/ (README, PRODUCT, DESIGN, .impeccable/, src/, tools/ stay behind)
 ```
 
 ## Deploy

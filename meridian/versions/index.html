@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en" class="is-view">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Meridian — one page in three versions, to view or compare</title>
+  <meta name="description" content="Meridian as it was first made, after an anti-slop pass and after an Impeccable pass: view any one of them, or lay two over each other with a divider between them." />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="../assets/fonts/inter-latin-opsz-wght.woff2" as="font" type="font/woff2" crossorigin />
+  <script>
+    // ?v=refined views one version; ?a=original&b=impeccable compares two. Compared, both pages skip their arrival
+    // sequence (two at once would only be noise), so this is settled before the first frame starts to load.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      if (q.has("a") || q.has("b")) {
+        document.documentElement.className = "is-compare";
+        try { sessionStorage.setItem("meridian:seen", "1"); } catch (e) {}
+      }
+    })();
+  </script>
+  <style>
+    @font-face {
+      font-family: "Newsreader";
+      src: url("../assets/fonts/newsreader-latin-normal.woff2") format("woff2");
+      font-weight: 400 800;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Inter";
+      src: url("../assets/fonts/inter-latin-opsz-wght.woff2") format("woff2");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    :root {
+      --paper: #ffffff;
+      --paper-2: #fbf9f6;
+      --ink: #111111;
+      --text: #4a4a4a;
+      --muted: #6b6b6b;
+      --hairline: #dedede;
+      --sepia: #4a2d1b;
+      --sepia-wash: #f6efe7;
+      --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+      --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --bar-h: 60px;
+      --tags-h: 32px;
+      --x: 50%;
+      color-scheme: light;
+    }
+    /* one page on its own needs no names over it */
+    .is-view { --tags-h: 0px; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      background: var(--paper-2);
+      color: var(--text);
+      font: 14px/1.4 var(--sans);
+      overflow: hidden;
+    }
+    a { color: var(--sepia); text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--sepia); outline-offset: 2px; }
+    .vh {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .is-view .only-compare,
+    .is-compare .only-view { display: none !important; }
+
+    /* ── the bar ── */
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 24px;
+      min-height: var(--bar-h);
+      padding: 10px 20px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .bar h1 {
+      margin: 0 auto 0 0;
+      font: 600 20px/1.1 var(--serif);
+      color: var(--ink);
+    }
+    .bar h1 span { font: 400 14px/1 var(--sans); color: var(--muted); margin-left: 8px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      background: var(--paper);
+    }
+    .seg button {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 6px 14px;
+      background: none;
+      color: var(--text);
+      font: 500 13px/1 var(--sans);
+      cursor: pointer;
+    }
+    .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    .pick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pick label { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+    .pick select {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      padding: 6px 30px 6px 14px;
+      background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23111' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E") no-repeat right 11px center / 12px;
+      color: var(--ink);
+      font: 500 13px/1.2 var(--sans);
+      cursor: pointer;
+    }
+    .pick #pick-a { border-color: var(--ink); }
+    .pick #pick-b { border-color: var(--sepia); }
+    .swap {
+      appearance: none;
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid var(--hairline);
+      border-radius: 50%;
+      background: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .swap svg { width: 16px; height: 16px; }
+    .swap:hover { background: var(--sepia-wash); }
+    .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--ink); }
+    .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--sepia); }
+    .links { display: inline-flex; gap: 16px; }
+
+    /* ── the stage: one page, or the right-hand page laid over the left-hand one and cut at the divider ── */
+    .stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 0;
+      padding: 0;
+    }
+    .frames {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--paper);
+    }
+    /* (a phone's 390 only where the window has room for it; narrower, the pages are at phone width already) */
+    @media (min-width: 721px) {
+      .is-phone .stage { padding: 20px; }
+      .is-phone .frames {
+        width: 390px;
+        height: min(calc(844px + var(--tags-h)), 100%);
+        border: 1px solid var(--hairline);
+        border-radius: 10px;
+      }
+    }
+    .frames iframe {
+      position: absolute;
+      top: var(--tags-h);
+      left: 0;
+      width: 100%;
+      height: calc(100% - var(--tags-h));
+      border: 0;
+      background: var(--paper);
+    }
+    .frames iframe.is-right { z-index: 1; clip-path: inset(0 0 0 var(--x)); }
+    .is-view .frames iframe.is-right { display: none; }
+    .is-dragging iframe { pointer-events: none; }
+
+    /* the names sit in a strip of their own above the pages, either side of the divider, so they hide nothing */
+    .tags {
+      position: absolute;
+      inset: 0 0 auto;
+      display: grid;
+      grid-template-columns: var(--x) minmax(0, 1fr);
+      height: var(--tags-h);
+      overflow: hidden;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--paper-2);
+      pointer-events: none;
+    }
+    .tags > span {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      overflow: hidden;
+      container-type: inline-size;
+    }
+    .tags > span:first-child { justify-content: flex-end; padding-right: 12px; }
+    .tags > span:last-child { padding-left: 12px; }
+    .tag {
+      flex: none;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fff;
+      font: 500 12px/1 var(--sans);
+    }
+    .tag--right { background: var(--sepia); }
+    /* a side too narrow for its name shows none rather than half of one */
+    @container (max-width: 70px) { .tag { visibility: hidden; } }
+
+    .divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--x);
+      z-index: 3;
+      width: 24px;
+      margin-left: -12px;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+    .divider::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 11px;
+      width: 2px;
+      background: var(--ink);
+    }
+    .handle {
+      position: absolute;
+      top: calc(50% + var(--tags-h) / 2);
+      left: 50%;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      margin: -20px 0 0 -20px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .handle svg { width: 20px; height: 20px; }
+    .is-dragging .handle { background: var(--sepia-wash); }
+
+    @media (max-width: 720px) {
+      /* two rows: the name and View or Compare, then the versions (scrolling together stays on) */
+      .bar { gap: 10px 16px; padding: 10px 16px; }
+      .controls { display: contents; }
+      .bar h1 span { display: none; }
+      .links, .check { display: none; }
+      /* the window is narrower than a desktop page: the pages show their phone layout, and there is no width to choose */
+      .seg--width { display: none; }
+      .pick label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <h1>Meridian <span id="say">as it was first made</span></h1>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Show">
+        <button type="button" data-mode="view" aria-pressed="true">View</button>
+        <button type="button" data-mode="compare" aria-pressed="false">Compare</button>
+      </div>
+      <div class="seg only-view" role="group" aria-label="Version">
+        <button type="button" data-v="original" aria-pressed="true">Original</button>
+        <button type="button" data-v="refined" aria-pressed="false">Refined</button>
+        <button type="button" data-v="impeccable" aria-pressed="false">Impeccable</button>
+      </div>
+      <div class="pick only-compare">
+        <label><span>Left</span>
+          <select id="pick-a">
+            <option value="original">Original</option>
+            <option value="refined">Refined</option>
+            <option value="impeccable">Impeccable</option>
+          </select>
+        </label>
+        <button type="button" class="swap" id="swap" aria-label="Swap the two sides">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2.5 5.5h11M10.5 2.5l3 3-3 3M13.5 10.5h-11M5.5 7.5l-3 3 3 3" />
+          </svg>
+        </button>
+        <label><span>Right</span>
+          <select id="pick-b">
+            <option value="original">Original</option>
+            <option value="refined">Refined</option>
+            <option value="impeccable" selected>Impeccable</option>
+          </select>
+        </label>
+      </div>
+      <div class="seg seg--width" role="group" aria-label="Page width">
+        <button type="button" data-width="desktop" aria-pressed="true">Desktop</button>
+        <button type="button" data-width="phone" aria-pressed="false">Phone</button>
+      </div>
+      <label class="check only-compare"><input type="checkbox" id="sync" checked /> Scroll together</label>
+      <nav class="links only-view" aria-label="Open the page on its own">
+        <a id="open" href="../">Open it on its own</a>
+      </nav>
+    </div>
+  </header>
+
+  <noscript>
+    <p style="margin: 0; padding: 10px 20px; background: var(--sepia-wash); color: var(--ink)">
+      Choosing and comparing needs scripts. The three pages open on their own:
+      <a href="../">the original</a>, <a href="../../meridian-refined/">the refined page</a> and
+      <a href="../../meridian-impeccable/">the Impeccable page</a>.
+    </p>
+  </noscript>
+  <main class="stage">
+    <div class="frames" id="frames">
+      <iframe id="one" title="Meridian"></iframe>
+      <iframe id="two" class="is-right" title="Meridian"></iframe>
+      <div class="tags only-compare" aria-hidden="true">
+        <span><span class="tag tag--left" id="tag-a">Original</span></span>
+        <span><span class="tag tag--right" id="tag-b">Impeccable</span></span>
+      </div>
+      <div class="divider only-compare" id="divider">
+        <div
+          class="handle"
+          id="handle"
+          role="slider"
+          tabindex="0"
+          aria-label="Divider between the two pages"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="50"
+          aria-valuetext="Half of each"
+        >
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 5 2 10l5 5M13 5l5 5-5 5" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    const root = document.documentElement;
+    const $ = (s) => document.getElementById(s);
+    const $$ = (s) => [...document.querySelectorAll(s)];
+    const frames = $("frames");
+    const divider = $("divider");
+    const handle = $("handle");
+    const sync = $("sync");
+    const pickA = $("pick-a");
+    const pickB = $("pick-b");
+
+    // ── the versions: one page, made three times ──
+    const VERSIONS = {
+      original: { name: "Original", src: "../", say: "as it was first made", prose: "the original" },
+      refined: { name: "Refined", src: "../../meridian-refined/", say: "after an anti-slop pass", prose: "the refined page" },
+      impeccable: { name: "Impeccable", src: "../../meridian-impeccable/", say: "after an Impeccable pass", prose: "the Impeccable page" },
+    };
+    const valid = (id) => Object.hasOwn(VERSIONS, id);
+    // the page a version is compared with when none is chosen: the newest, or, for the newest, the original
+    const partner = (id) => (id === "impeccable" ? "original" : "impeccable");
+
+    const q = new URLSearchParams(location.search);
+    let mode = q.has("a") || q.has("b") ? "compare" : "view";
+    // a: the page on its own, or on the left; b: the page on the right
+    let a = valid(q.get("a")) ? q.get("a") : valid(q.get("v")) ? q.get("v") : "original";
+    let b = valid(q.get("b")) && q.get("b") !== a ? q.get("b") : partner(a);
+
+    // two frames, which keep their page (and where it is scrolled to) when the sides are swapped
+    let left = $("one");
+    let right = $("two");
+    const load = (frame, id) => {
+      frame.title = `Meridian, ${VERSIONS[id].say}`;
+      if (frame.dataset.v === id) return;
+      frame.dataset.v = id;
+      frame.src = VERSIONS[id].src;
+    };
+
+    // ── the divider: dragged, or moved with the keys ──
+    let x = 50;
+    const setX = (v) => {
+      x = Math.min(100, Math.max(0, v));
+      root.style.setProperty("--x", `${x}%`);
+      const A = VERSIONS[a].name;
+      const B = VERSIONS[b].name;
+      handle.setAttribute("aria-valuenow", String(Math.round(x)));
+      handle.setAttribute(
+        "aria-valuetext",
+        x <= 0 ? `All ${B}` : x >= 100 ? `All ${A}` : `${Math.round(x)}% ${A}, ${Math.round(100 - x)}% ${B}`,
+      );
+    };
+    const fromPointer = (e) => {
+      const r = frames.getBoundingClientRect();
+      setX(((e.clientX - r.left) / r.width) * 100);
+    };
+    divider.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      divider.setPointerCapture(e.pointerId);
+      document.body.classList.add("is-dragging");
+      handle.focus({ preventScroll: true });
+      fromPointer(e);
+    });
+    divider.addEventListener("pointermove", (e) => divider.hasPointerCapture(e.pointerId) && fromPointer(e));
+    const drop = () => document.body.classList.remove("is-dragging");
+    divider.addEventListener("pointerup", drop);
+    divider.addEventListener("pointercancel", drop);
+    divider.addEventListener("lostpointercapture", drop);
+    handle.addEventListener("keydown", (e) => {
+      const step = { ArrowLeft: -2, ArrowDown: -2, ArrowRight: 2, ArrowUp: 2, PageDown: -10, PageUp: 10 }[e.key];
+      if (step !== undefined) setX(x + step);
+      else if (e.key === "Home") setX(0);
+      else if (e.key === "End") setX(100);
+      else return;
+      e.preventDefault();
+    });
+
+    // ── what is shown: the bar, the frames and the address all say the same ──
+    function render() {
+      root.classList.toggle("is-view", mode === "view");
+      root.classList.toggle("is-compare", mode === "compare");
+      for (const el of $$("[data-mode]")) el.setAttribute("aria-pressed", String(el.dataset.mode === mode));
+      for (const el of $$("button[data-v]")) el.setAttribute("aria-pressed", String(el.dataset.v === a));
+      pickA.value = a;
+      pickB.value = b;
+      $("tag-a").textContent = VERSIONS[a].name;
+      $("tag-b").textContent = VERSIONS[b].name;
+      $("open").href = VERSIONS[a].src;
+      $("say").textContent = mode === "view" ? VERSIONS[a].say : `${VERSIONS[a].prose} on the left, ${VERSIONS[b].prose} on the right`;
+      handle.setAttribute("aria-label", `Divider between ${VERSIONS[a].prose} and ${VERSIONS[b].prose}`);
+      setX(x);
+      if (mode === "compare") {
+        try {
+          sessionStorage.setItem("meridian:seen", "1");
+        } catch (e) {}
+      }
+      load(left, a);
+      if (mode === "compare") load(right, b);
+      const at = mode === "view" ? `?v=${a}` : `?a=${a}&b=${b}`;
+      if (location.search !== at) history.replaceState(null, "", location.pathname + at + location.hash);
+    }
+
+    for (const el of $$("[data-mode]")) {
+      el.addEventListener("click", () => {
+        mode = el.dataset.mode;
+        if (b === a) b = partner(a);
+        render();
+      });
+    }
+    for (const el of $$("button[data-v]")) {
+      el.addEventListener("click", () => {
+        a = el.dataset.v;
+        // (a version the other frame already holds is brought forward rather than loaded again)
+        if (right.dataset.v === a) {
+          [left, right] = [right, left];
+          left.classList.remove("is-right");
+          right.classList.add("is-right");
+        }
+        if (b === a) b = right.dataset.v && right.dataset.v !== a ? right.dataset.v : partner(a);
+        render();
+      });
+    }
+    const swap = () => {
+      [a, b] = [b, a];
+      [left, right] = [right, left];
+      left.classList.remove("is-right");
+      right.classList.add("is-right");
+      render();
+    };
+    $("swap").addEventListener("click", swap);
+    // a page chosen for one side that is already on the other changes places with it
+    pickA.addEventListener("change", () => {
+      if (pickA.value === b) return swap();
+      a = pickA.value;
+      render();
+    });
+    pickB.addEventListener("change", () => {
+      if (pickB.value === a) return swap();
+      b = pickB.value;
+      render();
+    });
+
+    // ── the width: the pages as they are on a desktop, or at a phone's 390 ──
+    for (const el of $$("[data-width]")) {
+      el.addEventListener("click", () => {
+        for (const o of $$("[data-width]")) o.setAttribute("aria-pressed", String(o === el));
+        document.body.classList.toggle("is-phone", el.dataset.width === "phone");
+      });
+    }
+
+    // ── scrolling together: the page under the pointer leads, the other follows to the same place ──
+    // (the same place, not the same pixels: the two pages differ in length wherever something changed, so each
+    // section the two share is matched top to top, and between them the scroll is shared out evenly)
+    const LINE = 1 / 3;
+    const sections = (win) =>
+      [...win.document.querySelectorAll("main > section[id], body > footer[id]")].map((el) => ({
+        id: el.id,
+        top: el.getBoundingClientRect().top + win.scrollY,
+      }));
+    const end = (win) => win.document.documentElement.scrollHeight;
+    function follow(from, to) {
+      const a = sections(from);
+      const b = new Map(sections(to).map((s) => [s.id, s.top]));
+      const pairs = [[0, 0]];
+      for (const s of a) {
+        const t = b.get(s.id);
+        if (t !== undefined && s.top > pairs.at(-1)[0] && t > pairs.at(-1)[1]) pairs.push([s.top, t]);
+      }
+      pairs.push([end(from), end(to)]);
+      const max = end(to) - to.innerHeight;
+      // (at either end of one page the other is at the same end, whatever its sections say)
+      if (from.scrollY <= 0 || from.scrollY >= end(from) - from.innerHeight - 1) {
+        const top = from.scrollY <= 0 ? 0 : Math.max(0, max);
+        if (Math.abs(top - to.scrollY) >= 1) to.__lenis ? to.__lenis.scrollTo(top, { immediate: true, force: true }) : to.scrollTo({ top, behavior: "instant" });
+        return;
+      }
+      const y = from.scrollY + from.innerHeight * LINE;
+      let i = 1;
+      while (i < pairs.length - 1 && pairs[i][0] < y) i++;
+      const [x0, y0] = pairs[i - 1];
+      const [x1, y1] = pairs[i];
+      const at = y0 + (x1 > x0 ? ((y - x0) / (x1 - x0)) * (y1 - y0) : 0);
+      const top = Math.round(Math.min(max, Math.max(0, at - to.innerHeight * LINE)));
+      if (Math.abs(top - to.scrollY) < 1) return;
+      if (to.__lenis) to.__lenis.scrollTo(top, { immediate: true, force: true });
+      else to.scrollTo({ top, behavior: "instant" });
+    }
+    const tryFollow = (from, to) => {
+      try {
+        if (from && to) follow(from, to);
+      } catch (e) {
+        // (a page that has navigated off this site, or is still loading, can't be followed)
+      }
+    };
+    let leader = null;
+    const one = $("one");
+    const two = $("two");
+    for (const frame of [one, two]) {
+      const other = () => (frame === one ? two : one);
+      const hook = () => {
+        const win = frame.contentWindow;
+        if (!win || !frame.dataset.v) return;
+        const lead = () => (leader = frame);
+        for (const type of ["pointermove", "pointerdown", "wheel", "touchstart", "keydown", "focusin"])
+          win.addEventListener(type, lead, { passive: true, capture: true });
+        win.addEventListener(
+          "scroll",
+          () => {
+            if (mode !== "compare" || leader !== frame || !sync.checked) return;
+            tryFollow(win, other().contentWindow);
+          },
+          { passive: true },
+        );
+        // a page that arrives while the other is already somewhere down its length catches up with it
+        if (mode === "compare" && sync.checked && other().contentDocument?.readyState === "complete") {
+          setTimeout(() => tryFollow(other().contentWindow, win), 400);
+        }
+      };
+      frame.addEventListener("load", hook);
+      if (frame.contentDocument?.readyState === "complete") hook();
+    }
+    sync.addEventListener("change", () => {
+      if (sync.checked && leader) tryFollow(leader.contentWindow, (leader === one ? two : one).contentWindow);
+    });
+
+    render();
+  </script>
+</body>
+</html>
