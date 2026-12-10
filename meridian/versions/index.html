@@ -470,20 +470,39 @@
     let leader = null;
     // the frames whose page has arrived (its load seen), and so can be followed
     const arrived = new Set();
-    // a frame sent elsewhere no longer leads and can't be followed until its next page arrives: the other page, if it
-    // was following it, keeps its own place from now on
+    // a frame sent elsewhere no longer leads and can't be followed until its next page arrives; while the two scroll
+    // together, the other page keeps to where this one was (it still shows its last page as it is sent away): if it
+    // was following this one, it is kept there instead, and if it is itself on its way to another page, that page
+    // opens there
     const leave = (frame) => {
+      const other = otherOf(frame);
+      const joined = mode === "compare" && sync.checked;
+      let was = joined && place?.frame === frame ? place.at : null;
+      try {
+        if (joined && !was && arrived.has(frame)) {
+          const mine = holds.get(frame);
+          was = mine?.at && performance.now() <= mine.until ? mine.at : snap(frame.contentWindow);
+        }
+      } catch (e) {
+        was = null;
+      }
       arrived.delete(frame);
       if (leader === frame) leader = null;
-      const other = otherOf(frame);
+      // (a hold is on a page, not a frame: this frame's has gone with its page, and the other's may have gone with
+      // the page it held, if that frame too has been sent elsewhere since)
+      holds.delete(frame);
+      if (holds.has(other) && !holds.get(other).alive()) holds.delete(other);
       const h = holds.get(other);
-      if (!h || h.at) return;
-      try {
-        if (!arrived.has(other)) throw 0;
-        h.at = snap(other.contentWindow);
-      } catch (e) {
-        holds.delete(other);
-      }
+      if (h) {
+        if (h.at) return;
+        try {
+          if (was) h.at = was;
+          else if (arrived.has(other)) h.at = snap(other.contentWindow);
+          else throw 0;
+        } catch (e) {
+          holds.delete(other);
+        }
+      } else if (was && !place && other.dataset.v && !arrived.has(other)) place = { frame: other, at: was };
     };
     // a frame is sent to its page with location.replace, never by setting src: that would add an entry to the
     // browser's history each time, and Back would then change the page under the bar instead of leaving
@@ -595,11 +614,18 @@
     // put somewhere is put back after each change, until it has been still for a while, someone takes hold of a
     // page, or something else has scrolled it
     const holds = new Map();
-    // (scrolled by something else: away from where it was put, though no longer or shorter)
+    // (how long a page goes on scrolling itself into a new layout after a change of width)
+    const SETTLING = 2500;
+    // (just turned on by a narrowing, before the pages have settled: the one that leads is not followed until then,
+    // or until someone takes hold of a page)
+    let quiet = false;
+    // (scrolled by something else: away from where it was put, though no longer or shorter; not counted while the page
+    // is still scrolling itself into its new layout after a change of width)
+    const elsewhere = (h, win) => h.y !== undefined && Math.abs(win.scrollY - h.y) > 2 && h.end === end(win) && performance.now() >= h.grace;
     const kept = (h, win) => {
       try {
         if (!h.alive() || performance.now() > h.until) return false;
-        return h.y === undefined || Math.abs(win.scrollY - h.y) <= 2 || h.end !== end(win);
+        return !elsewhere(h, win);
       } catch (e) {
         return false;
       }
@@ -617,10 +643,13 @@
             holds.delete(frame);
             continue;
           }
-          h.until = Math.min(h.cap, Math.max(h.until, performance.now() + 3000));
-          // (kept at a place, or with the other page, for as long as the two scroll together)
+          // (kept at a place until it has been still for a while; kept with the other page, while the two scroll
+          // together, until someone takes hold of one: on a slow device a page can lay itself out again long after it
+          // looked still)
           const other = otherOf(frame);
-          const from = h.at ?? (mode === "compare" && sync.checked && arrived.has(other) ? other.contentWindow : null);
+          const joined = mode === "compare" && sync.checked;
+          h.until = !h.at && joined ? h.cap : Math.min(h.cap, Math.max(h.until, performance.now() + 3000));
+          const from = h.at ?? (joined && arrived.has(other) ? other.contentWindow : null);
           tryFollow(from, win);
           try {
             h.y = win.scrollY;
@@ -629,16 +658,23 @@
         }
       });
     };
-    const hold = (frame, at = null) => {
+    const hold = (frame, at = null, grace = 0) => {
       const doc = frame.contentDocument;
       const v = frame.dataset.v;
       const now = performance.now();
-      holds.set(frame, { at, alive: () => frame.contentDocument === doc && frame.dataset.v === v, until: now + 10000, cap: now + 30000 });
+      holds.set(frame, {
+        at,
+        alive: () => frame.contentDocument === doc && frame.dataset.v === v,
+        until: now + 10000,
+        cap: now + 30000,
+        grace: now + grace,
+      });
       settle();
     };
     // (someone taking hold of a page lets go of it; the other, if it is being kept and the two scroll together, keeps
     // with this one from now on)
     const letGo = (frame) => {
+      quiet = false;
       holds.delete(frame);
       const h = holds.get(otherOf(frame));
       if (h && mode === "compare" && sync.checked) h.at = null;
@@ -761,8 +797,8 @@
         document.body.classList.toggle("is-phone", el.dataset.width === "phone");
         phoneStyle(left);
         phoneStyle(right);
-        if (at) hold(left, at);
-        if (mode === "compare" && right.dataset.v) hold(right);
+        if (at) hold(left, at, SETTLING);
+        if (mode === "compare" && right.dataset.v) hold(right, null, SETTLING);
         // (each page also keeps its own place while it settles, which a scroll still gliding at the click can leave
         // elsewhere: the one that follows lines up again once they have)
         if (mode === "compare" && sync.checked) lineUp();
@@ -863,8 +899,8 @@
             // (a page being kept in place that something else scrolls, though it is no longer or shorter, is let go
             // at once, before it next lays itself out: a scrollbar dragged, find in page)
             const h = holds.get(frame);
-            if (h && h.y !== undefined && Math.abs(win.scrollY - h.y) > 2 && h.end === end(win)) holds.delete(frame);
-            if (mode !== "compare" || leader !== frame || !sync.checked) return;
+            if (h && elsewhere(h, win)) holds.delete(frame);
+            if (mode !== "compare" || leader !== frame || !sync.checked || quiet) return;
             tryFollow(win, otherOf(frame).contentWindow);
           },
           { passive: true },
@@ -918,9 +954,10 @@
       clearTimeout(lining);
       lining = setTimeout(() => {
         lining = 0;
+        quiet = false;
         const follower = otherOf(leader ?? left);
         if (mode === "compare" && sync.checked && follower.dataset.v) hold(follower);
-      }, 2500);
+      }, SETTLING);
     };
     addEventListener("resize", () => lining && lineUp());
     const together = () => {
@@ -928,6 +965,7 @@
       // (turned on without lining up at once: each page is still keeping its own place, and the follower would only
       // be taken back; it moves once, when they have settled)
       sync.checked = true;
+      quiet = true;
       lineUp();
     };
     narrow.addEventListener("change", together);
