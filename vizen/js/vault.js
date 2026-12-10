@@ -20,7 +20,7 @@ export async function init() {
     const draw = (a) => {
       const q = Math.round(a / 10) * 10;
       if (q === drawn) return true;
-      const still = stage.helmetStill(paint, 480, 440, { az: q, el: 10, fill: 0.7, ss: 1 });
+      const still = stage.helmetStill(paint, 480, 440, { az: q, el: 10, fill: 0.7, ss: 1, samples: 3 });
       if (!still) return false;
       g.clearRect(0, 0, cv.width, cv.height); g.drawImage(still, 0, 0); drawn = q;
       return true;

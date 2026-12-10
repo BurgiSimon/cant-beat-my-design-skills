@@ -49,7 +49,7 @@ export async function init() {
     inten = new Float32Array(n); glyph = new Uint8Array(n); hot = new Uint8Array(n);
     // the silhouette at grid resolution: a still at a third of the canvas, squeezed onto the grid of cells
     const sw = Math.round(cols * cw / 3), sh = Math.round(rows * ch / 3);
-    const still = stage?.helmetStill?.('dust', sw, sh, { az: 0, el: 0, yaw: 180, fill: 0.8, ss: 1 });
+    const still = stage?.helmetStill?.('dust', sw, sh, { az: 0, el: 0, yaw: 180, fill: 0.8, ss: 1, samples: 1 });
     const hx = Math.floor(cols * 0.36);
     if (still) {
       const tmp = document.createElement('canvas'); tmp.width = cols; tmp.height = rows;

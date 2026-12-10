@@ -37,13 +37,16 @@ const url = `http://127.0.0.1:${server.address().port}/vizen/`;
 
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const shoot = async (viewport, file, css) => {
-  const page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "reduce" });
+  // drawn at twice the size and scaled down, on top of the samples the page averages itself: clean edges
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 2, reducedMotion: "reduce" });
   await page.goto(url, { waitUntil: "load" });
   await page.waitForFunction(() => document.documentElement.classList.contains("has-gl"), null, { timeout: 180000 });
   if (css) await page.addStyleTag({ content: css });
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(4000);   // the stills and a full-quality frame
-  await page.screenshot({ path: path.join(IMG, file), type: "jpeg", quality: file === "rider.jpg" ? 84 : 82 });
+  // the settled picture (all its samples averaged), then a moment for the stills
+  await page.waitForFunction(() => document.documentElement.dataset.gl === "settled", null, { timeout: 600000 });
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: path.join(IMG, file), type: "jpeg", quality: file === "rider.jpg" ? 84 : 82, scale: "css" });
   console.log(`  vizen/assets/img/${file}`);
   await page.close();
 };
