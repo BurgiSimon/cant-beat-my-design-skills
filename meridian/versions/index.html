@@ -616,14 +616,13 @@
     // put somewhere is put back after each change, until it has been still for a while, someone takes hold of a
     // page, or something else has scrolled it
     const holds = new Map();
-    // (how long a page goes on scrolling itself into a new layout after a change of width)
+    // (how long each page's own script goes on keeping its place after a change of width)
     const SETTLING = 2500;
     // (just turned on by a narrowing, before the pages have settled: the one that leads is not followed until then,
     // or until someone takes hold of a page)
     let quiet = false;
-    // (scrolled by something else: away from where it was put, though no longer or shorter; not counted while the page
-    // is still scrolling itself into its new layout after a change of width)
-    const elsewhere = (h, win) => h.y !== undefined && Math.abs(win.scrollY - h.y) > 2 && h.end === end(win) && performance.now() >= h.grace;
+    // (scrolled by something else: away from where it was put, though no longer or shorter)
+    const elsewhere = (h, win) => h.y !== undefined && Math.abs(win.scrollY - h.y) > 2 && h.end === end(win);
     const kept = (h, win) => {
       try {
         if (!h.alive() || performance.now() > h.until) return false;
@@ -660,7 +659,7 @@
         }
       });
     };
-    const hold = (frame, at = null, grace = 0) => {
+    const hold = (frame, at = null) => {
       const doc = frame.contentDocument;
       const v = frame.dataset.v;
       const now = performance.now();
@@ -669,7 +668,6 @@
         alive: () => frame.contentDocument === doc && frame.dataset.v === v,
         until: now + 10000,
         cap: now + 30000,
-        grace: now + grace,
       });
       settle();
     };
@@ -807,8 +805,8 @@
         document.body.classList.toggle("is-phone", el.dataset.width === "phone");
         phoneStyle(left);
         phoneStyle(right);
-        if (at) hold(left, at, SETTLING);
-        if (mode === "compare" && right.dataset.v) hold(right, null, SETTLING);
+        if (at) hold(left, at);
+        if (mode === "compare" && right.dataset.v) hold(right);
         // (each page's own script also keeps its place while it settles, which can leave the two apart: the one that
         // follows lines up again once they have)
         if (mode === "compare" && sync.checked) lineUp();
