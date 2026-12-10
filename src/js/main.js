@@ -8,7 +8,9 @@
 import { initHeader } from "./core/header.js";
 import { initReveal } from "./core/reveal.js";
 import { initHeroParallax } from "./core/parallax.js";
+import { initSmoothScroll } from "./core/smooth.js";
 
+initSmoothScroll();
 initHeader();
 initReveal();
 initHeroParallax();

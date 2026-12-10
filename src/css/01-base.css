@@ -20,6 +20,16 @@ html {
     scroll-behavior: smooth;
   }
 }
+/* Lenis glides the wheel on a mouse or trackpad (js/core/smooth.js). Its own
+   rules: it sets positions instantly, so the smoothing above still serves the
+   anchors, and a stopped page (menu open) can't be scrolled by hand either. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
 body {
   margin: 0;
   min-height: 100vh;

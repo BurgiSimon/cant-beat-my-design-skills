@@ -92,6 +92,10 @@ The Mist mark is a circle cut into four horizontal bars (see `header.html`).
 - `data-reveal` on blocks (`="fade"` / `="scale"` variants); put `data-reveal-stagger` on a parent to
   cascade its children. Only reveal meaningful blocks — not every line.
 - Hover: 160–280ms; reveals: 800ms `--ease-out`. Ambient loops slow (≥ 3s) and subtle.
+- Scrolling: on a mouse or trackpad the wheel glides (Lenis, `src/js/core/smooth.js`); touch keeps native
+  momentum. Anchors and module scrolls stay native (`scrollTo`, `scrollIntoView`) and Lenis follows them.
+  A scroll box with `overscroll-behavior: contain` keeps its own wheel; anything laid over the page
+  calls `holdScroll()` / `releaseScroll()` (as the mobile menu does).
 - Under `prefers-reduced-motion: reduce` everything is static and fully visible; JS checks
   `reducedMotion()` before starting timers or counters.
 
@@ -111,12 +115,14 @@ src/pages/*.html           pages; include partials with <!-- @include path -->
 src/partials/              header.html, footer.html, head-common.html, sections/*.html
 src/css/NN-name.css        concatenated in filename order → css/styles.css
 src/js/main.js             entry; core/* run everywhere; modules/<name>.js load for [data-module="name"]
+src/js/vendor/             Lenis, vendored (MIT), loaded only where the wheel glides
 src/assets/                fonts, images (webp), icons
 src/static/                copied to the site root
 ```
 
 - Section CSS is scoped under the section's root class (`.pricing`, `.pricing__card`, `.pricing__card--featured`).
-- Modules: `export default function init(root) {}`; idempotent; no external libraries or CDNs.
+- Modules: `export default function init(root) {}`; idempotent; no external libraries or CDNs (Lenis,
+  vendored in `src/js/vendor/`, is the one exception).
 - Links: home anchors as `./#pricing` (works from every page); pages as `signup.html`, `signin.html`.
   No dead links and no `href="#"`.
 

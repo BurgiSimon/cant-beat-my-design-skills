@@ -270,7 +270,10 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   art, preloaded hero image, minified and cache-busted CSS.
 - Favicon (adapts to light/dark tabs), touch icons, web manifest, Open Graph image, sitemap, robots,
   FAQ and product structured data.
-- Deep links land instantly (smooth scrolling switches on after load); print styles hide the fixed
+- Smooth scrolling: on a mouse or trackpad the wheel glides (Lenis); touch keeps its native momentum and
+  reduced motion turns it off. Anchor links, deep links and a key or click mid-glide still go straight
+  where they point, and the open mobile menu holds the page still.
+- Deep links land instantly (smooth anchor scrolling switches on after load); print styles hide the fixed
   chrome and keep headings legible.
 
 ## Credits
@@ -279,6 +282,7 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   Mist (licences in `src/assets/fonts/`); [Mona Sans](https://github.com/github/mona-sans) and
   [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) for the picker (licences in
   `picker/assets/fonts/`). All under the SIL Open Font License.
+- Mist's smooth scrolling: [Lenis](https://github.com/darkroomengineering/lenis) 1.3 (MIT), vendored in `src/js/vendor/`.
 - Landscape art: adapted from a wallpaper published on wallpapers.com (sky replaced, birds removed,
   mist added). Check its licence before using this site commercially.
 - AsterPay: [Satoshi](https://www.fontshare.com/fonts/satoshi) (ITF Free Font License), loaded from Fontshare's CDN
