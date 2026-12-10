@@ -215,7 +215,33 @@ const meridianCompare = async (page) => {
   await page.waitForTimeout(1500);
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, vizen, unorouter, offform, oquro, crestora, lansen, meridian, "meridian-refined": meridianRefined, "meridian-compare": meridianCompare })) {
+// Meridian, impeccable: its engraved station canopy and the departures board hung from it, the board held at rest
+// (its own pause, kept for the session) so no card is caught mid-turn, the headline, copy and header taken off.
+const meridianImpeccable = async (page) => {
+  await page.addInitScript(() => sessionStorage.setItem("meridian:board-held", "1"));
+  await page.goto(`${site}/meridian-impeccable/`, { waitUntil: "load" });
+  await page.waitForFunction(() => document.documentElement.classList.contains("is-ready"), null, { timeout: 20000 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.addStyleTag({ content: ".skip, .header, .hero__inner, .hero__caption, main > :not(.hero), .footer, .board__hold { display: none !important; } html, body { overflow: hidden !important; }" });
+  await page.waitForTimeout(1500);
+};
+
+// Meridian, compared again: the same framing for the Impeccable pass, the original's hero on the left (its globe) and
+// the Impeccable one's on the right (its engraved canopy), the headline and copy taken off both, the bar and tags too.
+const meridianImpeccableCompare = async (page) => {
+  await page.addInitScript(() => sessionStorage.setItem("meridian:board-held", "1"));
+  await page.goto(`${site}/meridian-impeccable/compare/`, { waitUntil: "load" });
+  await page.addStyleTag({ content: ".bar, .tags { display: none !important; } .stage { inset: 0 !important; height: 100vh !important; } .frames { --tags-h: 0px; }" });
+  for (const id of ["before", "after"]) {
+    const frame = await (await page.$(`#${id}`)).contentFrame();
+    await frame.waitForFunction(() => document.documentElement.classList.contains("is-ready"), null, { timeout: 20000 });
+    await frame.evaluate(() => document.fonts.ready);
+    await frame.addStyleTag({ content: ".skip, .header, .hero__inner > *, .hero__caption, .hero__ticker, .hero__foot, main > :not(.hero), .footer { visibility: hidden !important; }" });
+  }
+  await page.waitForTimeout(1500);
+};
+
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, vizen, unorouter, offform, oquro, crestora, lansen, meridian, "meridian-refined": meridianRefined, "meridian-compare": meridianCompare, "meridian-impeccable": meridianImpeccable, "meridian-impeccable-compare": meridianImpeccableCompare })) {
   if (only.length && !only.includes(name)) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go);
   await shoot(TALL, `stills/${name}-tall.jpg`, go);
