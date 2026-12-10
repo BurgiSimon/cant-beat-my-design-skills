@@ -333,3 +333,19 @@
 .js .cta[data-waiting] .cta__count:not(.flap) {
   visibility: hidden;
 }
+/* and while it waits, each unseen time already takes the box its five flaps will (12-flap.css: a row of cards
+   var(--flap-h) high on the baseline of a line set solid), so nothing on the page moves when they arrive, not even for
+   a reader who has jumped to the foot of the page before the section started */
+.js .cta[data-waiting] .cta__time:not(.flap),
+.js .cta[data-waiting] .cta__count:not(.flap) {
+  display: inline-block;
+  vertical-align: middle;
+  min-width: calc(var(--flap-h, 30px) * 0.68 * 5 + 8px);
+  line-height: 1;
+}
+.js .cta[data-waiting] .cta__time:not(.flap)::before,
+.js .cta[data-waiting] .cta__count:not(.flap)::before {
+  content: "";
+  display: inline-block;
+  height: var(--flap-h, 30px);
+}
