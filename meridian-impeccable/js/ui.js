@@ -1,6 +1,6 @@
 // Page-wide small things: a cursor that says what a click will do, magnetic buttons, anchors that glide (and open
-// the tab they point at), the header's wheel turning with the page, a tab title that waits, a note in the console.
-import { $, $$, calm, fine, gsap, loop, damp, pointer, scrollTo, on, emit, onScreen } from "./core.js";
+// the tab they point at), the header's wheel turning with the page, a note in the console.
+import { $, $$, calm, fine, gsap, pointer, scrollTo, on, emit, onScreen } from "./core.js";
 
 export default function init() {
   anchors();
@@ -10,7 +10,6 @@ export default function init() {
   }
   wheels();
   liveDots();
-  tabTitle();
   console.log(
     "%c❂ meridian%c\nAll aboard. The 18:04 to Shipped leaves from platform 1 — and if you're reading the source, you're already on it.",
     "font: 600 15px Newsreader, Georgia, serif; color: #111",
@@ -45,29 +44,34 @@ function anchors() {
   });
 }
 
+// a dot on the pointer and, over something that says what a click does ([data-cursor]), that word in a label below
+// and to the right of it. Both sit exactly where the pointer is, never trailing it, so the label can never pass over
+// the point being clicked; they move only when the pointer does (a frame at most), with no loop running at rest.
 function cursor() {
   const el = $(".cursor");
   if (!el) return;
   const dot = $(".cursor__dot", el);
-  const ring = $(".cursor__ring", el);
   const label = $(".cursor__label", el);
   document.documentElement.classList.add("has-cursor");
   el.classList.add("is-hidden");
   addEventListener("pointermove", () => el.classList.remove("is-hidden"), { once: true });
-  const pos = { rx: pointer.x, ry: pointer.y };
-  // written to a tenth of a pixel, and only when that changes: once the ring has caught up there is nothing to restyle
-  let last = "";
-  loop((t, dt) => {
-    pos.rx = damp(pos.rx, pointer.x, 16, dt);
-    pos.ry = damp(pos.ry, pointer.y, 16, dt);
+  let queued = false;
+  const place = () => {
+    queued = false;
     const at = `${pointer.x}px ${pointer.y}px`;
-    const lag = `${pos.rx.toFixed(1)}px ${pos.ry.toFixed(1)}px`;
-    if (at + lag === last) return;
-    last = at + lag;
     dot.style.translate = at;
-    ring.style.translate = lag;
-    label.style.translate = lag;
-  });
+    label.style.translate = at;
+  };
+  place();
+  addEventListener(
+    "pointermove",
+    () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(place);
+    },
+    { passive: true },
+  );
   const INTERACTIVE = 'a, button, [role="tab"], [role="switch"], summary, label, input, select, textarea, [data-cursor]';
   let forced = null; // a label a module asks for (the footer's engine)
   let hovered = null;
@@ -89,8 +93,6 @@ function cursor() {
     el.classList.toggle("is-link", !!forced);
     show();
   });
-  document.addEventListener("pointerdown", () => el.classList.add("is-down"));
-  document.addEventListener("pointerup", () => el.classList.remove("is-down"));
   document.addEventListener("pointerleave", () => el.classList.add("is-hidden"));
   document.addEventListener("pointerenter", () => el.classList.remove("is-hidden"));
 }
@@ -134,12 +136,4 @@ function wheels() {
 function liveDots() {
   if (calm) return;
   for (const dot of $$(".dot--live")) onScreen(dot, (seen) => dot.classList.toggle("is-away", !seen), "0px");
-}
-
-// a quiet tab: when you leave, the title waits for you
-function tabTitle() {
-  const original = document.title;
-  document.addEventListener("visibilitychange", () => {
-    document.title = document.hidden ? "Mind the gap — Meridian is holding your seat" : original;
-  });
 }

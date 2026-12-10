@@ -58,6 +58,7 @@
   --sepia-4: #d8c6b4;
   --sepia-wash: #f6efe7;     /* tinted fills */
   --sepia-tint: rgba(74, 45, 27, 0.06);
+  --engrave: #43291a;        /* Engraving Ink: the plate's line work and hatching */
 
   /* ── the departures board ── */
   --board: #1b130e;
@@ -660,7 +661,8 @@ textarea.input {
   color: var(--signal);
 }
 
-/* ── reveals (rest visible without scripts and under reduced motion) ── */
+/* ── reveals (rest visible without scripts and under reduced motion). Section titles are not among them: a heading
+   is set in place and is there at rest; only objects come in ── */
 .js:not(.is-calm) [data-reveal] {
   opacity: 0;
   transform: translateY(28px);
@@ -675,16 +677,15 @@ textarea.input {
   opacity: 1;
   transform: none;
 }
-.js:not(.is-calm) [data-split]:not(.is-split) {
-  opacity: 0;
-}
 .split-line {
   overflow: hidden;
   padding-bottom: 0.08em;
   margin-bottom: -0.08em;
 }
 
-/* ── the cursor (fine pointers only) ── */
+/* ── the cursor (fine pointers only): a dot on the pointer, and where a click does something particular, a label that
+   says what (Drag, Read, Back to the start). The label rides below and to the right of the pointer, clear of the
+   point being clicked; nothing trails or rings the pointer ── */
 .cursor {
   display: none;
 }
@@ -696,7 +697,6 @@ textarea.input {
   pointer-events: none;
 }
 .cursor__dot,
-.cursor__ring,
 .cursor__label {
   position: absolute;
   top: 0;
@@ -711,33 +711,23 @@ textarea.input {
   background: var(--ink);
   transition: opacity 0.2s, scale 0.3s var(--ease-out);
 }
-.cursor__ring {
-  width: 34px;
-  height: 34px;
-  margin: -17px 0 0 -17px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.28);
-  transition: scale 0.45s var(--ease-out), opacity 0.3s, box-shadow 0.3s;
-}
 .cursor__label {
-  margin: 22px 0 0 18px;
-  padding: 5px 9px 4px;
+  margin: 24px 0 0 20px;
+  padding: 5px 10px 4px;
   border-radius: 999px;
   background: var(--ink);
   color: #fff;
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
   opacity: 0;
   scale: 0.7;
   transform-origin: 0 0;
   transition: opacity 0.25s, scale 0.35s var(--ease-out);
-}
-.cursor.is-link .cursor__ring {
-  scale: 1.5;
-  box-shadow: inset 0 0 0 1px rgba(74, 45, 27, 0.5);
 }
 .cursor.is-link .cursor__dot {
   scale: 0.5;
@@ -746,17 +736,11 @@ textarea.input {
   opacity: 1;
   scale: 1;
 }
-.cursor.is-down .cursor__ring {
-  scale: 0.8;
-}
 .cursor.is-hidden > * {
   opacity: 0 !important;
 }
 .cursor.on-dark .cursor__dot {
   background: var(--flap);
-}
-.cursor.on-dark .cursor__ring {
-  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.45);
 }
 .cursor.on-dark .cursor__label {
   background: var(--flap);
@@ -1008,9 +992,7 @@ textarea.input {
   display: grid;
 }
 .menu__nav a {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
+  display: block;
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
   font-family: var(--serif);
@@ -1018,12 +1000,6 @@ textarea.input {
   font-size: 34px;
   letter-spacing: -0.02em;
   color: var(--ink);
-}
-.menu__no {
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--sepia-2);
 }
 .menu__end {
   display: grid;
@@ -1059,10 +1035,22 @@ textarea.input {
   box-shadow: 0 1px 0 var(--hairline);
   transform: none;
 }
+/* the open menu carries its own Get a ticket, full width at its foot: the bar's goes while it is open, so there is
+   one (the menu button stays where it was) */
+.has-menu .header__cta {
+  visibility: hidden;
+}
 
 @media (max-width: 1020px) {
   .header__nav a {
     padding: 8px 9px;
+  }
+}
+/* the Depot (About, the Journal, the telegram) joins the bar from 1024px: narrower, its sixth link would squeeze Sign
+   in onto two lines. Below that the footer's Depot column carries it, and under 900px the menu does */
+@media (max-width: 1023px) {
+  .header__nav a[data-nav="depot"] {
+    display: none;
   }
 }
 @media (max-width: 900px) {
@@ -1110,6 +1098,34 @@ textarea.input {
   }
 }
 
+/* on touch, the small controls in the bar take a 44px target without changing how they look: the round menu button
+   gets an invisible pad round it, and Get a ticket (whose ink is clipped to its pill) a clear band above and below
+   its 38px pill */
+@media (pointer: coarse) {
+  .header__menu {
+    position: relative;
+  }
+  .header__menu::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+  }
+  .header__cta {
+    --h: 44px;
+    border-block: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .header__signin {
+    position: relative;
+  }
+  .header__signin::before {
+    content: "";
+    position: absolute;
+    inset: -3px -6px;
+  }
+}
+
 /* ── 12-flap.css ── */
 /* The split-flap display (js/flap.js). Size a display with --flap-h (cell height), on the display or on any ancestor
    (a board sizes all its displays at once), and --flap-w (cell width); the character is set at ~0.66 of the height.
@@ -1136,6 +1152,8 @@ textarea.input {
   position: relative;
   width: var(--flap-w);
   height: var(--flap-size);
+  /* a card is a world of its own: a character changing on it lays out and restyles that card, never the board */
+  contain: size layout style;
   border-radius: 3px;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
 }
@@ -1247,8 +1265,9 @@ textarea.input {
 }
 
 /* ── 20-hero.css ── */
-/* The hero: the footer's promise as the page's headline, over a faint globe of meridians, and below it the
-   departures board: the crew's projects as a station shows them, on split-flap cards that clatter as work moves. */
+/* The hero: the footer's promise as the page's headline, and below it the station canopy the departures board hangs
+   from (an iron lattice girder with a fretted valance, engraved in the footer's hand), the board showing the crew's
+   projects as a station shows them, on split-flap cards that clatter as work moves. */
 
 .hero {
   position: relative;
@@ -1257,86 +1276,18 @@ textarea.input {
   overflow: clip;
   isolation: isolate;
 }
-.hero__globe {
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  top: calc(var(--header-h) - 40px);
-  width: min(1100px, 130vw);
-  aspect-ratio: 1;
-  translate: -50% 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 2s var(--ease-out);
-}
-.hero__globe.is-on {
-  opacity: 1;
-}
-/* paper fades the globe out toward the board */
-.hero::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: auto 0 0;
-  height: 55%;
-  background: linear-gradient(transparent, var(--paper) 45%);
-  pointer-events: none;
-}
 .hero__inner {
   display: grid;
+  /* a track that never grows past the page: long words (or a reader's own text spacing) wrap instead of widening it */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   text-align: center;
 }
-.hero__pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 34px;
-  padding: 0 6px 0 14px;
-  border-radius: 999px;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-sm);
-  font-size: 13px;
-  color: var(--ink-2);
-  white-space: nowrap; /* a fixed-height capsule: its words never wrap inside it */
-}
-.hero__pill-sep {
-  width: 1px;
-  height: 14px;
-  background: var(--line-strong);
-}
-.hero__pill-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: var(--sepia-wash);
-  color: var(--sepia);
-  font-weight: 500;
-  transition: background-color var(--dur) var(--ease-out);
-}
-.hero__pill-link svg {
-  width: 12px;
-  height: 12px;
-  transition: transform 0.45s var(--ease-out);
-}
-.hero__pill-link:hover {
-  background: var(--sepia-4);
-}
-.hero__pill-link:hover svg {
-  transform: translateX(2px);
-}
 .hero__title {
-  margin-top: 28px;
   max-width: 12ch;
 }
 .hero__line {
   display: block;
-  /* the two lines are written as two lines: the entrance's word boxes measure a hair wider than the text, and a
-     line that only just fits would otherwise wrap while they are in place and jump back when they go */
-  white-space: nowrap;
 }
 .hero__title em {
   position: relative;
@@ -1354,7 +1305,7 @@ textarea.input {
     linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.5px no-repeat,
     repeating-linear-gradient(90deg, rgba(110, 74, 51, 0.55) 0 1.5px, transparent 1.5px 7px) top / 100% 5px no-repeat;
   transform-origin: 0 50%;
-  transition: transform 1.1s var(--ease-out) 0.9s;
+  transition: transform 1.1s var(--ease-out) 0.5s;
 }
 .js:not(.is-calm) .hero:not(.is-in) .hero__title em::after {
   transform: scaleX(0);
@@ -1373,28 +1324,47 @@ textarea.input {
 .hero__note {
   margin-top: 18px;
 }
-
-/* the entrance (hero.js plays it; without scripts or under reduced motion it simply shows) */
-.js:not(.is-calm) .hero:not(.is-in) [data-hero-in] {
-  opacity: 0;
-  transform: translateY(18px);
-}
-.js:not(.is-calm) .hero [data-hero-in] {
-  transition:
-    opacity 1s var(--ease-out) var(--d, 0s),
-    transform 1.2s var(--ease-out) var(--d, 0s);
-}
-.js:not(.is-calm) .hero:not(.is-in) [data-hero-title] {
-  opacity: 0;
-}
+/* the headline, lede and buttons are there at first paint; only the board is hoisted into place (hero.js plays it;
+   without scripts or under reduced motion it simply hangs there) */
 .js:not(.is-calm) .hero:not(.is-in) .board {
   opacity: 0;
   transform: translateY(40px) rotateX(10deg);
 }
 
+/* ── the canopy: a full-bleed girder in Engraving Ink, its nameplate lettered with the release ── */
+.hero__canopy {
+  position: relative;
+  margin-top: clamp(56px, 8vw, 96px);
+  color: var(--engrave, #43291a);
+}
+.hero__girder {
+  width: 100%;
+  height: 106px;
+}
+/* lettered on the plate the girder carries (drawn at 272 x 32 in the svg, centred under the headline) */
+.hero__notice {
+  position: absolute;
+  left: 50%;
+  top: 27.5px;
+  width: 266px;
+  height: 32px;
+  margin-left: -134px;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sepia-ink);
+  white-space: nowrap;
+}
+
 /* ── the departures board ── */
 .hero__stage {
-  margin-top: clamp(56px, 8vw, 96px);
+  /* the board hangs this far below the valance's points, on the two rods the canopy drops to its frame */
+  margin-top: 28px;
   margin-inline: auto;
   perspective: 1600px;
   /* the board sizes itself from the room the stage gives it */
@@ -1402,8 +1372,28 @@ textarea.input {
 }
 /* scrolling away, hero.js tips this back like a sign overhead; the board's own entrance is CSS, on the board */
 .hero__tilt {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
   perspective: 1600px;
   transform-origin: 50% 0;
+}
+/* the rods: from the girder's bottom chord, past the valance, down onto the board's frame (they stay when the board
+   is hoisted in, and tip back with it as it goes overhead) */
+.board__hanger {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% - 6px);
+  left: 22px;
+  width: 16px;
+  height: 78px;
+  color: var(--engrave, #43291a);
+  pointer-events: none;
+}
+.board__hanger--r {
+  left: auto;
+  right: 22px;
 }
 .board {
   /* every flap on the board (headers and no-JS text too) is sized from one figure: the cell height at which the
@@ -1435,7 +1425,8 @@ textarea.input {
     inset 0 0 0 1px rgba(255, 240, 220, 0.04),
     0 2px 4px rgba(46, 26, 14, 0.2),
     0 30px 60px -20px rgba(46, 26, 14, 0.45),
-    0 60px 120px -40px rgba(46, 26, 14, 0.35);
+    /* the long drop ends short of the caption, so it reads on paper rather than in the board's shade */
+    0 40px 64px -32px rgba(46, 26, 14, 0.28);
   transform-origin: 50% 0;
   transition:
     opacity 1.1s var(--ease-out) 0.35s,
@@ -1455,9 +1446,10 @@ textarea.input {
 }
 .board__head {
   display: flex;
+  flex-wrap: wrap; /* a reader's own text spacing may need a second line */
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 10px 24px;
   padding: 0 2px 16px;
   border-bottom: 1px solid rgba(243, 232, 210, 0.1);
 }
@@ -1500,6 +1492,65 @@ textarea.input {
   font-size: 11px;
   color: var(--flap-dim);
 }
+/* paused, the clock keeps the minute but stops counting the seconds */
+.board.is-held .board__sec {
+  visibility: hidden;
+}
+/* Pause: holds the whole board (its rows, the ticker, the flaps and the seconds) until pressed again, for this visit;
+   shown by hero.js, which runs the board (with nothing running there is nothing to hold) */
+.board__hold {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 26px;
+  margin-left: auto;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--flap-dim);
+  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.16);
+  transition:
+    color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+.board__hold:hover,
+.board__hold[aria-pressed="true"] {
+  color: var(--flap);
+  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.42);
+}
+.board__hold:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+.board__hold[hidden] {
+  display: none;
+}
+.board__hold-icon {
+  width: 10px;
+  height: 10px;
+  fill: currentColor;
+}
+.board__hold-run,
+.board__hold[aria-pressed="true"] .board__hold-pause {
+  display: none;
+}
+.board__hold[aria-pressed="true"] .board__hold-run {
+  display: inline;
+}
+/* on touch, a 44px target round the small pill, without changing how it looks */
+@media (pointer: coarse) {
+  .board__hold::before {
+    content: "";
+    position: absolute;
+    inset: -9px -4px;
+    border-radius: 999px;
+  }
+}
 .board__table {
   padding: 14px 0 6px;
   border-radius: 6px;
@@ -1517,8 +1568,9 @@ textarea.input {
 .board__cols {
   padding: 0 2px 10px;
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--flap-dim);
 }
@@ -1626,9 +1678,9 @@ textarea.input {
   border-radius: 3px;
   background: var(--amber);
   color: var(--board);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .board__ticker {
@@ -1660,21 +1712,24 @@ textarea.input {
 :is(.no-js, .is-calm) .board__ticker {
   mask-image: linear-gradient(90deg, #000 94%, transparent);
 }
-/* the board holds still while you read it (pointer over it, or keyboard focus on its table), and its loops rest
-   while they are off screen; hero.js holds the rows and the clock the same way */
-.board:is(:hover, :focus-within) :is(.board__ticker-run, .board__rem .flap__row),
-.board:is(:hover, :focus-within) .board__row::before,
+/* the board holds still while you read it (pointer on its rows or ticker, or keyboard focus on its table), while it
+   is paused, and while its loops are off screen; hero.js holds the rows and the clock the same way */
+.board:is(.is-held, :has(.board__table:hover, .board__foot:hover, .board__table:focus)) :is(.board__ticker-run, .board__rem .flap__row),
+.board:is(.is-held, :has(.board__table:hover, .board__foot:hover, .board__table:focus)) .board__row::before,
 .board__foot.is-off .board__ticker-run,
 .board__row.is-off .board__rem .flap__row,
 .board__row.is-off::before {
   animation-play-state: paused;
 }
+/* the caption under the board: clear of its shadow, in body ink with the hint a step quieter (both 4.5:1 or more on
+   the paper as rendered under the board) */
 .hero__caption {
-  margin-top: 22px;
+  margin-top: 48px;
   text-align: center;
+  color: var(--text);
 }
 .hero__caption-hint {
-  color: var(--quiet);
+  color: var(--muted);
 }
 
 /* the layouts, by the room the stage has: five columns; four (the line goes); then time and destination, with the
@@ -1785,34 +1840,16 @@ textarea.input {
   }
 }
 @media (max-width: 400px) {
-  /* a phone's measure: the pill keeps to one line and the headline to its two */
-  .hero__pill {
-    gap: 8px;
-    padding-left: 12px;
-    font-size: 12px;
-  }
-  .hero__pill-link {
-    padding: 0 8px;
-  }
+  /* a phone's measure: the headline keeps to its two lines */
   .hero__title {
     font-size: clamp(36px, 12.4vw, 48px);
-  }
-}
-/* on touch, the "What's new" chip answers a finger-sized tap, not just its 24px capsule */
-@media (max-width: 720px), (pointer: coarse) {
-  .hero__pill-link {
-    position: relative;
-  }
-  .hero__pill-link::before {
-    content: "";
-    position: absolute;
-    inset: -8px -4px;
   }
 }
 
 /* ── 21-proof.css ── */
 /* Proof: who runs on Meridian, as a line of crests drifting past like the names of stations from a window. The
-   drift hurries with the scroll and leans with its speed. */
+   drift is a plain CSS animation the compositor runs (one set of names, then the copy that follows it seamlessly);
+   proof.js sets its pace, eases it to a stop under a pointer or the Pause button, and rests it off screen. */
 
 .proof {
   padding: clamp(24px, 4vw, 40px) 0 clamp(80px, 10vw, 128px);
@@ -1841,7 +1878,18 @@ textarea.input {
 .proof__run {
   display: flex;
   width: max-content;
-  will-change: transform;
+}
+.js:not(.is-calm) .proof__run {
+  animation: proof-drift var(--proof-dur, 90s) linear infinite;
+}
+/* (where the animation cannot be reached from script, the same stops by class) */
+.proof__run:is(.is-stopped, .is-away) {
+  animation-play-state: paused;
+}
+@keyframes proof-drift {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 .proof__run li {
   display: inline-flex;
@@ -1873,14 +1921,17 @@ textarea.input {
   margin-top: 16px;
 }
 .proof__hold {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 26px;
-  padding: 4px 11px;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 12px;
   border-radius: 999px;
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
   transition:
@@ -1895,9 +1946,18 @@ textarea.input {
   display: none;
 }
 .proof__hold-icon {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   fill: currentColor;
+}
+/* on touch, a 44px target round the small pill, without changing how it looks */
+@media (pointer: coarse) {
+  .proof__hold::before {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+    border-radius: 999px;
+  }
 }
 .proof__hold-play,
 .proof__hold.is-held .proof__hold-pause {

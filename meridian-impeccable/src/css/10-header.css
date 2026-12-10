@@ -221,9 +221,7 @@
   display: grid;
 }
 .menu__nav a {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
+  display: block;
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
   font-family: var(--serif);
@@ -231,12 +229,6 @@
   font-size: 34px;
   letter-spacing: -0.02em;
   color: var(--ink);
-}
-.menu__no {
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--sepia-2);
 }
 .menu__end {
   display: grid;
@@ -272,10 +264,22 @@
   box-shadow: 0 1px 0 var(--hairline);
   transform: none;
 }
+/* the open menu carries its own Get a ticket, full width at its foot: the bar's goes while it is open, so there is
+   one (the menu button stays where it was) */
+.has-menu .header__cta {
+  visibility: hidden;
+}
 
 @media (max-width: 1020px) {
   .header__nav a {
     padding: 8px 9px;
+  }
+}
+/* the Depot (About, the Journal, the telegram) joins the bar from 1024px: narrower, its sixth link would squeeze Sign
+   in onto two lines. Below that the footer's Depot column carries it, and under 900px the menu does */
+@media (max-width: 1023px) {
+  .header__nav a[data-nav="depot"] {
+    display: none;
   }
 }
 @media (max-width: 900px) {
@@ -320,5 +324,33 @@
   }
   .no-js .header__logo .logo__word {
     font-size: 21px;
+  }
+}
+
+/* on touch, the small controls in the bar take a 44px target without changing how they look: the round menu button
+   gets an invisible pad round it, and Get a ticket (whose ink is clipped to its pill) a clear band above and below
+   its 38px pill */
+@media (pointer: coarse) {
+  .header__menu {
+    position: relative;
+  }
+  .header__menu::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+  }
+  .header__cta {
+    --h: 44px;
+    border-block: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .header__signin {
+    position: relative;
+  }
+  .header__signin::before {
+    content: "";
+    position: absolute;
+    inset: -3px -6px;
   }
 }

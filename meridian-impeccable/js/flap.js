@@ -9,7 +9,19 @@
 //
 // The element keeps a visually hidden copy of its current text for assistive tech; the cells are aria-hidden.
 // Under reduced motion every set() lands at once. A resting cell is flat (no leaves, no 3D); only a turning one is.
+// Only a cell whose character changes turns, and at most TURNING cells (on every display on the page together) turn
+// at once: the rest wait for a free spindle, so a whole board landing together runs as a ripple, not one long frame.
 import { calm } from "./core.js";
+
+const TURNING = 40;
+let turning = 0;
+const queue = [];
+const spindle = () => (turning < TURNING ? (turning++, Promise.resolve()) : new Promise((go) => queue.push(go)));
+const release = () => {
+  const next = queue.shift();
+  if (next) next();
+  else turning--;
+};
 
 export const SPINDLE = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.-+&/%·→✓";
 
@@ -97,9 +109,15 @@ export class Flap {
     cell.busy = job;
     return new Promise((resolve) => {
       const go = async () => {
-        for (const next of steps) {
-          if (cancelled) return resolve();
-          await flipOnce(cell, next, speed);
+        if (cancelled) return resolve();
+        await spindle();
+        try {
+          for (const next of steps) {
+            if (cancelled) break;
+            await flipOnce(cell, next, speed);
+          }
+        } finally {
+          release();
         }
         if (cell.busy === job) cell.busy = null;
         resolve();

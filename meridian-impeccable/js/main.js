@@ -1,5 +1,5 @@
-// Meridian — entry. The page-wide modules run first; then each [data-module="name"] gets js/<name>.js (default export
-// init(root)), the hero first (it plays the page's entrance) and the rest side by side.
+// Meridian — entry. The hero (the first screen) and the page-wide modules start together; then every other
+// [data-module="name"] gets js/<name>.js (default export init(root)), side by side.
 import { $$, run, startScroll, ScrollTrigger, html, lenis, emit, landingY, keeper } from "./core.js";
 
 const GLOBAL = ["ui", "header", "dialogs", "reveals"];
@@ -59,10 +59,12 @@ async function boot() {
   for (const name of names) import(`./${name}.js`).catch(() => {});
 
   startScroll();
-  for (const name of GLOBAL) await run(name, document);
-
+  // the hero is the first screen: it starts now, beside the page-wide modules, not queued behind them
   const hero = sections.find((el) => el.dataset.module === "hero");
-  if (hero) await run("hero", hero);
+  const heroRun = hero ? run("hero", hero) : null;
+  for (const name of GLOBAL) await run(name, document);
+  await heroRun;
+
   await Promise.all(
     sections.filter((el) => el !== hero).flatMap((el) => el.dataset.module.split(/\s+/).map((name) => run(name, el))),
   );

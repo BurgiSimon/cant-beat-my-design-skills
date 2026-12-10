@@ -1,5 +1,6 @@
 /* Proof: who runs on Meridian, as a line of crests drifting past like the names of stations from a window. The
-   drift hurries with the scroll and leans with its speed. */
+   drift is a plain CSS animation the compositor runs (one set of names, then the copy that follows it seamlessly);
+   proof.js sets its pace, eases it to a stop under a pointer or the Pause button, and rests it off screen. */
 
 .proof {
   padding: clamp(24px, 4vw, 40px) 0 clamp(80px, 10vw, 128px);
@@ -28,7 +29,18 @@
 .proof__run {
   display: flex;
   width: max-content;
-  will-change: transform;
+}
+.js:not(.is-calm) .proof__run {
+  animation: proof-drift var(--proof-dur, 90s) linear infinite;
+}
+/* (where the animation cannot be reached from script, the same stops by class) */
+.proof__run:is(.is-stopped, .is-away) {
+  animation-play-state: paused;
+}
+@keyframes proof-drift {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 .proof__run li {
   display: inline-flex;
@@ -60,14 +72,17 @@
   margin-top: 16px;
 }
 .proof__hold {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 26px;
-  padding: 4px 11px;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 12px;
   border-radius: 999px;
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
   transition:
@@ -82,9 +97,18 @@
   display: none;
 }
 .proof__hold-icon {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   fill: currentColor;
+}
+/* on touch, a 44px target round the small pill, without changing how it looks */
+@media (pointer: coarse) {
+  .proof__hold::before {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+    border-radius: 999px;
+  }
 }
 .proof__hold-play,
 .proof__hold.is-held .proof__hold-pause {
