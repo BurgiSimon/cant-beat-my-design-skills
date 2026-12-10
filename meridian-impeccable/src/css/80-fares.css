@@ -71,7 +71,7 @@
   color: var(--go-ink, #276a43); /* the green as small type on its fill (AA) */
   font-family: var(--mono);
   font-size: 12px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   transition: background-color var(--dur), color var(--dur);
 }
@@ -211,7 +211,7 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--sepia-2);
@@ -385,7 +385,7 @@
   font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-align: center;
   text-transform: uppercase;
   box-shadow:
@@ -575,10 +575,25 @@
     grid-template-rows: subgrid;
   }
 }
-/* the narrowest three-across tickets: the longest route ("Any station → Any station") closes up its tracking so it
-   stays on one line and clear of the punched hole */
+/* mono caps run at 0.1em wherever they fit. Two named exceptions close the tracking up where the room runs out:
+   the longest route ("Any station → Any station") on the narrowest three-across tickets and the narrowest phones, so it
+   stays on one line at least 18px clear of the punched hole, and "2 months free" on the narrowest phones, so the
+   billing switch stays inside its column */
 @media (min-width: 961px) and (max-width: 1023px) {
   .ticket__route {
+    letter-spacing: 0.02em;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1040px) {
+  .ticket__route {
+    letter-spacing: 0.08em;
+  }
+}
+@media (max-width: 340px) {
+  .ticket__route {
+    letter-spacing: 0.04em;
+  }
+  .fares__save {
     letter-spacing: 0.02em;
   }
 }
@@ -601,9 +616,6 @@
   }
   .ticket__stub {
     padding: 0 50px 0 20px;
-  }
-  .ticket__route {
-    letter-spacing: 0.04em;
   }
   .ticket__stamp {
     right: 12px;

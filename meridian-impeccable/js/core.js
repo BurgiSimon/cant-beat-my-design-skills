@@ -31,9 +31,7 @@ export const gsap = window.gsap || null;
 // and 250ms timer stop, and it is not handed out, so every section takes its resting path
 if (calm) window.ScrollTrigger?.disable?.();
 export const ScrollTrigger = (!calm && window.ScrollTrigger) || null;
-export const SplitText = window.SplitText || null;
 if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
-if (gsap && SplitText) gsap.registerPlugin(SplitText);
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -188,15 +186,6 @@ export const resumeScroll = (by = "page") => {
   html.classList.remove("is-held");
 };
 
-/** Split an element's text into lines (each wrapped in .split-line) and, optionally, words/chars.
- *  Returns the SplitText instance, or null without GSAP or under reduced motion. */
-export function split(el, type = "lines", opts = {}) {
-  if (!SplitText || calm) return null;
-  const s = new SplitText(el, { type, linesClass: "split-line", wordsClass: "word", charsClass: "char", ...opts });
-  el.classList.add("is-split");
-  return s;
-}
-
 /** Count a number up in an element's text (keeps any prefix/suffix in data attributes). */
 export function countUp(el, to, { duration = 1.6, decimals = 0, prefix = "", suffix = "", format = true } = {}) {
   const fmt = (v) =>
@@ -279,8 +268,8 @@ function remember() {
   if (!hit?.inside) return (mark = null);
   // and inside it, the smallest block across the line: how far through it the line is. Between two blocks (the gap
   // in a list), the nearer one, and how far the line is from its top.
-  // Not into a title's lines: they are put back together once it has come in. The way down is kept too, each block
-  // with how far through it the line is, for when the smallest is gone or hidden at another width.
+  // Not into a title: its words are the smallest block worth keeping. The way down is kept too, each block with how
+  // far through it the line is, for when the smallest is gone or hidden at another width.
   const up = [];
   let el = hit.el;
   let inside = true;

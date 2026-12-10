@@ -403,12 +403,14 @@
   transform: rotate(-12deg) scale(1);
 }
 
+/* printed fine print (the decorative 11px floor) at the original's line pitch: its measure and height keep it clear
+   of where the CHECKED stamp lands */
 .journeys__fine {
   margin: auto 0 0;
   padding-top: 18px;
-  max-width: 32ch;
-  font-size: 12px;
-  line-height: 1.55;
+  max-width: 30ch;
+  font-size: 11px;
+  line-height: 1.48;
   letter-spacing: 0.04em;
   color: var(--muted);
 }
@@ -434,6 +436,13 @@
 }
 .journeys.is-live .journeys__punch {
   display: inline-flex;
+}
+/* side by side, the CHECKED stamp lands between the punch and the fine print: the stub keeps room for it there, so a
+   short ticket grows a little rather than stamping over either */
+@media (min-width: 861px) {
+  .journeys__punch {
+    margin-bottom: 38px;
+  }
 }
 .journeys__punch:hover {
   box-shadow: inset 0 0 0 1px var(--sepia);
@@ -629,6 +638,9 @@
   .journeys__stamp {
     right: 30px;
     bottom: 30px;
+  }
+  .journeys__fine {
+    max-width: 27ch;
   }
   .journeys__figures {
     grid-template-columns: minmax(0, 1fr);

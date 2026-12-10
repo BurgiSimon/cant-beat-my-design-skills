@@ -74,24 +74,32 @@
   width: 100%;
   height: 106px;
 }
-/* lettered on the plate the girder carries (drawn at 272 x 32 in the svg, centred under the headline) */
+/* the nameplate bolted across the girder's lattice (24.5px to 62.5px down the drawing): lettered, not printed, so in
+   the compositor's serif capitals, on a plate sized by its lettering. The plate is engraved like the girder (a ruled
+   frame, a bolt in each corner, its thickness and shade), as a border image whose corners keep their bolts while its
+   edges stretch with the words; a reader's own text spacing may wrap them, and the plate grows round them. */
 .hero__notice {
   position: absolute;
-  left: 50%;
-  top: 27.5px;
-  width: 266px;
-  height: 32px;
-  margin-left: -134px;
-  display: grid;
-  place-items: center;
-  font-family: var(--mono);
+  inset: 24.5px var(--gutter) auto;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hero__plate {
+  max-width: 100%;
+  padding: 8px 22px 10px 20px;
+  border: 0 solid;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='34' viewBox='0 0 44 34'%3E%3Cpath d='M1.8 31.5h41.7v2h-41.7Z' fill='%2343291a' fill-opacity='0.28'/%3E%3Cpath d='M0.6 0.6h40.7v30.9h-40.7Z' fill='%23fff'/%3E%3Cpath d='M0.6 0.6h40.7v30.9h-40.7Z' fill='none' stroke='%2343291a' stroke-width='1.1'/%3E%3Cpath d='M41.8 2h2.2v30.7h-2.2Z' fill='%2343291a'/%3E%3Cpath d='M4.1 4.1h33.7v23.9h-33.7Z' fill='none' stroke='%2343291a' stroke-opacity='0.75' stroke-width='0.7'/%3E%3Cpath d='M8.6 7A1.6 1.6 0 0 1 5.4 7A1.6 1.6 0 0 1 8.6 7' fill='%23fff'/%3E%3Cpath d='M8.6 7A1.6 1.6 0 0 1 5.4 7A1.6 1.6 0 0 1 8.6 7' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M36.5 7A1.6 1.6 0 0 1 33.3 7A1.6 1.6 0 0 1 36.5 7' fill='%23fff'/%3E%3Cpath d='M36.5 7A1.6 1.6 0 0 1 33.3 7A1.6 1.6 0 0 1 36.5 7' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M8.6 25A1.6 1.6 0 0 1 5.4 25A1.6 1.6 0 0 1 8.6 25' fill='%23fff'/%3E%3Cpath d='M8.6 25A1.6 1.6 0 0 1 5.4 25A1.6 1.6 0 0 1 8.6 25' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M36.5 25A1.6 1.6 0 0 1 33.3 25A1.6 1.6 0 0 1 36.5 25' fill='%23fff'/%3E%3Cpath d='M36.5 25A1.6 1.6 0 0 1 33.3 25A1.6 1.6 0 0 1 36.5 25' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M34.9 25h0M7 25h0M34.9 7h0M7 7h0' fill='none' stroke='%2343291a' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") /*PLATE*/ 12 fill / 12px / 0 stretch;
+  font-family: var(--serif);
   font-size: 12px;
   font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.12em;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  text-align: center;
+  text-wrap: balance;
   color: var(--sepia-ink);
-  white-space: nowrap;
 }
 
 /* ── the departures board ── */
@@ -230,59 +238,18 @@
   visibility: hidden;
 }
 /* Pause: holds the whole board (its rows, the ticker, the flaps and the seconds) until pressed again, for this visit;
-   shown by hero.js, which runs the board (with nothing running there is nothing to hold) */
+   shown by hero.js, which runs the board (with nothing running there is nothing to hold). The control is the page's
+   one Pause (.hold, 01-base.css), inked for the board: flap lettering on a faint ring, and its focus ring in Lamp
+   Amber, as the board's table has it (the page's sepia ring would not show on Board Black). */
 .board__hold {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 26px;
   margin-left: auto;
-  padding: 3px 11px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--flap-dim);
-  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.16);
-  transition:
-    color var(--dur) var(--ease-out),
-    box-shadow var(--dur) var(--ease-out);
-}
-.board__hold:hover,
-.board__hold[aria-pressed="true"] {
-  color: var(--flap);
-  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.42);
+  --hold-ink: var(--flap-dim);
+  --hold-ring: rgba(243, 232, 210, 0.16);
+  --hold-ink-on: var(--flap);
+  --hold-ring-on: rgba(243, 232, 210, 0.42);
 }
 .board__hold:focus-visible {
-  outline: 2px solid var(--amber);
-  outline-offset: 3px;
-}
-.board__hold[hidden] {
-  display: none;
-}
-.board__hold-icon {
-  width: 10px;
-  height: 10px;
-  fill: currentColor;
-}
-.board__hold-run,
-.board__hold[aria-pressed="true"] .board__hold-pause {
-  display: none;
-}
-.board__hold[aria-pressed="true"] .board__hold-run {
-  display: inline;
-}
-/* on touch, a 44px target round the small pill, without changing how it looks */
-@media (pointer: coarse) {
-  .board__hold::before {
-    content: "";
-    position: absolute;
-    inset: -9px -4px;
-    border-radius: 999px;
-  }
+  outline-color: var(--amber);
 }
 .board__table {
   padding: 14px 0 6px;

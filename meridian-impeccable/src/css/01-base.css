@@ -221,40 +221,6 @@ p {
 .tnum {
   font-variant-numeric: tabular-nums;
 }
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--sepia-2);
-}
-/* a pair of rails with sleepers: the eyebrow's motif */
-.eyebrow::before {
-  content: "";
-  width: 22px;
-  height: 7px;
-  flex: none;
-  background:
-    linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
-    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
-    repeating-linear-gradient(90deg, var(--sepia-3) 0 1.25px, transparent 1.25px 5px);
-}
-.section-head--center .eyebrow::after {
-  content: "";
-  width: 22px;
-  height: 7px;
-  flex: none;
-  background: inherit;
-  background:
-    linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
-    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
-    repeating-linear-gradient(90deg, var(--sepia-3) 0 1.25px, transparent 1.25px 5px);
-}
-
 /* ── the logo: the wheel and the word ── */
 .logo {
   display: inline-flex;
@@ -416,6 +382,61 @@ p {
   background-position: 100% 100%;
 }
 
+/* Pause: the one control that holds a moving part of the page still (the departures board, the crew names) until it
+   is pressed again. Its label says what a press will do (Pause, then Resume) and its name says it whole ("Pause the
+   departures board", "Resume the crew names"), so it carries no pressed state besides. A pill with a 1px ring, in mono
+   caps at 12px; each surface inks it through the --hold-* properties. On touch, a 44px target without changing how it
+   looks. */
+.hold {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hold-ink, var(--muted));
+  box-shadow: inset 0 0 0 1px var(--hold-ring, var(--line-strong));
+  transition:
+    color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+.hold:hover,
+.hold.is-held {
+  color: var(--hold-ink-on, var(--ink));
+  box-shadow: inset 0 0 0 1px var(--hold-ring-on, var(--ink));
+}
+.hold[hidden] {
+  display: none;
+}
+.hold__icon {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  fill: currentColor;
+}
+.hold__play,
+.hold.is-held .hold__pause {
+  display: none;
+}
+.hold.is-held .hold__play {
+  display: inline;
+}
+@media (pointer: coarse) {
+  .hold::before {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+    border-radius: 999px;
+  }
+}
+
 /* ── small parts ── */
 .chip {
   display: inline-flex;
@@ -569,11 +590,6 @@ textarea.input {
 .js:not(.is-calm) [data-reveal].is-in {
   opacity: 1;
   transform: none;
-}
-.split-line {
-  overflow: hidden;
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
 }
 
 /* ── the cursor (fine pointers only): a dot on the pointer, and where a click does something particular, a label that

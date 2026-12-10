@@ -64,58 +64,12 @@
   height: 17px;
   color: var(--sepia-2);
 }
-/* the drift can be held, by keyboard and touch as well as by a pointer resting on it (shown by proof.js, which
-   drives the drift; with no drift there is nothing to hold) */
+/* the drift can be held, by keyboard and touch as well as by a pointer resting on it: the page's one Pause (.hold,
+   01-base.css), shown by proof.js, which drives the drift (with no drift there is nothing to hold) */
 .proof__foot {
   display: flex;
   justify-content: center;
   margin-top: 16px;
-}
-.proof__hold {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 28px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-  transition:
-    color var(--dur) var(--ease-out),
-    box-shadow var(--dur) var(--ease-out);
-}
-.proof__hold:hover {
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-.proof__hold[hidden] {
-  display: none;
-}
-.proof__hold-icon {
-  width: 10px;
-  height: 10px;
-  fill: currentColor;
-}
-/* on touch, a 44px target round the small pill, without changing how it looks */
-@media (pointer: coarse) {
-  .proof__hold::before {
-    content: "";
-    position: absolute;
-    inset: -8px -4px;
-    border-radius: 999px;
-  }
-}
-.proof__hold-play,
-.proof__hold.is-held .proof__hold-pause {
-  display: none;
-}
-.proof__hold.is-held .proof__hold-play {
-  display: inline;
 }
 /* without the drift (no scripts, reduced motion) the names wrap, centred, and the copies go */
 :is(.no-js, .is-calm) .proof__track {

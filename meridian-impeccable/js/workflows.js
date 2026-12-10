@@ -2,8 +2,10 @@
 // the scroll becomes a journey: the line ahead is laid as you go, the footer's train runs it from station to station
 // (each car following the curve on its own bogies, steam chuffing by the distance run), each station's card comes up
 // as it pulls in, the home signal stands at red until the blocker clears, and the arrivals flap turns over at the end.
-// A card still ahead of the train reads whole: its ring open, its work not yet done (the roadmap undrawn, the status
-// at nought), drawn in as the train calls. The canvas is measured on resize and refresh, never inside the frame loop.
+// A card still ahead of the train reads whole, its picture and its figures the real ones (the figures the Platform
+// shows): only its open ring, its quiet name and a small drop say the train has not called. When it calls, the
+// picture answers with a short settle that starts and ends where it stands. The canvas is measured on resize and
+// refresh, never inside the frame loop.
 // A wide screen where the pinned frame doesn't fit under the header gets the same journey without the pin; narrow
 // screens, reduced motion and no script get the stations as a list, at rest.
 import { calm, gsap, ScrollTrigger, lenis, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible } from "./core.js";
@@ -253,43 +255,40 @@ export default function init(root) {
     root.classList.toggle("is-red", red);
     sigCard.dataset.state = red ? "red" : "clear";
   }
-  // the two cards whose pictures wait for the train: the roadmap (0) and the live status (1). Each is either prepared
-  // (its work not yet done, while ahead), settled (done, at once) or arrives (drawn in as the train calls)
-  const lanes = $$(".wf-plan__lane i, .wf-plan__lane b", steps[0]);
-  const bars = $$(".wf-track__bar i", steps[1]);
-  const pcts = $$("[data-to]", steps[1]);
-  const counters = [];
-  const shown = [];
+  // the two cards with a picture: the roadmap (0) and the live status (1). Their pictures and figures never change: the
+  // roadmap is always drawn, the status always reads 72%, 90% and 15%, ahead of the train or not. A card is owed its
+  // settle while the train is still to come, and plays it once when the train calls: the roadmap's stations and the
+  // status bars each give a short pulse, from the picture as it stands and back to it.
+  const marks = $$(".wf-plan__lane b", steps[0]);
+  const bars = $$(".wf-track__bar", steps[1]);
+  const owed = [false, false];
   function still(j) {
-    if (!gsap) return;
-    const els = j === 0 ? lanes : bars;
-    gsap.killTweensOf(els);
-    gsap.set(els, { clearProps: "transform,opacity" });
-    if (j === 1) counters.splice(0).forEach((t) => t.kill());
+    for (const el of j === 0 ? marks : bars) for (const a of el.getAnimations()) a.cancel();
   }
-  function prep(j) {
+  function owe(j) {
     still(j);
-    shown[j] = false;
-    if (j === 1) pcts.forEach((b) => (b.textContent = "0%"));
+    owed[j] = true;
   }
   function settle(j) {
     still(j);
-    shown[j] = true;
-    if (j === 1) pcts.forEach((b) => (b.textContent = `${b.dataset.to}%`));
+    owed[j] = false;
   }
+  const pulse = (els, peak) =>
+    els.forEach((el, i) =>
+      el.animate([{ transform: "none" }, { transform: peak, offset: 0.4 }, { transform: "none" }], {
+        duration: 560,
+        delay: 150 + i * 90,
+        easing: "cubic-bezier(0.33, 1, 0.68, 1)",
+      }),
+    );
   const arrive = [
     () => {
-      shown[0] = true;
-      gsap?.fromTo(lanes, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.9, ease: "expo.out", stagger: 0.06, clearProps: "transform,opacity" });
+      owed[0] = false;
+      pulse(marks, "scale(1.45)");
     },
     () => {
-      if (!gsap) return settle(1);
-      shown[1] = true;
-      gsap.fromTo(bars, { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.out", stagger: 0.08, clearProps: "transform" });
-      for (const b of pcts) {
-        const o = { v: 0 };
-        counters.push(gsap.to(o, { v: +b.dataset.to, duration: 1.2, ease: "expo.out", onUpdate: () => (b.textContent = `${Math.round(o.v)}%`) }));
-      }
+      owed[1] = false;
+      pulse(bars, "scaleY(2.2)");
     },
     () => {},
     () => {
@@ -312,8 +311,8 @@ export default function init(root) {
     });
     if (i < 3) flap?.set("ON TIME", { instant: !animate, stagger: 0.03 });
     for (let j = 0; j < 2; j++) {
-      if (j > i) shown[j] !== false && prep(j);
-      else if (!shown[j]) animate && forward && j === i ? arrive[j]() : settle(j);
+      if (j > i) owed[j] || owe(j);
+      else if (owed[j]) animate && forward && j === i ? arrive[j]() : settle(j);
     }
     if (animate && forward && i >= 2) arrive[i]();
   }
@@ -374,8 +373,8 @@ export default function init(root) {
     rest();
     if (calm) return () => {};
     steps.forEach((s) => (s.classList.remove("is-past"), s.classList.add("is-ahead")));
-    prep(0);
-    prep(1);
+    owe(0);
+    owe(1);
     sigCard.dataset.state = "red";
     flap?.set("ON TIME", { instant: true });
     const offs = steps.map((s, i) => {

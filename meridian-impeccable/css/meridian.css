@@ -328,40 +328,6 @@ p {
 .tnum {
   font-variant-numeric: tabular-nums;
 }
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--sepia-2);
-}
-/* a pair of rails with sleepers: the eyebrow's motif */
-.eyebrow::before {
-  content: "";
-  width: 22px;
-  height: 7px;
-  flex: none;
-  background:
-    linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
-    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
-    repeating-linear-gradient(90deg, var(--sepia-3) 0 1.25px, transparent 1.25px 5px);
-}
-.section-head--center .eyebrow::after {
-  content: "";
-  width: 22px;
-  height: 7px;
-  flex: none;
-  background: inherit;
-  background:
-    linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
-    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
-    repeating-linear-gradient(90deg, var(--sepia-3) 0 1.25px, transparent 1.25px 5px);
-}
-
 /* ── the logo: the wheel and the word ── */
 .logo {
   display: inline-flex;
@@ -523,6 +489,61 @@ p {
   background-position: 100% 100%;
 }
 
+/* Pause: the one control that holds a moving part of the page still (the departures board, the crew names) until it
+   is pressed again. Its label says what a press will do (Pause, then Resume) and its name says it whole ("Pause the
+   departures board", "Resume the crew names"), so it carries no pressed state besides. A pill with a 1px ring, in mono
+   caps at 12px; each surface inks it through the --hold-* properties. On touch, a 44px target without changing how it
+   looks. */
+.hold {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hold-ink, var(--muted));
+  box-shadow: inset 0 0 0 1px var(--hold-ring, var(--line-strong));
+  transition:
+    color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+.hold:hover,
+.hold.is-held {
+  color: var(--hold-ink-on, var(--ink));
+  box-shadow: inset 0 0 0 1px var(--hold-ring-on, var(--ink));
+}
+.hold[hidden] {
+  display: none;
+}
+.hold__icon {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  fill: currentColor;
+}
+.hold__play,
+.hold.is-held .hold__pause {
+  display: none;
+}
+.hold.is-held .hold__play {
+  display: inline;
+}
+@media (pointer: coarse) {
+  .hold::before {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+    border-radius: 999px;
+  }
+}
+
 /* ── small parts ── */
 .chip {
   display: inline-flex;
@@ -676,11 +697,6 @@ textarea.input {
 .js:not(.is-calm) [data-reveal].is-in {
   opacity: 1;
   transform: none;
-}
-.split-line {
-  overflow: hidden;
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
 }
 
 /* ── the cursor (fine pointers only): a dot on the pointer, and where a click does something particular, a label that
@@ -868,9 +884,18 @@ textarea.input {
 .header__logo .logo__word {
   font-size: 26px;
 }
+/* (the links take a second row before Get a ticket is pushed off the edge or squeezed inside its pill: only a reader's
+   own text spacing between 900 and 1100px needs it; at the page's spacing they fit on one row) */
 .header__nav {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 4px;
+}
+@media (min-width: 901px) {
+  .header__cta {
+    flex-shrink: 0;
+  }
 }
 .header__nav a {
   position: relative;
@@ -1071,15 +1096,33 @@ textarea.input {
   }
   .no-js .header__signin {
     display: block;
-    white-space: nowrap;
   }
   .header__end {
     gap: 10px;
   }
 }
-@media (max-width: 380px) {
+/* the bar never runs past the page: when its labels need more room than the phone has (a reader's own text spacing,
+   the narrowest phones), Get a ticket and Sign in take a second line in a taller pill instead of pushing the menu
+   button off the edge. Where they fit, which is everywhere at the page's own spacing, nothing changes. */
+@media (max-width: 900px) {
   .header__cta {
-    padding: 0 12px;
+    height: auto;
+    min-height: var(--h);
+    padding-block: 3px;
+  }
+  .header__cta,
+  .no-js .header__signin {
+    white-space: normal;
+    text-align: center;
+  }
+}
+@media (max-width: 380px) {
+  /* (the least room the wordmark keeps from the buttons: with room to spare it changes nothing) */
+  .header__inner {
+    gap: 10px;
+  }
+  .header__cta {
+    padding-inline: 12px;
   }
   .header__logo .logo__word {
     font-size: 23px;
@@ -1088,19 +1131,20 @@ textarea.input {
     gap: 8px;
   }
 }
-/* without scripts the bar also carries Sign in: on the narrowest phones it draws in a little more to fit */
+/* on the narrowest phones the wordmark draws in a little more, so the bar fits on one line at the page's spacing */
 @media (max-width: 340px) {
   .no-js .header__end {
     gap: 6px;
   }
-  .no-js .header__logo .logo__word {
+  .header__logo .logo__word {
     font-size: 21px;
   }
 }
 
 /* on touch, the small controls in the bar take a 44px target without changing how they look: the round menu button
-   gets an invisible pad round it, and Get a ticket (whose ink is clipped to its pill) a clear band above and below
-   its 38px pill */
+   and Sign in get an invisible pad round them, and so does Get a ticket, through the pseudo-element that carries its
+   sepia tide on a mouse (a tide that never rises on touch): it stays clear, 3px past the pill above and below, and
+   the pill keeps its own ink and shadow */
 @media (pointer: coarse) {
   .header__menu {
     position: relative;
@@ -1112,9 +1156,13 @@ textarea.input {
     border-radius: 50%;
   }
   .header__cta {
-    --h: 44px;
-    border-block: 3px solid transparent;
-    background-clip: padding-box;
+    overflow: visible;
+  }
+  .header__cta::before {
+    inset: -3px 0;
+    background: none;
+    transform: none;
+    transition: none;
   }
   .header__signin {
     position: relative;
@@ -1341,24 +1389,32 @@ textarea.input {
   width: 100%;
   height: 106px;
 }
-/* lettered on the plate the girder carries (drawn at 272 x 32 in the svg, centred under the headline) */
+/* the nameplate bolted across the girder's lattice (24.5px to 62.5px down the drawing): lettered, not printed, so in
+   the compositor's serif capitals, on a plate sized by its lettering. The plate is engraved like the girder (a ruled
+   frame, a bolt in each corner, its thickness and shade), as a border image whose corners keep their bolts while its
+   edges stretch with the words; a reader's own text spacing may wrap them, and the plate grows round them. */
 .hero__notice {
   position: absolute;
-  left: 50%;
-  top: 27.5px;
-  width: 266px;
-  height: 32px;
-  margin-left: -134px;
-  display: grid;
-  place-items: center;
-  font-family: var(--mono);
+  inset: 24.5px var(--gutter) auto;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hero__plate {
+  max-width: 100%;
+  padding: 8px 22px 10px 20px;
+  border: 0 solid;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='34' viewBox='0 0 44 34'%3E%3Cpath d='M1.8 31.5h41.7v2h-41.7Z' fill='%2343291a' fill-opacity='0.28'/%3E%3Cpath d='M0.6 0.6h40.7v30.9h-40.7Z' fill='%23fff'/%3E%3Cpath d='M0.6 0.6h40.7v30.9h-40.7Z' fill='none' stroke='%2343291a' stroke-width='1.1'/%3E%3Cpath d='M41.8 2h2.2v30.7h-2.2Z' fill='%2343291a'/%3E%3Cpath d='M4.1 4.1h33.7v23.9h-33.7Z' fill='none' stroke='%2343291a' stroke-opacity='0.75' stroke-width='0.7'/%3E%3Cpath d='M8.6 7A1.6 1.6 0 0 1 5.4 7A1.6 1.6 0 0 1 8.6 7' fill='%23fff'/%3E%3Cpath d='M8.6 7A1.6 1.6 0 0 1 5.4 7A1.6 1.6 0 0 1 8.6 7' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M36.5 7A1.6 1.6 0 0 1 33.3 7A1.6 1.6 0 0 1 36.5 7' fill='%23fff'/%3E%3Cpath d='M36.5 7A1.6 1.6 0 0 1 33.3 7A1.6 1.6 0 0 1 36.5 7' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M8.6 25A1.6 1.6 0 0 1 5.4 25A1.6 1.6 0 0 1 8.6 25' fill='%23fff'/%3E%3Cpath d='M8.6 25A1.6 1.6 0 0 1 5.4 25A1.6 1.6 0 0 1 8.6 25' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M36.5 25A1.6 1.6 0 0 1 33.3 25A1.6 1.6 0 0 1 36.5 25' fill='%23fff'/%3E%3Cpath d='M36.5 25A1.6 1.6 0 0 1 33.3 25A1.6 1.6 0 0 1 36.5 25' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M34.9 25h0M7 25h0M34.9 7h0M7 7h0' fill='none' stroke='%2343291a' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") /*PLATE*/ 12 fill / 12px / 0 stretch;
+  font-family: var(--serif);
   font-size: 12px;
   font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.12em;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  text-align: center;
+  text-wrap: balance;
   color: var(--sepia-ink);
-  white-space: nowrap;
 }
 
 /* ── the departures board ── */
@@ -1497,59 +1553,18 @@ textarea.input {
   visibility: hidden;
 }
 /* Pause: holds the whole board (its rows, the ticker, the flaps and the seconds) until pressed again, for this visit;
-   shown by hero.js, which runs the board (with nothing running there is nothing to hold) */
+   shown by hero.js, which runs the board (with nothing running there is nothing to hold). The control is the page's
+   one Pause (.hold, 01-base.css), inked for the board: flap lettering on a faint ring, and its focus ring in Lamp
+   Amber, as the board's table has it (the page's sepia ring would not show on Board Black). */
 .board__hold {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 26px;
   margin-left: auto;
-  padding: 3px 11px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--flap-dim);
-  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.16);
-  transition:
-    color var(--dur) var(--ease-out),
-    box-shadow var(--dur) var(--ease-out);
-}
-.board__hold:hover,
-.board__hold[aria-pressed="true"] {
-  color: var(--flap);
-  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.42);
+  --hold-ink: var(--flap-dim);
+  --hold-ring: rgba(243, 232, 210, 0.16);
+  --hold-ink-on: var(--flap);
+  --hold-ring-on: rgba(243, 232, 210, 0.42);
 }
 .board__hold:focus-visible {
-  outline: 2px solid var(--amber);
-  outline-offset: 3px;
-}
-.board__hold[hidden] {
-  display: none;
-}
-.board__hold-icon {
-  width: 10px;
-  height: 10px;
-  fill: currentColor;
-}
-.board__hold-run,
-.board__hold[aria-pressed="true"] .board__hold-pause {
-  display: none;
-}
-.board__hold[aria-pressed="true"] .board__hold-run {
-  display: inline;
-}
-/* on touch, a 44px target round the small pill, without changing how it looks */
-@media (pointer: coarse) {
-  .board__hold::before {
-    content: "";
-    position: absolute;
-    inset: -9px -4px;
-    border-radius: 999px;
-  }
+  outline-color: var(--amber);
 }
 .board__table {
   padding: 14px 0 6px;
@@ -1917,58 +1932,12 @@ textarea.input {
   height: 17px;
   color: var(--sepia-2);
 }
-/* the drift can be held, by keyboard and touch as well as by a pointer resting on it (shown by proof.js, which
-   drives the drift; with no drift there is nothing to hold) */
+/* the drift can be held, by keyboard and touch as well as by a pointer resting on it: the page's one Pause (.hold,
+   01-base.css), shown by proof.js, which drives the drift (with no drift there is nothing to hold) */
 .proof__foot {
   display: flex;
   justify-content: center;
   margin-top: 16px;
-}
-.proof__hold {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 28px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-  transition:
-    color var(--dur) var(--ease-out),
-    box-shadow var(--dur) var(--ease-out);
-}
-.proof__hold:hover {
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-.proof__hold[hidden] {
-  display: none;
-}
-.proof__hold-icon {
-  width: 10px;
-  height: 10px;
-  fill: currentColor;
-}
-/* on touch, a 44px target round the small pill, without changing how it looks */
-@media (pointer: coarse) {
-  .proof__hold::before {
-    content: "";
-    position: absolute;
-    inset: -8px -4px;
-    border-radius: 999px;
-  }
-}
-.proof__hold-play,
-.proof__hold.is-held .proof__hold-pause {
-  display: none;
-}
-.proof__hold.is-held .proof__hold-play {
-  display: inline;
 }
 /* without the drift (no scripts, reduced motion) the names wrap, centred, and the copies go */
 :is(.no-js, .is-calm) .proof__track {
@@ -2989,19 +2958,17 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   pointer-events: none;
 }
 
-/* what Mira is looking at */
+/* what Mira is looking at: the column in transit, the Today flag, the next station */
+.bd__col,
 .bd__card,
-.tt__bar,
-.tt__station {
-  transition: box-shadow 0.4s var(--ease-out), outline-color 0.4s var(--ease-out);
+.tt__now > span {
+  transition: box-shadow 0.4s var(--ease-out);
 }
-.bd__card.is-peer {
-  box-shadow: inset 0 0 0 1.5px var(--sepia-2), var(--shadow);
+.bd__col.is-peer {
+  box-shadow: inset 0 0 0 1.5px var(--sepia-3);
 }
-.tt__bar.is-peer,
-.tt__station.is-peer {
-  outline: 1.5px solid var(--sepia-2);
-  outline-offset: 3px;
+.tt__now > span.is-peer {
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--sepia-2);
 }
 .pl-stations button.is-peer .pl-name {
   color: var(--sepia);
@@ -3016,8 +2983,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   display: none;
   align-items: flex-start;
   pointer-events: none;
+  /* she is placed, or run along a planned path (platform.js): no transition of her own, which would cut corners */
   transform: translate(var(--px, 60%), var(--py, 220px));
-  transition: transform 1.3s cubic-bezier(0.45, 0.05, 0.25, 1);
 }
 .platform.has-peer .platform__peer {
   display: flex;
@@ -3084,8 +3051,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 
 /* ── smaller screens ── */
 @media (max-width: 1100px) {
+  /* narrow enough to leave the window its room, wide enough that the longest line's name is never cut */
   .platform__body {
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: 206px minmax(0, 1fr);
   }
 }
 @media (max-width: 860px) {
@@ -3201,6 +3169,10 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   th.tt__stop {
     white-space: normal;
     background: none;
+  }
+  /* no Today flag to lift above the weeks here: the header keeps its own height */
+  .tt thead th {
+    height: 30px;
   }
 }
 /* without the script the stations are a picture of the line, not controls */
@@ -3490,8 +3462,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 12.5px;
 }
-/* while the journey runs: what is ahead waits for the train, whole and legible (its ring open, its name in quiet
-   grey, its work not yet done: the roadmap undrawn, the status at nought); what is here comes up; what is past settles */
+/* while the journey runs: what is ahead waits for the train whole, its picture and figures at full strength; only
+   its open ring, its name in quiet grey and a small drop say the train has not called. What is here comes up; what
+   is past settles */
 .wf-step__name {
   transition: color 0.6s var(--ease-out);
 }
@@ -3501,13 +3474,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .wf-step.is-ahead .wf-step__name {
   color: var(--muted);
-}
-.wf-step.is-ahead .wf-plan__lane :is(i, b) {
-  transform: scaleX(0);
-  opacity: 0;
-}
-.wf-step.is-ahead .wf-track__bar i {
-  transform: scaleX(0);
 }
 .workflows.is-running .wf-step.is-here {
   transform: translateY(-4px);
@@ -3566,7 +3532,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   width: calc((var(--b) - var(--a)) * 100%);
   height: 2px;
   background: var(--sepia-ink);
-  transform-origin: 0 50%;
 }
 .wf-plan__lane i.is-dash {
   background: repeating-linear-gradient(90deg, var(--sepia-ink) 0 5px, transparent 5px 8px);
@@ -3640,7 +3605,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   width: calc(var(--p) * 100%);
   background: var(--sepia-ink);
   border-radius: inherit;
-  transform-origin: 0 50%;
 }
 .wf-track__live {
   display: flex;
@@ -4026,6 +3990,37 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   font-size: 12px;
   font-weight: 600;
   fill: var(--sepia-ink);
+}
+/* the lettering is set in the map's own units, so it shrinks with the plate. Where the plate prints narrower than its
+   1000 units (down to 880px, past which it scrolls) the letters are cut larger, so they never print under the floor:
+   11px for the cartouche, the scale and the north point, 12px for the route names */
+@media (max-width: 1180px) {
+  .integrations__cart-sub,
+  .integrations__scale text,
+  .integrations__north text {
+    font-size: 11.8px;
+  }
+  .integrations__hub-labels text {
+    font-size: 12.9px;
+  }
+}
+@media (max-width: 1060px) {
+  .integrations__cart-sub,
+  .integrations__scale text,
+  .integrations__north text {
+    font-size: 12.6px;
+  }
+  .integrations__hub-labels text {
+    font-size: 13.8px;
+  }
+  /* the larger letters take a little more room: the cartouche sits a touch higher, clear of Chat below it, and the
+     scale a touch further in, inside the frame */
+  .integrations__cartouche {
+    transform: translate(30px, 25px);
+  }
+  .integrations__scale {
+    transform: translate(834px, 414px);
+  }
 }
 .integrations__cart-title {
   font-family: var(--serif);
@@ -4893,12 +4888,14 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   transform: rotate(-12deg) scale(1);
 }
 
+/* printed fine print (the decorative 11px floor) at the original's line pitch: its measure and height keep it clear
+   of where the CHECKED stamp lands */
 .journeys__fine {
   margin: auto 0 0;
   padding-top: 18px;
-  max-width: 32ch;
-  font-size: 12px;
-  line-height: 1.55;
+  max-width: 30ch;
+  font-size: 11px;
+  line-height: 1.48;
   letter-spacing: 0.04em;
   color: var(--muted);
 }
@@ -4924,6 +4921,13 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .journeys.is-live .journeys__punch {
   display: inline-flex;
+}
+/* side by side, the CHECKED stamp lands between the punch and the fine print: the stub keeps room for it there, so a
+   short ticket grows a little rather than stamping over either */
+@media (min-width: 861px) {
+  .journeys__punch {
+    margin-bottom: 38px;
+  }
 }
 .journeys__punch:hover {
   box-shadow: inset 0 0 0 1px var(--sepia);
@@ -5119,6 +5123,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .journeys__stamp {
     right: 30px;
     bottom: 30px;
+  }
+  .journeys__fine {
+    max-width: 27ch;
   }
   .journeys__figures {
     grid-template-columns: minmax(0, 1fr);
@@ -5594,7 +5601,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   color: var(--go-ink, #276a43); /* the green as small type on its fill (AA) */
   font-family: var(--mono);
   font-size: 12px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   transition: background-color var(--dur), color var(--dur);
 }
@@ -5734,7 +5741,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--sepia-2);
@@ -5908,7 +5915,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-align: center;
   text-transform: uppercase;
   box-shadow:
@@ -6098,10 +6105,25 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     grid-template-rows: subgrid;
   }
 }
-/* the narrowest three-across tickets: the longest route ("Any station → Any station") closes up its tracking so it
-   stays on one line and clear of the punched hole */
+/* mono caps run at 0.1em wherever they fit. Two named exceptions close the tracking up where the room runs out:
+   the longest route ("Any station → Any station") on the narrowest three-across tickets and the narrowest phones, so it
+   stays on one line at least 18px clear of the punched hole, and "2 months free" on the narrowest phones, so the
+   billing switch stays inside its column */
 @media (min-width: 961px) and (max-width: 1023px) {
   .ticket__route {
+    letter-spacing: 0.02em;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1040px) {
+  .ticket__route {
+    letter-spacing: 0.08em;
+  }
+}
+@media (max-width: 340px) {
+  .ticket__route {
+    letter-spacing: 0.04em;
+  }
+  .fares__save {
     letter-spacing: 0.02em;
   }
 }
@@ -6124,9 +6146,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
   .ticket__stub {
     padding: 0 50px 0 20px;
-  }
-  .ticket__route {
-    letter-spacing: 0.04em;
   }
   .ticket__stamp {
     right: 12px;
@@ -6541,7 +6560,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   flex-wrap: wrap;
   gap: 8px;
   font-size: 12px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -6658,12 +6677,15 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   border-radius: 50%;
   background: var(--paper-2);
   color: var(--ink);
-  font-size: 24px;
-  line-height: 1;
   cursor: pointer;
   transition:
     background-color var(--dur) var(--ease-out),
     rotate 0.5s var(--ease-out);
+}
+/* the slips' drawn X, at the drawer's scale */
+.reader__close svg {
+  width: 20px;
+  height: 20px;
 }
 .reader__close:hover {
   background: var(--paper-3);
@@ -6675,7 +6697,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .reader__meta {
   font-size: 12px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia-2);
 }
@@ -6771,6 +6793,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .telegram {
   position: relative;
   scroll-margin-top: 16px;
+  container: telegram / inline-size;
 }
 .telegram__form,
 .telegram__slip {
@@ -6795,9 +6818,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   border-bottom: 3px double var(--sepia-3);
 }
 .telegram__co {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia);
 }
@@ -6849,7 +6872,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   right: 10px;
   top: 0;
   font-size: 12px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -6857,7 +6880,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   position: relative;
   min-height: 44px;
   margin: -4px 0 0;
-  padding: 12px 14px 12px 82px;
+  padding: 12px 14px 12px 94px;
   background: var(--paper);
   box-shadow:
     0 1px 0 var(--line),
@@ -6889,6 +6912,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   right: -4px;
   rotate: 180deg;
 }
+/* "As sent" sits in the tape's left margin (the preview's 94px), about 20px clear of the message beside it */
 .telegram__preview-label {
   position: absolute;
   left: 14px;
@@ -7076,6 +7100,17 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 
 /* ── narrower ── */
+/* a narrow slip (the two-column contact between about 861 and 1010px) is too narrow for the thanks beside the stamp:
+   it stacks as a phone's does, the stamp on a row of its own under the taped message */
+@container telegram (max-width: 460px) {
+  .telegram__slip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "meta" "text" "stamp" "thanks" "again";
+  }
+  .telegram__stamp {
+    margin: -6px 6px -8px 0;
+  }
+}
 .depot__facts > div:nth-child(3) {
   padding-left: 0;
   border-left: 0;

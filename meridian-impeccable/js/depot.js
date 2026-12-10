@@ -1288,6 +1288,21 @@ function telegraphese(text) {
 }
 const tape = (t) => esc(t).replace(/\bSTOP\b/g, '<span class="stop">STOP</span>');
 
+const REPLY = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** What a reply-to address lacks or has wrong, said as the fix. The three gaps read as the ticket slip's (dialogs.js). */
+function replyGap(v) {
+  if (!v) return "We need an address to answer to.";
+  if (REPLY.test(v)) return "";
+  if (/\s/.test(v)) return "Take out the spaces.";
+  const at = v.indexOf("@");
+  if (at < 0) return "Add the @ and your company’s domain.";
+  if (at !== v.lastIndexOf("@")) return "Keep just one @.";
+  if (at === 0) return "Add your name before the @.";
+  const domain = v.slice(at + 1);
+  if (!domain || domain.startsWith(".")) return "Add the domain after the @, like crew.studio.";
+  return "Add the ending, like .com.";
+}
+
 function telegram(root) {
   const form = $("[data-telegram]", root);
   if (!form) return;
@@ -1319,7 +1334,7 @@ function telegram(root) {
 
   const rules = [
     [name, () => (name.value.trim().length >= 2 ? "" : "Who is it from? A name, please.")],
-    [email, () => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim()) ? "" : email.value.trim() ? "That address doesn’t look right." : "We need an address to answer to.")],
+    [email, () => replyGap(email.value.trim())],
     [msg, () => (wc() >= 3 ? (wc() > 250 ? "Under 250 words, please: it’s a telegram." : "") : "A telegram needs at least three words.")],
   ];
   const check = (input, rule) => {
