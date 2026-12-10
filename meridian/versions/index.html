@@ -174,7 +174,7 @@
     }
     /* (a phone's 390, its border outside it, only where the window has room for it and the width is offered;
        narrower, the pages are at phone width already, and held sideways there is no choosing it) */
-    @media (min-width: 721px) {
+    @media (width > 720px) {
       @media not all and (pointer: coarse) and (max-height: 500px) {
         .is-phone .stage { padding: 20px; }
         .is-phone .frames {
@@ -318,7 +318,7 @@
       .is-view { --tags-h: 0px; }
     }
     /* (the same two conditions are in the script, where they keep the pages scrolling together) */
-    @media (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
+    @media (width <= 720px), (pointer: coarse) and (max-height: 500px) {
       /* the name and View or Compare, then the versions (beside them where there is room), then (viewing) what this
          version is; scrolling together stays on */
       .bar { gap: 8px 16px; padding: 8px 16px; }
@@ -470,6 +470,8 @@
     let leader = null;
     // the frames whose page has arrived (its load seen), and so can be followed
     const arrived = new Set();
+    // the frames whose page someone has taken hold of since it arrived
+    const touched = new Set();
     // a frame sent elsewhere no longer leads and can't be followed until its next page arrives; while the two scroll
     // together, the other page keeps to where this one was (it still shows its last page as it is sent away): if it
     // was following this one, it is kept there instead, and if it is itself on its way to another page, that page
@@ -675,17 +677,18 @@
     // with this one from now on)
     const letGo = (frame) => {
       quiet = false;
+      touched.add(frame);
       holds.delete(frame);
       const h = holds.get(otherOf(frame));
       if (h && mode === "compare" && sync.checked) h.at = null;
     };
-    // where a page is, or where it is being kept
-    // (a smooth scroll still gliding is stopped where it is, so that the place taken is where the page stays)
+    // a smooth scroll still gliding is stopped where it is, so that the place taken is where the page stays
     const still = (frame) => {
       try {
         if (frame.dataset.v) scrollPage(frame.contentWindow, frame.contentWindow.scrollY);
       } catch (e) {}
     };
+    // where a page is, or where it is being kept (none while it is still on its way)
     const placeOf = (frame) => {
       try {
         if (!frame.dataset.v || frame.contentDocument?.readyState !== "complete") return null;
@@ -734,6 +737,13 @@
         // it was)
         still(left);
         const at = placeOf(left);
+        // (a left-hand page still on its way, while the two scroll together, opens where the right-hand one is, which
+        // is about to be put away)
+        if (!at && !place && mode === "compare" && sync.checked && left.dataset.v && !arrived.has(left)) {
+          still(right);
+          const there = arrived.has(right) && placeOf(right);
+          if (there) place = { frame: left, at: there };
+        }
         mode = el.dataset.mode;
         if (b === a) b = partner(a);
         render();
@@ -789,7 +799,7 @@
       el.addEventListener("click", () => {
         if (el.getAttribute("aria-pressed") === "true") return;
         // (each page lays itself out anew at the other width: the left-hand one is kept at the same place, and the
-        // right-hand one with it)
+        // right-hand one is kept with it while the two scroll together)
         still(left);
         still(right);
         const at = placeOf(left);
@@ -799,8 +809,8 @@
         phoneStyle(right);
         if (at) hold(left, at, SETTLING);
         if (mode === "compare" && right.dataset.v) hold(right, null, SETTLING);
-        // (each page also keeps its own place while it settles, which a scroll still gliding at the click can leave
-        // elsewhere: the one that follows lines up again once they have)
+        // (each page's own script also keeps its place while it settles, which can leave the two apart: the one that
+        // follows lines up again once they have)
         if (mode === "compare" && sync.checked) lineUp();
       });
     }
@@ -869,7 +879,11 @@
         const win = frame.contentWindow;
         if (!win || !frame.dataset.v) return;
         arrived.add(frame);
-        win.addEventListener("pagehide", () => arrived.delete(frame));
+        touched.delete(frame);
+        // (put away with the whole of this page, in the browser's back/forward cache, and shown again with it, it
+        // has not gone: no load is seen on the way back)
+        win.addEventListener("pagehide", (e) => e.persisted || arrived.delete(frame));
+        win.addEventListener("pageshow", (e) => e.persisted && frame.dataset.v && frame.contentWindow === win && arrived.add(frame));
         // the bar names the page a frame holds: should anything take a frame to another version, the bar follows it
         let id = null;
         try {
@@ -900,7 +914,8 @@
             // at once, before it next lays itself out: a scrollbar dragged, find in page)
             const h = holds.get(frame);
             if (h && elsewhere(h, win)) holds.delete(frame);
-            if (mode !== "compare" || leader !== frame || !sync.checked || quiet) return;
+            // (a page still being kept is only laying itself out, even under the pointer: it does not lead)
+            if (mode !== "compare" || leader !== frame || !sync.checked || quiet || holds.has(frame)) return;
             tryFollow(win, otherOf(frame).contentWindow);
           },
           { passive: true },
@@ -923,6 +938,7 @@
           }
         }
         frame.dataset.missing = missing ? "1" : "";
+        frame.dataset.opened = opened && !missing ? opened : "";
         const other = otherOf(frame);
         if (place?.frame === frame) {
           // a version chosen while viewing opens where the last one was (and if Compare was chosen meanwhile, a page
@@ -934,7 +950,10 @@
           // comparing: a page that arrives while the other is already somewhere down its length catches up with it;
           // so does one opened at a #section it does not have, with the other once that has arrived at it (and not
           // the other way round)
-          const there = arrived.has(other) && !(opened && !missing && other.dataset.missing);
+          // (both opened at a #section they both have, and the other not moved since: each lands on it itself, and
+          // following the other would only copy its passing jumps)
+          const both = opened && !missing && other.dataset.opened === opened && !touched.has(other);
+          const there = arrived.has(other) && !(opened && !missing && other.dataset.missing) && !both;
           if (missing || there) hold(frame);
         }
       };
@@ -942,13 +961,24 @@
     }
     sync.addEventListener("change", () => {
       const from = leader ?? left;
-      if (sync.checked) tryFollow(from.contentWindow, otherOf(from).contentWindow);
+      if (sync.checked) return tryFollow(from.contentWindow, otherOf(from).contentWindow);
+      // (turned off: a page still being kept with the other, as it settles, is kept where the other is now)
+      for (const [frame, h] of holds) {
+        if (h.at) continue;
+        try {
+          if (!arrived.has(otherOf(frame))) throw 0;
+          h.at = snap(otherOf(frame).contentWindow);
+        } catch (e) {
+          holds.delete(frame);
+        }
+      }
     });
     // where the bar has no room for the choice it is not offered, and the pages scroll together (the same two
     // conditions as in the styles)
-    const narrow = matchMedia("(max-width: 720px), (pointer: coarse) and (max-height: 500px)");
-    // (the window has just changed width, and each page keeps its own place while it lays itself out again, for up to
-    // two seconds after the last change: the one that follows lines up with the other once they have)
+    const narrow = matchMedia("(width <= 720px), (pointer: coarse) and (max-height: 500px)");
+    // (the window or the frames have just changed width, and each page's own script keeps its place while it lays
+    // itself out again, for up to two seconds after the last change: the one that follows lines up with the other
+    // once they have)
     let lining = 0;
     const lineUp = () => {
       clearTimeout(lining);
@@ -959,11 +989,11 @@
         if (mode === "compare" && sync.checked && follower.dataset.v) hold(follower);
       }, SETTLING);
     };
-    addEventListener("resize", () => lining && lineUp());
+    addEventListener("resize", () => (lining || (mode === "compare" && sync.checked)) && lineUp());
     const together = () => {
       if (!narrow.matches || sync.checked) return;
       // (turned on without lining up at once: each page is still keeping its own place, and the follower would only
-      // be taken back; it moves once, when they have settled)
+      // be taken back; the one that leads is not followed until they have settled, and the other moves once)
       sync.checked = true;
       quiet = true;
       lineUp();
