@@ -604,7 +604,7 @@ export default function init(root) {
     peer.anim = null;
     rest();
     peer.fade?.cancel();
-    peer.fade = peerEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: 150, easing: "ease-out", fill: "backwards" });
+    peer.fade = peerEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: 150, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "backwards" });
   }
   // her way home from where she stands, over the paper `map` surveyed: inside the window if it can be, round by the
   // outside if not, and if there is no way at all, the tour simply ends

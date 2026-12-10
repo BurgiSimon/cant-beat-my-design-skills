@@ -68,7 +68,7 @@
 .hero__canopy {
   position: relative;
   margin-top: clamp(56px, 8vw, 96px);
-  color: var(--engrave, #43291a);
+  color: var(--engrave);
 }
 .hero__girder {
   width: 100%;
@@ -129,7 +129,7 @@
   left: 22px;
   width: 16px;
   height: 78px;
-  color: var(--engrave, #43291a);
+  color: var(--engrave);
   pointer-events: none;
 }
 .board__hanger--r {
@@ -156,7 +156,7 @@
   width: max-content;
   max-width: 100%;
   padding: 22px var(--pad) 0;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background:
     radial-gradient(120% 80% at 50% 0%, rgba(255, 220, 170, 0.06), transparent 60%),
     linear-gradient(var(--board-2), var(--board));
@@ -164,10 +164,10 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 240, 220, 0.08),
     inset 0 0 0 1px rgba(255, 240, 220, 0.04),
-    0 2px 4px rgba(46, 26, 14, 0.2),
-    0 30px 60px -20px rgba(46, 26, 14, 0.45),
+    0 2px 4px rgb(var(--sepia-ink-rgb) / 0.2),
+    0 30px 60px -20px rgb(var(--sepia-ink-rgb) / 0.45),
     /* the long drop ends short of the caption, so it reads on paper rather than in the board's shade */
-    0 40px 64px -32px rgba(46, 26, 14, 0.28);
+    0 40px 64px -32px rgb(var(--sepia-ink-rgb) / 0.28);
   transform-origin: 50% 0;
   transition:
     opacity 1.1s var(--ease-out) 0.35s,
@@ -192,7 +192,7 @@
   justify-content: space-between;
   gap: 10px 24px;
   padding: 0 2px 16px;
-  border-bottom: 1px solid rgba(243, 232, 210, 0.1);
+  border-bottom: 1px solid rgb(var(--flap-rgb) / 0.1);
 }
 .board__title {
   display: flex;
@@ -244,16 +244,16 @@
 .board__hold {
   margin-left: auto;
   --hold-ink: var(--flap-dim);
-  --hold-ring: rgba(243, 232, 210, 0.16);
+  --hold-ring: rgb(var(--flap-rgb) / 0.16);
   --hold-ink-on: var(--flap);
-  --hold-ring-on: rgba(243, 232, 210, 0.42);
+  --hold-ring-on: rgb(var(--flap-rgb) / 0.42);
 }
 .board__hold:focus-visible {
   outline-color: var(--amber);
 }
 .board__table {
   padding: 14px 0 6px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 .board__table:focus-visible {
   outline: 2px solid var(--amber);
@@ -310,16 +310,16 @@
   --flap-ink: #d9c8ac;
 }
 .board__row[data-status="ontime"] .board__rem {
-  --flap-ink: #a9dcb5;
-  color: #a9dcb5;
+  --flap-ink: var(--go-board);
+  color: var(--go-board);
 }
 .board__row[data-status="boarding"] .board__rem {
   --flap-ink: var(--amber);
   color: var(--amber);
 }
 .board__row[data-status="delayed"] .board__rem {
-  --flap-ink: #ff9a82;
-  color: #ff9a82;
+  --flap-ink: var(--signal-board);
+  color: var(--signal-board);
 }
 /* a shipped row dims, but still reads at 4.5:1 on the lightest part of its cards */
 .board__row[data-status="shipped"] {
@@ -327,8 +327,8 @@
   color: #9d8d78;
 }
 .board__row[data-status="shipped"] .board__rem {
-  --flap-ink: #a9dcb5;
-  color: #a9dcb5;
+  --flap-ink: var(--go-board);
+  color: var(--go-board);
 }
 /* the boarding row's remark breathes (longhands, so the pauses below keep their hold) */
 .js:not(.is-calm) .board__row[data-status="boarding"] .board__rem .flap__row {
@@ -368,7 +368,7 @@
   gap: 14px;
   margin: 8px calc(-1 * var(--pad)) 0;
   padding: 11px var(--pad) 12px;
-  border-top: 1px solid rgba(243, 232, 210, 0.08);
+  border-top: 1px solid rgb(var(--flap-rgb) / 0.08);
   background: rgba(0, 0, 0, 0.18);
   border-radius: 0 0 14px 14px;
 }
@@ -482,7 +482,7 @@
     margin-top: -3.5px;
     opacity: 1;
     scale: 1;
-    box-shadow: inset 0 0 0 1.5px #a9dcb5;
+    box-shadow: inset 0 0 0 1.5px var(--go-board);
     background: none;
     transition: none;
   }
@@ -504,7 +504,7 @@
     margin-top: -1px;
     border-radius: 1px;
     box-shadow: none;
-    background: #ff9a82;
+    background: var(--signal-board);
   }
   .board__row[data-status="shipped"]::before {
     left: 2px;

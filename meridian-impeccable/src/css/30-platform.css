@@ -26,7 +26,7 @@
 .platform__new-tag {
   flex: none;
   padding: 3px 8px 2px;
-  border-radius: 5px;
+  border-radius: var(--r-tag);
   background: var(--sepia-wash);
   box-shadow: inset 0 0 0 1px var(--sepia-4);
   color: var(--sepia);
@@ -72,10 +72,10 @@
   align-items: center;
   height: 20px;
   padding: 0 7px;
-  border-radius: 5px;
+  border-radius: var(--r-tag);
   background: var(--sepia-wash);
   color: var(--sepia);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -85,7 +85,7 @@
 }
 .platform .tag--live {
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
 }
 .platform .tag--quiet {
   background: var(--paper-3);
@@ -103,7 +103,7 @@
   inset: 48px -28px -28px;
   border-radius: 24px;
   background:
-    repeating-linear-gradient(-45deg, rgba(74, 45, 27, 0.045) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-45deg, rgb(var(--sepia-rgb) / 0.045) 0 1px, transparent 1px 7px),
     var(--paper-2);
   box-shadow: inset 0 0 0 1px var(--line);
   z-index: -1;
@@ -327,7 +327,7 @@
   position: relative;
   display: inline-flex;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: var(--r);
   background: var(--paper-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -417,14 +417,7 @@
   justify-content: space-between;
   gap: 16px;
 }
-.pl-kicker {
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
 .pl-eta {
-  margin-top: 6px;
   font-family: var(--serif);
   font-size: 24px;
   line-height: 1.15;
@@ -435,6 +428,14 @@
 .pl-eta b {
   font-weight: 650;
   color: var(--ink);
+}
+/* the line's particulars go under its arrival, as a platform code goes under a station's name */
+.pl-route {
+  margin-top: 6px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 .pl-left {
   font-size: 12px;
@@ -562,7 +563,7 @@
   top: 3.4px;
   width: 4px;
   height: 6.5px;
-  border: solid #fff;
+  border: solid var(--paper);
   border-width: 0 1.6px 1.6px 0;
   rotate: 42deg;
 }
@@ -589,7 +590,7 @@
   }
 }
 .is-end .pl-dot {
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   rotate: 45deg;
   width: 14px;
   height: 14px;
@@ -657,11 +658,11 @@
   align-items: center;
   height: 22px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   font-weight: 500;
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   translate: 0 -3px;
 }
 .pl-detail__status[data-state="done"] {
@@ -706,7 +707,7 @@
   width: 15px;
   height: 15px;
   flex: none;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   box-shadow: inset 0 0 0 1.5px var(--sepia-3);
 }
 .is-done > .pl-check {
@@ -720,7 +721,7 @@
   top: 2.4px;
   width: 4px;
   height: 7px;
-  border: solid #fff;
+  border: solid var(--paper);
   border-width: 0 1.6px 1.6px 0;
   rotate: 42deg;
 }
@@ -888,9 +889,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   left: 50%;
   translate: -50% 0;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: var(--signal);
-  color: #fff;
+  color: var(--paper);
   font-size: 12px;
   line-height: 1.25;
   letter-spacing: 0.1em;
@@ -940,7 +941,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   place-items: center;
   width: 20px;
   height: 20px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: var(--sepia-ink);
   color: var(--paper);
   font-size: 11px;
@@ -989,7 +990,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   top: 6px;
   padding: 2px 6px 1px;
   border: 1.5px solid var(--go);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   color: var(--go);
   font-family: var(--mono);
   font-size: 12px;
@@ -998,6 +999,15 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   rotate: -8deg;
   opacity: 0.85;
   pointer-events: none;
+}
+/* a card too narrow to stamp beside its title takes the stamp lower down, over the driver's face and clear of its
+   words; the stamp is laid on the card's own paper, so the face it covers never shows through the lettering */
+@media (max-width: 1359px) {
+  .bd__stamp {
+    top: auto;
+    bottom: 6px;
+    background: var(--paper);
+  }
 }
 
 /* what Mira is looking at: the column in transit, the Today flag, the next station */
@@ -1038,16 +1048,16 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   width: 15px;
   height: 19px;
   fill: var(--sepia);
-  stroke: #fff;
+  stroke: var(--paper);
   stroke-width: 1.2;
-  filter: drop-shadow(0 2px 3px rgba(46, 26, 14, 0.25));
+  filter: drop-shadow(0 2px 3px rgb(var(--sepia-ink-rgb) / 0.25));
 }
 .platform__peer span {
   margin: 15px 0 0 -2px;
   padding: 2px 7px;
   border-radius: 5px;
   background: var(--sepia);
-  color: #fff;
+  color: var(--paper);
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 0.04em;

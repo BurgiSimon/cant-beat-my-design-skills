@@ -111,7 +111,7 @@ p {
   z-index: 200;
   padding: 10px 16px;
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   border-radius: var(--r-sm);
   font-size: 14px;
   transform: translateY(-160%);
@@ -258,7 +258,7 @@ p {
   gap: 10px;
   height: var(--h);
   padding: 0 22px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 15px;
   font-weight: 500;
   letter-spacing: -0.005em;
@@ -273,8 +273,8 @@ p {
 }
 .btn--ink {
   background: var(--ink);
-  color: #fff;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 8px 20px -10px rgba(46, 26, 14, 0.6);
+  color: var(--paper);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 8px 20px -10px rgb(var(--sepia-ink-rgb) / 0.6);
 }
 /* a sepia tide rises inside on hover */
 .btn--ink::before {
@@ -297,10 +297,6 @@ p {
 }
 .btn--line:hover {
   box-shadow: inset 0 0 0 1px var(--ink);
-}
-.btn--paper {
-  background: var(--paper);
-  color: var(--ink);
 }
 .btn--lg {
   --h: 54px;
@@ -394,7 +390,7 @@ p {
   gap: 8px;
   min-height: 28px;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 500;
@@ -433,7 +429,7 @@ p {
     content: "";
     position: absolute;
     inset: -8px -4px;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
   }
 }
 
@@ -444,7 +440,7 @@ p {
   gap: 8px;
   height: 30px;
   padding: 0 12px 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   font-size: 13px;
@@ -468,7 +464,7 @@ p {
   position: absolute;
   inset: -8px;
   border-radius: 50%;
-  background: rgba(194, 65, 43, 0.45);
+  background: rgb(var(--signal-rgb) / 0.45);
   opacity: 0;
   pointer-events: none;
   animation: live 2.4s var(--ease-out) infinite;
@@ -497,25 +493,12 @@ p {
 }
 @keyframes live-ring {
   0% {
-    box-shadow: 0 0 0 0 rgba(194, 65, 43, 0.45);
+    box-shadow: 0 0 0 0 rgb(var(--signal-rgb) / 0.45);
   }
   70%,
   100% {
-    box-shadow: 0 0 0 8px rgba(194, 65, 43, 0);
+    box-shadow: 0 0 0 8px rgb(var(--signal-rgb) / 0);
   }
-}
-.kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 5px;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 0 var(--line-strong);
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--ink-2);
 }
 .card {
   background: var(--paper);
@@ -567,7 +550,7 @@ textarea.input {
 }
 /* still in the wrong, but plainly the one with focus: a firmer rule and a halo in the error's red */
 .input[aria-invalid="true"]:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--signal), 0 0 0 4px rgba(194, 65, 43, 0.22);
+  box-shadow: inset 0 0 0 2px var(--signal), 0 0 0 4px rgb(var(--signal-rgb) / 0.22);
 }
 .field__error {
   min-height: 18px;
@@ -623,9 +606,9 @@ textarea.input {
 .cursor__label {
   margin: 24px 0 0 20px;
   padding: 5px 10px 4px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 500;

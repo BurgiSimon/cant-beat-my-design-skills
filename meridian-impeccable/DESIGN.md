@@ -8,7 +8,7 @@ colors:
   sepia-3: "#a3836b"
   sepia-4: "#d8c6b4"
   sepia-wash: "#f6efe7"
-  engraving-ink: "#43291a"
+  engrave: "#43291a"
   board: "#1b130e"
   board-2: "#2a1e17"
   flap: "#f3e8d2"
@@ -39,6 +39,12 @@ typography:
     fontWeight: 600
     lineHeight: 0.96
     letterSpacing: "-0.032em"
+  display-call:
+    fontFamily: "Newsreader, Iowan Old Style, Palatino Linotype, Georgia, serif"
+    fontSize: "clamp(60px, 10.4vw, 148px)"
+    fontWeight: 600
+    lineHeight: 0.92
+    letterSpacing: "-0.04em"
   title:
     fontFamily: "Newsreader, Iowan Old Style, Palatino Linotype, Georgia, serif"
     fontSize: "clamp(38px, 5.4vw, 72px)"
@@ -64,6 +70,12 @@ typography:
     lineHeight: 1
     letterSpacing: "-0.012em"
     fontVariation: "'opsz' 28"
+  nameplate:
+    fontFamily: "Newsreader, Iowan Old Style, Palatino Linotype, Georgia, serif"
+    fontSize: "12px"
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: "0.14em"
   lede:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(17px, 1.5vw, 19px)"
@@ -96,9 +108,12 @@ typography:
     letterSpacing: "0.04em"
   data-caps:
     fontFamily: "JetBrains Mono, ui-monospace, SF Mono, Menlo, monospace"
-    fontSize: "10.5px"
+    fontSize: "12px"
     fontWeight: 500
-    letterSpacing: "0.12em"
+    letterSpacing: "0.1em"
+  data-fine:
+    fontFamily: "JetBrains Mono, ui-monospace, SF Mono, Menlo, monospace"
+    fontSize: "11px"
 rounded:
   r-xs: "4px"
   tag: "5px"
@@ -139,6 +154,18 @@ components:
   button-sm:
     padding: "0 16px"
     height: "38px"
+  hold:
+    textColor: "{colors.muted}"
+    typography: "{typography.data-caps}"
+    rounded: "{rounded.pill}"
+    padding: "4px 12px"
+    height: "28px"
+  hold-active:
+    textColor: "{colors.ink}"
+  hold-board:
+    textColor: "{colors.flap-dim}"
+  hold-board-active:
+    textColor: "{colors.flap}"
   chip:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink-2}"
@@ -174,6 +201,11 @@ components:
     padding: "8px 12px"
   nav-link-current:
     textColor: "{colors.ink}"
+  nameplate:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.sepia-ink}"
+    typography: "{typography.nameplate}"
+    padding: "8px 22px 10px 20px"
   ticket-stub:
     backgroundColor: "{colors.paper-3}"
     textColor: "{colors.sepia-2}"
@@ -200,57 +232,58 @@ components:
 
 # Design System: Meridian
 
-> Inferred, not confirmed: this run was unattended, so the North Star, the colour names and every philosophy below are read from the build, PRODUCT.md and the footer the page grew from (sepia ink on white, an engraving), not chosen by the owner.
+> Inferred, not confirmed: this run was unattended, so the North Star, the colour names and every philosophy below are read from the build, PRODUCT.md and the footer the page grew from (sepia ink on white, an engraving), not chosen by the owner. Refreshed after the build that followed the Impeccable critique: every value below is one the page ships.
 
 ## Overview
 
 **Creative North Star: "The Engraved Timetable"**
 
-Meridian is a railway timetable pulled from the same plate as its footer. The footer, a stone viaduct with a steam train crossing it, engraved in code in one sepia ink on white paper under a serif wordmark, is the authority: everything above it is cut from that plate and set by the same compositor. White paper carries the page. One brown-black ink carries the drawings, the accents and the shadows. Near-black serif heads and quiet grey sans copy carry the words. Where an ordinary product page would reach for a generic card, this one reaches for the railway's own printed matter: a departures board on split flaps, fares as punched tickets with stubs and perforations, testimonials on postcards, a booking office's counter slip for sign-up.
+Meridian is a railway timetable pulled from the same plate as its footer. The footer, a stone viaduct with a steam train crossing it, engraved in code in one sepia ink on white paper under a serif wordmark, is the authority: everything above it is cut from that plate and set by the same compositor. The first screen says so before the scroll: under the headline an iron station canopy runs the full width of the window in the same engraver's hand, and the split-flap departures board hangs from it on two rods. White paper carries the page. One brown-black ink carries the drawings, the accents and the shadows. Near-black serif heads and quiet grey sans copy carry the words. Where an ordinary product page would reach for a generic card, this one reaches for the railway's own printed matter: a departures board on split flaps, fares as punched tickets with stubs and perforations, testimonials on postcards, a booking office's counter slip for sign-up.
 
-Density is generous between objects and exact inside them. Sections stand on deep fields of paper; the objects within them are as dense as the real thing (small mono codes, dotted leaders, hairline rings, a timetable's columns). Things move the way their counterparts do: flaps clatter into place, a sepia tide rises inside a pressed button, rails lay themselves under a link, an engine runs a rail along the header as you read. Every one of those effects has a resting state that reads complete without scripts and under reduced motion.
+Density is generous between objects and exact inside them. Sections stand on deep fields of paper; the objects within them are as dense as the real thing (small mono codes, dotted leaders, hairline rings, a timetable's columns), and never smaller than the type floor. Headings are set in place and stand at rest; the motion belongs to the railway's objects, and they move the way their counterparts do: flaps clatter into place, a sepia tide rises inside a pressed button, rails lay themselves under a link, an engine runs a rail along the header as you read. A demonstration plays once and then rests; what keeps running (the departures board, the drift of crew names) carries its own Pause. Every effect has a resting state that reads complete without scripts and under reduced motion.
 
 The brief commits the page to sepia ink on white. A dark page, a second accent ink or a neutral grey shadow would break the plate; only the departures board, a lit object in a dark station, is allowed to be night.
 
 **Key Characteristics:**
 - White paper (and a warmer sheet for alternate sections), one sepia ink, near-black serif heads.
-- The railway's printed matter as the component set: boards, tickets, postcards, counter slips, station lines.
-- Pictures are engravings drawn in code: paper-filled shapes with inked edges, shaded by hatching.
+- The railway's printed matter as the component set: boards, tickets, postcards, counter slips, station lines, a nameplate.
+- Pictures are engravings drawn in code: paper-filled shapes with inked edges, shaded by hatching. The hero's canopy is one of them, printed as inline SVG.
 - Edges are 1px inset rings; shadows are cast in sepia, never in grey.
-- Every effect rests: no script, reduced motion or `?reduced` shows the whole page still and complete.
+- Nothing that does a job is printed under 12px, and nothing decorative under 11px.
+- Every effect rests: no script, reduced motion or `?reduced` shows the whole page still and complete, and whatever keeps moving can be paused.
 
 ## Colors
 
 A single sepia ink on white paper, with a night-time board palette that stays on its boards and two signal colours that only ever report state.
 
 ### Primary
-- **Engraver's Sepia** (#4a2d1b): the accent. The one italic word in a headline, the focus ring, text selection, station markers, the inked Season stub, the sepia tide inside the ink button, rail motifs.
-- **Plate Brown-Black** (#2e1a0e): the deepest ink. The run of rail already travelled, completed stations, engines, checked boxes, and the colour every shadow is cast in.
-- **Tone Sepia** (#6e4a33): printed small type on tickets and slips (codes, routes, classes), and the rails of the rail-and-sleeper motif. Safe for small text (7.8:1 on paper).
-- **Pencil Sepia** (#a3836b): sleepers, dotted leaders, the line not yet ridden. Decoration only (3.5:1); never text.
+- **Engraver's Sepia** (#4a2d1b): the accent. The one italic word in a headline, the focus ring, text selection, station markers, the inked Season stub, the sepia tide inside the ink button, rail motifs, and the stamps on paper: the postmarks' default ink, CHECKED on the Journeys crew ticket, RECEIVED on the telegram, Most travelled on the Season fare.
+- **Plate Brown-Black** (#2e1a0e): the deepest ink. The run of rail already travelled, completed stations, engines, checked boxes, the lettering on the canopy's nameplate, the darkest of the postcard stamp tints, and the colour every shadow is cast in.
+- **Tone Sepia** (#6e4a33): printed small type on tickets and slips (codes, routes, classes, the telegram's field labels, a station's platform code under its name), the line under each Workflows station name, the drawn dash for "not included" in the fare comparison, the middle postcard stamp tint, and the rails of the rail-and-sleeper motif. Safe for small text (7.8:1 on paper).
+- **Pencil Sepia** (#a3836b): sleepers, dotted leaders, the line not yet ridden. Decoration only (3.5:1, and about 3.1:1 on the Season column): never text, and never a mark that has to read.
 - **Pale Sepia** (#d8c6b4): the line ahead, the ring round sepia tags, the inked stub's small print.
-- **Sepia Wash** (#f6efe7): tinted fills behind sepia text: tags, the "What's new" capsule.
-- **Engraving Ink** (#43291a): the canvas ink of the engravings (`js/engraving.js`, `js/depot.js`), a hair warmer than the CSS sepia; drawn at partial alpha for hatching and tone.
+- **Sepia Wash** (#f6efe7): tinted fills behind sepia text: tags, the Platform window's "New in 3.0" tag.
+- **Engraving Ink** (#43291a, `--engrave`): the ink of every engraving. The hero's canopy, its nameplate's frame and the board's hanger rods (inline SVG in `currentColor`), and the canvas drawings in the Depot and the footer. A hair warmer than the CSS sepia; drawn at partial alpha for hatching and tone.
 
 ### Secondary
-- **Board Black** (#1b130e) and **Board Brown** (#2a1e17): the departures board's ground, top to bottom; also the CTA's little board and the printed pass.
-- **Flap Cream** (#f3e8d2): characters on the split flaps.
-- **Faded Flap** (#b8a58a): column heads and secondary lettering on the board.
-- **Lamp Amber** (#f0b54a): the board's clock, the boarding remark, the ticker, the row lamp. Lives only on the board.
+- **Board Black** (#1b130e) and **Board Brown** (#2a1e17): the departures board's ground, top to bottom; also the smaller boards (the Journeys arrivals board, the closing call's one-row board, the Workflows delivery board) and the printed pass.
+- **Flap Cream** (#f3e8d2): characters on the split flaps, and the board's Pause when it is pressed or under the pointer.
+- **Faded Flap** (#b8a58a): column heads, secondary lettering on the board, and the board's Pause at rest.
+- **Lamp Amber** (#f0b54a): the board's clock, the boarding remark, the ticker, the row lamp, and the focus ring on Board Black. Lives only on the board.
 
 ### Tertiary
-- **Signal Red** (#c2412b): live (the pulsing dot), delayed, blocked, the red semaphore arm, field errors. On its soft fill (#f8e4de) small type uses **Signal Red Ink** (#a3351f).
-- **Clear Green** (#2f7a4f): on time, shipped, included, all signals clear. On its soft fill (#e3f0e7) small type uses **Clear Green Ink** (#276a43).
+- **Signal Red** (#c2412b): live (the pulsing dot in the Platform window and on the Workflows status card), delayed, blocked, the red semaphore arm, field errors. On its soft fill (#f8e4de) small type uses **Signal Red Ink** (#a3351f).
+- **Clear Green** (#2f7a4f): on time, shipped, included (the drawn check in the fare comparison), all signals clear, the ARRIVED stamp on the Platform window's board. On its soft fill (#e3f0e7) small type uses **Clear Green Ink** (#276a43).
 
 ### Neutral
-- **Plate White** (#ffffff): the page, the footer, every ticket and card body.
+- **Plate White** (#ffffff): the page, the footer, every ticket and card body, the canopy's nameplate.
 - **Warm Sheet** (#fbf9f6): alternate sections (Workflows, Journeys, Fares), sidebars, slip headers.
 - **Ticket Card** (#f4efe8): ticket stubs, quiet tags, close-button hover.
 - **Compositor's Black** (#111111): headings, the wordmark, the ink button, the live tag.
 - **Press Black** (#2a2a2a): secondary dark text, labels, chip text.
-- **Body Graphite** (#4a4a4a): body copy and ledes.
+- **Body Graphite** (#4a4a4a): body copy, ledes, and the caption under the hero's board.
 - **Footer Link Grey** (#5c5c5c): header and footer links at rest.
-- **Muted Grey** (#6b6b6b): secondary copy, placeholders; AA on all three papers.
+- **Muted Grey** (#6b6b6b): secondary copy, placeholders, the hint under the hero's board, the Pause on paper at rest; AA on all three papers.
 - **Quiet Grey** (#767676): fine print and the copyright; AA on Plate White only (4.3:1 on the Warm Sheet).
 - **Hairline** (#dedede): the footer's top rule and the scrolled header's rule.
 - **Line** and **Line Strong** (8% and 14% ink): the inset rings that draw cards, controls and dividers.
@@ -262,45 +295,59 @@ A single sepia ink on white paper, with a night-time board palette that stays on
 
 **The Night Board Rule.** Board Black, Flap Cream and Lamp Amber belong to boards and the printed pass. The page ground never goes dark.
 
+**The Sepia Stamp Rule.** Whatever is stamped or postmarked on paper is printed in the plate's own ink, in one of its three tints (Engraver's Sepia, Tone Sepia, Plate Brown-Black), never in a signal colour. A stamp takes a signal colour only when it reports state and says so in a word, as ARRIVED does in Clear Green.
+
 ## Typography
 
 **Display Font:** Newsreader (with Iowan Old Style, Palatino Linotype, Georgia)
 **Body Font:** Inter (with ui-sans-serif, system-ui)
 **Label/Mono Font:** JetBrains Mono (with ui-monospace, SF Mono, Menlo)
 
-**Character:** A bookish optical-size serif set heavy and tight for the heads, the way a Victorian compositor would set a timetable's title, over a plain neutral sans that gets out of the way. All three faces are self-hosted variable fonts.
+**Character:** A bookish optical-size serif set heavy and tight for the heads, the way a Victorian compositor would set a timetable's title, over a plain neutral sans that gets out of the way. All three faces are self-hosted variable fonts; the serif's italic and the mono are preloaded with the roman serif and the sans.
 
 ### Hierarchy
-- **Display** (600, clamp 48px to 116px, line-height 0.96): the hero headline only, two lines written as two lines.
+- **Display** (600, clamp 48px to 116px, line-height 0.96, -0.032em): the hero headline only, two lines written as two lines. One of the two named peaks above the 6rem display ceiling.
+- **Closing call** (`display-call`, 600, clamp 60px to 148px, line-height 0.92, -0.04em): "All aboard." at the foot of the page, the other named peak, tracked at the -0.04em floor.
 - **Headline** (`title`, 600, clamp 38px to 72px, line-height 1.02): every section title.
 - **Title** (`title-s`, 600, clamp 28px to 40px, 1.1; and `h3`, 600, 22px, 1.2): sub-sections, ticket names, the three points under the Platform window.
 - **Body** (`lede` 400, clamp 17px to 19px, 1.55, measure 560 to 600px; `body` 400, 16px, 1.55; `small` 400, 14px, 1.5): ledes sit beside or under titles and hold to 560 to 600px (about 60ch); running copy keeps a similar measure.
-- **Label** (500, 13px): form labels and control text; buttons at 500, 15px.
-- **Data** (JetBrains Mono, 400, 12px, +0.04em; caps at 500, 10.5px, +0.12em, uppercase): times, ticket codes, counts, fares, board columns, figure numbers. Numbers in tables and prices are tabular.
+- **Label** (500, 13px): form labels and control text; buttons at 500, 15px (16px large, 14px small).
+- **Data** (JetBrains Mono, 400, 12px, +0.04em): times, ticket codes, counts, fares, figure numbers. Numbers in tables and prices are tabular.
+- **Data caps** (JetBrains Mono, 12px, +0.1em, uppercase; 500 by default, 400 to 600 by role): board and timetable column heads, `dt` terms, statuses, ticket classes and routes, the telegram's field labels, the Pause control.
+- **Fine print** (`data-fine`, JetBrains Mono, 11px): decorative printed codes only: a ticket's serial, a stamp's date, the slip's strip, the pass number, a postcard's printed heading, the Journeys crew ticket's printed line.
+- **Nameplate** (Newsreader 600, 12px, +0.14em, uppercase, line-height 1.25): lettering cast on an engraved plate, "Now boarding: Meridian 3.0" on the hero's canopy. Lettered in the compositor's serif, not printed in mono.
 
 ### Named Rules
-**The Compositor's Pair Rule.** Every heading and the wordmark are Newsreader at 600 with negative tracking; everything read at length or clicked is Inter; JetBrains Mono appears only where a railway would print it (a time, a code, a count, a column head, a fare). Mono is never a label laid over a heading.
+**The Compositor's Pair Rule.** Every heading and the wordmark are Newsreader at 600 with negative tracking; everything read at length or clicked is Inter; JetBrains Mono appears only where a railway would print it (a time, a code, a count, a column head, a fare). Mono is never a label laid over a heading. Lettering cast on an object, like a nameplate, is the serif in capitals.
 
 **The One Italic Word Rule.** A serif heading may set one word in italic at 500 in Engraver's Sepia: the plate's ink entering the type. Never two in one heading, never in body copy.
+
+**The Type Floor Rule.** Text that does a job (a field label, a button, a column head, a `dt` term, a status, a count, a route, a stamp that carries meaning) is 12px or larger; purely decorative printed codes are 11px or larger. Nothing is set smaller. Lettering drawn in a plate's own units is cut larger where the plate prints smaller, so it never prints under the floor (the Integrations map steps its lettering up at 1180px and again at 1060px). Lettering that is part of a picture stands outside the floor: the maker's name and place on the closing call's station clock (MERIDIAN, LEEDS · 2021) are dial lettering inside an SVG with `role="img"` and its own title, set at 11 of the dial's units and scaled with it.
+
+**The Caps Tracking Rule.** A mono caps label (a column head, a `dt` term, a status, a code, a route, a control) tracks at +0.1em. Caps that run as a line rather than a label sit closer, at +0.06em to +0.08em (the ticker, the telegram's tape, the pass, the Workflows plate's captions); printed headers, stamps and dial lettering open wider, from +0.12em to +0.4em. A label closes up below +0.1em only as a named exception where the room runs out: the fare ticket's route between 961 and 1023px (+0.02em), between 1024 and 1040px (+0.08em) and at 340px and under (+0.04em), so it stays on one line at least 18px clear of the punched hole; "2 months free" at 340px and under (+0.02em), so the billing switch stays in its column; the closing call's board head at 380px and under (+0.04em).
+
+**The Two Peaks Rule.** Display type stays at or under 6rem (96px), with two named exceptions, the page's two peaks: the hero headline (to 116px) and the closing call's "All aboard." (to 148px). A new surface takes neither size.
 
 ## Layout
 
 The page is built on the footer's own frame: a 1058px container with the footer's three 180px link columns at its right edge, and a 1240px wide frame for stages that need more room (the departures board, the Platform window, the Workflows plate). Side gutters run clamp(20px to 56px); sections stand on clamp(96px to 168px) of paper top and bottom, so separation is always far larger than any gap inside an object.
 
+The first screen is a centred column (headline, lede, the two buttons, a note), then, 56 to 96px below it, the canopy across the full width of the window: a 106px girder with the nameplate bolted across its lattice. The board hangs 28px under the valance on two rods, and its caption sits 48px below the board, on paper clear of the board's shadow.
+
 Section heads are split by default: the title on the left (1.25fr), the lede and any control on the right (1fr), aligned along their bottom edge; they stack under 860px. Journeys centres its head. Sections alternate Plate White and the Warm Sheet (Workflows, Journeys, Fares on the sheet) so the page reads as leaves of a printed timetable.
 
-The header is fixed at 72px. Under 900px the section links fold into a full-height menu set in the serif at 34px; under 560px the hero's buttons go full width. On touch, small links get invisible hit pads instead of bigger type. The departures board is sized by container queries (five columns, then four, then two with status lamps) from one cell height capped at 30px.
+The header is fixed at 72px with six section links; the sixth, Depot, joins from 1024px, and below that the footer's Depot column and the menu carry it. Under 900px the links fold into a full-height menu of unnumbered serif links at 34px with its own full-width Get a ticket (the bar's hides while the menu is open); under 560px the hero's buttons go full width. On touch (`pointer: coarse`) every small control takes a 44px target through an invisible pad or a clear band, without changing how it looks. The departures board is sized by container queries (five columns, then four, then two with status lamps) from one cell height capped at 30px; the closing call's one-row board drops its platform column when it is narrower than 400px. At 600px and under nothing hides past the edge: the Integrations map becomes a key plan over an index of all ten stations in two columns of 44px rows, and the Platform timetable keeps due date, stop and status whole and lets the week lane go. On a wide, tall screen the Workflows section pins for about a screen and a third while the train runs its four stations.
 
 ## Elevation & Depth
 
-A hybrid: tonal layering for planes (Plate White over the Warm Sheet over Ticket Card) and soft sepia shadows for objects that sit on the paper. Edges are drawn as 1px inset rings (`box-shadow: inset 0 0 0 1px`, Line or Line Strong) rather than borders, so hover and focus thicken them without shifting layout. Every shadow pairs a tight contact layer with a long, negatively spread drop, and every one is cast in Plate Brown-Black.
+A hybrid: tonal layering for planes (Plate White over the Warm Sheet over Ticket Card) and soft sepia shadows for objects that sit on the paper. Edges are drawn as 1px inset rings (`box-shadow: inset 0 0 0 1px`, Line or Line Strong) rather than borders, so hover and focus thicken them without shifting layout. Every shadow pairs a tight contact layer with a long, negatively spread drop, and every one is cast in Plate Brown-Black. Engraved objects carry their depth in the drawing instead: the canopy's nameplate has its thickness and shade engraved into its frame.
 
 ### Shadow Vocabulary
-- **Rest** (`box-shadow: 0 1px 2px rgba(46, 26, 14, 0.06), 0 1px 1px rgba(46, 26, 14, 0.04)`): the selected tab, the current sidebar row, the hero capsule, workflow steps.
+- **Rest** (`box-shadow: 0 1px 2px rgba(46, 26, 14, 0.06), 0 1px 1px rgba(46, 26, 14, 0.04)`): the selected tab, the current sidebar row, cards on the Platform window's board, workflow steps.
 - **Lift** (`box-shadow: 0 2px 6px rgba(46, 26, 14, 0.05), 0 12px 32px -12px rgba(46, 26, 14, 0.18)`): cards on the paper.
-- **Float** (`box-shadow: 0 4px 12px rgba(46, 26, 14, 0.06), 0 32px 64px -24px rgba(46, 26, 14, 0.28)`): the Platform window and the counter slip.
+- **Float** (`box-shadow: 0 4px 12px rgba(46, 26, 14, 0.06), 0 32px 64px -24px rgba(46, 26, 14, 0.28)`): the Platform window, a card while it moves across the Platform board, the station card the train is at, the reader drawer and the counter slip.
 - **Ink button** (`box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 8px 20px -10px rgba(46, 26, 14, 0.6)`): a pressed-paper edge and a short drop under black pills.
-- **Board** (`box-shadow: 0 2px 4px rgba(46, 26, 14, 0.2), 0 30px 60px -20px rgba(46, 26, 14, 0.45), 0 60px 120px -40px rgba(46, 26, 14, 0.35)`): the heaviest object on the page, hung over the hero.
+- **Board** (`box-shadow: 0 2px 4px rgba(46, 26, 14, 0.2), 0 30px 60px -20px rgba(46, 26, 14, 0.45), 0 40px 64px -32px rgba(46, 26, 14, 0.28)`): the heaviest object on the page, hung under the canopy. Its long drop ends short of the caption, so the caption reads on paper rather than in the board's shade.
 - **Ticket outline** (`filter: drop-shadow(0 0 0.7px rgba(46, 26, 14, 0.5)) drop-shadow(0 18px 24px rgba(46, 26, 14, 0.08))`): follows a notched ticket's mask, where a box-shadow cannot.
 
 ### Named Rules
@@ -310,9 +357,9 @@ A hybrid: tonal layering for planes (Plate White over the Warm Sheet over Ticket
 
 ## Shapes
 
-Controls are pills (buttons, chips, the billing switch, the hero capsule); stations, dots, lamps and avatars are circles; the terminus is a diamond. Small parts take small radii: tags at 5px, inputs at 10px, segmented tabs at 10px outside and 7px inside. Containers soften as they grow: cards and the board at 14px, the Platform window at 16px, the counter slip at 20px.
+Controls are pills (buttons, chips, the billing switch, the Pause control); stations, dots, lamps and avatars are circles; the terminus is a diamond. Small parts take small radii: tags at 5px, inputs at 10px, segmented tabs at 10px outside and 7px inside. Containers soften as they grow: cards and the board at 14px, the Platform window at 16px, the counter slip at 20px.
 
-Printed matter keeps its paper geometry: tickets are notched at all four corners (11px) and at the perforation (9px) with a punched hole cut by a mask; postcards are nearly square-cornered (5px) and lie a degree or two askew (between -1.8° and 1.7°).
+Printed matter keeps its paper geometry: tickets are notched at all four corners (11px) and at the perforation (9px) with a punched hole cut by a mask; postcards are nearly square-cornered (5px) and lie a degree or two askew (between -1.8° and 1.7°). Engraved ironwork keeps square, riveted geometry: the canopy is a 45° double lattice between flat chords over a fretted valance of pointed boards, and its nameplate is a square-cornered plate with a ruled inner frame and a bolt in each corner, its edges stretching to its lettering while the corners keep their bolts. A drawn mark stays small and plain: "not included" in the fare comparison is a 10 by 2px bar with 1px rounded ends.
 
 ### Named Rules
 **The Rail Rule.** When a line must be more than a rule, it is track: two 1 to 1.5px rails in Tone Sepia with Pencil Sepia sleepers every 4 to 7px, drawn with repeating gradients. It appears as the header's progress rail, the rail laid under the hero's italic word, the hover rail under footer links, the station line, and the tab rail in Journeys.
@@ -323,12 +370,21 @@ Printed matter keeps its paper geometry: tickets are notched at all four corners
 Tactile pills that answer a press the way paper takes ink.
 - **Shape:** fully rounded pill (999px); heights 38px, 48px and 54px.
 - **Primary (ink):** Compositor's Black with white Inter 500 at 15px, padding 0 22px (0 28px large); the ink-button shadow.
-- **Hover / Focus:** a sepia tide rises inside the pill from below (translateY 101% to 0, 0.5s, ease-out); the label rolls up into a copy of itself (0.55s); a trailing arrow nudges 3px right. Focus shows the global 2px sepia ring at 3px offset. Busy hides the label behind a 18px spinner and drops pointer events.
+- **Hover / Focus:** a sepia tide rises inside the pill from below (translateY 101% to 0, 0.5s, ease-out); the label rolls up into a copy of itself (0.55s); a trailing arrow nudges 3px right. Focus shows the global 2px sepia ring at 3px offset. Busy hides the label behind a 18px spinner and ignores further presses until the work is done.
 - **Secondary (line):** Plate White with ink text and a Line Strong ring that darkens to ink on hover.
+- **Quiet (text link):** ink Inter 500 over a 1px underline that draws away on hover; used beside a primary where a second way on is offered ("Show me a line" beside Close).
+
+### Pause
+One control, in one pattern, holds whatever moves on its own (the departures board, the drift of crew names) until it is pressed again.
+- **Shape:** a pill at least 28px high, padding 4px 12px, drawn by a 1px inset ring; a 10px drawn pause or play mark leads the label.
+- **Label:** JetBrains Mono caps at 12px, 500, +0.1em. It says what a press will do (Pause, then Resume), and its accessible name says it whole ("Pause the departures board", "Resume the crew names"), so it carries no pressed state besides.
+- **On paper:** Muted Grey on a Line Strong ring; under the pointer or held, ink on an ink ring.
+- **On the board:** Faded Flap on a 16% Flap Cream ring; under the pointer or held, Flap Cream on 42%. Its focus ring is Lamp Amber, as the board's table has it: the page's sepia ring would not show on Board Black.
+- **Behaviour:** shown only while scripts run the motion and never under reduced motion (with nothing moving there is nothing to hold). The board's choice lasts for the visit. On touch, a 44px target without changing its look.
 
 ### Chips
-- **Style:** the hero capsule and status chips are white pills at 30 to 34px with a Line Strong ring and 13px Press Black text; a live dot leads where something is happening.
-- **Tags:** 20px high, 5px corners, 11.5px at 500; sepia on Sepia Wash by default, Clear Green Ink on its soft fill for arrived or shipped, white on black for live, Muted on Ticket Card for quiet.
+- **Style:** a status chip is a white pill, 30px high, with a Line Strong ring, 13px Press Black text and a leading 7px dot in its state's colour (Clear Green for "On time" in the Platform window).
+- **Tags:** 20px high, 5px corners, Inter 500; sepia on Sepia Wash by default, Clear Green Ink on its soft fill for arrived or shipped, white on black for live, Muted on Ticket Card for quiet.
 
 ### Cards / Containers
 - **Corner Style:** 14px.
@@ -338,46 +394,54 @@ Tactile pills that answer a press the way paper takes ink.
 - **Internal Padding:** 14 to 30px depending on density; objects in a mock app run tighter (8 to 16px) than printed matter (24 to 30px).
 
 ### Inputs / Fields
-- **Style:** 46px high, 10px corners, white with a Line Strong ring, 15px ink text, Muted placeholder; labels sit 7px above at 13px, 500, Press Black.
+- **Style:** 46px high, 10px corners, white with a Line Strong ring, 15px ink text, Muted placeholder; labels sit 7px above at 13px, 500, Press Black. A placeholder holds only a short instruction; an example goes in a help line under the field, linked to it.
 - **Focus:** the ring becomes 1.5px Engraver's Sepia with a 4px sepia-tint halo.
-- **Error / Disabled:** an invalid field takes a 1.5px Signal Red ring (2px with a red halo when focused) and a 13px red message under it that names the problem.
+- **Error / Disabled:** an invalid field takes a 1.5px Signal Red ring (2px with a red halo when focused) and a 13px red message under it that names the problem and the fix.
 
 ### Navigation
-Clear over the hero; once the page moves, 90% white with a 10px backdrop blur and a hairline. It tucks away while reading down and returns on the way up. Links are 14px Inter in Footer Link Grey, turning ink on hover; the current section is marked by a 5px station ring in sepia under its name. Along the header's foot a rail lays itself with the reading progress and a small engine runs it. Under 900px a 40px round menu button opens a full-height sheet of serif links.
+Clear over the hero; once the page moves, 90% white with a 10px backdrop blur and a hairline. It tucks away while reading down and returns on the way up. Six links in 14px Inter in Footer Link Grey, turning ink on hover; the current section is marked by a 5px station ring in sepia under its name. Along the header's foot a rail lays itself with the reading progress and a small engine runs it. Under 900px a 40px round menu button opens a full-height sheet of serif links.
+
+### Station Canopy (signature)
+The first screen's engraving: an iron lattice girder with a fretted valance, full-bleed under the headline, drawn in Engraving Ink in the footer's hand (paper-filled members with inked edges, rivets and a coping, the soffit under a flat tone with light dashes, burin grain and chamfer hatching on the valance boards). It is inline SVG generated once from the footer's seeded random, one bay repeated as a pattern, so it prints at first paint, without scripts and under reduced motion, at no cost per frame. Across its lattice a nameplate is bolted, lettered "Now boarding: Meridian 3.0" in Newsreader capitals in Plate Brown-Black; a reader's own text spacing may wrap the words, and the plate grows round them. Two hanger rods drop from the lower chord to the board's frame and tip back with the board as it goes overhead.
 
 ### Departures Board (signature)
-A dark station board hung over the hero: Board Black to Board Brown, 14px corners, four bolts, the Board shadow. "Departures" in italic serif, the clock and column heads in mono caps, each cell a split-flap card (two halves, a dark seam, pins either side) whose characters clatter into place. Remarks are coloured by state on the board's own palette (green on time, amber boarding, coral delayed, dimmed shipped), and on narrow boards they become lamps told apart by shape. Pointer or keyboard focus holds the board still.
+A dark station board hung from the canopy: Board Black to Board Brown, 14px corners, four bolts, the Board shadow. "Departures" in italic serif; the clock, the Pause and the column heads in mono caps (12px, +0.1em); each cell a split-flap card (two halves, a dark seam, pins either side) whose characters clatter into place, never more than 40 turning at once. Remarks are words coloured by state on the board's own palette (green on time, amber boarding, coral delayed, dimmed shipped), and on narrow boards they become lamps told apart by shape. A pointer on its rows or ticker, or keyboard focus on its table, holds the board still while it is read; its Pause holds it for the visit, the clock keeping the minute but not the seconds. The closing call's one-row board follows the same rules and lets its platform column go when it is narrower than 400px, so "Destination" keeps the room its head needs.
 
 ### Fare Ticket (signature)
-A railway ticket on the Warm Sheet: a 76px stub on Ticket Card with mono codes, class and route, a punched hole and a row of perforation holes; a white body with the fare's name in serif at 30px, the price in serif at 56px (on paper split flaps when scripts run), and what the fare carries as a timetable with Pencil Sepia dotted leaders. The recommended fare inks its stub in sepia and stands 14px higher. A pointer sheen follows across it.
+A railway ticket on the Warm Sheet: a 76px stub on Ticket Card with a mono code, class and route, a punched hole and a row of perforation holes; a white body with the fare's name in serif at 30px, the price in serif at 56px (on paper split flaps when scripts run), and what the fare carries as a timetable with Pencil Sepia dotted leaders. The recommended fare inks its stub in sepia, stands 14px higher and carries a round sepia "Most travelled" stamp in 12px mono caps, its stars silent to screen readers. In the comparison below the tickets, "included" is the drawn check in Clear Green and "not included" the drawn dash in Tone Sepia, each with its word for screen readers. A pointer sheen follows across the ticket. The Journeys crew tickets share the language: a stub of mono `dt` terms (From, To, Class, Crew) in Tone Sepia, and a punch that lands a sepia CHECKED stamp in the room the stub keeps for it.
 
 ### Postcard (signature)
-Testimonials on the backs of postcards: cream card (#fffcf6) with a faint sepia vignette, an italic serif message, a printed address block on ruled lines, an engraved stamp and a wavy postmark. Each lies slightly askew and leans with the row's scroll speed.
+Testimonials on the backs of postcards: cream card (#fffcf6) with a faint sepia vignette, an italic serif message, a printed address block on ruled lines, an engraved stamp and a wavy postmark, printed in three tints of the one ink (Engraver's Sepia, Tone Sepia, Plate Brown-Black). Each lies slightly askew and leans with the row's scroll speed.
 
 ### Counter Slip (signature)
-Sign-up and sign-in are native dialogs dressed as a booking-office slip: a Warm Sheet strip of mono caps over a perforation, a serif title with one italic word, three small ticket options for the fare (the chosen one inked), and on success a printed pass with a torn stub, a barcode and a punch. The backdrop is board-black at 42% with a 5px blur.
+Sign-up and sign-in are native dialogs dressed as a booking-office slip: a Warm Sheet strip of mono caps over a perforation, a serif title with one italic word, three small ticket options for the fare (the chosen one inked), and on success a printed pass with a torn stub, a barcode and a punch. A long line name on the pass wraps whole and takes the pass's full width rather than being cut. Close sits beside a quiet "Show me a line". The backdrop is board-black at 42% with a 5px blur. The Depot's telegram is the same family: a Telegraph Co. form with 12px mono caps field labels in Tone Sepia, a help line under the message, a taped preview, and a sepia RECEIVED stamp that lands at the lower right of the taped message, clear of the sender and reply-to.
 
 ### The Engraving (signature)
-Every picture is drawn in code on canvas: shapes filled with paper and edged in Engraving Ink, shaded by parallel hatching, stipple and grass strokes at 0.5 to 1.6 units, the darkest recesses under a flat tone with hatching over it. A seeded random keeps each drawing identical on every visit. A still print stands in when scripts are off.
+Every picture is drawn in code: shapes filled with paper and edged in Engraving Ink, shaded by parallel hatching, stipple and grass strokes at 0.5 to 1.6 units, the darkest recesses under a flat tone with hatching over it. A seeded random keeps each drawing identical on every visit. The Depot's drawings and the footer's viaduct are canvas, with a still print when scripts are off; the hero's canopy is generated once as inline SVG, so it needs no stand-in.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** keep the footer exactly as drawn: type, columns, the viaduct, the train and its steam at the same pixels. It is the source the rest of the page answers to.
-- **Do** set every heading in Newsreader 600 on Compositor's Black (#111111) with tracking between -0.01em and -0.032em, and let at most one italic sepia word carry the emphasis.
+- **Do** set every heading in Newsreader 600 on Compositor's Black (#111111) with tracking between -0.01em and -0.04em, set it in place (present at rest, never faded in), and let at most one italic sepia word carry the emphasis.
+- **Do** keep text that does a job at 12px or more and decorative printed codes at 11px or more, and track mono caps labels at +0.1em, closing them up only as a named exception where the room runs out.
 - **Do** draw edges as 1px inset rings at 8% or 14% ink and cast every shadow in rgba(46, 26, 14, …).
-- **Do** reach for the railway's printed matter (a ticket, a board, a slip, a station line) before a generic card when a new surface needs a container.
-- **Do** draw icons as authored SVG with a 1.5px round-capped stroke in currentColor, like the wheel, arrow, check, engine and the Platform icons.
+- **Do** reach for the railway's printed matter (a ticket, a board, a slip, a station line, a nameplate) before a generic card when a new surface needs a container.
+- **Do** draw icons as authored SVG with a 1.5 to 1.6px round-capped stroke in currentColor, like the wheel, arrow, check, close, engine and the Platform icons.
+- **Do** print stamps and postmarks in the plate's sepia, in one of its three tints.
+- **Do** let a demonstration play once and then rest, and give whatever keeps moving a Pause and a rest while it is off screen.
 - **Do** give every animated piece a resting state that reads complete with no script, under reduced motion and with `?reduced`; ease out on cubic-bezier(0.16, 1, 0.3, 1).
-- **Do** theme the browser's own surfaces from the palette: selection in Engraver's Sepia with white text, a 2px sepia focus ring at 3px offset.
+- **Do** give every small control a 44px target on touch without changing how it looks.
+- **Do** theme the browser's own surfaces from the palette: selection in Engraver's Sepia with white text, a 2px sepia focus ring at 3px offset, and Lamp Amber for focus on Board Black.
 
 ### Don't:
-- **Don't** put a label, eyebrow or kicker above a heading, in mono or otherwise; the heading carries its own weight.
-- **Don't** number sections or menu entries (01, 02, 03) unless the order itself is information the reader needs.
-- **Don't** add a second accent hue on paper, or use red and green as decoration.
+- **Don't** put a label, eyebrow or kicker above a heading, in mono or otherwise; the heading carries its own weight. A station's platform code goes under its name, as on a station sign.
+- **Don't** number sections, menu entries or index links (01, 02, 03) unless the order itself is information the reader needs.
+- **Don't** add a second accent hue on paper, or use red and green as decoration (a postcard's stamp is decoration).
 - **Don't** take the board palette (Board Black, Flap Cream, Lamp Amber) off the board or the pass.
-- **Don't** set Quiet Grey (#767676) on the Warm Sheet, or Pencil Sepia (#a3836b) as text at all.
-- **Don't** use Unicode glyphs (✓, —) as icons; use the SVG symbols the page already draws. Stars lettered on a stamp or postmark are lettering, not icons.
-- **Don't** set new display type above 6rem (96px). The hero's 116px and the closing call's 148px ceilings ship today but are not a precedent.
+- **Don't** set Quiet Grey (#767676) on the Warm Sheet, or Pencil Sepia (#a3836b) as text or as a mark that has to read.
+- **Don't** use Unicode glyphs (✓, —, ×) as icons; use the SVG symbols the page already draws. Stars lettered on a stamp or postmark are lettering, not icons.
+- **Don't** set new display type above 6rem (96px). The hero's 116px and the closing call's 148px are the two named peaks, not a precedent.
+- **Don't** let an app mock or a cursor tour loop on its own; it plays once, then rests.
 
-**Not canonized.** The build carries devices this system does not adopt, recorded here so no new surface inherits them: a mono uppercase eyebrow with a rail glyph above eight section titles (Platform, Workflows, Integrations, Journeys, Voices, Fares, The depot, Platform 1) and kicker labels above other headings (the Depot's About, Journal and Contact; "01 · Roadmaps" and its siblings over the workflow steps; "Line · 6 stations · 19 stops" in the Platform mock; "Meridian Railway · Crew ticket" on the Journeys tickets; "Platform CH · 9 apps" in the Integrations panel); numbered entries in the phone menu (01 to 06) and the Depot index (01 to 03); ✓ and — glyphs as icons in the fare comparison table and on the hero board; display ceilings of 116px (hero) and 148px (closing call), past the 6rem display maximum; and one identical 28px fade-up reveal on every section head.
+**Not canonized.** The build carries a few things this system does not adopt, recorded here so no new surface inherits them: mono caps lines printed above copy that does a heading's job (the Platform mock's "Line · 6 stations · 19 stops" over its arrival line, and each Journeys crew ticket's "Meridian Railway · Crew ticket · For Teams" over its H3); the Platform mock's tags at 11.5px, under the 12px floor for statuses; the ARRIVED stamp on the Platform window's board, which covers the end of the arriving card's title for about 2.5s at widths up to about 1300px; the fade that brings Mira's cursor back by her avatar when her tour is cut short, on the browser's generic `ease-out` rather than the house curve; and a typed → as the arrow in the Integrations map's drag hint.
