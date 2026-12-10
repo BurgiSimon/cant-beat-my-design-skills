@@ -3,6 +3,7 @@
  * Sections opt into the scrollspy with data-nav-section="platform|features|use-cases|pricing".
  */
 import { $, $$, onFrame } from "./utils.js";
+import { holdScroll, releaseScroll } from "./smooth.js";
 
 export function initHeader() {
   const header = $("[data-header]");
@@ -89,6 +90,7 @@ function initMenu() {
     dialog.showModal();
     openBtn.setAttribute("aria-expanded", "true");
     document.documentElement.classList.add("has-menu-open");
+    holdScroll(); // the wheel glide too, or the page would scroll behind the menu
   };
   const close = () => dialog.open && dialog.close();
 
@@ -97,6 +99,7 @@ function initMenu() {
   dialog.addEventListener("close", () => {
     openBtn.setAttribute("aria-expanded", "false");
     document.documentElement.classList.remove("has-menu-open");
+    releaseScroll();
     openBtn.focus({ preventScroll: true });
   });
   // Close after choosing a link (same-page anchors keep the scroll smooth)
