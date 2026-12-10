@@ -10,6 +10,9 @@ engraving of a stone viaduct, a steam train crossing it (two open wagons, a tend
 engine) and engraved cumulus steam rolling back from the chimney.
 
 - **Live:** https://burgisimon.github.io/cant-beat-my-design-skills/meridian/
+- **Versions:** https://burgisimon.github.io/cant-beat-my-design-skills/meridian/versions/ (this page, the refined one and
+  the Impeccable one: view any of them, or compare two with a slider). It is `versions/index.html` here, published as
+  it is.
 - No build step to publish: plain HTML, CSS and ES modules. The page is assembled from `src/` by
   `node meridian/tools/assemble.mjs` (sections and CSS files in order → `index.html`, `css/meridian.css`); `build.mjs`
   at the repo root copies the result to `/meridian/` and stamps the cache-busting version; `node build.mjs --serve`
