@@ -172,15 +172,17 @@
       overflow: hidden;
       background: var(--paper);
     }
-    /* (a phone's 390, its border outside it, only where the window has room for it; narrower, the pages are at phone
-       width already) */
+    /* (a phone's 390, its border outside it, only where the window has room for it and the width is offered;
+       narrower, the pages are at phone width already, and held sideways there is no choosing it) */
     @media (min-width: 721px) {
-      .is-phone .stage { padding: 20px; }
-      .is-phone .frames {
-        width: 392px;
-        height: min(calc(846px + var(--tags-h)), 100%);
-        border: 1px solid var(--hairline);
-        border-radius: 10px;
+      @media not all and (pointer: coarse) and (max-height: 500px) {
+        .is-phone .stage { padding: 20px; }
+        .is-phone .frames {
+          width: 392px;
+          height: min(calc(846px + var(--tags-h)), 100%);
+          border: 1px solid var(--hairline);
+          border-radius: 10px;
+        }
       }
     }
     .frames iframe {
@@ -195,7 +197,23 @@
     .frames iframe.is-right { z-index: 1; clip-path: inset(0 0 0 var(--x)); }
     .is-view .frames iframe.is-right { display: none; }
     .is-dragging iframe { pointer-events: none; }
-    .after { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; outline: none; }
+    .after { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* (reached with the keyboard, it says so at the foot of the pages) */
+    .after:focus {
+      bottom: 16px;
+      left: 50%;
+      z-index: 4;
+      width: auto;
+      height: auto;
+      padding: 6px 12px;
+      overflow: visible;
+      clip-path: none;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fff;
+      font: 500 12px/1 var(--sans);
+    }
 
     /* the names sit in a strip of their own above the pages, either side of the divider, so they hide nothing; each
        opens its page on its own */
@@ -358,7 +376,7 @@
         <button type="button" data-width="desktop" aria-pressed="true">Desktop</button>
         <button type="button" data-width="phone" aria-pressed="false">Phone</button>
       </div>
-      <label class="check only-compare"><input type="checkbox" id="sync" checked /> <span class="check__text">Scroll together</span></label>
+      <label class="check only-compare"><input type="checkbox" id="sync" checked /> <span>Scroll together</span></label>
       <p class="links only-view">
         <span class="links__say" id="say-short">As it was first made ·</span>
         <a id="open" href="../">Open on its own</a>
@@ -399,8 +417,9 @@
       </div>
       <iframe id="one" title="Meridian"></iframe>
       <iframe id="two" class="is-right" title="Meridian"></iframe>
-      <!-- (after a swap, Tab from the right-hand page's last link comes here, and from here leaves the page) -->
-      <span class="after" id="after" tabindex="-1">End of the two pages</span>
+      <!-- (only after a swap: Tab from the right-hand page's last link comes here, and from here leaves the page; Shift+Tab
+           back from the browser comes here first, and goes on to the right-hand page) -->
+      <span class="after" id="after" tabindex="0" hidden>End of the two pages</span>
     </div>
   </main>
 
@@ -437,8 +456,9 @@
     // a: the page on its own, or on the left; b: the page on the right
     let a = valid(q.get("a")) ? q.get("a") : valid(q.get("v")) ? q.get("v") : "original";
     let b = valid(q.get("b")) && q.get("b") !== a ? q.get("b") : partner(a);
-    // (a #section in the address is where both pages open, the first time)
-    const hash = location.hash;
+    // (a #section in the address is where the first pages open; a page opened later catches up with the other instead,
+    // and the address no longer names it once something has changed)
+    let hash = location.hash;
 
     // two frames, which keep their page (and where it is scrolled to) when the sides are swapped
     let left = one;
@@ -446,6 +466,8 @@
     // (a version viewed after another opens at the same place in the page: this holds where the last one was, until
     // the next one has arrived)
     let place = null;
+    // the page the person last scrolled or pointed at, which the other follows (none since what is shown last changed)
+    let leader = null;
     // a frame is sent to its page with location.replace, never by setting src: that would add an entry to the
     // browser's history each time, and Back would then change the page under the bar instead of leaving
     const go = (frame, url) => {
@@ -459,8 +481,8 @@
       frame.title = `Meridian, ${VERSIONS[id].say}`;
       if (frame.dataset.v === id) return;
       frame.dataset.v = id;
-      go(frame, new URL(VERSIONS[id].src, location.href).href + (frame.dataset.opened ? "" : hash));
-      frame.dataset.opened = "1";
+      frame.dataset.hash = hash;
+      go(frame, new URL(VERSIONS[id].src, location.href).href + hash);
     };
     // the page hidden while one is viewed is put away, so it does not keep running unseen
     const unload = (frame) => {
@@ -594,7 +616,13 @@
       holds.set(frame, { at, alive: () => frame.contentDocument === doc && frame.dataset.v === v, until: now + 10000, cap: now + 30000 });
       settle();
     };
-    const letGo = () => holds.clear();
+    // (someone taking hold of a page lets go of it; the other, if it is being kept and the two scroll together, keeps
+    // with this one from now on)
+    const letGo = (frame) => {
+      holds.delete(frame);
+      const h = holds.get(otherOf(frame));
+      if (h && mode === "compare" && sync.checked) h.at = null;
+    };
     // where a page is, or where it is being kept
     const placeOf = (frame) => {
       try {
@@ -624,6 +652,9 @@
       $("say-short").textContent = `${VERSIONS[a].say[0].toUpperCase()}${VERSIONS[a].say.slice(1)} ·`;
       handle.setAttribute("aria-label", `Divider between ${VERSIONS[a].prose} and ${VERSIONS[b].prose}`);
       setX(x);
+      // (the pages are about to be moved and laid out anew by this page, which no page follows)
+      leader = null;
+      after.hidden = !(mode === "compare" && left === two);
       if (mode === "compare") {
         try {
           sessionStorage.setItem("meridian:seen", "1");
@@ -633,7 +664,7 @@
       if (mode === "compare") load(right, b);
       else unload(right);
       const at = mode === "view" ? `?v=${a}` : `?a=${a}&b=${b}`;
-      if (location.search !== at) history.replaceState(null, "", location.pathname + at + location.hash);
+      if (location.search !== at || location.hash !== hash) history.replaceState(null, "", location.pathname + at + hash);
     }
 
     for (const el of $$("button[data-mode]")) {
@@ -720,13 +751,24 @@
     const end = (win) => win.document.documentElement.scrollHeight;
     // where a page is, kept so that it can be followed after it has gone
     const snap = (win) => ({ secs: sections(win), y: win.scrollY, h: win.innerHeight, end: end(win) });
+    const frameOf = (win) => (win === one.contentWindow ? one : win === two.contentWindow ? two : null);
     const scrollPage = (win, top) => {
-      if (Math.abs(top - win.scrollY) < 1) return;
-      if (win.__lenis) {
-        // (a page that has only just arrived may not have told its smooth scroll how long it has become)
-        win.__lenis.resize?.();
-        win.__lenis.scrollTo(top, { immediate: true, force: true });
-      } else win.scrollTo({ top, behavior: "instant" });
+      const lenis = win.__lenis;
+      // (a smooth scroll still gliding somewhere else is stopped where it is put)
+      if (Math.abs(top - win.scrollY) >= 1 || (lenis && Math.abs((lenis.targetScroll ?? top) - top) >= 1)) {
+        if (lenis) {
+          // (a page that has only just arrived may not have told its smooth scroll how long it has become)
+          lenis.resize?.();
+          lenis.scrollTo(top, { immediate: true, force: true });
+        } else win.scrollTo({ top, behavior: "instant" });
+      }
+      // a page being kept in place that this page moves (to follow the other) is where it was put, not scrolled by
+      // something else
+      const h = holds.get(frameOf(win));
+      if (h) {
+        h.y = win.scrollY;
+        h.end = end(win);
+      }
     };
     function follow(from, to) {
       const f = from.secs ? from : snap(from);
@@ -756,7 +798,6 @@
         // (a page that has navigated off this site, or is still loading, can't be followed)
       }
     };
-    let leader = null;
     for (const frame of [one, two]) {
       const hook = () => {
         const win = frame.contentWindow;
@@ -782,12 +823,15 @@
         const lead = () => (leader = frame);
         for (const type of ["pointermove", "pointerdown", "wheel", "touchstart", "keydown", "focusin"])
           win.addEventListener(type, lead, { passive: true, capture: true });
-        // (someone taking hold of a page lets go of any being kept in place)
-        for (const type of ["pointerdown", "wheel", "touchstart", "keydown"]) win.addEventListener(type, letGo, { passive: true, capture: true });
+        for (const type of ["pointerdown", "wheel", "touchstart", "keydown"]) win.addEventListener(type, () => letGo(frame), { passive: true, capture: true });
         win.addEventListener("keydown", (e) => steer(e, frame), true);
         win.addEventListener(
           "scroll",
           () => {
+            // (a page being kept in place that something else scrolls, though it is no longer or shorter, is let go
+            // at once, before it next lays itself out: a scrollbar dragged, find in page)
+            const h = holds.get(frame);
+            if (h && h.y !== undefined && Math.abs(win.scrollY - h.y) > 2 && h.end === end(win)) holds.delete(frame);
             if (mode !== "compare" || leader !== frame || !sync.checked) return;
             tryFollow(win, otherOf(frame).contentWindow);
           },
@@ -799,28 +843,57 @@
           new win.ResizeObserver(settle).observe(win.document.body);
         } catch (e) {}
         win.ScrollTrigger?.addEventListener?.("refresh", settle);
+        // (opened at a #section: one it does not have leaves it at its top)
+        const opened = frame.dataset.hash;
+        delete frame.dataset.hash;
+        let missing = false;
+        if (opened) {
+          try {
+            missing = !win.document.getElementById(decodeURIComponent(opened.slice(1)));
+          } catch (e) {
+            missing = true;
+          }
+        }
+        frame.dataset.missing = missing ? "1" : "";
         const other = otherOf(frame);
         if (place?.frame === frame) {
           // viewing: the version that arrives opens where the last one was
           hold(frame, place.at);
           place = null;
-        } else if (mode === "compare" && sync.checked && other.dataset.v && other.contentDocument?.readyState === "complete") {
-          // comparing: a page that arrives while the other is already somewhere down its length catches up with it
-          hold(frame);
+        } else if (mode === "compare" && sync.checked && other.dataset.v) {
+          // comparing: a page that arrives while the other is already somewhere down its length catches up with it;
+          // so does one opened at a #section it does not have, with the other once that has arrived at it (and not
+          // the other way round)
+          const there = other.contentDocument?.readyState === "complete" && !(opened && !missing && other.dataset.missing);
+          if (missing || there) hold(frame);
         }
       };
       frame.addEventListener("load", hook);
     }
     sync.addEventListener("change", () => {
-      if (sync.checked && leader) tryFollow(leader.contentWindow, otherOf(leader).contentWindow);
+      const from = leader ?? left;
+      if (sync.checked) tryFollow(from.contentWindow, otherOf(from).contentWindow);
     });
     // where the bar has no room for the choice it is not offered, and the pages scroll together (the same two
     // conditions as in the styles)
     const narrow = matchMedia("(max-width: 720px), (pointer: coarse) and (max-height: 500px)");
+    // (the window has just changed width, and each page keeps its own place while it lays itself out again, for up to
+    // two seconds after the last change: the one that follows lines up with the other once they have)
+    let lining = 0;
+    const lineUp = () => {
+      clearTimeout(lining);
+      lining = setTimeout(() => {
+        lining = 0;
+        const follower = otherOf(leader ?? left);
+        if (mode === "compare" && sync.checked && follower.dataset.v) hold(follower);
+      }, 2500);
+    };
+    addEventListener("resize", () => lining && lineUp());
     const together = () => {
       if (!narrow.matches || sync.checked) return;
       sync.checked = true;
       sync.dispatchEvent(new Event("change"));
+      lineUp();
     };
     narrow.addEventListener("change", together);
     together();
@@ -835,7 +908,7 @@
         if (!win || !frame.dataset.v) return;
         const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? win.innerHeight : 1;
         leader = frame;
-        letGo();
+        letGo(frame);
         const lenis = win.__lenis;
         if (lenis) lenis.scrollTo((lenis.targetScroll ?? win.scrollY) + e.deltaY * k);
         else win.scrollBy({ top: e.deltaY * k, behavior: "instant" });
@@ -844,6 +917,7 @@
     );
 
     render();
+    hash = "";
   </script>
 </body>
 </html>
