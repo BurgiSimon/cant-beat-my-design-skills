@@ -441,21 +441,26 @@ export default async function init(root) {
     };
   }
 
-  // ScrollTrigger keeps the scroll's pixels, not the place: a pin made (or unmade) while the reader is already past the
-  // section (a jump down the page before this module had started: End, find in page, the scrollbar) adds its room above
-  // them (or takes it away) and would carry what they read by a screen and a third. The view moves with that room, so
-  // what they see stays where it was. A reader at or above the section is left alone: the journey plays as they come.
+  // ScrollTrigger keeps the scroll's pixels, not the place: a pin made (or unmade) while the reader is already past its
+  // start and can see what follows the section (a jump down the page before this module had started: End, find in
+  // page, the scrollbar, a long fling of the wheel) adds its room above what they see (or takes it away), and would
+  // carry it by a screen and a third. The view moves with that room, so what they see stays where it was, and a glide
+  // under way carries on to where it was going, moved with it. A reader above the pin's start, or inside its run with
+  // nothing below the section in sight, is left alone: the journey plays as they come.
   function keepPast(change) {
     const next = root.nextElementSibling;
-    const past = next && root.getBoundingClientRect().bottom <= 0;
+    const past = next && pin.getBoundingClientRect().top < 0 && next.getBoundingClientRect().top < innerHeight;
     const was = past ? next.getBoundingClientRect().top : 0;
     const out = change();
     const by = past ? Math.round(next.getBoundingClientRect().top - was) : 0;
     if (by) {
       const y = scrollY + by;
       if (lenis) {
+        const glide = lenis.animate;
+        const to = glide?.isRunning && typeof glide.to === "number" ? glide.to + by : null;
         lenis.resize(); // (its limit is measured on a debounce: the page has just changed length)
         lenis.scrollTo(y, { immediate: true, force: true });
+        if (to !== null) lenis.scrollTo(to, { force: true });
       } else window.scrollTo({ top: y, behavior: "instant" });
       emit("scroll:jump");
       ScrollTrigger.update();
