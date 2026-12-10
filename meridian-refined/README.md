@@ -7,8 +7,9 @@ Apache-2.0): a written contract first, then an audit against it, the fixes, a co
 in a separate context.
 
 - **Live:** https://burgisimon.github.io/cant-beat-my-design-skills/meridian-refined/
-- **Compared:** https://burgisimon.github.io/cant-beat-my-design-skills/meridian-refined/compare/ (the original and
-  the refined page, one over the other, with a slider between them; desktop or phone width; scrolling together)
+- **Compared:** https://burgisimon.github.io/cant-beat-my-design-skills/meridian/versions/?a=original&b=refined (the
+  original and the refined page, one over the other, with a slider between them; desktop or phone width; scrolling
+  together). That page holds all three Meridians; `compare/` here only redirects to it.
 - **The contract:** [`CONTRACT.md`](CONTRACT.md): the audience and the one task, what this category's default page
   looks like, the truth rules, one accent, the radius scale, the motion gate, the states, and what is kept on purpose.
 - The original stays as it is. The footer, which the whole site was grown from, is kept pixel-identical: the
@@ -63,11 +64,13 @@ machine-checked.
 
 ## The compare page
 
-`compare/index.html` loads both pages side by side in the same place: the refined page on top, clipped at the divider.
+The comparison lives in [`/meridian/versions/`](../meridian/versions/index.html) now, with the Impeccable Meridian
+beside these two (`compare/index.html` here redirects to it). Compared, it loads both pages in the same place: the
+right-hand page on top, clipped at the divider.
 Drag the line or its handle, or focus the handle and use the arrow keys (Page Up and Down for bigger steps, Home and End for the ends).
 Desktop or Phone sets the frames' width. With Scroll together on, whichever page you scroll leads and the other follows
 section by section, so the same section stays under the divider even though the refined page is shorter. It sets
-the original's "seen" flag so its intro does not play every time.
+the pages' "seen" flag so their intro does not play every time.
 
 ## Build
 

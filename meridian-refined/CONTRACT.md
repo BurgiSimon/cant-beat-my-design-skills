@@ -2,7 +2,7 @@
 
 This copy of Meridian (`/meridian/`) has had an anti-UI-slop pass, following the
 [anti-ui-slop skill](https://github.com/uizze/uizze/tree/main/skills/anti-ui-slop). This contract is what the pass
-and its critique rounds are measured against. The original stays as it is, for comparison (`/meridian-refined/compare/`).
+and its critique rounds are measured against. The original stays as it is, for comparison (`/meridian/versions/?a=original&b=refined`).
 
 ## Product
 
