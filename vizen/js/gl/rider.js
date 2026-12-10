@@ -1,8 +1,10 @@
 // The renderer behind the hero: compiles the two passes in shaders.js, keeps the camera and the rider's pose, and
 // draws only when something changed. The scene pass (the expensive one, a raymarch) runs at a lower resolution while
-// things move and once more at full resolution when they settle; the post pass is cheap and runs every frame that
-// shows grain or a flare. The same context also renders stills on request (the thumbnails, the colours, the corner
-// cameras) into a framebuffer and hands them back as 2D canvases.
+// things move; when they settle it runs at full resolution and keeps running for a few frames more, each time a
+// fraction of a pixel to the side, and the frames are averaged: the edges come out clean (anti-aliased) without
+// paying for it while anything moves. The post pass is cheap and runs every frame that shows grain or a flare. The
+// same context also renders stills on request (the thumbnails, the colours, the corner cameras) into a framebuffer,
+// several jittered samples a pixel, and hands them back as 2D canvases.
 
 import { VERT, SCENE, POST } from './shaders.js';
 
@@ -28,6 +30,11 @@ const apply = (M, v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + 
 // GL wants column-major; a row-major M passed as-is is its transpose — exactly the inverse for a rotation.
 const transpose = (M) => [M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]];
 
+// Sub-pixel offsets for the samples that are averaged once the picture settles (Halton 2, 3; the first is the
+// pixel's centre, so a single sample is the plain picture).
+const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+const JITTER = Array.from({ length: 16 }, (_, i) => (i ? [halton(i, 2) - 0.5, halton(i, 3) - 0.5] : [0, 0]));
+
 export const srgbToLinear = (hex) => {
   const n = parseInt(hex.replace('#', ''), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
@@ -52,11 +59,17 @@ export class Rider {
     if (!gl) throw new Error('no webgl2');
     this.gl = gl;
     this.s = { ...DEFAULTS, paint2: DEFAULTS.paint, scanY: -1e5 };
-    this.post = { time: 0, ghost: 1, smear: 0, grain: 0.05, ascii: 0, sweep: 1, cell: 9, fade: 1, flare: 1, lens: [0, 0, 1, 0] };
+    this.post = { time: 0, ghost: 0.35, bloom: 1, smear: 0, grain: 0.05, ascii: 0, sweep: 1, cell: 9, fade: 1, flare: 1, lens: [0, 0, 1, 0] };
     this.view = { origin: [0, 0], scale: 1 }; // design → canvas px (set by layout)
     this.quality = 1;                          // scene resolution, of the canvas'
     this.dirty = true;
     this.hq = false;                            // the last scene render was at full quality
+    this.samples = 0;                           // jittered full-quality samples averaged into the settled picture
+    this.maxSamples = 10;
+    this.moving = false;
+    // a float target keeps the average exact; without one the samples are averaged in 8 bits, which is fine too
+    this.float = !!gl.getExtension('EXT_color_buffer_float');
+    this.targets = {};
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); onLost?.(); });
 
     const tri = gl.createBuffer();
@@ -148,22 +161,37 @@ export class Rider {
     }
   }
 
-  #fbo(w, h) {
+  // The scene's targets: one for the moving picture (smaller) and one for the settled one. Each keeps a mip chain,
+  // which the post pass reads for the glow round the highlights.
+  #target(name, w, h) {
     const gl = this.gl;
-    if (this.fb && this.fb.w === w && this.fb.h === h) return this.fb;
-    if (this.fb) { gl.deleteTexture(this.fb.tex); gl.deleteFramebuffer(this.fb.fb); }
-    const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const fb = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-    this.fb = { fb, tex, w, h };
-    return this.fb;
+    const t = this.targets[name];
+    if (t && t.w === w && t.h === h) return t;
+    if (t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }
+    const make = (float) => {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, float ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, float ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      if (!ok) { gl.deleteTexture(tex); gl.deleteFramebuffer(fb); return null; }
+      // mips for the glow, if this format can have them
+      for (let i = 0; i < 8 && gl.getError(); i++) { /* clear what came before */ }
+      gl.generateMipmap(gl.TEXTURE_2D);
+      const mips = gl.getError() === gl.NO_ERROR;
+      if (mips) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      return { tex, fb, w, h, mips };
+    };
+    let r = this.float ? make(true) : null;
+    if (!r) { this.float = false; r = make(false); }
+    this.targets[name] = r;
+    return r;
   }
 
   // Everything the scene pass needs, from a state and a view.
@@ -202,13 +230,27 @@ export class Rider {
     return [origin[0] + x * k, this.canvas.height - (origin[1] + y * k), vis];
   }
 
-  #drawScene(s, w, h, view, fb, bg = [0, 0, 0], bgA = 1) {
+  // Where the shoulders sit: under the neck, which is behind the head's centre whichever way the head is turned.
+  bodyOffset(s = this.s) {
+    const a = s.yaw * D2R;
+    return [-0.3 * Math.cos(a), 0, 0.3 * Math.sin(a)];
+  }
+
+  // One pass of the scene into fb. With weight < 1 it is blended over what is there (the running average).
+  #drawScene(s, w, h, view, fb, bg = [0, 0, 0], bgA = 1, jitter = [0, 0], weight = 1) {
     const gl = this.gl; const u = this.u.scene;
     const f = this.#frame(s, view);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.viewport(0, 0, w, h);
     gl.useProgram(this.pScene);
+    if (weight < 1) {
+      gl.enable(gl.BLEND);
+      gl.blendColor(0, 0, 0, weight);
+      gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+    } else gl.disable(gl.BLEND);
     gl.uniform2f(u.uRes, w, h);
+    gl.uniform2f(u.uJitter, jitter[0], jitter[1]);
+    gl.uniform3fv(u.uBodyOff, this.bodyOffset(s));
     gl.uniform2f(u.uOrigin, view.origin[0], view.origin[1]);
     gl.uniform1f(u.uScale, view.scale);
     gl.uniform2f(u.uPP, s.pp[0], s.pp[1]);
@@ -232,34 +274,54 @@ export class Rider {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND);
   }
 
-  // Draw: the scene if it changed (fast while moving, full once it settles), then the post pass.
+  // Still adding samples to the settled picture: the caller should keep asking for frames.
+  get settling() { return !!this.pScene && !this.moving && this.samples < this.maxSamples; }
+
+  // Draw: the scene if it changed (fast while moving; full once it settles, then a few more jittered samples
+  // averaged in), then the post pass.
   render({ moving = false } = {}) {
     if (!this.pScene) return;
     const gl = this.gl; const c = this.canvas;
-    const q = moving ? this.quality * 0.6 : 1;
-    const needHQ = !moving && !this.hq;
-    if (this.dirty || needHQ) {
-      const w = Math.max(2, Math.round(c.width * q)); const h = Math.max(2, Math.round(c.height * q));
-      const fb = this.#fbo(w, h);
-      this.hqPass = !moving;
-      const v = { origin: [this.view.origin[0] * (w / c.width), this.view.origin[1] * (h / c.height)], scale: this.view.scale * (w / c.width) };
-      this.#drawScene(this.s, w, h, v, fb.fb);
-      this.dirty = false; this.hq = !moving;
+    this.moving = moving;
+    if (this.dirty) this.samples = 0;
+    let drew = false;
+    if (moving) {
+      if (this.dirty) {
+        const q = this.quality * 0.6;
+        const w = Math.max(2, Math.round(c.width * q)); const h = Math.max(2, Math.round(c.height * q));
+        const t = this.#target('lo', w, h);
+        this.hqPass = false;
+        const v = { origin: [this.view.origin[0] * (w / c.width), this.view.origin[1] * (h / c.height)], scale: this.view.scale * (w / c.width) };
+        this.#drawScene(this.s, w, h, v, t.fb);
+        this.shown = t; this.hq = false; drew = true;
+      }
+    } else if (this.samples < this.maxSamples) {
+      const t = this.#target('hi', c.width, c.height);
+      this.hqPass = true;
+      const n = this.samples;
+      this.#drawScene(this.s, c.width, c.height, this.view, t.fb, [0, 0, 0], 1, JITTER[n % JITTER.length], n ? 1 / (n + 1) : 1);
+      this.samples = n + 1;
+      this.shown = t; this.hq = true; drew = true;
     }
+    this.dirty = false;
+    if (drew && this.shown.mips) { gl.bindTexture(gl.TEXTURE_2D, this.shown.tex); gl.generateMipmap(gl.TEXTURE_2D); }
+    if (!this.shown) return;
     // post
     const u = this.u.post; const p = this.post;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, c.width, c.height);
     gl.useProgram(this.pPost);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.fb.tex); gl.uniform1i(u.uScene, 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.shown.tex); gl.uniform1i(u.uScene, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tGlyph); gl.uniform1i(u.uGlyphs, 1);
     gl.uniform2f(u.uRes, c.width, c.height);
     gl.uniform1f(u.uTime, p.time);
     gl.uniform3fv(u.uLed, this.led());
     gl.uniform1f(u.uFlare, p.flare * this.s.led);
     gl.uniform1f(u.uGhost, p.ghost);
+    gl.uniform1f(u.uBloom, this.shown.mips ? p.bloom : 0);
     gl.uniform1f(u.uSmear, p.smear);
     gl.uniform1f(u.uGrain, p.grain);
     gl.uniform1f(u.uAscii, p.ascii);
@@ -273,9 +335,9 @@ export class Rider {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  // A still, w × h px, of the given pose, as a 2D canvas (rendered at ss× and scaled down, for clean edges).
-  // bg: linear rgb, bgA 0 for transparent.
-  still(w, h, patch, { bg = [0, 0, 0], bgA = 0, ss = 2 } = {}) {
+  // A still, w × h px, of the given pose, as a 2D canvas: rendered at ss× with a few jittered samples a pixel
+  // averaged, then scaled down, for clean edges. bg: linear rgb, bgA 0 for transparent.
+  still(w, h, patch, { bg = [0, 0, 0], bgA = 0, ss = 2, samples = ss >= 2 ? 3 : 4 } = {}) {
     if (!this.pScene) return null;
     const gl = this.gl;
     const W = Math.round(w * ss), H = Math.round(h * ss);
@@ -288,11 +350,20 @@ export class Rider {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
     this.hqPass = true;
-    this.#drawScene(s, W, H, { origin: [0, 0], scale: 1 }, fb, bg, bgA);
+    for (let i = 0; i < samples; i++) {
+      this.#drawScene(s, W, H, { origin: [0, 0], scale: 1 }, fb, bg, bgA, JITTER[i % JITTER.length], i ? 1 / (i + 1) : 1);
+    }
     const px = new Uint8Array(W * H * 4);
     gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.deleteFramebuffer(fb); gl.deleteTexture(tex);
+    // on a transparent ground the averaged edges are premultiplied (part colour, part nothing): take that back out
+    if (bgA < 0.5 && samples > 1) {
+      for (let i = 0; i < px.length; i += 4) {
+        const a = px[i + 3];
+        if (a > 0 && a < 255) { const k = 255 / a; px[i] = Math.min(255, px[i] * k); px[i + 1] = Math.min(255, px[i + 1] * k); px[i + 2] = Math.min(255, px[i + 2] * k); }
+      }
+    }
     const big = document.createElement('canvas'); big.width = W; big.height = H;
     const g = big.getContext('2d');
     const img = g.createImageData(W, H);

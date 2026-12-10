@@ -134,11 +134,12 @@ export async function init() {
 
   // ---------------------------------------------------------------- loop
   let raf = 0; let last = 0; let active = true; let visible = !document.hidden; let firstHQ = false;
-  let sceneBusy = 0;
+  let sceneBusy = 0; let settleDt = 0; let wasSettling = false; let settled = false;
   function frame(now) {
     raf = 0;
     if (!rider || !active || !visible) return;
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    const rawDt = (now - last) / 1000;
+    const dt = Math.min(0.05, rawDt || 0.016); last = now;
 
     // orbit: springs toward its target unless a drag holds it
     if (!st.dragging) {
@@ -165,7 +166,7 @@ export async function init() {
     const pose = compose();
     rider.set({ ...pose, paint, paint2, scanY });
     const sceneChanged = rider.dirty;
-    if (sceneChanged) st.lastChange = now;
+    if (sceneChanged) { st.lastChange = now; rider.maxSamples = 10; settleDt = 0; }
     // the brake light breathes, and flashes when the orbit brakes: only the post pass, no new raymarch
     rider.post.flare = (0.88 + 0.12 * Math.sin(now / 1000 * 2.1)) * (calm ? 1 : 1) + st.flash;
     const moving = now - st.lastChange < 140 || st.dragging;
@@ -173,6 +174,13 @@ export async function init() {
     rider.post.smear = clamp(-st.azV * 0.05, -14, 14) * (calm ? 0 : 1);
     rider.post.grain = 0.045;
     const t0 = performance.now();
+    const settling = !moving && rider.settling;
+    // the samples averaged in once he is still: fewer while each one takes long (worked out afresh each time he settles)
+    if (settling && wasSettling) {
+      settleDt = settleDt ? lerp(settleDt, rawDt, 0.5) : rawDt;
+      if (settleDt > 0.07) rider.maxSamples = Math.max(rider.samples + 1, 4);
+    }
+    wasSettling = settling;
     rider.render({ moving });
     if (sceneChanged) {
       // adapt the moving resolution to what the machine can do
@@ -180,8 +188,9 @@ export async function init() {
       if (moving) rider.quality = clamp(rider.quality * (sceneBusy > 14 ? 0.96 : sceneBusy < 6 ? 1.03 : 1), 0.55, 1.25);
     }
     if (!firstHQ && rider.hq) { firstHQ = true; root.classList.add('has-gl'); emit('stage:drawn'); }
+    if (!settled && firstHQ && !rider.settling && !moving) { settled = true; root.dataset.gl = 'settled'; emit('stage:settled'); }
     readout(pose);
-    const busy = moving || st.scan || Math.abs(st.az - st.azT) > 0.01 || Math.abs(st.visor - st.visorT) > 0.001 || Math.abs(st.px - tx) > 0.001 || Math.abs(st.py - ty) > 0.001 || st.flash > 0.01;
+    const busy = moving || rider.settling || st.scan || Math.abs(st.az - st.azT) > 0.01 || Math.abs(st.visor - st.visorT) > 0.001 || Math.abs(st.px - tx) > 0.001 || Math.abs(st.py - ty) > 0.001 || st.flash > 0.01;
     // still frames keep the light breathing and the grain alive, at a gentler rate
     if (busy) raf = requestAnimationFrame(frame);
     else if (!calm) { raf = -1; idle = setTimeout(() => { raf = requestAnimationFrame(frame); }, 40); }
@@ -305,13 +314,13 @@ export async function init() {
   const cache = new Map();
   const lin = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.pow(c / 255, 2.2)); };
   // A picture of the helmet alone: view in degrees of orbit, size in px.
-  function helmetStill(paint, w, h, { az = -28, el = 10, fill = 0.78, yaw = HERO.yaw, visor = 0, ss = 2, bg = null } = {}) {
+  function helmetStill(paint, w, h, { az = -28, el = 10, fill = 0.78, yaw = HERO.yaw, visor = 0, ss = 2, samples, bg = null } = {}) {
     if (!rider) return null;
-    const key = [paint, w, h, az, el, fill, yaw, visor, bg].join('|');
+    const key = [paint, w, h, az, el, fill, yaw, visor, bg, ss, samples].join('|');
     if (cache.has(key)) return cache.get(key);
     const dist = 13.2;
     const focal = (Math.min(w, h * 1.15) * fill * dist) / 3.4;
-    const c = rider.still(w, h, { az, el, dist, focal, pp: [w / 2, h * 0.52], yaw, pitch: 0, visor, body: 0, bodyDrop: 0, led: 0.5, paint: PAINTS[paint].hex, paint2: PAINTS[paint].hex }, bg ? { bg: lin(bg), bgA: 1, ss } : { ss });
+    const c = rider.still(w, h, { az, el, dist, focal, pp: [w / 2, h * 0.52], yaw, pitch: 0, visor, body: 0, bodyDrop: 0, led: 0.5, paint: PAINTS[paint].hex, paint2: PAINTS[paint].hex }, bg ? { bg: lin(bg), bgA: 1, ss, samples } : { ss, samples });
     cache.set(key, c);
     return c;
   }

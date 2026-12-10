@@ -13,10 +13,19 @@ in the hero's own language: black, mono labels, crosshair rulers, the warm dark 
 
 The shot is a photograph of a rider in a white helmet. There is no photograph here: the rider is modelled as signed
 distance fields and raymarched in one WebGL2 fragment shader (`js/gl/shaders.js`), and lit like the shot (a big
-softbox up front, a yellow strip behind, a black studio). The helmet is fitted to the shot in profile: the glossy dome
-with its brow that overhangs the side panel, the eye port cut as a wedge, the visor on its hinge, the chin bar and its
-grille, the dark lower shell climbing to the back, the spoiler, the three-bar mark, the brake light. A post pass adds
-what the photograph has: the ghosting to the left, the brake light's anamorphic streak, grain, a vignette.
+softbox up front, one overhead, a yellow strip behind, a black studio). The helmet is fitted to the shot in profile:
+the glossy dome whose rolled edge overhangs the side panel, the eye port cut as a wedge with a rubber gasket round it,
+the visor on its pivot plates with a lift tab at its foot, the chin bar and its slatted grille, two scoops on the
+crown, the carbon lower shell sweeping up to the back, the spoiler cut square at the tail, the three-bar mark, the
+brake light in its groove, a rubber bead round the rim. Under it is a riding jacket, not a mannequin: a padded collar,
+ribbed and stitched armour in the shoulders, a yoke and seams, reflective piping down the sleeves, a zip up the
+front, soft folds where the cloth gathers, and a fine twill that shows only where the camera can resolve it.
+
+Each surface is shaded as what it is: the paint under a clear coat that holds a sharp reflection of the softboxes
+(and does not reflect what the helmet hides from it), the smoked visor mirror-dark outside and duller inside, carbon
+twill whose tows catch the light each along its own direction, rubber, satin plastic, the quilted lining, matte
+textile with a sheen at its edges. A post pass adds what the photograph has: a glow round the highlights, the
+ghosting to the left, the brake light's anamorphic streak, grain, a vignette.
 
 Because it is a model and not a picture, it can do what a picture cannot:
 
@@ -28,8 +37,11 @@ Because it is a model and not a picture, it can do what a picture cannot:
 | **Lift off** | Scrolling on, his shoulders sink away and the helmet comes forward for the anatomy, turning to each part as it is read |
 | **Every still** | The views, the colours, the corner cameras, the cart's pictures, the Vault's turntables and the wind tunnel's silhouette are all rendered by the same shader, on the visitor's machine |
 
-The scene renders only when something changed (and at a lower resolution while it moves, then once more at full
-resolution when it settles); between those frames only the cheap post pass runs, to keep the light breathing.
+The scene renders only when something changed: at a lower resolution while it moves, and when it settles at full
+resolution several times more, each a fraction of a pixel to the side, the samples averaged (in a float target where
+there is one) so that every edge comes out clean; a machine that is slow over each sample averages fewer. Between
+those frames only the cheap post pass runs, to keep the light breathing. The stills average a few jittered samples a
+pixel too.
 `assets/img/rider.jpg` is a render of the hero kept as a picture: it shows while the shader compiles, and stays where
 there is no WebGL or no script.
 
@@ -68,5 +80,5 @@ there is no WebGL or no script.
   [Lenis](https://github.com/darkroomengineering/lenis) 1.3 (MIT), vendored in `vendor/`.
 - Vizen, its helmets, people, reviews and numbers are fictional. It is a design study, not a shop.
 
-`node vizen/tools/share.mjs` renders the poster (`assets/img/rider.jpg`) and the share image (`assets/img/og.jpg`);
-it needs Playwright, and software WebGL will do.
+`node vizen/tools/share.mjs` renders the poster (`assets/img/rider.jpg`) and the share image (`assets/img/og.jpg`)
+once the picture has settled, at twice the size and scaled down; it needs Playwright, and software WebGL will do.
