@@ -53,6 +53,13 @@
 .fares__billing input:checked + label {
   color: #fff;
 }
+@media (pointer: coarse) {
+  .fares__billing label::before {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+}
 .fares__billing input:focus-visible + label {
   outline: 2px solid var(--sepia);
   outline-offset: 2px;
@@ -63,8 +70,8 @@
   background: var(--go-soft);
   color: var(--go-ink, #276a43); /* the green as small type on its fill (AA) */
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
+  font-size: 12px;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   transition: background-color var(--dur), color var(--dur);
 }
@@ -194,8 +201,8 @@
   grid-row: 1;
   grid-column: 2;
   justify-self: end;
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .ticket__route {
@@ -203,9 +210,10 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--sepia-2);
 }
 .ticket__to {
@@ -374,10 +382,10 @@
   border-radius: 50%;
   color: var(--sepia);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   text-align: center;
   text-transform: uppercase;
   box-shadow:
@@ -393,6 +401,7 @@
 .ticket__stamp::before,
 .ticket__stamp::after {
   content: "★";
+  content: "★" / "";
   position: absolute;
   font-size: 9px;
   letter-spacing: 0;
@@ -520,14 +529,28 @@
 .fares__table .fares__group {
   padding-top: 26px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia-2);
 }
 .fares__table tbody tr:has(.fares__group) {
   border-top: 0;
+}
+.fares__yes {
+  display: block;
+  width: 15px;
+  height: 15px;
+  color: var(--go);
+}
+/* a printed rule in Tone Sepia: quieter than the check, still 3:1 on the sheet and the Season column */
+.fares__no {
+  display: block;
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--sepia-2);
 }
 .fares__table tbody tr:has(.fares__group):hover {
   background: none;
@@ -552,6 +575,13 @@
     grid-template-rows: subgrid;
   }
 }
+/* the narrowest three-across tickets: the longest route ("Any station → Any station") closes up its tracking so it
+   stays on one line and clear of the punched hole */
+@media (min-width: 961px) and (max-width: 1023px) {
+  .ticket__route {
+    letter-spacing: 0.02em;
+  }
+}
 @media (max-width: 960px) {
   .ticket__for {
     min-height: 0;
@@ -573,13 +603,9 @@
     padding: 0 50px 0 20px;
   }
   .ticket__route {
-    font-size: 10px;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
   }
   .ticket__stamp {
-    width: 82px;
-    height: 82px;
-    font-size: 9.5px;
     right: 12px;
   }
   .fares__billing label {

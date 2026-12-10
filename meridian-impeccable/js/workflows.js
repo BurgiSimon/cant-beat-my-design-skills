@@ -1,7 +1,9 @@
-// Workflows — plan, track, deliver, station to station. On a wide, tall screen the section pins and the scroll
-// becomes a journey: the line ahead is laid as you go, the footer's train runs it from station to station (each car
-// following the curve on its own bogies, steam chuffing by the distance run), each station's card comes up as it
-// pulls in, the home signal stands at red until the blocker clears, and the arrivals flap turns over at the end.
+// Workflows — from first idea to arrival. On a wide, tall screen the section pins (for about a screen and a third) and
+// the scroll becomes a journey: the line ahead is laid as you go, the footer's train runs it from station to station
+// (each car following the curve on its own bogies, steam chuffing by the distance run), each station's card comes up
+// as it pulls in, the home signal stands at red until the blocker clears, and the arrivals flap turns over at the end.
+// A card still ahead of the train reads whole: its ring open, its work not yet done (the roadmap undrawn, the status
+// at nought), drawn in as the train calls. The canvas is measured on resize and refresh, never inside the frame loop.
 // A wide screen where the pinned frame doesn't fit under the header gets the same journey without the pin; narrow
 // screens, reduced motion and no script get the stations as a list, at rest.
 import { calm, gsap, ScrollTrigger, lenis, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible } from "./core.js";
@@ -251,14 +253,42 @@ export default function init(root) {
     root.classList.toggle("is-red", red);
     sigCard.dataset.state = red ? "red" : "clear";
   }
+  // the two cards whose pictures wait for the train: the roadmap (0) and the live status (1). Each is either prepared
+  // (its work not yet done, while ahead), settled (done, at once) or arrives (drawn in as the train calls)
+  const lanes = $$(".wf-plan__lane i, .wf-plan__lane b", steps[0]);
+  const bars = $$(".wf-track__bar i", steps[1]);
+  const pcts = $$("[data-to]", steps[1]);
+  const counters = [];
+  const shown = [];
+  function still(j) {
+    if (!gsap) return;
+    const els = j === 0 ? lanes : bars;
+    gsap.killTweensOf(els);
+    gsap.set(els, { clearProps: "transform,opacity" });
+    if (j === 1) counters.splice(0).forEach((t) => t.kill());
+  }
+  function prep(j) {
+    still(j);
+    shown[j] = false;
+    if (j === 1) pcts.forEach((b) => (b.textContent = "0%"));
+  }
+  function settle(j) {
+    still(j);
+    shown[j] = true;
+    if (j === 1) pcts.forEach((b) => (b.textContent = `${b.dataset.to}%`));
+  }
   const arrive = [
-    () => gsap && gsap.fromTo($$(".wf-plan__lane i, .wf-plan__lane b", steps[0]), { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.9, ease: "expo.out", stagger: 0.06, clearProps: "transform,opacity" }),
     () => {
-      if (!gsap) return;
-      gsap.fromTo($$(".wf-track__bar i", steps[1]), { scaleX: 0.2 }, { scaleX: 1, duration: 1.2, ease: "expo.out", stagger: 0.08, clearProps: "transform" });
-      for (const b of $$("[data-to]", steps[1])) {
+      shown[0] = true;
+      gsap?.fromTo(lanes, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.9, ease: "expo.out", stagger: 0.06, clearProps: "transform,opacity" });
+    },
+    () => {
+      if (!gsap) return settle(1);
+      shown[1] = true;
+      gsap.fromTo(bars, { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.out", stagger: 0.08, clearProps: "transform" });
+      for (const b of pcts) {
         const o = { v: 0 };
-        gsap.to(o, { v: +b.dataset.to, duration: 1.2, ease: "expo.out", onUpdate: () => (b.textContent = `${Math.round(o.v)}%`) });
+        counters.push(gsap.to(o, { v: +b.dataset.to, duration: 1.2, ease: "expo.out", onUpdate: () => (b.textContent = `${Math.round(o.v)}%`) }));
       }
     },
     () => {},
@@ -274,13 +304,18 @@ export default function init(root) {
     steps.forEach((s, j) => {
       s.classList.toggle("is-here", j === i);
       s.classList.toggle("is-past", j < i);
+      s.classList.toggle("is-ahead", j > i);
     });
     stops.forEach((s, j) => {
       s.classList.toggle("is-reached", j <= i);
       s.classList.toggle("is-here", j === i);
     });
     if (i < 3) flap?.set("ON TIME", { instant: !animate, stagger: 0.03 });
-    if (animate && forward && i >= 0) arrive[i]();
+    for (let j = 0; j < 2; j++) {
+      if (j > i) shown[j] !== false && prep(j);
+      else if (!shown[j]) animate && forward && j === i ? arrive[j]() : settle(j);
+    }
+    if (animate && forward && i >= 2) arrive[i]();
   }
   function reflect(animate) {
     const F = st.F;
@@ -295,7 +330,6 @@ export default function init(root) {
 
   // ── the loop ──
   function frame(t, dt) {
-    size();
     const target = frontAt(st.p);
     const F0 = st.F;
     st.F = Math.abs(target - st.F) < 0.05 ? target : damp(st.F, target, 3.2, dt);
@@ -316,7 +350,9 @@ export default function init(root) {
     sigCard.dataset.state = "clear";
     setLaid(total);
     steps.forEach((s) => s.classList.add("is-past"));
-    steps.forEach((s) => s.classList.remove("is-here"));
+    steps.forEach((s) => s.classList.remove("is-here", "is-ahead"));
+    settle(0);
+    settle(1);
     stops.forEach((s) => s.classList.add("is-reached"));
     st.here = 3;
     flap?.set("ARRIVED", { instant: true });
@@ -337,7 +373,9 @@ export default function init(root) {
   function list() {
     rest();
     if (calm) return () => {};
-    steps.forEach((s) => s.classList.remove("is-past"));
+    steps.forEach((s) => (s.classList.remove("is-past"), s.classList.add("is-ahead")));
+    prep(0);
+    prep(1);
     sigCard.dataset.state = "red";
     flap?.set("ON TIME", { instant: true });
     const offs = steps.map((s, i) => {
@@ -348,6 +386,7 @@ export default function init(root) {
           if (!vis || done) return;
           done = true;
           s.classList.add("is-past");
+          s.classList.remove("is-ahead");
           if (i === 2) setTimeout(() => (sigCard.dataset.state = "clear"), 900);
           if (i === 3) flap?.set("ARRIVED", { delay: 0.5, stagger: 0.04 });
           if (i < 2) arrive[i]();
@@ -374,7 +413,7 @@ export default function init(root) {
         ? {
             trigger: pin,
             start: "top top",
-            end: () => `+=${Math.round(innerHeight * 2.6)}`,
+            end: () => `+=${Math.round(innerHeight * 1.3)}`,
             pin: true,
             pinSpacing: true,
             anticipatePin: lenis ? 0 : 1, // Lenis moves the page and ScrollTrigger in the same tick: nothing to anticipate
@@ -391,6 +430,7 @@ export default function init(root) {
     );
     st.p = trigger.progress;
     st.F = frontAt(st.p);
+    size();
     reflect(false);
     const off = loopWhileVisible(plate, frame, "160px 0px");
     return () => {
@@ -422,7 +462,7 @@ export default function init(root) {
   const mm = gsap.matchMedia();
   // ("all" keeps the handler running when the other doesn't match)
   mm.add({ all: "all", wide: "(min-width: 900px)" }, (c) => {
-    const clear = () => steps.forEach((s) => s.classList.remove("is-here", "is-past"));
+    const clear = () => steps.forEach((s) => s.classList.remove("is-here", "is-past", "is-ahead"));
     if (!c.conditions.wide) {
       const undo = list();
       return () => (undo(), clear());
@@ -442,9 +482,12 @@ export default function init(root) {
       });
     };
     ScrollTrigger.addEventListener("refresh", recheck);
+    // the canvas is measured here and in the ResizeObserver, never in the frame loop
+    ScrollTrigger.addEventListener("refresh", size);
     return () => {
       cancelAnimationFrame(raf);
       ScrollTrigger.removeEventListener("refresh", recheck);
+      ScrollTrigger.removeEventListener("refresh", size);
       undo();
       clear();
     };

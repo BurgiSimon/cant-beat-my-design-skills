@@ -98,8 +98,20 @@ export default function init(root) {
     },
     "0px",
   );
-  // the ticker and the boarding lamp rest (css) whenever their own part of the board is off screen
-  for (const el of [...rowsEl, $(".board__foot", root)]) onScreen(el, (v) => el.classList.toggle("is-off", !v), "0px");
+  // the ticker and the boarding lamp rest (css) whenever their own part of the board is off screen, and the rows
+  // only roll while one of them is in sight (on a phone the first screen shows the board's head, not its rows)
+  const inSight = new Set();
+  for (const el of rowsEl)
+    onScreen(
+      el,
+      (v) => {
+        el.classList.toggle("is-off", !v);
+        inSight[v ? "add" : "delete"](el);
+      },
+      "0px",
+    );
+  const foot = $(".board__foot", root);
+  if (foot) onScreen(foot, (v) => foot.classList.toggle("is-off", !v), "0px");
 
   if (calm) {
     // at rest: the board hangs in place, timed from the clock, with nothing turning
@@ -174,7 +186,7 @@ export default function init(root) {
   let busy = false;
   const step = async () => {
     // nothing moves while the board is held, off screen, or being read
-    if (held || !visible || busy || document.hidden || reading()) return;
+    if (held || !visible || !inSight.size || busy || document.hidden || reading()) return;
     busy = true;
     tick++;
     vis = shown();

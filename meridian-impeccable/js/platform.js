@@ -1,8 +1,10 @@
 // Platform — the app mock. Real tabs (arrows, Home/End, roving tabindex) over three views of the Harbour launch:
 // the Line (stations you can hover for their detail, an engine that glides to where the work is), the Timetable (a
-// "today" line that keeps the time) and the Board (a card moves on, column to column, every few seconds). Mira's
-// cursor wanders between the things she would look at. Every loop runs only while the window is on screen.
-import { calm, gsap, $, $$, onScreen } from "./core.js";
+// "today" line that keeps the time) and the Board (the first time it opens, two cards move on, then it rests). Mira's
+// cursor tours once when the window first comes on screen, through the empty paper beside what she looks at, then
+// rests by her avatar. A link that names a view (data-view, as the hero's "See the timetable") opens that view.
+// Nothing here loops: the clocks keep the time while the window is on screen, and that is all.
+import { calm, gsap, $, $$, onScreen, once } from "./core.js";
 
 const STATIONS = [
   {
@@ -61,17 +63,6 @@ const STATIONS = [
   },
 ];
 
-// fresh work for Planned when the board runs low
-const POOL = [
-  ["Pricing page copy", "Product", "ao", "Ada Okafor"],
-  ["App icon, final", "Design", "ml", "Mira Lind"],
-  ["Load test, 10k users", "Core", "tr", "Tomás Reyes"],
-  ["Support macros", "Ops", "sh", "Sol Haddad"],
-  ["Founder’s note", "Product", "id", "Ines Duarte"],
-  ["Empty states", "Design", "ml", "Mira Lind"],
-  ["Rollback drill", "Core", "tr", "Tomás Reyes"],
-];
-
 const NAMES = { line: "Line view", timetable: "Timetable", board: "Board" };
 
 export default function init(root) {
@@ -123,7 +114,6 @@ export default function init(root) {
     from.classList.remove("is-active");
     to.classList.add("is-active");
     onShow(to.id);
-    peer.retarget();
     if (calm || !gsap) return;
     // a view left mid-fade would keep writing inline visibility over the stylesheet's hidden and show through the
     // new one: stop every view's entrance and hand the others back to the stylesheet
@@ -144,6 +134,14 @@ export default function init(root) {
     if (k === undefined) return;
     e.preventDefault();
     select((k + n) % n, true);
+  });
+  // a link to the platform that names a view opens it, the way a click on its tab would. The link still does what
+  // any in-page link does (ui.js glides there and moves focus): nothing is prevented here.
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.('a[data-view][href="#platform"]');
+    if (!a) return;
+    const i = tabs.findIndex((t) => t.id === `pt-${a.dataset.view}`);
+    if (i >= 0) select(i);
   });
 
   // ── Line: the engine runs up to where the work is; stations show their detail ──
@@ -226,6 +224,7 @@ export default function init(root) {
     if (id === "pv-timetable" && !calm && gsap) {
       gsap.fromTo($$(".tt__bar", app), { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: "expo.out", stagger: 0.04, delay: 0.1, clearProps: "transform" });
     }
+    if (id === "pv-board") playBoard();
     ran = ran || id === "pv-line";
   }
 
@@ -263,32 +262,23 @@ export default function init(root) {
   });
   addEventListener("resize", placeNow, { passive: true });
 
-  // ── Board: every few seconds a card moves on to the next column ──
+  // ── Board: the first time it opens, two cards move on, then it rests ──
+  // The moves agree with the Line and the Timetable: the sync fix arrives (API & sync is still in transit at 90%), and
+  // the onboarding copy pass, still open under Beta, leaves Boarding. Beta build itself stays in transit at 72%.
+  // It plays once (within five seconds) and never again by itself; the board it leaves is the one that stays.
   const cols = $$(".bd__col", app);
   const lists = cols.map((c) => $(".bd__cards", c));
   const counts = cols.map((c) => $(".bd__count", c));
   const LABELS = ["Planned", "Boarding", "In transit", "Arrived"];
-  let from = 2;
-  let pool = 0;
+  const MOVES = [
+    [lists[2]?.children[1], 3, 400], // Sync conflict fix: In transit → Arrived
+    [lists[1]?.children[0], 2, 2000], // Onboarding copy pass: Boarding → In transit
+  ];
   function recount() {
     lists.forEach((l, i) => {
       counts[i].textContent = l.children.length;
       cols[i].setAttribute("aria-label", `${LABELS[i]}, ${l.children.length} ${l.children.length === 1 ? "card" : "cards"}`);
     });
-  }
-  function card([title, team, tone, who]) {
-    const li = document.createElement("li");
-    li.className = "bd__card";
-    li.innerHTML = `<span class="bd__title"></span><span class="bd__meta"><span class="tag tag--quiet"></span><span class="avatar avatar--${tone}" role="img"></span></span>`;
-    li.querySelector(".bd__title").textContent = title;
-    li.querySelector(".tag").textContent = team;
-    const av = li.querySelector(".avatar");
-    av.textContent = who
-      .split(" ")
-      .map((w) => w[0])
-      .join("");
-    av.setAttribute("aria-label", who);
-    return li;
   }
   function flip(els, mutate) {
     const before = new Map(els.map((el) => [el, el.getBoundingClientRect()]));
@@ -305,123 +295,140 @@ export default function init(root) {
       });
     }
   }
-  function step() {
-    const src = lists[from];
-    const dst = lists[from + 1];
-    const mover = src.firstElementChild;
-    if (!mover) {
-      from = from === 0 ? 2 : from - 1;
-      return;
-    }
-    const all = $$(".bd__card", app);
-    flip(all, () => {
-      dst.prepend(mover);
-      if (from + 1 === 3) {
-        const tag = $(".tag", mover);
-        tag.className = "tag tag--go";
-        tag.textContent = "Arrived";
-        mover.classList.add("is-arrived");
-        const stamp = document.createElement("span");
-        stamp.className = "bd__stamp";
-        stamp.setAttribute("aria-hidden", "true");
-        stamp.textContent = "ARRIVED";
-        mover.append(stamp);
-        stamp.animate(
-          [
-            { opacity: 0, transform: "scale(1.8)" },
-            { opacity: 0.9, transform: "scale(0.94)", offset: 0.55 },
-            { opacity: 0.85, transform: "none" },
-          ],
-          { duration: 420, delay: 640, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)", fill: "backwards" },
-        );
-        stamp.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 600, delay: 2600, fill: "forwards" }).finished.then(() => stamp.remove());
-      }
+  function move(mover, to) {
+    if (!mover?.isConnected || !lists[to] || mover.parentElement === lists[to]) return;
+    flip($$(".bd__card", app), () => {
+      lists[to].prepend(mover);
+      if (to !== 3) return;
+      const tag = $(".tag", mover);
+      tag.className = "tag tag--go";
+      tag.textContent = "Arrived";
+      mover.classList.add("is-arrived");
+      const stamp = document.createElement("span");
+      stamp.className = "bd__stamp";
+      stamp.setAttribute("aria-hidden", "true");
+      stamp.textContent = "ARRIVED";
+      mover.append(stamp);
+      stamp.animate(
+        [
+          { opacity: 0, transform: "scale(1.8)" },
+          { opacity: 0.9, transform: "scale(0.94)", offset: 0.55 },
+          { opacity: 0.85, transform: "none" },
+        ],
+        { duration: 420, delay: 640, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)", fill: "backwards" },
+      );
+      stamp.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 600, delay: 2300, fill: "forwards" }).finished.then(() => stamp.remove());
     });
     mover.classList.add("is-moving");
     setTimeout(() => mover.classList.remove("is-moving"), 760);
-    // keep Arrived short, Planned stocked
-    if (lists[3].children.length > 3) {
-      const old = lists[3].lastElementChild;
-      old.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(6px)" }], { duration: 400, fill: "forwards" }).finished.then(() => {
-        flip($$(".bd__card", app), () => old.remove());
-        recount();
-      });
-    }
-    if (from === 0 && lists[0].children.length < 2) {
-      const fresh = card(POOL[pool++ % POOL.length]);
-      lists[0].append(fresh);
-      fresh.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 300, fill: "backwards" });
-    }
     recount();
-    from = from === 0 ? 2 : from - 1;
   }
   recount();
-  let boardTimer = 0;
-  if (!calm) {
-    live.add({
-      start: () => (boardTimer = setInterval(() => panels[current].id === "pv-board" && !document.hidden && step(), 3600)),
-      stop: () => clearInterval(boardTimer),
-    });
+  let played = calm; // under reduced motion the board is simply the board
+  function playBoard() {
+    if (played) return;
+    played = true;
+    for (const [card, to, at] of MOVES) setTimeout(() => move(card, to), at);
   }
 
-  // ── Mira's cursor: drifts to what she would be looking at ──
+  // ── Mira's cursor: one tour when the window first comes on screen, then she rests by her avatar ──
+  // She only ever crosses empty paper: beside the station, the bar or the card she looks at, never over a label, a tag
+  // or a tab. The tour takes under five seconds; at rest (and under reduced motion) she stands by her avatar.
   const peerEl = $(".platform__peer", app);
-  const peer = {
-    timer: 0,
-    target: null,
-    retarget() {
-      if (!this.on) return;
-      clearTimeout(this.timer);
-      this.timer = setTimeout(() => this.move(), 900);
-    },
-    move() {
-      if (!this.on) return;
-      const pv = panels[current];
-      const picks = $$(".pl-stations button, .tt__bar, .tt__station, .bd__card", pv);
-      const box = app.getBoundingClientRect();
-      const fit = picks.filter((el) => {
-        const r = el.getBoundingClientRect();
-        return r.width && r.left > box.left + 20 && r.right < box.right - 60 && r.top > box.top + 90 && r.bottom < box.bottom - 30;
-      });
-      const options = fit.filter((el) => el !== this.target);
-      const el = options[Math.floor(Math.random() * options.length)];
-      this.target?.classList.remove("is-peer");
-      this.target = el || null;
-      if (el) {
-        const r = el.getBoundingClientRect();
-        const x = r.left - box.left + Math.min(r.width * 0.6, 60) + Math.random() * 10;
-        const y = r.top - box.top + r.height * 0.55;
-        peerEl.style.setProperty("--px", `${x.toFixed(1)}px`);
-        peerEl.style.setProperty("--py", `${y.toFixed(1)}px`);
-        // she lands, then looks
-        setTimeout(() => this.target === el && el.classList.add("is-peer"), 1500);
-      }
-      this.timer = setTimeout(() => this.move(), 3000 + Math.random() * 1800);
-    },
-    on: false,
-  };
-  if (!calm) {
-    live.add({
-      start: () => {
-        peer.on = true;
-        if (!root.classList.contains("has-peer")) {
-          // she comes in from the right edge the first time
-          peerEl.style.transition = "none";
-          peerEl.style.setProperty("--px", `${app.offsetWidth + 20}px`);
-          peerEl.style.setProperty("--py", `${app.offsetHeight * 0.6}px`);
-          root.classList.add("has-peer");
-          peerEl.offsetWidth;
-          peerEl.style.transition = "";
-        }
-        clearTimeout(peer.timer);
-        peer.timer = setTimeout(() => peer.move(), 600);
-      },
-      stop: () => {
-        peer.on = false;
-        clearTimeout(peer.timer);
-      },
-    });
+  const mira = $(".platform__aboard .avatar--ml", app);
+  const peer = { state: "off" };
+  // where her pointer's tip goes: x, y in the window's own coordinates (the svg's tip sits 2px in, 1px down)
+  function place(x, y, instant) {
+    if (instant) peerEl.style.transition = "none";
+    peerEl.style.setProperty("--px", `${(x - 2).toFixed(1)}px`);
+    peerEl.style.setProperty("--py", `${(y - 1).toFixed(1)}px`);
+    if (instant) {
+      peerEl.offsetWidth;
+      peerEl.style.transition = "";
+    }
   }
+  const chip = $(".platform__status", app);
+  function restPoint() {
+    const r = mira?.getBoundingClientRect();
+    if (!r?.width) return null;
+    const box = app.getBoundingClientRect();
+    let x = r.left + 2;
+    // her name hangs to the right of her pointer: it stops short of the status chip below the avatars
+    const c = chip?.getBoundingClientRect();
+    if (c?.width) x = Math.min(x, c.left - 12 - (peerEl.offsetWidth || 56) + 2);
+    return { x: x - box.left, y: r.bottom - box.top + 2 };
+  }
+  // the empty paper beside what she looks at, in the view that is showing
+  function lookPoint() {
+    const pv = panels[current];
+    const box = app.getBoundingClientRect();
+    let el = null;
+    let x = 0;
+    let y = 0;
+    if (pv.id === "pv-line") {
+      // above the rail, by the next station down the line (the engine stands well short of it)
+      el = $(".pl-stations li.is-current + li button", pv) || $(".pl-stations button[aria-pressed=true]", pv);
+      const head = $(".pl-head", pv)?.getBoundingClientRect();
+      if (el && head) {
+        const r = el.getBoundingClientRect();
+        x = r.left + r.width / 2 + 16;
+        y = head.bottom + 6;
+      }
+    } else if (pv.id === "pv-timetable") {
+      // in the lane, in the empty weeks before the beta build's bar
+      el = $("tr.is-boarding .tt__bar", pv);
+      const row = el?.closest("tr")?.getBoundingClientRect();
+      if (el && row) {
+        x = el.getBoundingClientRect().left - 64;
+        y = row.top + 5;
+      }
+    } else if (pv.id === "pv-board") {
+      // under the last card in transit, where the column is empty
+      const col = cols[2];
+      el = col?.querySelector(".bd__card:last-child");
+      if (el) {
+        x = col.getBoundingClientRect().left + 18;
+        y = el.getBoundingClientRect().bottom + 12;
+      }
+    }
+    if (!el) return null;
+    x -= box.left;
+    y -= box.top;
+    // the whole of her (pointer and name, about 44 × 36) must land inside the window
+    if (x < 8 || y < 8 || x + 48 > box.width || y + 40 > box.height) return null;
+    return { x, y, el };
+  }
+  const later = (fn, ms) => setTimeout(fn, ms);
+  function rest(instant) {
+    const p = restPoint();
+    peerEl.classList.toggle("is-away", !p);
+    if (p) place(p.x, p.y, instant);
+    peer.state = "rest";
+  }
+  function tour() {
+    if (peer.state !== "off") return;
+    peer.state = "tour";
+    root.classList.add("has-peer");
+    const look = lookPoint();
+    // she comes in from the right edge, at the height she is going to
+    place(app.offsetWidth + 24, look ? look.y : app.offsetHeight * 0.5, true);
+    if (!look) return later(() => rest(), 60);
+    later(() => place(look.x, look.y), 60);
+    later(() => look.el.classList.add("is-peer"), 1300);
+    later(() => {
+      look.el.classList.remove("is-peer");
+      rest();
+    }, 2500);
+  }
+  if (calm) {
+    root.classList.add("has-peer");
+    rest(true);
+  }
+  const settle = () => peer.state === "rest" && rest(true);
+  addEventListener("resize", settle, { passive: true });
+  document.fonts?.ready.then(settle);
+  // the tour waits until the window is well up the screen, so it is seen
+  if (!calm) once(app, tour, "0px 0px -35% 0px");
 
   // ── on screen: start what moves; off screen: stop it ──
   onScreen(

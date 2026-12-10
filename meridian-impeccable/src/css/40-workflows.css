@@ -1,4 +1,4 @@
-/* Workflows: plan, track, deliver — station to station. On a wide screen the section pins and the scroll drives a
+/* Workflows: from first idea to arrival. On a wide screen the section pins and the scroll drives a
    journey across an engraved plate: the line is surveyed, laid ahead of the train, and the footer's engine runs it
    from station to station; each station's card comes up as the train pulls in, and the signal drops from red to
    clear. Narrow screens, reduced motion and no script get the four stations as a list, everything at rest. */
@@ -165,16 +165,16 @@
   z-index: 1;
 }
 .wf-tag b {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--muted);
 }
 .workflows__caption,
 .workflows__date {
   position: absolute;
-  top: 22px;
+  top: 21px;
   margin: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -224,16 +224,38 @@
 }
 .wf-step__head {
   display: grid;
-  gap: 2px;
+  gap: 3px;
 }
+/* each card's station marker, the plate's own ring: open while the train is still to come, inked once it calls */
 .wf-step__dot {
-  display: none;
+  position: absolute;
+  top: 19px;
+  right: 16px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--sepia-ink);
 }
-.wf-step__no {
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
+.wf-step__dot::after {
+  content: "";
+  position: absolute;
+  inset: 4.5px;
+  border-radius: 50%;
+  background: var(--sepia-ink);
+  transform: scale(var(--dot, 1));
+  transition: transform 0.5s var(--ease-back);
+}
+.wf-step.is-ahead .wf-step__dot {
+  --dot: 0;
+}
+/* what the station gives the crew, under its name */
+.wf-step__feature {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--sepia-2);
 }
 .wf-step__name {
   font-family: var(--serif);
@@ -256,28 +278,31 @@
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 12.5px;
 }
-/* while the journey runs: what is ahead waits (its picture in pencil), what is here comes up, what is past settles */
-.wf-ui,
+/* while the journey runs: what is ahead waits for the train, whole and legible (its ring open, its name in quiet
+   grey, its work not yet done: the roadmap undrawn, the status at nought); what is here comes up; what is past settles */
 .wf-step__name {
-  transition:
-    opacity 0.6s var(--ease-out),
-    filter 0.6s var(--ease-out),
-    color 0.6s var(--ease-out);
+  transition: color 0.6s var(--ease-out);
 }
-.workflows.is-running .wf-step:not(.is-here, .is-past) {
+.workflows.is-running .wf-step.is-ahead {
   transform: translateY(8px);
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.workflows.is-running .wf-step:not(.is-here, .is-past) .wf-ui {
-  opacity: 0.42;
-  filter: grayscale(1);
-}
-.workflows.is-running .wf-step:not(.is-here, .is-past) .wf-step__name {
+.wf-step.is-ahead .wf-step__name {
   color: var(--muted);
+}
+.wf-step.is-ahead .wf-plan__lane :is(i, b) {
+  transform: scaleX(0);
+  opacity: 0;
+}
+.wf-step.is-ahead .wf-track__bar i {
+  transform: scaleX(0);
 }
 .workflows.is-running .wf-step.is-here {
   transform: translateY(-4px);
   box-shadow: inset 0 0 0 1.5px var(--sepia-3), var(--shadow-lg);
+}
+.workflows.is-running .wf-step.is-here .wf-step__dot {
+  box-shadow: inset 0 0 0 2.5px var(--ink), 0 0 0 3px var(--paper), 0 0 0 4px var(--sepia-3);
 }
 .workflows.is-running .wf-step.is-here::before {
   content: "";
@@ -302,7 +327,7 @@
 }
 .wf-plan__months {
   grid-template-columns: 66px repeat(3, 1fr);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -372,7 +397,7 @@
   background: #e9ded0;
   color: var(--sepia-ink);
   font-family: var(--mono);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 600;
 }
 .wf-av--sh {
@@ -386,7 +411,7 @@
 }
 .wf-track__row b {
   grid-area: pct;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--ink);
 }
@@ -409,7 +434,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -456,7 +481,7 @@
 }
 .wf-sig__meta {
   display: grid;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .wf-sig__msg > span,
@@ -487,7 +512,7 @@
 .wf-sig__held span {
   padding: 2px 7px;
   border-radius: 5px;
-  font-size: 11px;
+  font-size: 12px;
   background: var(--go-soft);
   color: var(--go-ink);
   transition:
@@ -521,7 +546,7 @@
   background: var(--board);
 }
 .wf-deliver__line {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--flap-dim);
@@ -653,27 +678,15 @@
       repeating-linear-gradient(var(--sepia-3) 0 1.5px, transparent 1.5px 6px);
   }
   .wf-step__dot {
-    display: block;
-    position: absolute;
     left: -30px;
     top: 18px;
+    right: auto;
     width: 21px;
     height: 21px;
-    border-radius: 50%;
-    background: var(--paper);
     box-shadow: inset 0 0 0 2px var(--sepia-ink), 0 0 0 4px var(--paper-2);
   }
   .wf-step__dot::after {
-    content: "";
-    position: absolute;
     inset: 6.5px;
-    border-radius: 50%;
-    background: var(--sepia-ink);
-    transform: scale(var(--dot, 1));
-    transition: transform 0.5s var(--ease-back);
-  }
-  .js:not(.is-calm) .wf-step:not(.is-past) .wf-step__dot {
-    --dot: 0;
   }
   .wf-step {
     padding: 18px;

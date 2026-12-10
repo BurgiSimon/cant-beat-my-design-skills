@@ -112,6 +112,8 @@ export class Flap {
         if (cancelled) return resolve();
         await spindle();
         try {
+          // the cell is 3D (its leaves out, on their own layers) for its whole turn, not card by card
+          if (!cancelled) cell.el.classList.add("is-flipping");
           for (const next of steps) {
             if (cancelled) break;
             await flipOnce(cell, next, speed);
@@ -119,7 +121,10 @@ export class Flap {
         } finally {
           release();
         }
-        if (cell.busy === job) cell.busy = null;
+        if (cell.busy === job) {
+          cell.busy = null;
+          settle(cell);
+        } else if (!cell.anims) cell.el.classList.remove("is-flipping"); // turned over to a turn still waiting
         resolve();
       };
       if (delay > 0) setTimeout(go, delay * 1000);
@@ -139,22 +144,24 @@ function paint(cell, ch) {
 
 // stop a turn in flight (an instant set, or a new turn, lands over it) and lay the cell flat again
 function settle(cell) {
+  stop(cell);
+  cell.el.classList.remove("is-flipping");
+}
+// stop the leaves where they are (the cell stays 3D: the next card turns at once)
+function stop(cell) {
   if (!cell.anims) return;
   for (const a of cell.anims) a.cancel();
   cell.anims = null;
-  cell.el.classList.remove("is-flipping");
 }
 
 function flipOnce(cell, next, speed) {
-  settle(cell);
+  stop(cell);
   const cur = cell.ch;
   // behind: the next card's top half is already there; the current card's bottom half still shows below
   cell.top.firstChild.textContent = next;
   cell.bottom.firstChild.textContent = cur;
   cell.leafTop.firstChild.textContent = cur;
   cell.leafBottom.firstChild.textContent = next;
-  // the leaves exist (and the cell is 3D) only while it turns
-  cell.el.classList.add("is-flipping");
   const half = (speed * 1000) / 2;
   const a = cell.leafTop.animate([{ transform: "rotateX(0deg)" }, { transform: "rotateX(-90deg)" }], {
     duration: half,
@@ -173,7 +180,7 @@ function flipOnce(cell, next, speed) {
     .catch(() => {})
     .then(() => {
       if (cell.anims !== anims) return; // something landed over this turn meanwhile
-      settle(cell);
+      stop(cell);
       cell.ch = next;
       cell.bottom.firstChild.textContent = next;
       cell.leafTop.firstChild.textContent = next;

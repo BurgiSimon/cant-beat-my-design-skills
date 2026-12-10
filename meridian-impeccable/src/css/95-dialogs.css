@@ -70,8 +70,8 @@
   padding: 13px 22px 14px;
   border-radius: var(--r-xl) var(--r-xl) 0 0;
   background: var(--paper-2);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
+  font-size: 11px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia-2);
 }
@@ -163,6 +163,16 @@
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
 }
+/* Close, and beside it a quiet way on to the Platform */
+.sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.sheet__goto {
+  font-size: 15px;
+}
 
 /* fare picker: three small tickets, the chosen one inked */
 .fare-pick {
@@ -223,7 +233,7 @@
   line-height: 1.15;
 }
 .fare-pick__price {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--muted);
 }
@@ -282,8 +292,8 @@
 .pass__head {
   display: flex;
   justify-content: space-between;
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
+  font-size: 12px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--sepia-2);
 }
@@ -312,11 +322,11 @@
 }
 .pass__grid {
   display: grid;
-  /* the line takes what plat., coach and seat leave (they need only their labels): "Harbour launch" fits whole, and a
-     longer name is cut short, not let out over the stub */
-  grid-template-columns: minmax(8.4em, 1fr) repeat(3, auto);
-  gap: 8px;
-  font-size: 10px;
+  /* the line takes what plat., coach and seat leave (they need only their labels): "To be named" fits beside them; a
+     longer name takes a row of its own (.is-long, set by dialogs.js when it would wrap there) */
+  grid-template-columns: minmax(7em, 1fr) repeat(3, auto);
+  gap: 8px 14px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -329,8 +339,25 @@
   font-weight: 600;
   color: var(--board);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+/* the line's name is never cut: it wraps (anywhere, for a name with no spaces) */
+.pass__line {
+  min-width: 0;
+}
+.pass__grid .pass__line dd {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* a name that would wrap beside plat., coach and seat (up to the field's 40 characters) runs the pass's full width
+   instead, two lines at most at the page's own spacing; plat., coach and seat share the row under it */
+.pass.is-long .pass__grid {
+  grid-template-columns: repeat(3, auto);
+}
+.pass.is-long .pass__line {
+  grid-column: 1 / -1;
+}
+.pass.is-long .pass__line dd {
+  line-height: 1.35;
 }
 .pass__stub {
   position: relative;
@@ -342,7 +369,7 @@
   background: radial-gradient(circle, rgba(74, 45, 27, 0.35) 1px, transparent 1.4px) 0 0 / 2px 6px repeat-y;
 }
 .pass__no {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--sepia-2);
   white-space: nowrap;
@@ -440,7 +467,7 @@
   .pass__grid {
     grid-template-columns: repeat(3, auto);
   }
-  .pass__grid > div:first-child {
+  .pass__line {
     grid-column: 1 / -1;
     min-width: 0;
   }
@@ -452,6 +479,24 @@
 }
 .btn[aria-busy="true"] .btn__arrow {
   opacity: 0;
+}
+/* on touch, the slips' small controls take a 44px target without changing how they look: an invisible pad round the
+   close, and a 44px band through the inline text buttons ("Get one, it's free", "Show me a line") */
+@media (pointer: coarse) {
+  .sheet__close::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+  }
+  .sheet [data-swap]::before,
+  .sheet__goto::before {
+    content: "";
+    position: absolute;
+    inset: 50% -6px auto;
+    height: 44px;
+    translate: 0 -50%;
+  }
 }
 /* while a modal is open the page behind it holds still: Lenis stops it in motion mode, and this covers calm mode,
    touch and no scripts, where a wheel over the backdrop would otherwise scroll the page (in every mode: this wins over

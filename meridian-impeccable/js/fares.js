@@ -1,6 +1,7 @@
 // Fares: the billing switch slides its thumb and flips every price on its split-flap cards; the Season ticket is
 // stamped "Most travelled" as it arrives (the ticket gives under the stamp); the tickets lean toward the pointer and
 // catch the light. Without scripts the switch still works (CSS :has picks the price); under reduced motion it jumps.
+// A change of billing is announced in one polite status line.
 import { $, $$, calm, fine, gsap, once } from "./core.js";
 import { Flap } from "./flap.js";
 
@@ -37,10 +38,13 @@ export default function init(root) {
     return { el, flap, m, y };
   });
 
+  // every price changes at once, so one polite line says which prices are now shown (only on a change, never on load)
+  const status = $("[data-billing-status]", root);
   const update = () => {
     measure();
     const p = period();
     flaps.forEach(({ flap, m, y }, i) => flap.set(p === "yearly" ? y : m, { delay: i * 0.08, stagger: 0.05, speed: 0.07 }));
+    if (status) status.textContent = p === "yearly" ? "Showing yearly prices" : "Showing monthly prices";
   };
   radios.forEach((r) => r.addEventListener("change", update));
 

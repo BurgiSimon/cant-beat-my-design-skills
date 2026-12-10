@@ -1,9 +1,22 @@
 // Get a ticket / Sign in: native <dialog>s opened by [data-open="ticket|signin"], with a soft entrance, a fare picked
 // from the button that opened it (data-plan on it or around it), a checked email, a busy state and an answer. There
 // is no backend: the answer, a pass that prints out of a slot, is the end of the demo.
-import { $, $$, calm, gsap, stopScroll, resumeScroll } from "./core.js";
+import { $, $$, calm, gsap, scrollTo, stopScroll, resumeScroll } from "./core.js";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// what an address still lacks, said as the piece to add; anything else keeps the general line
+function emailGap(v) {
+  if (!v) return "We’ll need an email to send your boarding link to.";
+  if (EMAIL.test(v)) return "";
+  const at = v.indexOf("@");
+  if (/\s/.test(v) || at === 0 || at !== v.lastIndexOf("@")) return "That doesn’t look like an email address yet.";
+  if (at < 0) return "Add the @ and your company’s domain.";
+  const domain = v.slice(at + 1);
+  if (!domain || domain.startsWith(".")) return "Add the domain after the @, like crew.studio.";
+  const dot = domain.lastIndexOf(".");
+  if (dot < 0 || domain.length - dot - 1 < 2) return "Add the ending, like .com.";
+  return "That doesn’t look like an email address yet.";
+}
 const PLANS = {
   single: {
     lede: "Single is free for up to three people, for as long as you like. No card, so nothing to cancel.",
@@ -60,6 +73,14 @@ export default function init() {
     if (closer) {
       e.preventDefault();
       closer.closest("dialog")?.close();
+      return;
+    }
+    // "Show me a line": the slip goes, then the page glides on to the Platform (once it is free to move again)
+    const goto = e.target.closest("[data-goto]");
+    const from = goto?.closest("dialog");
+    if (from) {
+      from._then = goto.dataset.goto;
+      from.close();
     }
   });
 
@@ -69,7 +90,10 @@ export default function init() {
     });
     d.addEventListener("close", () => {
       resumeScroll(d);
-      back(d._opener)?.focus({ preventScroll: true });
+      const then = d._then && document.getElementById(d._then);
+      d._then = null;
+      if (then) land(then);
+      else back(d._opener)?.focus({ preventScroll: true });
     });
     // opened through its command before this module ran: the page holds still for it from now until it closes
     if (d.matches(":modal")) stopScroll(d);
@@ -85,6 +109,7 @@ export default function init() {
     const note = $("[data-sso-note]", d);
     $("[data-sso]", d)?.addEventListener("click", (e) => {
       const b = e.currentTarget;
+      if (b.getAttribute("aria-busy") === "true") return;
       const email = form.elements.email.value.trim();
       if (note) note.textContent = "";
       b.setAttribute("aria-busy", "true");
@@ -98,6 +123,17 @@ export default function init() {
       }, 900);
     });
   }
+}
+
+// a place on the page, reached the way the page's own anchors reach one (ui.js): a glide there, and focus on it as a
+// place to read from, not a control
+function land(target) {
+  scrollTo(target);
+  if (!target.hasAttribute("tabindex") && !target.matches("a, button, input, select, textarea")) {
+    target.setAttribute("tabindex", "-1");
+    target.setAttribute("data-landing", "");
+  }
+  target.focus({ preventScroll: true });
 }
 
 // where focus goes back to: the opener, or, when the opener has gone (a button in the menu, which closed as the dialog
@@ -117,6 +153,10 @@ function lede(d, plan) {
 }
 
 function reset(d, plan) {
+  // a send still on its way when the slip was closed is called off
+  clearTimeout(d._sending);
+  d._then = null;
+  for (const b of $$("[aria-busy]", d)) idle(b);
   $('[data-step="form"]', d).hidden = false;
   $('[data-step="done"]', d).hidden = true;
   for (const i of $$("input", d)) i.removeAttribute("aria-invalid");
@@ -149,23 +189,35 @@ function bars(el, seed) {
   }
 }
 
+// while a slip is sending, its button says so and takes no second press (a click, or Enter in a field)
+function busy(b) {
+  b.setAttribute("aria-busy", "true");
+  b.setAttribute("aria-disabled", "true");
+}
+function idle(b) {
+  b.removeAttribute("aria-busy");
+  b.removeAttribute("aria-disabled");
+}
+
 function submit(d, form) {
+  const btn = $('button[type="submit"]', form);
+  if (btn.getAttribute("aria-busy") === "true") return;
   const email = form.elements.email;
   const err = $(`#${email.getAttribute("aria-describedby")}`);
   const value = email.value.trim();
-  if (!EMAIL.test(value)) {
+  const gap = emailGap(value);
+  if (gap) {
     email.setAttribute("aria-invalid", "true");
-    err.textContent = value ? "That doesn’t look like an email address yet." : "We’ll need an email to send your boarding link to.";
+    err.textContent = gap;
     email.focus();
     if (!calm && gsap) gsap.fromTo(email, { x: -6 }, { x: 0, duration: 0.6, ease: "elastic.out(1, 0.3)" });
     return;
   }
   email.removeAttribute("aria-invalid");
   err.textContent = "";
-  const btn = $('button[type="submit"]', form);
-  btn.setAttribute("aria-busy", "true");
-  setTimeout(() => {
-    btn.removeAttribute("aria-busy");
+  busy(btn);
+  d._sending = setTimeout(() => {
+    idle(btn);
     $('[data-step="form"]', d).hidden = true;
     const done = $('[data-step="done"]', d);
     done.hidden = false;
@@ -178,7 +230,13 @@ function submit(d, form) {
       const h = hash(value.toLowerCase());
       $("[data-pass-fare]", pass).textContent = FARE[plan] || "Single";
       const line = form.elements.line?.value.trim();
-      $("[data-pass-line]", pass).textContent = line || "Your first";
+      const lineEl = $("[data-pass-line]", pass);
+      lineEl.textContent = line || "To be named";
+      // a name that would wrap in its cell takes the pass's whole width instead (two lines at most), never cut short
+      pass.classList.remove("is-long");
+      const lines = document.createRange();
+      lines.selectNodeContents(lineEl);
+      pass.classList.toggle("is-long", lines.getClientRects().length > 1);
       $("[data-pass-no]", pass).textContent = String(h % 1000000).padStart(6, "0");
       bars($("[data-pass-bars]", pass), h);
       pass.classList.remove("is-punched");
@@ -193,7 +251,7 @@ function submit(d, form) {
           .fromTo(pass, { rotate: 0 }, { rotate: -1.2, duration: 0.5, ease: "back.out(3)" })
           .add(() => pass.classList.add("is-punched"), "-=0.25");
       }
-      tl.from($$(".sheet__title, .sheet__lede, .btn", done), { y: 12, opacity: 0, duration: 0.7, ease: "expo.out", stagger: 0.06 }, pass ? 0.5 : 0);
+      tl.from($$(".sheet__title, .sheet__lede, .sheet__actions", done), { y: 12, opacity: 0, duration: 0.7, ease: "expo.out", stagger: 0.06 }, pass ? 0.5 : 0);
     } else pass?.classList.add("is-punched");
   }, 1100);
 }

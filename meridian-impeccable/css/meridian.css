@@ -1152,7 +1152,7 @@ textarea.input {
   position: relative;
   width: var(--flap-w);
   height: var(--flap-size);
-  /* a card is a world of its own: a character changing on it lays out and restyles that card, never the board */
+  /* a card's size never depends on its character, so a row re-measures nothing when a card turns */
   contain: size layout style;
   border-radius: 3px;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
@@ -1823,6 +1823,10 @@ textarea.input {
   .board__sub {
     display: none;
   }
+  /* the name, the Pause and the clock keep to one line on a phone */
+  .board__head {
+    column-gap: 12px;
+  }
   /* the clock steps down with the rows, so it still heads the board rather than shouting over it */
   .board__clock {
     --flap-h: 24px;
@@ -1985,7 +1989,7 @@ textarea.input {
 }
 
 /* ── 30-platform.css ── */
-/* Platform: one timetable for every project. A mock of the app (Harbour launch) with three views on a tablist —
+/* Platform: read the plan like a timetable. A mock of the app (Harbour launch) with three views on a tablist —
    the project as a line of stations, as a timetable against the calendar, and as platforms of cards — and three
    points under it. js/platform.js drives the tabs, the stations, the board's cards, Mira's cursor and the clocks. */
 
@@ -2017,8 +2021,8 @@ textarea.input {
   background: var(--sepia-wash);
   box-shadow: inset 0 0 0 1px var(--sepia-4);
   color: var(--sepia);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -2034,9 +2038,9 @@ textarea.input {
   background: #e8dccf;
   color: var(--sepia-ink);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   box-shadow: 0 0 0 1.5px var(--paper);
 }
 .platform .avatar--ml {
@@ -2103,36 +2107,26 @@ textarea.input {
   overflow: hidden;
   isolation: isolate;
 }
+/* the title strip: the line's name leads it (no window buttons: this is a timetable, not an operating system) */
 .platform__bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  height: 44px;
-  padding: 0 14px 0 16px;
+  gap: 16px;
+  min-height: 44px;
+  padding: 6px 14px 6px 18px;
   border-bottom: 1px solid var(--line);
   background: linear-gradient(var(--paper), var(--paper-2));
 }
-.platform__dots {
-  display: inline-flex;
-  gap: 7px;
-}
-.platform__dots i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #d8c6b4;
-  box-shadow: inset 0 0 0 0.5px rgba(46, 26, 14, 0.25);
-}
-.platform__dots i:nth-child(2) {
-  background: #c3a78e;
-}
-.platform__dots i:nth-child(3) {
-  background: #a3836b;
-}
+/* it may wrap between its parts (under a reader's own text spacing, say) but never pushes the strip wider */
 .platform__where {
-  font-size: 11.5px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
   color: var(--muted);
   letter-spacing: 0.02em;
+}
+.platform__where span {
   white-space: nowrap;
 }
 .platform__where span:first-child {
@@ -2149,13 +2143,13 @@ textarea.input {
   display: inline-flex;
 }
 .platform__aboard .avatar + .avatar {
-  margin-left: -6px;
+  margin-left: -2px;
 }
 .platform__now {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .platform__now time {
@@ -2179,23 +2173,29 @@ textarea.input {
   border-right: 1px solid var(--line);
   font-size: 13.5px;
 }
-.platform__search {
+/* the line's size, printed at the head of the sidebar (not a search field: nothing here takes typing) */
+.platform__stops {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
   height: 34px;
-  padding: 0 6px 0 11px;
-  margin-bottom: 14px;
-  border-radius: 8px;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  margin: 0 0 14px 8px;
+  padding-top: 2px;
+  font-family: var(--mono);
+  font-size: 12px;
   color: var(--muted);
-  font-size: 13px;
+}
+.platform__stops span {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
 }
 .platform__side-label {
   margin: 10px 0 4px 8px;
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -2222,7 +2222,7 @@ textarea.input {
   width: 18px;
   height: 18px;
   border-radius: 5px;
-  font-size: 9px;
+  font-size: 11px;
   box-shadow: none;
 }
 .platform__lines li > span:nth-child(2) {
@@ -2231,7 +2231,7 @@ textarea.input {
   white-space: nowrap;
 }
 .platform__lines .mono {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .platform__lines li.is-current {
@@ -2338,6 +2338,14 @@ textarea.input {
   color: var(--ink);
 }
 /* without the sliding ink, the chosen tab carries its own paper */
+/* on a fingertip the tabs keep their look and take a 44px reach */
+@media (pointer: coarse) {
+  .platform__tabs [role="tab"]::before {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 22px) 0;
+  }
+}
 .platform__tabs:not(.has-ink) [role="tab"][aria-selected="true"] {
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
@@ -2401,8 +2409,8 @@ textarea.input {
   gap: 16px;
 }
 .pl-kicker {
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -2492,8 +2500,9 @@ textarea.input {
   box-shadow: inset 0 0 0 1px var(--sepia-2);
   opacity: 0;
 }
+/* a couple of puffs as the line comes into view, then the engine stands */
 .platform.is-on .pv-line.is-active .pl-puff {
-  animation: pl-puff 1.8s var(--ease-out) infinite;
+  animation: pl-puff 1.8s var(--ease-out) 2;
 }
 @keyframes pl-puff {
   0% {
@@ -2557,7 +2566,8 @@ textarea.input {
   inset: -2px;
   border-radius: 50%;
   border: 1.5px solid var(--ink);
-  animation: pl-ring 2.4s var(--ease-out) infinite;
+  animation: pl-ring 2.4s var(--ease-out) 2;
+  opacity: 0;
 }
 @keyframes pl-ring {
   0% {
@@ -2593,7 +2603,7 @@ textarea.input {
 }
 .pl-date {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .pl-stations button:hover .pl-dot,
@@ -2630,7 +2640,7 @@ textarea.input {
 .pl-detail__meta {
   flex-basis: 100%;
   order: 3;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .pl-detail__status {
@@ -2738,13 +2748,14 @@ textarea.input {
   font-weight: inherit;
 }
 .tt thead th {
-  height: 30px;
+  /* tall enough that the Today flag rides above the week labels */
+  height: 54px;
   padding-bottom: 6px;
   vertical-align: bottom;
   border-bottom: 1px solid var(--line-strong);
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -2845,7 +2856,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .tt__now {
   position: absolute;
-  top: 30px;
+  top: 54px;
   bottom: 0;
   left: calc(56% + 10px + var(--now) * (44% - 20px));
   width: 1px;
@@ -2864,14 +2875,15 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .tt__now span {
   position: absolute;
-  top: -24px;
+  top: -52px;
   left: 50%;
   translate: -50% 0;
   padding: 2px 6px;
   border-radius: 4px;
   background: var(--signal);
   color: #fff;
-  font-size: 9.5px;
+  font-size: 12px;
+  line-height: 1.25;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -2927,7 +2939,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .bd__count {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--muted);
 }
@@ -2969,9 +2981,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   border-radius: 4px;
   color: var(--go);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   rotate: -8deg;
   opacity: 0.85;
   pointer-events: none;
@@ -3005,10 +3017,14 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   align-items: flex-start;
   pointer-events: none;
   transform: translate(var(--px, 60%), var(--py, 220px));
-  transition: transform 1.9s cubic-bezier(0.45, 0.05, 0.25, 1);
+  transition: transform 1.3s cubic-bezier(0.45, 0.05, 0.25, 1);
 }
 .platform.has-peer .platform__peer {
   display: flex;
+}
+/* where her avatar is not drawn, she has nowhere to rest */
+.platform__peer.is-away {
+  visibility: hidden;
 }
 .platform__peer svg {
   width: 15px;
@@ -3025,7 +3041,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   background: var(--sepia);
   color: #fff;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.04em;
 }
 
@@ -3071,9 +3087,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .platform__body {
     grid-template-columns: 200px minmax(0, 1fr);
   }
-  .platform__aboard {
-    display: none;
-  }
 }
 @media (max-width: 860px) {
   .platform__body {
@@ -3094,12 +3107,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 @media (max-width: 720px) {
   .platform__bar {
-    grid-template-columns: auto 1fr auto;
     gap: 12px;
+    padding-left: 16px;
   }
-  .platform__where {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  /* Mira, who rests by her avatar, is not drawn this narrow: the crew's faces go with her */
+  .platform__aboard {
+    display: none;
   }
   .platform__now > span:not(.dot) {
     display: none;
@@ -3155,6 +3168,41 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     display: none !important;
   }
 }
+/* a phone's timetable: due, stop and status, whole; the week lane and the drivers' faces wait for a wider screen */
+@media (max-width: 600px) {
+  .tt-inner {
+    min-width: 0;
+  }
+  .tt-scroll {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .tt :is(.tt__who, .tt__lane),
+  .tt__now {
+    display: none;
+  }
+  .tt__due {
+    width: 64px;
+  }
+  .tt th,
+  .tt td {
+    padding: 0 8px;
+  }
+  .tt :is(th, td):first-child {
+    padding-left: 0;
+  }
+  .tt :is(th, td):last-child {
+    padding-right: 0;
+    text-align: right;
+  }
+  .tt__state {
+    width: auto;
+  }
+  th.tt__stop {
+    white-space: normal;
+    background: none;
+  }
+}
 /* without the script the stations are a picture of the line, not controls */
 .no-js .pl-stations button {
   cursor: default;
@@ -3162,7 +3210,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 
 /* ── 40-workflows.css ── */
-/* Workflows: plan, track, deliver — station to station. On a wide screen the section pins and the scroll drives a
+/* Workflows: from first idea to arrival. On a wide screen the section pins and the scroll drives a
    journey across an engraved plate: the line is surveyed, laid ahead of the train, and the footer's engine runs it
    from station to station; each station's card comes up as the train pulls in, and the signal drops from red to
    clear. Narrow screens, reduced motion and no script get the four stations as a list, everything at rest. */
@@ -3329,16 +3377,16 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   z-index: 1;
 }
 .wf-tag b {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--muted);
 }
 .workflows__caption,
 .workflows__date {
   position: absolute;
-  top: 22px;
+  top: 21px;
   margin: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -3388,16 +3436,38 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .wf-step__head {
   display: grid;
-  gap: 2px;
+  gap: 3px;
 }
+/* each card's station marker, the plate's own ring: open while the train is still to come, inked once it calls */
 .wf-step__dot {
-  display: none;
+  position: absolute;
+  top: 19px;
+  right: 16px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--sepia-ink);
 }
-.wf-step__no {
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
+.wf-step__dot::after {
+  content: "";
+  position: absolute;
+  inset: 4.5px;
+  border-radius: 50%;
+  background: var(--sepia-ink);
+  transform: scale(var(--dot, 1));
+  transition: transform 0.5s var(--ease-back);
+}
+.wf-step.is-ahead .wf-step__dot {
+  --dot: 0;
+}
+/* what the station gives the crew, under its name */
+.wf-step__feature {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--sepia-2);
 }
 .wf-step__name {
   font-family: var(--serif);
@@ -3420,28 +3490,31 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 12.5px;
 }
-/* while the journey runs: what is ahead waits (its picture in pencil), what is here comes up, what is past settles */
-.wf-ui,
+/* while the journey runs: what is ahead waits for the train, whole and legible (its ring open, its name in quiet
+   grey, its work not yet done: the roadmap undrawn, the status at nought); what is here comes up; what is past settles */
 .wf-step__name {
-  transition:
-    opacity 0.6s var(--ease-out),
-    filter 0.6s var(--ease-out),
-    color 0.6s var(--ease-out);
+  transition: color 0.6s var(--ease-out);
 }
-.workflows.is-running .wf-step:not(.is-here, .is-past) {
+.workflows.is-running .wf-step.is-ahead {
   transform: translateY(8px);
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.workflows.is-running .wf-step:not(.is-here, .is-past) .wf-ui {
-  opacity: 0.42;
-  filter: grayscale(1);
-}
-.workflows.is-running .wf-step:not(.is-here, .is-past) .wf-step__name {
+.wf-step.is-ahead .wf-step__name {
   color: var(--muted);
+}
+.wf-step.is-ahead .wf-plan__lane :is(i, b) {
+  transform: scaleX(0);
+  opacity: 0;
+}
+.wf-step.is-ahead .wf-track__bar i {
+  transform: scaleX(0);
 }
 .workflows.is-running .wf-step.is-here {
   transform: translateY(-4px);
   box-shadow: inset 0 0 0 1.5px var(--sepia-3), var(--shadow-lg);
+}
+.workflows.is-running .wf-step.is-here .wf-step__dot {
+  box-shadow: inset 0 0 0 2.5px var(--ink), 0 0 0 3px var(--paper), 0 0 0 4px var(--sepia-3);
 }
 .workflows.is-running .wf-step.is-here::before {
   content: "";
@@ -3466,7 +3539,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .wf-plan__months {
   grid-template-columns: 66px repeat(3, 1fr);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3536,7 +3609,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   background: #e9ded0;
   color: var(--sepia-ink);
   font-family: var(--mono);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 600;
 }
 .wf-av--sh {
@@ -3550,7 +3623,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .wf-track__row b {
   grid-area: pct;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--ink);
 }
@@ -3573,7 +3646,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -3620,7 +3693,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .wf-sig__meta {
   display: grid;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .wf-sig__msg > span,
@@ -3651,7 +3724,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .wf-sig__held span {
   padding: 2px 7px;
   border-radius: 5px;
-  font-size: 11px;
+  font-size: 12px;
   background: var(--go-soft);
   color: var(--go-ink);
   transition:
@@ -3685,7 +3758,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   background: var(--board);
 }
 .wf-deliver__line {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--flap-dim);
@@ -3817,27 +3890,15 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
       repeating-linear-gradient(var(--sepia-3) 0 1.5px, transparent 1.5px 6px);
   }
   .wf-step__dot {
-    display: block;
-    position: absolute;
     left: -30px;
     top: 18px;
+    right: auto;
     width: 21px;
     height: 21px;
-    border-radius: 50%;
-    background: var(--paper);
     box-shadow: inset 0 0 0 2px var(--sepia-ink), 0 0 0 4px var(--paper-2);
   }
   .wf-step__dot::after {
-    content: "";
-    position: absolute;
     inset: 6.5px;
-    border-radius: 50%;
-    background: var(--sepia-ink);
-    transform: scale(var(--dot, 1));
-    transition: transform 0.5s var(--ease-back);
-  }
-  .js:not(.is-calm) .wf-step:not(.is-past) .wf-step__dot {
-    --dot: 0;
   }
   .wf-step {
     padding: 18px;
@@ -3854,7 +3915,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 /* Integrations: a connections diagram drawn like an old railway map. The main line in the map-maker's chequered
    band, branches with their sleepers curving off to a station per kind of tool; pick a station and its branch is
    inked, a data train runs it down to the main line, and the panel says what it carries. Without scripts every
-   station's panel is listed under the map, and each station links to its own. */
+   station's panel is listed under the map, and each station links to its own. On a phone the map becomes a key plan
+   over an index of all ten stations, two columns (above the line, below it), every one in reach. */
 
 .integrations {
   --map-ink: var(--sepia);
@@ -3956,12 +4018,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .integrations__scale text,
 .integrations__north text {
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
+  font-size: 11px;
+  letter-spacing: 0.12em;
   fill: var(--sepia-2);
 }
 .integrations__hub-labels text {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   fill: var(--sepia-ink);
 }
@@ -4078,9 +4140,25 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   color: var(--ink);
 }
 .integrations__code {
-  font-size: 9.5px;
-  letter-spacing: 0.16em;
+  font-size: 11px;
+  letter-spacing: 0.12em;
   color: var(--muted);
+}
+/* the stations drawn on the plate itself: only the phone's key plan shows them (elsewhere each station's own ring does) */
+.integrations__ends {
+  display: none;
+}
+.integrations__ends circle {
+  fill: var(--paper);
+  stroke: var(--sepia-2);
+  stroke-width: 6;
+  transition:
+    fill 0.3s var(--ease-out),
+    stroke 0.3s var(--ease-out);
+}
+.integrations__ends circle.is-on {
+  fill: var(--ink);
+  stroke: var(--ink);
 }
 .integrations__stn:hover .integrations__dot,
 .integrations__stn:focus-visible .integrations__dot,
@@ -4147,13 +4225,14 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   visibility: visible;
 }
 .integrations__panel-code {
-  font-size: 10.5px;
+  /* the platform sits under the name, as on a station sign, not above it as a kicker */
+  margin-top: 8px;
+  font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   color: var(--sepia-2);
 }
 .integrations__panel-title {
-  margin-top: 6px;
   font-family: var(--serif);
   font-weight: 600;
   font-size: 32px;
@@ -4202,9 +4281,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   gap: 2px;
 }
 .integrations__panel-meta dt {
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   color: var(--muted);
 }
 .integrations__panel-meta dd {
@@ -4238,9 +4317,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   border-bottom: 1px solid var(--line);
 }
 .integrations__facts .mono {
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -4294,8 +4373,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     border-radius: 999px;
     background: color-mix(in srgb, var(--paper-2) 88%, transparent);
     box-shadow: inset 0 0 0 1px var(--line);
-    font-size: 10px;
-    letter-spacing: 0.14em;
+    font-size: 12px;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--muted);
     pointer-events: none;
@@ -4311,6 +4390,100 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
   .integrations__panel-title {
     font-size: 28px;
+  }
+}
+/* a phone: nothing hides past the edge. The whole map shrinks to a key plan (its lettering goes, its lines thicken to
+   read at that scale, each station a ring), and under it the ten stations stand as an index in two columns: above
+   the main line, below it, each row a step along the line from Plan to Deliver */
+@media (max-width: 600px) {
+  .integrations__scroll {
+    overflow: visible;
+  }
+  .integrations__plate {
+    min-width: 0;
+    aspect-ratio: auto;
+  }
+  .integrations__svg {
+    position: relative;
+    inset: auto;
+    height: auto;
+    aspect-ratio: 1000 / 440;
+  }
+  .integrations__ends {
+    display: inline;
+  }
+  .integrations__cartouche,
+  .integrations__scale,
+  .integrations__north,
+  .integrations__hub-labels,
+  .integrations__ties {
+    display: none;
+  }
+  .integrations__frame {
+    stroke-width: 2.5;
+  }
+  .integrations__frame--in {
+    display: none;
+  }
+  .integrations__branches path {
+    stroke-width: 5;
+  }
+  .integrations__branches path.is-on {
+    stroke-width: 8;
+  }
+  .integrations__main {
+    stroke-width: 16;
+  }
+  .integrations__main-dash {
+    stroke-width: 8;
+    stroke-dasharray: 26 26;
+  }
+  .integrations__junctions circle {
+    r: 6px;
+  }
+  .integrations__hubs circle {
+    stroke-width: 6;
+  }
+  .integrations__train {
+    width: 2%;
+    margin: -1.5% 0 0 -1.5%;
+    padding: 0.5%;
+  }
+  .integrations__stations {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(5, auto);
+    grid-auto-flow: column;
+    gap: 0 12px;
+    padding: 6px 14px 14px;
+    border-top: 1px dashed var(--sepia-4);
+  }
+  .integrations__stn,
+  .integrations__stn--up {
+    position: static;
+    grid-template-columns: 15px minmax(0, 1fr) auto;
+    justify-items: start;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 6px;
+    transform: none;
+    text-align: left;
+  }
+  .integrations__stn .integrations__dot,
+  .integrations__stn .integrations__name,
+  .integrations__stn .integrations__code {
+    order: 0;
+  }
+  .integrations__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .js .integrations__hint {
+    display: none;
   }
 }
 
@@ -4595,8 +4768,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .journeys__fields dt {
   margin-bottom: 4px;
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia-2);
 }
@@ -4698,7 +4871,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   border: 2px solid currentColor;
   border-radius: 7px;
   box-shadow: inset 0 0 0 2px var(--j-stub), inset 0 0 0 3px currentColor;
-  color: var(--signal);
+  color: var(--sepia);
   font-family: var(--mono);
   font-size: 13px;
   font-weight: 600;
@@ -4711,7 +4884,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   pointer-events: none;
 }
 .journeys__stamp-date {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.12em;
 }
@@ -4723,13 +4896,14 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .journeys__fine {
   margin: auto 0 0;
   padding-top: 18px;
-  max-width: 30ch;
-  font-size: 10.5px;
+  max-width: 32ch;
+  font-size: 12px;
   line-height: 1.55;
   letter-spacing: 0.04em;
   color: var(--muted);
 }
 .journeys__punch {
+  position: relative;
   display: none;
   align-self: flex-start;
   align-items: center;
@@ -4753,6 +4927,13 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .journeys__punch:hover {
   box-shadow: inset 0 0 0 1px var(--sepia);
+}
+@media (pointer: coarse) {
+  .journeys__punch::before {
+    content: "";
+    position: absolute;
+    inset: -2px 0;
+  }
 }
 .journeys__punch:focus-visible {
   outline: 2px solid var(--sepia);
@@ -4804,8 +4985,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   margin: 0;
   padding-bottom: 16px;
   border-bottom: 1px solid rgba(243, 232, 210, 0.1);
-  font-size: 11px;
-  letter-spacing: 0.14em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--flap-dim);
 }
@@ -4853,8 +5034,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   border-left: 1px solid rgba(243, 232, 210, 0.1);
 }
 .journeys__figures dt {
-  font-size: 11px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--flap-dim);
 }
@@ -5170,11 +5351,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   translate: 0 0;
   transition: translate 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
 }
-.postcard--signal {
-  --stamp-ink: #a33522;
+/* every stamp is printed in the plate's one ink, in three tints of it (signal colours report state, never decorate) */
+.postcard--tone {
+  --stamp-ink: var(--sepia-2);
 }
-.postcard--go {
-  --stamp-ink: var(--go);
+.postcard--plate {
+  --stamp-ink: var(--sepia-ink);
 }
 @media (hover: hover) and (pointer: fine) {
   .postcards__scroller:not(.is-dragging) .postcard:hover {
@@ -5193,8 +5375,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   display: flex;
   justify-content: space-between;
   margin: 0;
-  font-size: 10.5px;
-  letter-spacing: 0.18em;
+  font-size: 11px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--sepia-2);
 }
@@ -5394,6 +5576,13 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .fares__billing input:checked + label {
   color: #fff;
 }
+@media (pointer: coarse) {
+  .fares__billing label::before {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+}
 .fares__billing input:focus-visible + label {
   outline: 2px solid var(--sepia);
   outline-offset: 2px;
@@ -5404,8 +5593,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   background: var(--go-soft);
   color: var(--go-ink, #276a43); /* the green as small type on its fill (AA) */
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
+  font-size: 12px;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   transition: background-color var(--dur), color var(--dur);
 }
@@ -5535,8 +5724,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   grid-row: 1;
   grid-column: 2;
   justify-self: end;
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .ticket__route {
@@ -5544,9 +5733,10 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--sepia-2);
 }
 .ticket__to {
@@ -5715,10 +5905,10 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   border-radius: 50%;
   color: var(--sepia);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   text-align: center;
   text-transform: uppercase;
   box-shadow:
@@ -5734,6 +5924,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .ticket__stamp::before,
 .ticket__stamp::after {
   content: "★";
+  content: "★" / "";
   position: absolute;
   font-size: 9px;
   letter-spacing: 0;
@@ -5861,14 +6052,28 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .fares__table .fares__group {
   padding-top: 26px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia-2);
 }
 .fares__table tbody tr:has(.fares__group) {
   border-top: 0;
+}
+.fares__yes {
+  display: block;
+  width: 15px;
+  height: 15px;
+  color: var(--go);
+}
+/* a printed rule in Tone Sepia: quieter than the check, still 3:1 on the sheet and the Season column */
+.fares__no {
+  display: block;
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--sepia-2);
 }
 .fares__table tbody tr:has(.fares__group):hover {
   background: none;
@@ -5893,6 +6098,13 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     grid-template-rows: subgrid;
   }
 }
+/* the narrowest three-across tickets: the longest route ("Any station → Any station") closes up its tracking so it
+   stays on one line and clear of the punched hole */
+@media (min-width: 961px) and (max-width: 1023px) {
+  .ticket__route {
+    letter-spacing: 0.02em;
+  }
+}
 @media (max-width: 960px) {
   .ticket__for {
     min-height: 0;
@@ -5914,13 +6126,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     padding: 0 50px 0 20px;
   }
   .ticket__route {
-    font-size: 10px;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
   }
   .ticket__stamp {
-    width: 82px;
-    height: 82px;
-    font-size: 9.5px;
     right: 12px;
   }
   .fares__billing label {
@@ -6037,28 +6245,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .depot__index a:hover {
   background-size: 100% 1px;
 }
-.depot__index .mono {
-  font-size: 11px;
-  color: var(--sepia-2);
-}
-.depot__label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--sepia-2);
-}
-.depot__label::after {
-  content: "";
-  flex: 1;
-  max-width: 64px;
-  height: 1px;
-  background: var(--line-strong);
-}
 /* targets of the footer's links: no outline box when focus lands on a whole block */
 .depot [tabindex="-1"]:focus {
   outline: none;
@@ -6102,7 +6288,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .depot__facts dt {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -6160,7 +6346,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   flex: none;
   padding-top: 2px;
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia-2);
@@ -6297,10 +6483,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   gap: 8px 40px;
   margin-bottom: 36px;
 }
-.depot__subhead .depot__label {
-  grid-column: 1 / -1;
-  margin-bottom: 0;
-}
 .depot__posts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -6358,7 +6540,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -6492,7 +6674,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   outline-offset: 2px;
 }
 .reader__meta {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--sepia-2);
@@ -6579,8 +6761,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .depot__clock i {
   font-style: normal;
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -6639,11 +6821,18 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .telegram .field__label {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia-2);
+}
+/* what to write, said under the box (the box itself holds only a short instruction) */
+.telegram__help {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  text-wrap: pretty;
 }
 .telegram__input {
   border-radius: var(--r-xs);
@@ -6659,7 +6848,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   position: absolute;
   right: 10px;
   top: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -6703,9 +6892,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .telegram__preview-label {
   position: absolute;
   left: 14px;
-  top: 14px;
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
+  top: 12px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   color: var(--sepia-2);
 }
 .telegram__preview .stop {
@@ -6721,6 +6910,11 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
+}
+/* the note wraps beside Send rather than pushing it to a row of its own */
+.telegram__foot > .small {
+  flex: 1 1 180px;
+  max-width: 34ch;
 }
 .telegram__send[aria-disabled="true"] {
   pointer-events: none;
@@ -6808,10 +7002,39 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   color: var(--sepia-2);
   font-weight: 700;
 }
+/* the stamp lands at the foot of the taped message, on its right, and leaves the form's number, the sender and the
+   reply-to readable: the thanks and Send another take the room beside it */
+.telegram__slip {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head head"
+    "meta meta"
+    "text text"
+    "thanks stamp"
+    "again stamp";
+  column-gap: 18px;
+}
+.telegram__slip > .telegram__head {
+  grid-area: head;
+}
+.telegram__slip > .telegram__slip-meta {
+  grid-area: meta;
+}
+.telegram__slip > .telegram__slip-text {
+  grid-area: text;
+}
+.telegram__slip > .telegram__thanks {
+  grid-area: thanks;
+}
+.telegram__slip > [data-tg-again] {
+  grid-area: again;
+}
 .telegram__stamp {
-  position: absolute;
-  right: clamp(18px, 4vw, 40px);
-  top: 70px;
+  grid-area: stamp;
+  align-self: start;
+  justify-self: end;
+  position: relative;
+  margin: -20px 6px 0 0;
   display: grid;
   justify-items: center;
   gap: 4px;
@@ -6830,7 +7053,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   pointer-events: none;
 }
 .telegram__stamp-date {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
@@ -6969,18 +7192,44 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  /* a phone's slip is too narrow to stamp beside the sender's details: the stamp takes a row of its own, under the
-     taped message */
+  /* a phone's slip is too narrow for the thanks beside the stamp: the stamp takes a row of its own, under the taped
+     message */
+  .telegram__slip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "meta" "text" "stamp" "thanks" "again";
+  }
   .telegram__stamp {
-    position: relative;
-    top: auto;
-    right: auto;
-    justify-self: end;
     margin: -6px 6px -8px 0;
     font-size: 16px;
   }
   .reader__body {
     font-size: 17.5px;
+  }
+}
+/* on touch, the Depot's small controls take a 44px target without changing how they look: the index links and the
+   reader's close get an invisible pad, and the small pills (whose ink is clipped to them) a clear band above and below */
+@media (pointer: coarse) {
+  .depot__index a {
+    position: relative;
+  }
+  .depot__index a::before {
+    content: "";
+    position: absolute;
+    inset: 50% -8px auto;
+    height: 44px;
+    translate: 0 -50%;
+  }
+  .reader__close::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+  }
+  .reader__foot .btn--sm,
+  .telegram__slip .btn--sm {
+    --h: 44px;
+    border-block: 3px solid transparent;
+    background-clip: padding-box;
   }
 }
 /* without a script nothing can send the telegram: the button goes, and a line says where to write instead */
@@ -7037,6 +7286,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 /* the departures board: one row, dark, with flaps */
 .cta__board {
   --flap-h: 30px;
+  container: cta-board / inline-size;
   width: min(100%, 470px);
   margin-top: 18px;
   padding: 14px 16px 16px;
@@ -7058,8 +7308,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   margin-bottom: 10px;
   padding-bottom: 8px;
   border-bottom: 1px solid rgba(243, 232, 210, 0.12);
-  font-size: 10px;
-  letter-spacing: 0.14em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--flap-dim);
 }
@@ -7094,6 +7344,18 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   font-family: var(--mono);
   font-size: 15px;
   color: var(--flap);
+}
+/* a narrow board (two columns of copy beside the clock, or a phone) drops its platform column, so "Destination"
+   keeps the room its column head needs */
+@container cta-board (width < 400px) {
+  .cta__board-head,
+  .cta__board-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .cta__board-head span:nth-child(3),
+  .cta__board-row .cta__plat {
+    display: none;
+  }
 }
 /* the last minute: the countdown turns amber */
 .cta__count.is-due {
@@ -7193,8 +7455,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .cta__maker-place {
   font-family: var(--mono);
-  font-size: 8.5px;
-  letter-spacing: 0.28em;
+  font-size: 11px;
+  letter-spacing: 0.2em;
 }
 .cta__hand path {
   fill: var(--ink);
@@ -7255,7 +7517,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   justify-content: center;
   gap: 8px;
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -7293,7 +7555,14 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 @media (max-width: 380px) {
   .cta__board {
-    --flap-h: 23px;
+    --flap-h: 21px;
+  }
+  .cta__board-head,
+  .cta__board-row {
+    gap: 8px;
+  }
+  .cta__board-head {
+    letter-spacing: 0.04em;
   }
 }
 /* the board's authored time (10:15, in 07:00) is the rest pose for a page without scripts; with one, it stays unseen
@@ -7376,8 +7645,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   padding: 13px 22px 14px;
   border-radius: var(--r-xl) var(--r-xl) 0 0;
   background: var(--paper-2);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
+  font-size: 11px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia-2);
 }
@@ -7469,6 +7738,16 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
 }
+/* Close, and beside it a quiet way on to the Platform */
+.sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.sheet__goto {
+  font-size: 15px;
+}
 
 /* fare picker: three small tickets, the chosen one inked */
 .fare-pick {
@@ -7529,7 +7808,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   line-height: 1.15;
 }
 .fare-pick__price {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--muted);
 }
@@ -7588,8 +7867,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .pass__head {
   display: flex;
   justify-content: space-between;
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
+  font-size: 12px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--sepia-2);
 }
@@ -7618,11 +7897,11 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .pass__grid {
   display: grid;
-  /* the line takes what plat., coach and seat leave (they need only their labels): "Harbour launch" fits whole, and a
-     longer name is cut short, not let out over the stub */
-  grid-template-columns: minmax(8.4em, 1fr) repeat(3, auto);
-  gap: 8px;
-  font-size: 10px;
+  /* the line takes what plat., coach and seat leave (they need only their labels): "To be named" fits beside them; a
+     longer name takes a row of its own (.is-long, set by dialogs.js when it would wrap there) */
+  grid-template-columns: minmax(7em, 1fr) repeat(3, auto);
+  gap: 8px 14px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -7635,8 +7914,25 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   font-weight: 600;
   color: var(--board);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+/* the line's name is never cut: it wraps (anywhere, for a name with no spaces) */
+.pass__line {
+  min-width: 0;
+}
+.pass__grid .pass__line dd {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* a name that would wrap beside plat., coach and seat (up to the field's 40 characters) runs the pass's full width
+   instead, two lines at most at the page's own spacing; plat., coach and seat share the row under it */
+.pass.is-long .pass__grid {
+  grid-template-columns: repeat(3, auto);
+}
+.pass.is-long .pass__line {
+  grid-column: 1 / -1;
+}
+.pass.is-long .pass__line dd {
+  line-height: 1.35;
 }
 .pass__stub {
   position: relative;
@@ -7648,7 +7944,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   background: radial-gradient(circle, rgba(74, 45, 27, 0.35) 1px, transparent 1.4px) 0 0 / 2px 6px repeat-y;
 }
 .pass__no {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--sepia-2);
   white-space: nowrap;
@@ -7746,7 +8042,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .pass__grid {
     grid-template-columns: repeat(3, auto);
   }
-  .pass__grid > div:first-child {
+  .pass__line {
     grid-column: 1 / -1;
     min-width: 0;
   }
@@ -7758,6 +8054,24 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .btn[aria-busy="true"] .btn__arrow {
   opacity: 0;
+}
+/* on touch, the slips' small controls take a 44px target without changing how they look: an invisible pad round the
+   close, and a 44px band through the inline text buttons ("Get one, it's free", "Show me a line") */
+@media (pointer: coarse) {
+  .sheet__close::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+  }
+  .sheet [data-swap]::before,
+  .sheet__goto::before {
+    content: "";
+    position: absolute;
+    inset: 50% -6px auto;
+    height: 44px;
+    translate: 0 -50%;
+  }
 }
 /* while a modal is open the page behind it holds still: Lenis stops it in motion mode, and this covers calm mode,
    touch and no scripts, where a wheel over the backdrop would otherwise scroll the page (in every mode: this wins over

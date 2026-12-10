@@ -1,7 +1,8 @@
 /* Integrations: a connections diagram drawn like an old railway map. The main line in the map-maker's chequered
    band, branches with their sleepers curving off to a station per kind of tool; pick a station and its branch is
    inked, a data train runs it down to the main line, and the panel says what it carries. Without scripts every
-   station's panel is listed under the map, and each station links to its own. */
+   station's panel is listed under the map, and each station links to its own. On a phone the map becomes a key plan
+   over an index of all ten stations, two columns (above the line, below it), every one in reach. */
 
 .integrations {
   --map-ink: var(--sepia);
@@ -103,12 +104,12 @@
 .integrations__scale text,
 .integrations__north text {
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
+  font-size: 11px;
+  letter-spacing: 0.12em;
   fill: var(--sepia-2);
 }
 .integrations__hub-labels text {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   fill: var(--sepia-ink);
 }
@@ -225,9 +226,25 @@
   color: var(--ink);
 }
 .integrations__code {
-  font-size: 9.5px;
-  letter-spacing: 0.16em;
+  font-size: 11px;
+  letter-spacing: 0.12em;
   color: var(--muted);
+}
+/* the stations drawn on the plate itself: only the phone's key plan shows them (elsewhere each station's own ring does) */
+.integrations__ends {
+  display: none;
+}
+.integrations__ends circle {
+  fill: var(--paper);
+  stroke: var(--sepia-2);
+  stroke-width: 6;
+  transition:
+    fill 0.3s var(--ease-out),
+    stroke 0.3s var(--ease-out);
+}
+.integrations__ends circle.is-on {
+  fill: var(--ink);
+  stroke: var(--ink);
 }
 .integrations__stn:hover .integrations__dot,
 .integrations__stn:focus-visible .integrations__dot,
@@ -294,13 +311,14 @@
   visibility: visible;
 }
 .integrations__panel-code {
-  font-size: 10.5px;
+  /* the platform sits under the name, as on a station sign, not above it as a kicker */
+  margin-top: 8px;
+  font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   color: var(--sepia-2);
 }
 .integrations__panel-title {
-  margin-top: 6px;
   font-family: var(--serif);
   font-weight: 600;
   font-size: 32px;
@@ -349,9 +367,9 @@
   gap: 2px;
 }
 .integrations__panel-meta dt {
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   color: var(--muted);
 }
 .integrations__panel-meta dd {
@@ -385,9 +403,9 @@
   border-bottom: 1px solid var(--line);
 }
 .integrations__facts .mono {
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -441,8 +459,8 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--paper-2) 88%, transparent);
     box-shadow: inset 0 0 0 1px var(--line);
-    font-size: 10px;
-    letter-spacing: 0.14em;
+    font-size: 12px;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--muted);
     pointer-events: none;
@@ -458,5 +476,99 @@
   }
   .integrations__panel-title {
     font-size: 28px;
+  }
+}
+/* a phone: nothing hides past the edge. The whole map shrinks to a key plan (its lettering goes, its lines thicken to
+   read at that scale, each station a ring), and under it the ten stations stand as an index in two columns: above
+   the main line, below it, each row a step along the line from Plan to Deliver */
+@media (max-width: 600px) {
+  .integrations__scroll {
+    overflow: visible;
+  }
+  .integrations__plate {
+    min-width: 0;
+    aspect-ratio: auto;
+  }
+  .integrations__svg {
+    position: relative;
+    inset: auto;
+    height: auto;
+    aspect-ratio: 1000 / 440;
+  }
+  .integrations__ends {
+    display: inline;
+  }
+  .integrations__cartouche,
+  .integrations__scale,
+  .integrations__north,
+  .integrations__hub-labels,
+  .integrations__ties {
+    display: none;
+  }
+  .integrations__frame {
+    stroke-width: 2.5;
+  }
+  .integrations__frame--in {
+    display: none;
+  }
+  .integrations__branches path {
+    stroke-width: 5;
+  }
+  .integrations__branches path.is-on {
+    stroke-width: 8;
+  }
+  .integrations__main {
+    stroke-width: 16;
+  }
+  .integrations__main-dash {
+    stroke-width: 8;
+    stroke-dasharray: 26 26;
+  }
+  .integrations__junctions circle {
+    r: 6px;
+  }
+  .integrations__hubs circle {
+    stroke-width: 6;
+  }
+  .integrations__train {
+    width: 2%;
+    margin: -1.5% 0 0 -1.5%;
+    padding: 0.5%;
+  }
+  .integrations__stations {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(5, auto);
+    grid-auto-flow: column;
+    gap: 0 12px;
+    padding: 6px 14px 14px;
+    border-top: 1px dashed var(--sepia-4);
+  }
+  .integrations__stn,
+  .integrations__stn--up {
+    position: static;
+    grid-template-columns: 15px minmax(0, 1fr) auto;
+    justify-items: start;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 6px;
+    transform: none;
+    text-align: left;
+  }
+  .integrations__stn .integrations__dot,
+  .integrations__stn .integrations__name,
+  .integrations__stn .integrations__code {
+    order: 0;
+  }
+  .integrations__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .js .integrations__hint {
+    display: none;
   }
 }

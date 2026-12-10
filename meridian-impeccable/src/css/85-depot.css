@@ -36,28 +36,6 @@
 .depot__index a:hover {
   background-size: 100% 1px;
 }
-.depot__index .mono {
-  font-size: 11px;
-  color: var(--sepia-2);
-}
-.depot__label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--sepia-2);
-}
-.depot__label::after {
-  content: "";
-  flex: 1;
-  max-width: 64px;
-  height: 1px;
-  background: var(--line-strong);
-}
 /* targets of the footer's links: no outline box when focus lands on a whole block */
 .depot [tabindex="-1"]:focus {
   outline: none;
@@ -101,7 +79,7 @@
 }
 .depot__facts dt {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -159,7 +137,7 @@
   flex: none;
   padding-top: 2px;
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia-2);
@@ -296,10 +274,6 @@
   gap: 8px 40px;
   margin-bottom: 36px;
 }
-.depot__subhead .depot__label {
-  grid-column: 1 / -1;
-  margin-bottom: 0;
-}
 .depot__posts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -357,7 +331,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -491,7 +465,7 @@
   outline-offset: 2px;
 }
 .reader__meta {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--sepia-2);
@@ -578,8 +552,8 @@
 }
 .depot__clock i {
   font-style: normal;
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -638,11 +612,18 @@
 }
 .telegram .field__label {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia-2);
+}
+/* what to write, said under the box (the box itself holds only a short instruction) */
+.telegram__help {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  text-wrap: pretty;
 }
 .telegram__input {
   border-radius: var(--r-xs);
@@ -658,7 +639,7 @@
   position: absolute;
   right: 10px;
   top: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -702,9 +683,9 @@
 .telegram__preview-label {
   position: absolute;
   left: 14px;
-  top: 14px;
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
+  top: 12px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   color: var(--sepia-2);
 }
 .telegram__preview .stop {
@@ -720,6 +701,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
+}
+/* the note wraps beside Send rather than pushing it to a row of its own */
+.telegram__foot > .small {
+  flex: 1 1 180px;
+  max-width: 34ch;
 }
 .telegram__send[aria-disabled="true"] {
   pointer-events: none;
@@ -807,10 +793,39 @@
   color: var(--sepia-2);
   font-weight: 700;
 }
+/* the stamp lands at the foot of the taped message, on its right, and leaves the form's number, the sender and the
+   reply-to readable: the thanks and Send another take the room beside it */
+.telegram__slip {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head head"
+    "meta meta"
+    "text text"
+    "thanks stamp"
+    "again stamp";
+  column-gap: 18px;
+}
+.telegram__slip > .telegram__head {
+  grid-area: head;
+}
+.telegram__slip > .telegram__slip-meta {
+  grid-area: meta;
+}
+.telegram__slip > .telegram__slip-text {
+  grid-area: text;
+}
+.telegram__slip > .telegram__thanks {
+  grid-area: thanks;
+}
+.telegram__slip > [data-tg-again] {
+  grid-area: again;
+}
 .telegram__stamp {
-  position: absolute;
-  right: clamp(18px, 4vw, 40px);
-  top: 70px;
+  grid-area: stamp;
+  align-self: start;
+  justify-self: end;
+  position: relative;
+  margin: -20px 6px 0 0;
   display: grid;
   justify-items: center;
   gap: 4px;
@@ -829,7 +844,7 @@
   pointer-events: none;
 }
 .telegram__stamp-date {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
@@ -968,18 +983,44 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  /* a phone's slip is too narrow to stamp beside the sender's details: the stamp takes a row of its own, under the
-     taped message */
+  /* a phone's slip is too narrow for the thanks beside the stamp: the stamp takes a row of its own, under the taped
+     message */
+  .telegram__slip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "meta" "text" "stamp" "thanks" "again";
+  }
   .telegram__stamp {
-    position: relative;
-    top: auto;
-    right: auto;
-    justify-self: end;
     margin: -6px 6px -8px 0;
     font-size: 16px;
   }
   .reader__body {
     font-size: 17.5px;
+  }
+}
+/* on touch, the Depot's small controls take a 44px target without changing how they look: the index links and the
+   reader's close get an invisible pad, and the small pills (whose ink is clipped to them) a clear band above and below */
+@media (pointer: coarse) {
+  .depot__index a {
+    position: relative;
+  }
+  .depot__index a::before {
+    content: "";
+    position: absolute;
+    inset: 50% -8px auto;
+    height: 44px;
+    translate: 0 -50%;
+  }
+  .reader__close::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+  }
+  .reader__foot .btn--sm,
+  .telegram__slip .btn--sm {
+    --h: 44px;
+    border-block: 3px solid transparent;
+    background-clip: padding-box;
   }
 }
 /* without a script nothing can send the telegram: the button goes, and a line says where to write instead */

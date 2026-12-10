@@ -278,8 +278,8 @@
 .journeys__fields dt {
   margin-bottom: 4px;
   font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia-2);
 }
@@ -381,7 +381,7 @@
   border: 2px solid currentColor;
   border-radius: 7px;
   box-shadow: inset 0 0 0 2px var(--j-stub), inset 0 0 0 3px currentColor;
-  color: var(--signal);
+  color: var(--sepia);
   font-family: var(--mono);
   font-size: 13px;
   font-weight: 600;
@@ -394,7 +394,7 @@
   pointer-events: none;
 }
 .journeys__stamp-date {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.12em;
 }
@@ -406,13 +406,14 @@
 .journeys__fine {
   margin: auto 0 0;
   padding-top: 18px;
-  max-width: 30ch;
-  font-size: 10.5px;
+  max-width: 32ch;
+  font-size: 12px;
   line-height: 1.55;
   letter-spacing: 0.04em;
   color: var(--muted);
 }
 .journeys__punch {
+  position: relative;
   display: none;
   align-self: flex-start;
   align-items: center;
@@ -436,6 +437,13 @@
 }
 .journeys__punch:hover {
   box-shadow: inset 0 0 0 1px var(--sepia);
+}
+@media (pointer: coarse) {
+  .journeys__punch::before {
+    content: "";
+    position: absolute;
+    inset: -2px 0;
+  }
 }
 .journeys__punch:focus-visible {
   outline: 2px solid var(--sepia);
@@ -487,8 +495,8 @@
   margin: 0;
   padding-bottom: 16px;
   border-bottom: 1px solid rgba(243, 232, 210, 0.1);
-  font-size: 11px;
-  letter-spacing: 0.14em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--flap-dim);
 }
@@ -536,8 +544,8 @@
   border-left: 1px solid rgba(243, 232, 210, 0.1);
 }
 .journeys__figures dt {
-  font-size: 11px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--flap-dim);
 }
