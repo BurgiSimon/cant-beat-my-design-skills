@@ -466,8 +466,25 @@
     // (a version viewed after another opens at the same place in the page: this holds where the last one was, until
     // the next one has arrived)
     let place = null;
-    // the page the person last scrolled or pointed at, which the other follows (none since what is shown last changed)
+    // the page the person last scrolled or pointed at, which the other follows
     let leader = null;
+    // the frames whose page has arrived (its load seen), and so can be followed
+    const arrived = new Set();
+    // a frame sent elsewhere no longer leads and can't be followed until its next page arrives: the other page, if it
+    // was following it, keeps its own place from now on
+    const leave = (frame) => {
+      arrived.delete(frame);
+      if (leader === frame) leader = null;
+      const other = otherOf(frame);
+      const h = holds.get(other);
+      if (!h || h.at) return;
+      try {
+        if (!arrived.has(other)) throw 0;
+        h.at = snap(other.contentWindow);
+      } catch (e) {
+        holds.delete(other);
+      }
+    };
     // a frame is sent to its page with location.replace, never by setting src: that would add an entry to the
     // browser's history each time, and Back would then change the page under the bar instead of leaving
     const go = (frame, url) => {
@@ -481,6 +498,7 @@
       frame.title = `Meridian, ${VERSIONS[id].say}`;
       if (frame.dataset.v === id) return;
       frame.dataset.v = id;
+      leave(frame);
       frame.dataset.hash = hash;
       go(frame, new URL(VERSIONS[id].src, location.href).href + hash);
     };
@@ -488,6 +506,7 @@
     const unload = (frame) => {
       if (!frame.dataset.v) return;
       delete frame.dataset.v;
+      leave(frame);
       if (place?.frame === frame) place = null;
       holds.delete(frame);
       go(frame, "about:blank");
@@ -589,8 +608,8 @@
     const settle = () => {
       cancelAnimationFrame(settling);
       settling = requestAnimationFrame(() => {
-        // (the left-hand page first: the right-hand one may be following it)
-        for (const frame of [left, right]) {
+        // (a page kept at a place first: the other may be following it)
+        for (const frame of holds.get(right)?.at && !holds.get(left)?.at ? [right, left] : [left, right]) {
           const h = holds.get(frame);
           if (!h) continue;
           const win = frame.contentWindow;
@@ -600,7 +619,8 @@
           }
           h.until = Math.min(h.cap, Math.max(h.until, performance.now() + 3000));
           // (kept at a place, or with the other page, for as long as the two scroll together)
-          const from = h.at ?? (mode === "compare" && sync.checked ? otherOf(frame).contentWindow : null);
+          const other = otherOf(frame);
+          const from = h.at ?? (mode === "compare" && sync.checked && arrived.has(other) ? other.contentWindow : null);
           tryFollow(from, win);
           try {
             h.y = win.scrollY;
@@ -624,6 +644,12 @@
       if (h && mode === "compare" && sync.checked) h.at = null;
     };
     // where a page is, or where it is being kept
+    // (a smooth scroll still gliding is stopped where it is, so that the place taken is where the page stays)
+    const still = (frame) => {
+      try {
+        if (frame.dataset.v) scrollPage(frame.contentWindow, frame.contentWindow.scrollY);
+      } catch (e) {}
+    };
     const placeOf = (frame) => {
       try {
         if (!frame.dataset.v || frame.contentDocument?.readyState !== "complete") return null;
@@ -652,8 +678,6 @@
       $("say-short").textContent = `${VERSIONS[a].say[0].toUpperCase()}${VERSIONS[a].say.slice(1)} ·`;
       handle.setAttribute("aria-label", `Divider between ${VERSIONS[a].prose} and ${VERSIONS[b].prose}`);
       setX(x);
-      // (the pages are about to be moved and laid out anew by this page, which no page follows)
-      leader = null;
       after.hidden = !(mode === "compare" && left === two);
       if (mode === "compare") {
         try {
@@ -672,6 +696,7 @@
         if (el.dataset.mode === mode) return;
         // (the page in view gains or loses the strip of names above it, and lays itself out again: it is kept where
         // it was)
+        still(left);
         const at = placeOf(left);
         mode = el.dataset.mode;
         if (b === a) b = partner(a);
@@ -729,6 +754,8 @@
         if (el.getAttribute("aria-pressed") === "true") return;
         // (each page lays itself out anew at the other width: the left-hand one is kept at the same place, and the
         // right-hand one with it)
+        still(left);
+        still(right);
         const at = placeOf(left);
         for (const o of $$("button[data-width]")) o.setAttribute("aria-pressed", String(o === el));
         document.body.classList.toggle("is-phone", el.dataset.width === "phone");
@@ -736,6 +763,9 @@
         phoneStyle(right);
         if (at) hold(left, at);
         if (mode === "compare" && right.dataset.v) hold(right);
+        // (each page also keeps its own place while it settles, which a scroll still gliding at the click can leave
+        // elsewhere: the one that follows lines up again once they have)
+        if (mode === "compare" && sync.checked) lineUp();
       });
     }
 
@@ -802,6 +832,8 @@
       const hook = () => {
         const win = frame.contentWindow;
         if (!win || !frame.dataset.v) return;
+        arrived.add(frame);
+        win.addEventListener("pagehide", () => arrived.delete(frame));
         // the bar names the page a frame holds: should anything take a frame to another version, the bar follows it
         let id = null;
         try {
@@ -857,14 +889,16 @@
         frame.dataset.missing = missing ? "1" : "";
         const other = otherOf(frame);
         if (place?.frame === frame) {
-          // viewing: the version that arrives opens where the last one was
+          // a version chosen while viewing opens where the last one was (and if Compare was chosen meanwhile, a page
+          // already arrived on the other side follows it there)
           hold(frame, place.at);
           place = null;
+          if (mode === "compare" && sync.checked && arrived.has(other)) hold(other);
         } else if (mode === "compare" && sync.checked && other.dataset.v) {
           // comparing: a page that arrives while the other is already somewhere down its length catches up with it;
           // so does one opened at a #section it does not have, with the other once that has arrived at it (and not
           // the other way round)
-          const there = other.contentDocument?.readyState === "complete" && !(opened && !missing && other.dataset.missing);
+          const there = arrived.has(other) && !(opened && !missing && other.dataset.missing);
           if (missing || there) hold(frame);
         }
       };
@@ -891,8 +925,9 @@
     addEventListener("resize", () => lining && lineUp());
     const together = () => {
       if (!narrow.matches || sync.checked) return;
+      // (turned on without lining up at once: each page is still keeping its own place, and the follower would only
+      // be taken back; it moves once, when they have settled)
       sync.checked = true;
-      sync.dispatchEvent(new Event("change"));
       lineUp();
     };
     narrow.addEventListener("change", together);
