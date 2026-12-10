@@ -306,8 +306,8 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   [Newsreader](https://github.com/productiontype/Newsreader), [Inter](https://github.com/rsms/inter) and
   [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL Open Font License, licences in
   `meridian/assets/fonts/`); GSAP with ScrollTrigger and SplitText, and Lenis (MIT), vendored.
-- Mist, its customers, people, quotes and numbers are fictional. The investor line in the hero comes
-  from the original design. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
+- Mist, its customers, people, quotes and numbers are fictional, and its footer says so. The hero's backers are
+  two of the other fictional sites here, UnoRouter and AsterPay, linked to theirs. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are
   illustrative and simulated. OFFFORM, its products, prices, people and run club are fictional too, and so are OQURO,
   its numbers and its threats. Crestora, its people, customers, apps, prices and numbers are fictional, and so are Lansen, its people,
