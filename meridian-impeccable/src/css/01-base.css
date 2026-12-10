@@ -1,0 +1,662 @@
+/* Meridian — base: reset, type, layout, and the shared kit every section uses. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 12px);
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.55;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+p,
+h1,
+h2,
+h3,
+h4,
+figure,
+blockquote,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+:where(h1, h2, h3, h4) {
+  color: var(--ink);
+  font-weight: 600;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+::selection {
+  background: var(--sepia);
+  color: #fff;
+}
+:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+/* where an in-page link lands, focus follows (ui.js) so the next Tab starts there; a whole section is a place, not a
+   control, and a ring round it would only show as a stray rule under the header */
+:where([data-landing]):focus {
+  outline: none;
+  border-radius: 0;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 200;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: var(--r-sm);
+  font-size: 14px;
+  transform: translateY(-160%);
+  transition: transform var(--dur) var(--ease-out);
+}
+.skip:focus-visible {
+  transform: none;
+}
+
+/* ── layout ── */
+.container {
+  width: min(100% - 2 * var(--gutter), var(--container));
+  margin-inline: auto;
+}
+.container--wide {
+  width: min(100% - 2 * var(--gutter), var(--container-wide));
+}
+.section {
+  position: relative;
+  padding-block: var(--section-y);
+}
+.section--warm {
+  background: var(--paper-2);
+}
+.section-head {
+  display: grid;
+  gap: 20px;
+  margin-bottom: clamp(48px, 6vw, 80px);
+  max-width: 760px;
+}
+.section-head--center {
+  margin-inline: auto;
+  text-align: center;
+  justify-items: center;
+}
+.section-head--split {
+  max-width: none;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 40px;
+}
+@media (max-width: 860px) {
+  .section-head--split {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+/* ── type ── */
+.display,
+.title,
+.title-s,
+.h3 {
+  font-family: var(--serif);
+  color: var(--ink);
+  font-weight: 600;
+  font-optical-sizing: auto;
+}
+.display {
+  font-size: clamp(48px, 8.4vw, 116px);
+  line-height: 0.96;
+  letter-spacing: -0.032em;
+}
+.title {
+  font-size: clamp(38px, 5.4vw, 72px);
+  line-height: 1.02;
+  letter-spacing: -0.026em;
+}
+.title-s {
+  font-size: clamp(28px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.018em;
+}
+.h3 {
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.display em,
+.title em,
+.title-s em {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--sepia);
+}
+.lede {
+  font-size: clamp(17px, 1.5vw, 19px);
+  line-height: 1.55;
+  color: var(--text);
+  max-width: 560px;
+}
+.body {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.small {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.mono {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+/* a pair of rails with sleepers: the eyebrow's motif */
+.eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 7px;
+  flex: none;
+  background:
+    linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
+    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
+    repeating-linear-gradient(90deg, var(--sepia-3) 0 1.25px, transparent 1.25px 5px);
+}
+.section-head--center .eyebrow::after {
+  content: "";
+  width: 22px;
+  height: 7px;
+  flex: none;
+  background: inherit;
+  background:
+    linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
+    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
+    repeating-linear-gradient(90deg, var(--sepia-3) 0 1.25px, transparent 1.25px 5px);
+}
+
+/* ── the logo: the wheel and the word ── */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+}
+.logo__mark {
+  width: 23px;
+  height: 23px;
+  flex: none;
+  color: #3a3a3a;
+  transition: rotate 1.2s var(--ease-out);
+}
+.logo:hover .logo__mark {
+  rotate: 45deg;
+}
+.logo__word {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: -0.012em;
+  font-variation-settings: "opsz" 28;
+  transform: translateY(-1px);
+}
+
+/* ── buttons ── */
+.btn {
+  --h: 48px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: var(--h);
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out);
+}
+.btn--ink {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 8px 20px -10px rgba(46, 26, 14, 0.6);
+}
+/* a sepia tide rises inside on hover */
+.btn--ink::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sepia);
+  border-radius: inherit;
+  transform: translateY(101%);
+  transition: transform 0.5s var(--ease-out);
+}
+.btn--ink:hover::before {
+  transform: none;
+}
+.btn--line {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.btn--line:hover {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.btn--paper {
+  background: var(--paper);
+  color: var(--ink);
+}
+.btn--lg {
+  --h: 54px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+.btn--sm {
+  --h: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.btn--block {
+  width: 100%;
+}
+.btn__arrow {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: transform 0.45s var(--ease-out);
+}
+.btn:hover .btn__arrow {
+  transform: translateX(3px);
+}
+.btn[aria-busy="true"] {
+  pointer-events: none;
+}
+.btn[aria-busy="true"] .roll {
+  opacity: 0;
+}
+.btn[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* a label that rolls up into a copy of itself */
+.roll {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  line-height: 1.25;
+}
+.roll > span {
+  grid-area: 1 / 1;
+  transition: transform 0.55s var(--ease-out);
+}
+.roll > span + span {
+  transform: translateY(105%);
+}
+:is(a, button):hover > .roll > span:first-child,
+:is(a, button):hover .roll > span:first-child {
+  transform: translateY(-105%);
+}
+:is(a, button):hover > .roll > span + span,
+:is(a, button):hover .roll > span + span {
+  transform: none;
+}
+
+/* a text link with a rail under it that lays itself */
+.link {
+  position: relative;
+  color: var(--ink);
+  font-weight: 500;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  transition: background-size 0.5s var(--ease-out);
+}
+.link:hover {
+  background-size: 0 1px;
+  background-position: 100% 100%;
+}
+
+/* ── small parts ── */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--go);
+  flex: none;
+}
+.dot--live {
+  position: relative;
+  background: var(--signal);
+}
+/* its pulse: a disc that swells out of it and fades, in transform and opacity only (the compositor's work, not the
+   page's); it rests unseen, and ui.js holds it while the dot is off screen */
+.dot--live::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: rgba(194, 65, 43, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  animation: live 2.4s var(--ease-out) infinite;
+}
+.dot--live.is-away::after {
+  animation-play-state: paused;
+}
+@keyframes live {
+  0% {
+    opacity: 1;
+    transform: scale(0.304);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+/* without scripts nothing holds a pulse off screen, so the dots keep the paint-only ring they first had: a running
+   compositor animation would lift whatever paints after it (the footer too) onto layers of its own */
+.no-js .dot--live {
+  animation: live-ring 2.4s var(--ease-out) infinite;
+}
+.no-js .dot--live::after {
+  content: none;
+}
+@keyframes live-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(194, 65, 43, 0.45);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px rgba(194, 65, 43, 0);
+  }
+}
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 0 var(--line-strong);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.card {
+  background: var(--paper);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
+}
+
+/* ── forms ── */
+.field {
+  display: grid;
+  gap: 7px;
+}
+.field__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-size: 15px;
+  color: var(--ink);
+  transition: box-shadow var(--dur) var(--ease-out);
+}
+textarea.input {
+  height: auto;
+  min-height: 120px;
+  padding: 12px 14px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.input::placeholder {
+  color: var(--muted);
+}
+.input:hover {
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.3);
+}
+.input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--sepia), 0 0 0 4px var(--sepia-tint);
+}
+.input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--signal);
+}
+/* still in the wrong, but plainly the one with focus: a firmer rule and a halo in the error's red */
+.input[aria-invalid="true"]:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--signal), 0 0 0 4px rgba(194, 65, 43, 0.22);
+}
+.field__error {
+  min-height: 18px;
+  font-size: 13px;
+  color: var(--signal);
+}
+
+/* ── reveals (rest visible without scripts and under reduced motion). Section titles are not among them: a heading
+   is set in place and is there at rest; only objects come in ── */
+.js:not(.is-calm) [data-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 1s var(--ease-out) var(--d, 0s),
+    transform 1.2s var(--ease-out) var(--d, 0s);
+}
+.js:not(.is-calm) [data-reveal="fade"] {
+  transform: none;
+}
+.js:not(.is-calm) [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+.split-line {
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+/* ── the cursor (fine pointers only): a dot on the pointer, and where a click does something particular, a label that
+   says what (Drag, Read, Back to the start). The label rides below and to the right of the pointer, clear of the
+   point being clicked; nothing trails or rings the pointer ── */
+.cursor {
+  display: none;
+}
+.has-cursor .cursor {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  pointer-events: none;
+}
+.cursor__dot,
+.cursor__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: translate;
+}
+.cursor__dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: opacity 0.2s, scale 0.3s var(--ease-out);
+}
+.cursor__label {
+  margin: 24px 0 0 20px;
+  padding: 5px 10px 4px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  scale: 0.7;
+  transform-origin: 0 0;
+  transition: opacity 0.25s, scale 0.35s var(--ease-out);
+}
+.cursor.is-link .cursor__dot {
+  scale: 0.5;
+}
+.cursor.has-label .cursor__label {
+  opacity: 1;
+  scale: 1;
+}
+.cursor.is-hidden > * {
+  opacity: 0 !important;
+}
+.cursor.on-dark .cursor__dot {
+  background: var(--flap);
+}
+.cursor.on-dark .cursor__label {
+  background: var(--flap);
+  color: var(--board);
+}
+
+/* calm changes states at once. Transitions go entirely, not down to 0.01ms: with the default transition-property (all)
+   that would ease every property of every element, so after a resize the titles would take their new size frames
+   late, moving the page under the reader once its place had been kept (and the root's padding, the hold's, would lag
+   the scrollbar) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+.is-calm *,
+.is-calm *::before,
+.is-calm *::after {
+  transition: none !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}

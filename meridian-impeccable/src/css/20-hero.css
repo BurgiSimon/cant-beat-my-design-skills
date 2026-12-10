@@ -1,0 +1,584 @@
+/* The hero: the footer's promise as the page's headline, and below it the station canopy the departures board hangs
+   from (an iron lattice girder with a fretted valance, engraved in the footer's hand), the board showing the crew's
+   projects as a station shows them, on split-flap cards that clatter as work moves. */
+
+.hero {
+  position: relative;
+  padding-top: calc(var(--header-h) + clamp(48px, 9vh, 104px));
+  padding-bottom: clamp(72px, 9vw, 128px);
+  overflow: clip;
+  isolation: isolate;
+}
+.hero__inner {
+  display: grid;
+  /* a track that never grows past the page: long words (or a reader's own text spacing) wrap instead of widening it */
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+}
+.hero__title {
+  max-width: 12ch;
+}
+.hero__line {
+  display: block;
+}
+.hero__title em {
+  position: relative;
+  padding-right: 0.04em;
+}
+/* the italic word gets a hand-drawn rail under it, laid when the headline lands */
+.hero__title em::after {
+  content: "";
+  position: absolute;
+  left: 0.06em;
+  right: 0.04em;
+  bottom: -0.01em;
+  height: 7px;
+  background:
+    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.5px no-repeat,
+    repeating-linear-gradient(90deg, rgba(110, 74, 51, 0.55) 0 1.5px, transparent 1.5px 7px) top / 100% 5px no-repeat;
+  transform-origin: 0 50%;
+  transition: transform 1.1s var(--ease-out) 0.5s;
+}
+.js:not(.is-calm) .hero:not(.is-in) .hero__title em::after {
+  transform: scaleX(0);
+}
+.hero__lede {
+  margin-top: 26px;
+  max-width: 600px;
+}
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 34px;
+}
+.hero__note {
+  margin-top: 18px;
+}
+/* the headline, lede and buttons are there at first paint; only the board is hoisted into place (hero.js plays it;
+   without scripts or under reduced motion it simply hangs there) */
+.js:not(.is-calm) .hero:not(.is-in) .board {
+  opacity: 0;
+  transform: translateY(40px) rotateX(10deg);
+}
+
+/* ── the canopy: a full-bleed girder in Engraving Ink, its nameplate lettered with the release ── */
+.hero__canopy {
+  position: relative;
+  margin-top: clamp(56px, 8vw, 96px);
+  color: var(--engrave, #43291a);
+}
+.hero__girder {
+  width: 100%;
+  height: 106px;
+}
+/* lettered on the plate the girder carries (drawn at 272 x 32 in the svg, centred under the headline) */
+.hero__notice {
+  position: absolute;
+  left: 50%;
+  top: 27.5px;
+  width: 266px;
+  height: 32px;
+  margin-left: -134px;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sepia-ink);
+  white-space: nowrap;
+}
+
+/* ── the departures board ── */
+.hero__stage {
+  /* the board hangs this far below the valance's points, on the two rods the canopy drops to its frame */
+  margin-top: 28px;
+  margin-inline: auto;
+  perspective: 1600px;
+  /* the board sizes itself from the room the stage gives it */
+  container: board / inline-size;
+}
+/* scrolling away, hero.js tips this back like a sign overhead; the board's own entrance is CSS, on the board */
+.hero__tilt {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  perspective: 1600px;
+  transform-origin: 50% 0;
+}
+/* the rods: from the girder's bottom chord, past the valance, down onto the board's frame (they stay when the board
+   is hoisted in, and tip back with it as it goes overhead) */
+.board__hanger {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% - 6px);
+  left: 22px;
+  width: 16px;
+  height: 78px;
+  color: var(--engrave, #43291a);
+  pointer-events: none;
+}
+.board__hanger--r {
+  left: auto;
+  right: 22px;
+}
+.board {
+  /* every flap on the board (headers and no-JS text too) is sized from one figure: the cell height at which the
+     visible columns, their gaps and the board's padding exactly fill the stage, never above 30px. The layouts
+     below only say which columns show and how much padding there is. */
+  --cells: 43;
+  --cols: 5;
+  --col-gap: 20px;
+  --pad: 28px;
+  --row-pad: 4px;
+  --flap-h: clamp(
+    12px,
+    (100cqi - 2 * var(--pad) - var(--row-pad) - (var(--cols) - 1) * var(--col-gap) - var(--cells) * 2px - 2px) /
+      (var(--cells) * 0.68),
+    30px
+  );
+  position: relative;
+  margin-inline: auto;
+  width: max-content;
+  max-width: 100%;
+  padding: 22px var(--pad) 0;
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 220, 170, 0.06), transparent 60%),
+    linear-gradient(var(--board-2), var(--board));
+  color: var(--flap);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 220, 0.08),
+    inset 0 0 0 1px rgba(255, 240, 220, 0.04),
+    0 2px 4px rgba(46, 26, 14, 0.2),
+    0 30px 60px -20px rgba(46, 26, 14, 0.45),
+    /* the long drop ends short of the caption, so it reads on paper rather than in the board's shade */
+    0 40px 64px -32px rgba(46, 26, 14, 0.28);
+  transform-origin: 50% 0;
+  transition:
+    opacity 1.1s var(--ease-out) 0.35s,
+    transform 1.4s var(--ease-out) 0.35s;
+}
+/* four bolts in the corners of the frame */
+.board::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 3px 3px, #5a4638 0 2px, transparent 2.6px) 0 0 / 6px 6px no-repeat,
+    radial-gradient(circle at 3px 3px, #5a4638 0 2px, transparent 2.6px) 100% 0 / 6px 6px no-repeat,
+    radial-gradient(circle at 3px 3px, #5a4638 0 2px, transparent 2.6px) 0 100% / 6px 6px no-repeat,
+    radial-gradient(circle at 3px 3px, #5a4638 0 2px, transparent 2.6px) 100% 100% / 6px 6px no-repeat;
+}
+.board__head {
+  display: flex;
+  flex-wrap: wrap; /* a reader's own text spacing may need a second line */
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding: 0 2px 16px;
+  border-bottom: 1px solid rgba(243, 232, 210, 0.1);
+}
+.board__title {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.board__name {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+  color: var(--flap);
+}
+.board__sub {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--flap-dim);
+}
+.board__clock {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  --flap-h: 30px;
+}
+.board__hm {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--amber);
+}
+.board__hm.flap {
+  --flap-ink: var(--amber);
+}
+.board__sec {
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--flap-dim);
+}
+/* paused, the clock keeps the minute but stops counting the seconds */
+.board.is-held .board__sec {
+  visibility: hidden;
+}
+/* Pause: holds the whole board (its rows, the ticker, the flaps and the seconds) until pressed again, for this visit;
+   shown by hero.js, which runs the board (with nothing running there is nothing to hold) */
+.board__hold {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 26px;
+  margin-left: auto;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--flap-dim);
+  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.16);
+  transition:
+    color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+.board__hold:hover,
+.board__hold[aria-pressed="true"] {
+  color: var(--flap);
+  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.42);
+}
+.board__hold:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+.board__hold[hidden] {
+  display: none;
+}
+.board__hold-icon {
+  width: 10px;
+  height: 10px;
+  fill: currentColor;
+}
+.board__hold-run,
+.board__hold[aria-pressed="true"] .board__hold-pause {
+  display: none;
+}
+.board__hold[aria-pressed="true"] .board__hold-run {
+  display: inline;
+}
+/* on touch, a 44px target round the small pill, without changing how it looks */
+@media (pointer: coarse) {
+  .board__hold::before {
+    content: "";
+    position: absolute;
+    inset: -9px -4px;
+    border-radius: 999px;
+  }
+}
+.board__table {
+  padding: 14px 0 6px;
+  border-radius: 6px;
+}
+.board__table:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 4px;
+}
+.board__cols,
+.board__row {
+  display: flex;
+  align-items: center;
+  gap: var(--col-gap);
+}
+.board__cols {
+  padding: 0 2px 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--flap-dim);
+}
+/* without flaps (no scripts) the columns still line up */
+.board__time {
+  width: calc(5 * (var(--flap-h) * 0.68 + 2px));
+}
+.board__dest {
+  width: calc(16 * (var(--flap-h) * 0.68 + 2px));
+}
+.board__line {
+  width: calc(9 * (var(--flap-h) * 0.68 + 2px));
+}
+.board__plat {
+  width: calc(2 * (var(--flap-h) * 0.68 + 2px));
+}
+.board__rem {
+  width: calc(11 * (var(--flap-h) * 0.68 + 2px));
+}
+.board__row {
+  position: relative;
+  padding: 4px 2px;
+  font-family: var(--mono);
+  font-size: calc(var(--flap-h) * 0.6);
+  font-weight: 600;
+  color: var(--flap);
+  white-space: pre;
+}
+.board__row > span {
+  flex: none;
+}
+.board__row .flap__cell {
+  --flap-card: #261c16;
+  --flap-card-hi: #30251e;
+}
+.board__row .board__line {
+  --flap-ink: #d9c8ac;
+}
+.board__row[data-status="ontime"] .board__rem {
+  --flap-ink: #a9dcb5;
+  color: #a9dcb5;
+}
+.board__row[data-status="boarding"] .board__rem {
+  --flap-ink: var(--amber);
+  color: var(--amber);
+}
+.board__row[data-status="delayed"] .board__rem {
+  --flap-ink: #ff9a82;
+  color: #ff9a82;
+}
+/* a shipped row dims, but still reads at 4.5:1 on the lightest part of its cards */
+.board__row[data-status="shipped"] {
+  --flap-ink: #9d8d78;
+  color: #9d8d78;
+}
+.board__row[data-status="shipped"] .board__rem {
+  --flap-ink: #a9dcb5;
+  color: #a9dcb5;
+}
+/* the boarding row's remark breathes (longhands, so the pauses below keep their hold) */
+.js:not(.is-calm) .board__row[data-status="boarding"] .board__rem .flap__row {
+  animation-name: boarding;
+  animation-duration: 1.6s;
+  animation-timing-function: steps(1);
+  animation-iteration-count: infinite;
+}
+@keyframes boarding {
+  50% {
+    opacity: 0.45;
+  }
+}
+/* a lamp to the left of the row you point at */
+.board__row::before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 10px 2px rgba(240, 181, 74, 0.6);
+  opacity: 0;
+  scale: 0.4;
+  transition: opacity 0.3s, scale 0.4s var(--ease-back);
+}
+.board__row:hover::before {
+  opacity: 1;
+  scale: 1;
+}
+.board__foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px calc(-1 * var(--pad)) 0;
+  padding: 11px var(--pad) 12px;
+  border-top: 1px solid rgba(243, 232, 210, 0.08);
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 0 0 14px 14px;
+}
+.board__calling {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: var(--amber);
+  color: var(--board);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.board__ticker {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 94%, transparent);
+}
+.board__ticker-run {
+  width: max-content;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber);
+  white-space: nowrap;
+}
+.js:not(.is-calm) .board__ticker-run {
+  animation-name: ticker;
+  animation-duration: 48s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+/* at rest (no scripts, reduced motion) the run starts on a whole word: only its far end fades */
+:is(.no-js, .is-calm) .board__ticker {
+  mask-image: linear-gradient(90deg, #000 94%, transparent);
+}
+/* the board holds still while you read it (pointer on its rows or ticker, or keyboard focus on its table), while it
+   is paused, and while its loops are off screen; hero.js holds the rows and the clock the same way */
+.board:is(.is-held, :has(.board__table:hover, .board__foot:hover, .board__table:focus)) :is(.board__ticker-run, .board__rem .flap__row),
+.board:is(.is-held, :has(.board__table:hover, .board__foot:hover, .board__table:focus)) .board__row::before,
+.board__foot.is-off .board__ticker-run,
+.board__row.is-off .board__rem .flap__row,
+.board__row.is-off::before {
+  animation-play-state: paused;
+}
+/* the caption under the board: clear of its shadow, in body ink with the hint a step quieter (both 4.5:1 or more on
+   the paper as rendered under the board) */
+.hero__caption {
+  margin-top: 48px;
+  text-align: center;
+  color: var(--text);
+}
+.hero__caption-hint {
+  color: var(--muted);
+}
+
+/* the layouts, by the room the stage has: five columns; four (the line goes); then time and destination, with the
+   status as a lamp. A column with no room is only visually hidden: it stays in the table. */
+@container board (max-width: 939px) {
+  .board {
+    --cells: 34;
+    --cols: 4;
+    --pad: 22px;
+  }
+  .board__line {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@container board (max-width: 648px) {
+  .board {
+    --cells: 21;
+    --cols: 2;
+    --col-gap: 12px;
+    --pad: 14px;
+    --row-pad: 14px;
+    padding-top: 16px;
+  }
+  .board__plat,
+  .board__rem {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .board__row {
+    padding-left: 12px;
+  }
+  .board__cols {
+    padding-left: 12px;
+  }
+  /* the remark becomes a lamp at the start of the row, told apart by its shape as well as its colour: a ring on
+     time, a lit lamp boarding (it breathes), a bar delayed, a tick shipped */
+  .board__row::before {
+    left: 0;
+    width: 7px;
+    height: 7px;
+    margin-top: -3.5px;
+    opacity: 1;
+    scale: 1;
+    box-shadow: inset 0 0 0 1.5px #a9dcb5;
+    background: none;
+    transition: none;
+  }
+  .board__row[data-status="boarding"]::before {
+    box-shadow: none;
+    background: var(--amber);
+  }
+  .js:not(.is-calm) .board__row[data-status="boarding"]::before {
+    animation-name: boarding;
+    animation-duration: 1.6s;
+    animation-timing-function: steps(1);
+    animation-iteration-count: infinite;
+  }
+  .js:not(.is-calm) .board__row[data-status="boarding"] .board__rem .flap__row {
+    animation-name: none;
+  }
+  .board__row[data-status="delayed"]::before {
+    height: 2px;
+    margin-top: -1px;
+    border-radius: 1px;
+    box-shadow: none;
+    background: #ff9a82;
+  }
+  .board__row[data-status="shipped"]::before {
+    left: 2px;
+    width: 3px;
+    height: 7px;
+    margin-top: -5px;
+    border-radius: 0;
+    box-shadow: none;
+    border: solid #a59682;
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+  }
+  .board__name {
+    font-size: 21px;
+  }
+  .board__sub {
+    display: none;
+  }
+  /* the name, the Pause and the clock keep to one line on a phone */
+  .board__head {
+    column-gap: 12px;
+  }
+  /* the clock steps down with the rows, so it still heads the board rather than shouting over it */
+  .board__clock {
+    --flap-h: 24px;
+  }
+}
+@media (max-width: 560px) {
+  .hero__title {
+    max-width: none;
+  }
+  .hero__actions .btn {
+    width: 100%;
+  }
+  .hero__actions {
+    width: 100%;
+  }
+}
+@media (max-width: 400px) {
+  /* a phone's measure: the headline keeps to its two lines */
+  .hero__title {
+    font-size: clamp(36px, 12.4vw, 48px);
+  }
+}

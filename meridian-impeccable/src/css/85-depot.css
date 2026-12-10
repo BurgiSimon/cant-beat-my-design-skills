@@ -1,0 +1,1036 @@
+/* ── 85 · Depot: the company. About (an engraved signal box and the line so far, station by station), the Journal
+   (three notes, each with an engraving that moves when you reach for it, read in a drawer) and Contact (a
+   telegram form that comes back stamped RECEIVED). ── */
+
+.depot {
+  overflow: clip;
+}
+.depot .section-head > div:first-child {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.depot__intro {
+  display: grid;
+  gap: 26px;
+}
+.depot__index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.depot__index a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) left calc(100% - 2px) / 0 1px no-repeat;
+  transition: background-size 0.5s var(--ease-out);
+}
+.depot__index a:hover {
+  background-size: 100% 1px;
+}
+/* targets of the footer's links: no outline box when focus lands on a whole block */
+.depot [tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* ── About ── */
+.depot__about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: clamp(32px, 6vw, 88px);
+  align-items: center;
+  scroll-margin-top: 16px;
+}
+.depot__story {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.depot__story .title-s {
+  max-width: 15ch;
+  margin-bottom: 4px;
+}
+.depot__story .body {
+  max-width: 54ch;
+}
+.depot__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 12px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+.depot__facts > div {
+  display: grid;
+  gap: 4px;
+  padding: 14px 12px 14px 0;
+}
+.depot__facts > div + div {
+  padding-left: 14px;
+  border-left: 1px dotted var(--line-strong);
+}
+.depot__facts dt {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.depot__facts dd {
+  font-family: var(--serif);
+  font-size: clamp(19px, 1.9vw, 23px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  line-height: 1.15;
+}
+.depot__art {
+  position: relative;
+}
+.depot__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+.depot__art .depot__canvas {
+  aspect-ratio: 14 / 11;
+}
+/* without scripts each engraving is a print of it at rest, in its frame (lazy and hidden with scripts, so it is
+   never fetched then), and the blank canvas goes */
+.depot__still {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.depot__art .depot__still {
+  aspect-ratio: 14 / 11;
+}
+.js .depot__still,
+.no-js .depot__canvas {
+  display: none;
+}
+.depot__caption {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.depot__caption .mono {
+  flex: none;
+  padding-top: 2px;
+  font-style: normal;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+
+/* ── the line so far: a route with a station for every year ── */
+.depot__route {
+  --stop: 15px;
+  position: relative;
+  margin-top: clamp(56px, 7vw, 96px);
+  padding-top: 46px;
+}
+.depot__stations {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.depot__station {
+  display: grid;
+  grid-template-rows: var(--stop) auto auto;
+  gap: 10px;
+  justify-items: start;
+}
+.depot__station > .depot__stop {
+  grid-row: 1;
+  margin-bottom: 8px;
+}
+.depot__station > .depot__year {
+  grid-row: 2;
+}
+.depot__station > .depot__what {
+  grid-row: 3;
+}
+.depot__year {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--sepia);
+}
+.depot__stop {
+  width: var(--stop);
+  height: var(--stop);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--ink);
+  transition:
+    background-color 0.4s var(--ease-out),
+    box-shadow 0.4s var(--ease-out),
+    scale 0.5s var(--ease-back);
+}
+.depot__what {
+  max-width: 17ch;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text);
+}
+/* the track: one rail inked as the run reaches it, ticks for sleepers under it */
+.depot__track {
+  position: absolute;
+  left: calc(var(--stop) / 2);
+  width: calc((100% - 60px) / 6 * 5 + 60px);
+  top: calc(46px + var(--stop) / 2);
+  height: 2px;
+  translate: 0 -50%;
+  background: var(--line-strong);
+}
+.depot__track::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 9px);
+  mask: linear-gradient(transparent 0 3px, #000 3px 5px, transparent 5px);
+}
+/* beyond the last station the line is still being laid */
+.depot__route::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--stop) / 2 + (100% - 60px) / 6 * 5 + 60px);
+  right: 0;
+  top: calc(46px + var(--stop) / 2);
+  height: 2px;
+  translate: 0 -50%;
+  background: repeating-linear-gradient(90deg, var(--line-strong) 0 6px, transparent 6px 11px);
+  mask: linear-gradient(90deg, #000 40%, transparent);
+}
+.depot__run {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform-origin: left;
+  scale: var(--run, 1) 1;
+}
+.depot__engine {
+  position: absolute;
+  left: calc(var(--stop) / 2);
+  top: calc(46px + var(--stop) / 2 - 21px);
+  width: 40px;
+  height: 20px;
+  color: var(--ink);
+  translate: calc(var(--x, 0px) - 34px) 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.js:not(.is-calm) .depot__route.is-live .depot__engine {
+  opacity: 1;
+  transition: opacity 0.4s;
+}
+.js:not(.is-calm) .depot__route.is-live .depot__station:not(.is-passed) .depot__stop {
+  box-shadow: inset 0 0 0 2px var(--line-strong);
+}
+.depot__station.is-passed .depot__stop,
+.depot__route:not(.is-live) .depot__stop {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 4px var(--paper), 0 0 0 5px var(--line-strong);
+}
+.depot__route.is-live .depot__station.is-passed:last-child .depot__stop {
+  scale: 1.15;
+}
+
+/* ── Journal ── */
+.depot__journal {
+  margin-top: clamp(88px, 10vw, 140px);
+  scroll-margin-top: 16px;
+}
+.depot__subhead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  align-items: end;
+  gap: 8px 40px;
+  margin-bottom: 36px;
+}
+.depot__posts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 2.6vw, 36px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.post {
+  height: 100%;
+}
+.post__open {
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 0 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--r);
+}
+.post__open:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 6px;
+}
+.post__art {
+  position: relative;
+  display: block;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition:
+    box-shadow 0.5s var(--ease-out),
+    translate 0.6s var(--ease-out);
+}
+.post__art :is(.depot__canvas, .depot__still) {
+  transition: scale 1.2s var(--ease-out);
+}
+.post__open:hover .post__art,
+.post__open:focus-visible .post__art {
+  translate: 0 -4px;
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow);
+}
+.post__open:hover :is(.depot__canvas, .depot__still) {
+  scale: 1.025;
+}
+.post__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.post__title {
+  font-family: var(--serif);
+  font-size: clamp(20px, 1.9vw, 23px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+  text-wrap: balance;
+  background: linear-gradient(currentColor, currentColor) left 100% / 0 1px no-repeat;
+  transition: background-size 0.6s var(--ease-out);
+  justify-self: start;
+}
+.post__open:hover .post__title {
+  background-size: 100% 1px;
+}
+.post__excerpt {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.post__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.post__more svg {
+  width: 14px;
+  height: 14px;
+  transition: translate 0.45s var(--ease-out);
+}
+.post__open:hover .post__more svg {
+  translate: 4px 0;
+}
+
+/* ── the reader: a drawer from the right ── */
+.reader {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(640px, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.reader::backdrop {
+  background: rgba(30, 18, 10, 0.32);
+}
+.js:not(.is-calm) .reader {
+  translate: 0 0;
+  transition:
+    translate 0.6s var(--ease-out),
+    overlay 0.6s allow-discrete,
+    display 0.6s allow-discrete;
+}
+.js:not(.is-calm) .reader:not([open]) {
+  translate: 100% 0;
+  transition-duration: 0.4s;
+  transition-timing-function: var(--ease-in-out);
+}
+.js:not(.is-calm) .reader::backdrop {
+  opacity: 1;
+  transition:
+    opacity 0.5s,
+    overlay 0.6s allow-discrete,
+    display 0.6s allow-discrete;
+}
+.js:not(.is-calm) .reader:not([open])::backdrop {
+  opacity: 0;
+}
+@starting-style {
+  .js:not(.is-calm) .reader[open] {
+    translate: 100% 0;
+  }
+  .js:not(.is-calm) .reader[open]::backdrop {
+    opacity: 0;
+  }
+}
+.reader__panel {
+  display: grid;
+  gap: 28px;
+  min-height: 100%;
+  padding: clamp(24px, 4vw, 48px);
+  align-content: start;
+}
+.reader__head {
+  display: grid;
+  gap: 14px;
+  padding-right: 48px;
+  position: relative;
+}
+.reader__close {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    rotate 0.5s var(--ease-out);
+}
+.reader__close:hover {
+  background: var(--paper-3);
+  rotate: 90deg;
+}
+.reader__close:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 2px;
+}
+.reader__meta {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.reader__title {
+  font-family: var(--serif);
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.reader__art {
+  border-block: 1px solid var(--line);
+}
+.reader__body {
+  display: grid;
+  gap: 18px;
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.62;
+  color: var(--ink-2);
+}
+.reader__body p:first-child::first-letter {
+  float: left;
+  margin: 6px 10px 0 0;
+  font-size: 3.6em;
+  line-height: 0.8;
+  font-weight: 600;
+  color: var(--sepia);
+}
+.reader__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+/* ── Contact: the telegraph office ── */
+.depot__contact {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+  gap: clamp(36px, 6vw, 88px);
+  align-items: start;
+  margin-top: clamp(88px, 10vw, 140px);
+  scroll-margin-top: 16px;
+}
+.depot__office {
+  display: grid;
+  gap: 18px;
+}
+.depot__office .body {
+  max-width: 46ch;
+}
+.depot__depots {
+  display: grid;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ink);
+}
+.depot__depots li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 4px 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.depot__city {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.depot__clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.depot__clock i {
+  font-style: normal;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* the telegram: a buff printed form, the message pasted on as tape */
+.telegram {
+  position: relative;
+  scroll-margin-top: 16px;
+}
+.telegram__form,
+.telegram__slip {
+  position: relative;
+  display: grid;
+  gap: 22px;
+  padding: clamp(22px, 3vw, 34px);
+  border-radius: var(--r-sm);
+  background: var(--paper-2);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    inset 0 0 0 7px var(--paper-2),
+    inset 0 0 0 8px var(--line),
+    var(--shadow);
+}
+.telegram__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 3px double var(--sepia-3);
+}
+.telegram__co {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sepia);
+}
+.telegram__co span {
+  font-weight: 500;
+  color: var(--sepia-2);
+}
+.telegram__no {
+  flex: none;
+  font-size: 12px;
+  color: var(--sepia);
+}
+.telegram__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 20px;
+}
+.telegram__field--message {
+  grid-column: 1 / -1;
+  position: relative;
+}
+.telegram .field__label {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+/* what to write, said under the box (the box itself holds only a short instruction) */
+.telegram__help {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.telegram__input {
+  border-radius: var(--r-xs);
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+.telegram__message {
+  min-height: 132px;
+}
+.telegram__count {
+  position: absolute;
+  right: 10px;
+  top: 0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.telegram__preview {
+  position: relative;
+  min-height: 44px;
+  margin: -4px 0 0;
+  padding: 12px 14px 12px 82px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 0 var(--line),
+    0 4px 10px -6px rgba(46, 26, 14, 0.25);
+  rotate: -0.4deg;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+/* torn tape ends */
+.telegram__preview::before,
+.telegram__preview::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: inherit;
+  mask: linear-gradient(135deg, transparent 2.5px, #000 0) 0 0 / 5px 5px, linear-gradient(45deg, transparent 2.5px, #000 0) 0 2.5px / 5px 5px;
+}
+.telegram__preview::before {
+  left: -4px;
+}
+.telegram__preview::after {
+  right: -4px;
+  rotate: 180deg;
+}
+.telegram__preview-label {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--sepia-2);
+}
+.telegram__preview .stop {
+  color: var(--sepia-2);
+  font-weight: 700;
+}
+.telegram__preview.is-empty {
+  color: var(--muted);
+}
+.telegram__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+/* the note wraps beside Send rather than pushing it to a row of its own */
+.telegram__foot > .small {
+  flex: 1 1 180px;
+  max-width: 34ch;
+}
+.telegram__send[aria-disabled="true"] {
+  pointer-events: none;
+}
+.telegram__send .telegram__dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 2px;
+}
+.telegram__dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: tg-key 0.9s steps(1) infinite;
+}
+.telegram__dots i:nth-child(2) {
+  width: 10px;
+  border-radius: 2px;
+  animation-delay: 0.15s;
+}
+.telegram__dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes tg-key {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+.is-calm .telegram__dots i {
+  animation: none;
+}
+.telegram__form.is-busy .telegram__input {
+  opacity: 0.6;
+}
+
+/* the slip, stamped */
+.telegram__form[hidden],
+.telegram__slip[hidden] {
+  display: none;
+}
+.telegram__slip:focus {
+  outline: none;
+}
+.telegram__slip-meta {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+}
+.telegram__slip-meta > div {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 10px;
+}
+.telegram__slip-meta dt {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.telegram__slip-meta dd {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.telegram__slip-text {
+  padding: 14px 16px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 0 var(--line),
+    0 4px 10px -6px rgba(46, 26, 14, 0.25);
+  rotate: 0.3deg;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.7;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.telegram__slip-text .stop {
+  color: var(--sepia-2);
+  font-weight: 700;
+}
+/* the stamp lands at the foot of the taped message, on its right, and leaves the form's number, the sender and the
+   reply-to readable: the thanks and Send another take the room beside it */
+.telegram__slip {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head head"
+    "meta meta"
+    "text text"
+    "thanks stamp"
+    "again stamp";
+  column-gap: 18px;
+}
+.telegram__slip > .telegram__head {
+  grid-area: head;
+}
+.telegram__slip > .telegram__slip-meta {
+  grid-area: meta;
+}
+.telegram__slip > .telegram__slip-text {
+  grid-area: text;
+}
+.telegram__slip > .telegram__thanks {
+  grid-area: thanks;
+}
+.telegram__slip > [data-tg-again] {
+  grid-area: again;
+}
+.telegram__stamp {
+  grid-area: stamp;
+  align-self: start;
+  justify-self: end;
+  position: relative;
+  margin: -20px 6px 0 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 16px 8px;
+  border: 3px solid currentColor;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px var(--paper-2), inset 0 0 0 3.5px currentColor;
+  color: var(--sepia);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  rotate: -9deg;
+  opacity: 0.85;
+  filter: url(#stamp-ink);
+  pointer-events: none;
+}
+.telegram__stamp-date {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.js:not(.is-calm) .telegram__slip .telegram__stamp {
+  opacity: 0;
+  scale: 1.8;
+}
+.js:not(.is-calm) .telegram__slip.is-stamped .telegram__stamp {
+  opacity: 0.85;
+  scale: 1;
+  transition:
+    scale 0.3s cubic-bezier(0.5, 0, 0.75, 0),
+    opacity 0.16s linear;
+}
+.telegram__thanks {
+  max-width: 40ch;
+}
+.telegram__slip .btn {
+  justify-self: start;
+}
+
+/* ── narrower ── */
+.depot__facts > div:nth-child(3) {
+  padding-left: 0;
+  border-left: 0;
+}
+.depot__facts > div:nth-child(n + 3) {
+  border-top: 1px dotted var(--line-strong);
+}
+@media (max-width: 860px) {
+  .depot__about,
+  .depot__contact {
+    grid-template-columns: 1fr;
+  }
+  .depot__art {
+    max-width: 620px;
+  }
+  .depot__posts {
+    grid-template-columns: 1fr;
+    gap: 44px;
+  }
+  .post__open {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    gap: 8px 24px;
+  }
+  .post__art {
+    grid-row: 1 / -1;
+    margin: 0;
+    align-self: start;
+  }
+  .depot__subhead {
+    grid-template-columns: 1fr;
+  }
+}
+/* the route turns to run down the page */
+@media (max-width: 720px) {
+  /* the index links are a fingertip tall (40px); the extra is taken back from the rule's padding and the margin
+     under it, so the words stay where they were */
+  .depot__index {
+    padding-top: 11.5px;
+    margin-bottom: -4.5px;
+  }
+  .depot__index a {
+    padding-block: 8.5px;
+    background-position-y: calc(100% - 6.5px);
+  }
+  .depot__route {
+    padding-top: 0;
+  }
+  .depot__stations {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .depot__station {
+    grid-template-columns: var(--stop) 48px 1fr;
+    grid-template-rows: auto;
+    align-items: center;
+    gap: 0 16px;
+  }
+  .depot__station > .depot__stop {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+  }
+  .depot__station > .depot__year {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .depot__station > .depot__what {
+    grid-column: 3;
+    grid-row: 1;
+    max-width: none;
+  }
+  .depot__route::after {
+    display: none;
+  }
+  .depot__track {
+    left: calc(var(--stop) / 2);
+    right: auto;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    height: auto;
+    translate: -50% 0;
+  }
+  .depot__track::before {
+    inset: 0 -4px;
+    background: repeating-linear-gradient(180deg, var(--line) 0 1px, transparent 1px 9px);
+    mask: linear-gradient(90deg, transparent 0 3px, #000 3px 5px, transparent 5px);
+  }
+  .depot__run {
+    transform-origin: top;
+    scale: 1 var(--run, 1);
+  }
+  .depot__engine {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .post__open {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+  .post__art {
+    grid-row: auto;
+    margin-bottom: 6px;
+  }
+  .telegram__fields {
+    grid-template-columns: 1fr;
+  }
+  .depot__depots li {
+    grid-template-columns: 1fr auto;
+  }
+  .depot__depots .small {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  /* a phone's slip is too narrow for the thanks beside the stamp: the stamp takes a row of its own, under the taped
+     message */
+  .telegram__slip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "meta" "text" "stamp" "thanks" "again";
+  }
+  .telegram__stamp {
+    margin: -6px 6px -8px 0;
+    font-size: 16px;
+  }
+  .reader__body {
+    font-size: 17.5px;
+  }
+}
+/* on touch, the Depot's small controls take a 44px target without changing how they look: the index links and the
+   reader's close get an invisible pad, and the small pills (whose ink is clipped to them) a clear band above and below */
+@media (pointer: coarse) {
+  .depot__index a {
+    position: relative;
+  }
+  .depot__index a::before {
+    content: "";
+    position: absolute;
+    inset: 50% -8px auto;
+    height: 44px;
+    translate: 0 -50%;
+  }
+  .reader__close::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+  }
+  .reader__foot .btn--sm,
+  .telegram__slip .btn--sm {
+    --h: 44px;
+    border-block: 3px solid transparent;
+    background-clip: padding-box;
+  }
+}
+/* without a script nothing can send the telegram: the button goes, and a line says where to write instead */
+.telegram__nojs {
+  display: none;
+}
+.no-js .telegram__nojs {
+  display: block;
+  margin: 0;
+}
+.no-js .telegram__send {
+  display: none;
+}
