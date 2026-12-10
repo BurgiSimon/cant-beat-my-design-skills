@@ -965,6 +965,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
   font-size: 13.5px;
+  /* a moving card's lift (below) eases on as it leaves and off as it lands */
+  transition: box-shadow 0.4s var(--ease-out);
 }
 .bd__title {
   font-weight: 500;
@@ -1000,7 +1002,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 
 /* what Mira is looking at: the column in transit, the Today flag, the next station */
 .bd__col,
-.bd__card,
 .tt__now > span {
   transition: box-shadow 0.4s var(--ease-out);
 }

@@ -939,6 +939,8 @@ textarea.input {
 }
 .header__menu {
   display: none;
+  /* (it stays a whole 40px circle, however short of room the bar runs: Get a ticket wraps first) */
+  flex: none;
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -2925,6 +2927,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
   font-size: 13.5px;
+  /* a moving card's lift (below) eases on as it leaves and off as it lands */
+  transition: box-shadow 0.4s var(--ease-out);
 }
 .bd__title {
   font-weight: 500;
@@ -2960,7 +2964,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 
 /* what Mira is looking at: the column in transit, the Today flag, the next station */
 .bd__col,
-.bd__card,
 .tt__now > span {
   transition: box-shadow 0.4s var(--ease-out);
 }
@@ -4002,6 +4005,10 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
   .integrations__hub-labels text {
     font-size: 12.9px;
+  }
+  /* the larger scale lettering takes 4 units more: the scale steps in, so '1 MIN' keeps its paper to the frame */
+  .integrations__scale {
+    transform: translate(838px, 414px);
   }
 }
 @media (max-width: 1060px) {

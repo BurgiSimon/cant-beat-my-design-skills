@@ -113,16 +113,21 @@ export default function init(root) {
     viewName.textContent = NAMES[to.id.replace("pv-", "")] || "";
     from.classList.remove("is-active");
     to.classList.add("is-active");
-    onShow(to.id);
-    interrupt();
-    if (calm || !gsap) return;
     // a view left mid-fade would keep writing inline visibility over the stylesheet's hidden and show through the
-    // new one: stop every view's entrance and hand the others back to the stylesheet
-    panels.forEach((p) => {
-      const ps = [p, ...bitsOf(p)];
-      gsap.killTweensOf(ps);
-      if (p !== to) gsap.set(ps, { clearProps: "transform,opacity,visibility" });
-    });
+    // new one: stop every view's entrance (and the timetable's bars) and hand the others back to the stylesheet
+    if (!calm && gsap) {
+      panels.forEach((p) => {
+        const ps = [p, ...bitsOf(p)];
+        const bars = $$(".tt__bar", p);
+        gsap.killTweensOf([...ps, ...bars]);
+        if (bars.length) gsap.set(bars, { clearProps: "transform" });
+        if (p !== to) gsap.set(ps, { clearProps: "transform,opacity,visibility" });
+      });
+    }
+    // Mira, if she is touring, is planned round the new view as it will stand, before anything in it starts to move
+    interrupt(to);
+    onShow(to.id);
+    if (calm || !gsap) return;
     gsap.fromTo(to, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.55, ease: "power3.out", clearProps: "transform,opacity,visibility" });
     // the rows and cards of the new view follow each other in
     const bits = bitsOf(to);
@@ -201,8 +206,14 @@ export default function init(root) {
   });
 
   let ran = false;
+  // the engine's run (its css transition takes 1.2s): Mira is never planned across the stretch it still has to go
+  const engine = $(".pl-engine", app);
+  let engineFrom = 0;
+  let engineUntil = 0;
   function runEngine(from) {
     if (calm) return;
+    engineFrom = from;
+    engineUntil = performance.now() + 1300;
     track.style.transition = "none";
     track.style.setProperty("--at", from);
     track.offsetWidth;
@@ -326,21 +337,27 @@ export default function init(root) {
   }
   recount();
   let played = calm; // under reduced motion the board is simply the board
+  let boardUntil = 0;
   function playBoard() {
     if (played) return;
     played = true;
+    // the last card lands at 2.76s and the stamp is gone by 3.3s: until then the board is moving
+    boardUntil = performance.now() + 3400;
     for (const [card, to, at] of MOVES) setTimeout(() => move(card, to), at);
   }
+  // the Board is moving, or (opened for the first time) about to
+  const boardBusy = () => !played || performance.now() < boardUntil;
 
   // ── Mira's cursor: one tour when the window first comes on screen, then she rests by her avatar ──
   // She only ever crosses empty paper. Each move is planned round what the window shows at that moment (every word,
-  // tag, tab, face, bar, card, mark and the Today flag) on a 4px grid, then pulled straight between the few corners it
-  // needs. She comes in from outside the window, rests beside what she looks at, then goes to her avatar: under five
-  // seconds in all. At rest (and under reduced motion) she stands by her avatar.
+  // tag, tab, face, bar, card, mark and the Today flag, and the ground of anything still moving) on a 4px grid, then
+  // pulled straight between the few corners it needs. She comes in from outside the window, rests beside what she
+  // looks at, then goes to her avatar: under five seconds in all. A view change or a new page width mid-tour never
+  // leaves her standing on something (interrupt, leave). At rest (and under reduced motion) she stands by her avatar.
   const peerEl = $(".platform__peer", app);
   const mira = $(".platform__aboard .avatar--ml", app);
   const chip = $(".platform__status", app);
-  const peer = { state: "off", anim: null, el: null, token: 0 };
+  const peer = { state: "off", anim: null, fade: null, el: null, token: 0, vw: 0 };
   // where her pointer's tip stands: x, y in the window's own coordinates (the svg's tip sits 2px in, 1px down). She
   // only ever moves along a planned path (run, below), never by a transition that would cut a corner
   function place(x, y) {
@@ -362,8 +379,31 @@ export default function init(root) {
   const SOLID =
     "[role=tab], .platform__tabs, .chip, .tag, .avatar, .dot, .platform__lamp, .line-mark, .pl-dot, .pl-engine, .pl-rail, .pl-check, .tt__bar, .tt__station, .tt__now > span, .bd__card, .bd__no, svg";
   const worded = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-  // the paper she can move over, for the view that is showing: a grid of the places her pointer's tip may stand
-  function survey() {
+  const span = (rs) => ({
+    left: Math.min(...rs.map((r) => r.left)),
+    top: Math.min(...rs.map((r) => r.top)),
+    right: Math.max(...rs.map((r) => r.right)),
+    bottom: Math.max(...rs.map((r) => r.bottom)),
+  });
+  // the stretch the engine runs through from `from` to where the work is (its left is the track's --at, less 90% of
+  // its own width), with room over it for the puffs
+  function engineSweep(from) {
+    const t = track.getBoundingClientRect();
+    const e = engine.getBoundingClientRect();
+    const x = (v) => t.left + v * t.width - 0.9 * e.width;
+    return { left: x(Math.min(from, at)), top: e.top - 8, right: x(Math.max(from, at)) + e.width, bottom: e.bottom };
+  }
+  // what is still moving in the view that is showing, as areas she keeps out of: the engine on its run, and the
+  // Board's cards while its first moves play (a card in flight is caught mid-air, so all the cards' ground is out)
+  function moving() {
+    const id = panels[current].id;
+    if (id === "pv-line" && performance.now() < engineUntil) return [engineSweep(engineFrom)];
+    if (id === "pv-board" && boardBusy()) return [span(lists.map((l) => l.getBoundingClientRect()))];
+    return [];
+  }
+  // the paper she can move over, for the view that is showing: a grid of the places her pointer's tip may stand.
+  // `extra` are areas (in the page's pixels) she keeps out of besides what the view draws
+  function survey(extra = moving()) {
     const box = app.getBoundingClientRect();
     const W = app.clientWidth;
     const H = app.clientHeight;
@@ -381,10 +421,7 @@ export default function init(root) {
     const cols = Math.ceil((W - 2 * ox) / G) + 1;
     const rows = Math.ceil((H - 2 * oy) / G) + 1;
     const blocked = new Uint8Array(cols * rows);
-    for (const el of app.querySelectorAll("*")) {
-      if (peerEl.contains(el) || !(el.matches(SOLID) || worded(el))) continue;
-      const r = el.getBoundingClientRect();
-      if ((!r.width && !r.height) || getComputedStyle(el).visibility === "hidden") continue;
+    const block = (r) => {
       const l = r.left - box.left;
       const t = r.top - box.top;
       const c0 = Math.max(0, Math.floor((l - bx1 - P - ox) / G));
@@ -392,7 +429,14 @@ export default function init(root) {
       const r0 = Math.max(0, Math.floor((t - by1 - P - oy) / G));
       const r1 = Math.min(rows - 1, Math.ceil((r.bottom - box.top - by0 + P - oy) / G));
       for (let y = r0; y <= r1; y++) if (c1 >= c0) blocked.fill(1, y * cols + c0, y * cols + c1 + 1);
+    };
+    for (const el of app.querySelectorAll("*")) {
+      if (peerEl.contains(el) || !(el.matches(SOLID) || worded(el))) continue;
+      const r = el.getBoundingClientRect();
+      if ((!r.width && !r.height) || getComputedStyle(el).visibility === "hidden") continue;
+      block(r);
     }
+    extra.forEach(block);
     const cell = (x, y) => [Math.round((x - ox) / G), Math.round((y - oy) / G)];
     const at = (k) => ({ x: ox + (k % cols) * G, y: oy + Math.floor(k / cols) * G });
     const inside = (x, y) => x + bx0 >= 0 && x + bx1 <= W && y + by0 >= 0 && y + by1 <= H;
@@ -550,17 +594,31 @@ export default function init(root) {
     if (p) place(p.x, p.y);
     peer.state = "rest";
   }
-  // her way home from wherever she stands, inside the window if it can be, round by the outside if not
-  async function home(from, token) {
+  // the tour ends at once: she leaves the spot she stood on (it may now be under words) in the same frame, and fades
+  // in by her avatar a moment later
+  function leave() {
+    ++peer.token;
+    peer.el?.classList.remove("is-peer");
+    peer.el = null;
+    peer.anim?.cancel();
+    peer.anim = null;
+    rest();
+    peer.fade?.cancel();
+    peer.fade = peerEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: 150, easing: "ease-out", fill: "backwards" });
+  }
+  // her way home from where she stands, over the paper `map` surveyed: inside the window if it can be, round by the
+  // outside if not, and if there is no way at all, the tour simply ends
+  async function home(from, token, map) {
     const p = restPoint();
-    const map = p && survey();
     const path = p && (map.route(from, p, true) || map.route(from, p, false));
-    if (path && path.length > 1) await run(path);
+    if (!path) return leave();
+    if (path.length > 1) await run(path);
     if (token === peer.token) rest();
   }
   async function tour() {
     if (peer.state !== "off") return;
     peer.state = "tour";
+    peer.vw = innerWidth;
     const token = ++peer.token;
     root.classList.add("has-peer");
     const p = restPoint();
@@ -596,9 +654,13 @@ export default function init(root) {
     await run(plan.back);
     if (token === peer.token) rest();
   }
-  // a view changed under her mid-tour: she stops where she is, lets the new view settle, then goes home round it
-  function interrupt() {
+  // a view changed under her mid-tour (called as the new view is shown, before anything in it moves). The Board's
+  // first moves are about to play: she goes straight to rest. Otherwise the new view is surveyed as it will stand; if
+  // the spot she is on is not clear of it, all the way through its entrance (it rises 10px, its rows come 8px from
+  // the left), the tour ends at once. If it is clear, she stands while the view settles, then goes home round it.
+  function interrupt(to) {
     if (peer.state !== "tour") return;
+    if (to.id === "pv-board" && boardBusy()) return leave();
     const token = ++peer.token;
     peer.el?.classList.remove("is-peer");
     peer.el = null;
@@ -607,15 +669,28 @@ export default function init(root) {
     place(here.x, here.y);
     peer.anim?.cancel();
     peer.anim = null;
-    setTimeout(() => token === peer.token && home(here, token), 650);
+    if (to.id === "pv-line" && !ran) centreEngine();
+    // the engine will run up to the work again (onShow, next): that stretch is out too
+    const map = survey(to.id === "pv-line" ? [engineSweep(ran ? 0.4 : 0)] : []);
+    const ENTRANCE = [[0, 0], [0, -10], [8, 0], [8, -10], [4, -5]];
+    if (!ENTRANCE.every(([dx, dy]) => map.free(here.x + dx, here.y + dy, false))) return leave();
+    setTimeout(() => token === peer.token && home(here, token, map), 650);
   }
   if (calm) {
     root.classList.add("has-peer");
     rest();
   }
-  const settle = () => peer.state === "rest" && rest();
-  addEventListener("resize", settle, { passive: true });
-  document.fonts?.ready.then(settle);
+  // at rest she follows her avatar. A tour is planned in the window's own pixels: if the page changes width under
+  // it, she goes home at once
+  addEventListener(
+    "resize",
+    () => {
+      if (peer.state === "rest") rest();
+      else if (peer.state === "tour" && innerWidth !== peer.vw) leave();
+    },
+    { passive: true },
+  );
+  document.fonts?.ready.then(() => peer.state === "rest" && rest());
   // the tour waits until the window is well up the screen, so it is seen
   if (!calm) once(app, tour, "0px 0px -35% 0px");
 

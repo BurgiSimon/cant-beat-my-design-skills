@@ -49,8 +49,8 @@ const clockNow = () => {
 };
 // The times of these departures (top to bottom) as the clock has them now: what has shipped left a quarter of an hour
 // before it (and the one before that half an hour), the next departure leaves five minutes after it, and each after
-// that keeps its own distance from the one above. (A row above the last shipped one, a delay still on the board, is
-// timed in the past with it.) Writes each row's time in place.
+// that keeps its own distance from the one above. (A delay never reaches the top of the board: it clears as it gets
+// there, in step().) Writes each row's time in place.
 function timetable(list) {
   const base = round5(minutes(clockNow()[0]));
   const gone = list.findLastIndex((x) => x.status === "shipped");
@@ -231,6 +231,9 @@ export default function init(root) {
         const [gap, ...joins] = POOL[pool++ % POOL.length];
         const next = draft().slice(1);
         next.push({ values: ["", ...joins, REMARK.ontime], status: "ontime", gap });
+        // (a delay never reaches the top of the board: one still there when it rolls up has cleared, so the first
+        // departure is always the next to leave and the times below it keep to the clock, Pauses or not)
+        if (next[0].status === "delayed") [next[0].status, next[0].values[4]] = ["ontime", REMARK.ontime];
         await show(timetable(next), 0.08);
       } else {
         // the next departure on time starts boarding; boarding, it ships
