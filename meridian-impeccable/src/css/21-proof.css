@@ -1,0 +1,112 @@
+/* Proof: who runs on Meridian, as a line of crests drifting past like the names of stations from a window. The
+   drift hurries with the scroll and leans with its speed. */
+
+.proof {
+  padding: clamp(24px, 4vw, 40px) 0 clamp(80px, 10vw, 128px);
+}
+.proof__head {
+  text-align: center;
+}
+.proof__title {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--muted);
+  max-width: 520px;
+  margin-inline: auto;
+}
+.proof__count {
+  font-weight: 600;
+  color: var(--ink);
+}
+.proof__track {
+  margin-top: 30px;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.proof__run {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+.proof__run li {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 clamp(22px, 3vw, 38px);
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  font-variant: small-caps;
+  color: #5d5148;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out);
+}
+.proof__run li:hover {
+  color: var(--ink);
+}
+.proof__mark {
+  width: 17px;
+  height: 17px;
+  color: var(--sepia-2);
+}
+/* the drift can be held, by keyboard and touch as well as by a pointer resting on it (shown by proof.js, which
+   drives the drift; with no drift there is nothing to hold) */
+.proof__foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.proof__hold {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 26px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition:
+    color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+.proof__hold:hover {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.proof__hold[hidden] {
+  display: none;
+}
+.proof__hold-icon {
+  width: 9px;
+  height: 9px;
+  fill: currentColor;
+}
+.proof__hold-play,
+.proof__hold.is-held .proof__hold-pause {
+  display: none;
+}
+.proof__hold.is-held .proof__hold-play {
+  display: inline;
+}
+/* without the drift (no scripts, reduced motion) the names wrap, centred, and the copies go */
+:is(.no-js, .is-calm) .proof__track {
+  mask-image: none;
+}
+:is(.no-js, .is-calm) .proof__run {
+  width: auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 14px;
+  padding-inline: var(--gutter);
+}
+:is(.no-js, .is-calm) .proof__run li[aria-hidden] {
+  display: none;
+}
+:is(.no-js, .is-calm) .proof__foot {
+  display: none;
+}

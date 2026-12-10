@@ -1,0 +1,7990 @@
+/* Meridian — assembled from meridian-impeccable/src/css by meridian-impeccable/tools/assemble.mjs; edit those files, not this one. */
+
+/* ── 00-tokens.css ── */
+/* Meridian — design tokens. Everything comes out of the footer: white paper, near-black serif heads, grey sans
+   links, and the sepia ink of the engraving (the viaduct, the train, the steam). One signal red for what is live. */
+
+@font-face {
+  font-family: "Newsreader";
+  src: url("../assets/fonts/newsreader-latin-normal.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url("../assets/fonts/newsreader-latin-italic.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/inter-latin-opsz-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../assets/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* ── paper & type (the footer's own) ── */
+  --paper: #ffffff;
+  --paper-2: #fbf9f6;        /* a warm sheet for alternating sections */
+  --paper-3: #f4efe8;        /* ticket card, board frame */
+  --paper-4: #ebe3d8;
+  --ink: #111111;            /* "meridian", "Explore" */
+  --ink-2: #2a2a2a;
+  --text: #4a4a4a;           /* body copy */
+  --link: #5c5c5c;           /* the footer's links */
+  --muted: #6b6b6b;          /* secondary copy (AA on white) */
+  --quiet: #767676;          /* the copyright (AA on white, just) */
+  --faint: #a3a3a3;          /* decorative only */
+  --line: rgba(17, 17, 17, 0.08);
+  --line-strong: rgba(17, 17, 17, 0.14);
+  --hairline: #dedede;       /* the footer's top rule */
+
+  /* ── the engraving's ink ── */
+  --sepia: #4a2d1b;          /* lines */
+  --sepia-ink: #2e1a0e;      /* deepest */
+  --sepia-2: #6e4a33;        /* tone */
+  --sepia-3: #a3836b;        /* light tone */
+  --sepia-4: #d8c6b4;
+  --sepia-wash: #f6efe7;     /* tinted fills */
+  --sepia-tint: rgba(74, 45, 27, 0.06);
+
+  /* ── the departures board ── */
+  --board: #1b130e;
+  --board-2: #2a1e17;
+  --flap: #f3e8d2;
+  --flap-dim: #b8a58a;
+  --amber: #f0b54a;
+
+  /* ── signals ── */
+  --signal: #c2412b;         /* live, delayed, the one red */
+  --signal-soft: #f8e4de;
+  --signal-ink: #a3351f;     /* the red as small type on its soft fill or a pass (AA) */
+  --go: #2f7a4f;             /* on time, shipped */
+  --go-soft: #e3f0e7;
+  --go-ink: #276a43;         /* the green as small type on its soft fill (AA) */
+
+  /* ── type ── */
+  --serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* ── layout (the footer's own grid: 1058 wide at 1440, three 180 columns at the right) ── */
+  --container: 1058px;
+  --container-wide: 1240px;
+  --gutter: clamp(20px, 5vw, 56px);
+  --section-y: clamp(96px, 12vw, 168px);
+  --header-h: 72px;
+
+  /* ── shape, depth, motion ── */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --shadow-sm: 0 1px 2px rgba(46, 26, 14, 0.06), 0 1px 1px rgba(46, 26, 14, 0.04);
+  --shadow: 0 2px 6px rgba(46, 26, 14, 0.05), 0 12px 32px -12px rgba(46, 26, 14, 0.18);
+  --shadow-lg: 0 4px 12px rgba(46, 26, 14, 0.06), 0 32px 64px -24px rgba(46, 26, 14, 0.28);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 160ms;
+  --dur: 320ms;
+  --dur-slow: 900ms;
+}
+
+/* ── 01-base.css ── */
+/* Meridian — base: reset, type, layout, and the shared kit every section uses. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 12px);
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.55;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+p,
+h1,
+h2,
+h3,
+h4,
+figure,
+blockquote,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+:where(h1, h2, h3, h4) {
+  color: var(--ink);
+  font-weight: 600;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+::selection {
+  background: var(--sepia);
+  color: #fff;
+}
+:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+/* where an in-page link lands, focus follows (ui.js) so the next Tab starts there; a whole section is a place, not a
+   control, and a ring round it would only show as a stray rule under the header */
+:where([data-landing]):focus {
+  outline: none;
+  border-radius: 0;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 200;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: var(--r-sm);
+  font-size: 14px;
+  transform: translateY(-160%);
+  transition: transform var(--dur) var(--ease-out);
+}
+.skip:focus-visible {
+  transform: none;
+}
+
+/* ── layout ── */
+.container {
+  width: min(100% - 2 * var(--gutter), var(--container));
+  margin-inline: auto;
+}
+.container--wide {
+  width: min(100% - 2 * var(--gutter), var(--container-wide));
+}
+.section {
+  position: relative;
+  padding-block: var(--section-y);
+}
+.section--warm {
+  background: var(--paper-2);
+}
+.section-head {
+  display: grid;
+  gap: 20px;
+  margin-bottom: clamp(48px, 6vw, 80px);
+  max-width: 760px;
+}
+.section-head--center {
+  margin-inline: auto;
+  text-align: center;
+  justify-items: center;
+}
+.section-head--split {
+  max-width: none;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 40px;
+}
+@media (max-width: 860px) {
+  .section-head--split {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+/* ── type ── */
+.display,
+.title,
+.title-s,
+.h3 {
+  font-family: var(--serif);
+  color: var(--ink);
+  font-weight: 600;
+  font-optical-sizing: auto;
+}
+.display {
+  font-size: clamp(48px, 8.4vw, 116px);
+  line-height: 0.96;
+  letter-spacing: -0.032em;
+}
+.title {
+  font-size: clamp(38px, 5.4vw, 72px);
+  line-height: 1.02;
+  letter-spacing: -0.026em;
+}
+.title-s {
+  font-size: clamp(28px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.018em;
+}
+.h3 {
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.display em,
+.title em,
+.title-s em {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--sepia);
+}
+.lede {
+  font-size: clamp(17px, 1.5vw, 19px);
+  line-height: 1.55;
+  color: var(--text);
+  max-width: 560px;
+}
+.body {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.small {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.mono {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+/* a pair of rails with sleepers: the eyebrow's motif */
+.eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 7px;
+  flex: none;
+  background:
+    linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
+    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
+    repeating-linear-gradient(90deg, var(--sepia-3) 0 1.25px, transparent 1.25px 5px);
+}
+.section-head--center .eyebrow::after {
+  content: "";
+  width: 22px;
+  height: 7px;
+  flex: none;
+  background: inherit;
+  background:
+    linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
+    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
+    repeating-linear-gradient(90deg, var(--sepia-3) 0 1.25px, transparent 1.25px 5px);
+}
+
+/* ── the logo: the wheel and the word ── */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+}
+.logo__mark {
+  width: 23px;
+  height: 23px;
+  flex: none;
+  color: #3a3a3a;
+  transition: rotate 1.2s var(--ease-out);
+}
+.logo:hover .logo__mark {
+  rotate: 45deg;
+}
+.logo__word {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: -0.012em;
+  font-variation-settings: "opsz" 28;
+  transform: translateY(-1px);
+}
+
+/* ── buttons ── */
+.btn {
+  --h: 48px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: var(--h);
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out);
+}
+.btn--ink {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 8px 20px -10px rgba(46, 26, 14, 0.6);
+}
+/* a sepia tide rises inside on hover */
+.btn--ink::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sepia);
+  border-radius: inherit;
+  transform: translateY(101%);
+  transition: transform 0.5s var(--ease-out);
+}
+.btn--ink:hover::before {
+  transform: none;
+}
+.btn--line {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.btn--line:hover {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.btn--paper {
+  background: var(--paper);
+  color: var(--ink);
+}
+.btn--lg {
+  --h: 54px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+.btn--sm {
+  --h: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.btn--block {
+  width: 100%;
+}
+.btn__arrow {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: transform 0.45s var(--ease-out);
+}
+.btn:hover .btn__arrow {
+  transform: translateX(3px);
+}
+.btn[aria-busy="true"] {
+  pointer-events: none;
+}
+.btn[aria-busy="true"] .roll {
+  opacity: 0;
+}
+.btn[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* a label that rolls up into a copy of itself */
+.roll {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  line-height: 1.25;
+}
+.roll > span {
+  grid-area: 1 / 1;
+  transition: transform 0.55s var(--ease-out);
+}
+.roll > span + span {
+  transform: translateY(105%);
+}
+:is(a, button):hover > .roll > span:first-child,
+:is(a, button):hover .roll > span:first-child {
+  transform: translateY(-105%);
+}
+:is(a, button):hover > .roll > span + span,
+:is(a, button):hover .roll > span + span {
+  transform: none;
+}
+
+/* a text link with a rail under it that lays itself */
+.link {
+  position: relative;
+  color: var(--ink);
+  font-weight: 500;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  transition: background-size 0.5s var(--ease-out);
+}
+.link:hover {
+  background-size: 0 1px;
+  background-position: 100% 100%;
+}
+
+/* ── small parts ── */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--go);
+  flex: none;
+}
+.dot--live {
+  position: relative;
+  background: var(--signal);
+}
+/* its pulse: a disc that swells out of it and fades, in transform and opacity only (the compositor's work, not the
+   page's); it rests unseen, and ui.js holds it while the dot is off screen */
+.dot--live::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: rgba(194, 65, 43, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  animation: live 2.4s var(--ease-out) infinite;
+}
+.dot--live.is-away::after {
+  animation-play-state: paused;
+}
+@keyframes live {
+  0% {
+    opacity: 1;
+    transform: scale(0.304);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+/* without scripts nothing holds a pulse off screen, so the dots keep the paint-only ring they first had: a running
+   compositor animation would lift whatever paints after it (the footer too) onto layers of its own */
+.no-js .dot--live {
+  animation: live-ring 2.4s var(--ease-out) infinite;
+}
+.no-js .dot--live::after {
+  content: none;
+}
+@keyframes live-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(194, 65, 43, 0.45);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px rgba(194, 65, 43, 0);
+  }
+}
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 0 var(--line-strong);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.card {
+  background: var(--paper);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
+}
+
+/* ── forms ── */
+.field {
+  display: grid;
+  gap: 7px;
+}
+.field__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-size: 15px;
+  color: var(--ink);
+  transition: box-shadow var(--dur) var(--ease-out);
+}
+textarea.input {
+  height: auto;
+  min-height: 120px;
+  padding: 12px 14px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.input::placeholder {
+  color: var(--muted);
+}
+.input:hover {
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.3);
+}
+.input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--sepia), 0 0 0 4px var(--sepia-tint);
+}
+.input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--signal);
+}
+/* still in the wrong, but plainly the one with focus: a firmer rule and a halo in the error's red */
+.input[aria-invalid="true"]:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--signal), 0 0 0 4px rgba(194, 65, 43, 0.22);
+}
+.field__error {
+  min-height: 18px;
+  font-size: 13px;
+  color: var(--signal);
+}
+
+/* ── reveals (rest visible without scripts and under reduced motion) ── */
+.js:not(.is-calm) [data-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 1s var(--ease-out) var(--d, 0s),
+    transform 1.2s var(--ease-out) var(--d, 0s);
+}
+.js:not(.is-calm) [data-reveal="fade"] {
+  transform: none;
+}
+.js:not(.is-calm) [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+.js:not(.is-calm) [data-split]:not(.is-split) {
+  opacity: 0;
+}
+.split-line {
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+/* ── the cursor (fine pointers only) ── */
+.cursor {
+  display: none;
+}
+.has-cursor .cursor {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  pointer-events: none;
+}
+.cursor__dot,
+.cursor__ring,
+.cursor__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: translate;
+}
+.cursor__dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: opacity 0.2s, scale 0.3s var(--ease-out);
+}
+.cursor__ring {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.28);
+  transition: scale 0.45s var(--ease-out), opacity 0.3s, box-shadow 0.3s;
+}
+.cursor__label {
+  margin: 22px 0 0 18px;
+  padding: 5px 9px 4px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  scale: 0.7;
+  transform-origin: 0 0;
+  transition: opacity 0.25s, scale 0.35s var(--ease-out);
+}
+.cursor.is-link .cursor__ring {
+  scale: 1.5;
+  box-shadow: inset 0 0 0 1px rgba(74, 45, 27, 0.5);
+}
+.cursor.is-link .cursor__dot {
+  scale: 0.5;
+}
+.cursor.has-label .cursor__label {
+  opacity: 1;
+  scale: 1;
+}
+.cursor.is-down .cursor__ring {
+  scale: 0.8;
+}
+.cursor.is-hidden > * {
+  opacity: 0 !important;
+}
+.cursor.on-dark .cursor__dot {
+  background: var(--flap);
+}
+.cursor.on-dark .cursor__ring {
+  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.45);
+}
+.cursor.on-dark .cursor__label {
+  background: var(--flap);
+  color: var(--board);
+}
+
+/* calm changes states at once. Transitions go entirely, not down to 0.01ms: with the default transition-property (all)
+   that would ease every property of every element, so after a resize the titles would take their new size frames
+   late, moving the page under the reader once its place had been kept (and the root's padding, the hold's, would lag
+   the scrollbar) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+.is-calm *,
+.is-calm *::before,
+.is-calm *::after {
+  transition: none !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+/* ── 10-header.css ── */
+/* The header: the footer's wordmark and wheel at the top of the page, the sections, Sign in and Get a ticket. Clear
+   over the hero, paper with a hairline once the page moves; it steps aside while reading down, and along its foot an
+   engine runs a rail the length of the page. */
+
+.header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: var(--header-h);
+  transition:
+    transform 0.6s var(--ease-out),
+    background-color 0.4s var(--ease-out),
+    box-shadow 0.4s var(--ease-out);
+}
+.header.is-scrolled {
+  background: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  backdrop-filter: saturate(1.4) blur(10px);
+  box-shadow: 0 1px 0 var(--hairline);
+}
+.header.is-tucked {
+  transform: translateY(-100%);
+}
+/* at the foot it goes all the way: not even the rail's last pixel stays over the footer */
+.header.is-tucked.is-aside {
+  transform: translateY(calc(-100% - 2px));
+}
+/* without scripts nothing marks the header scrolled: the page's own scroll lays its paper in over the first 24px
+   (where scroll timelines are missing, the paper is simply there) */
+.no-js .header {
+  animation: header-paper linear both;
+  animation-timeline: scroll(root);
+  animation-range: 0px 24px;
+}
+/* and at the foot it steps aside, as header.js has it do in calm mode: once the footer's top reaches the header's
+   underside, the header slides up out of its way */
+@supports (view-timeline: --a) {
+  .no-js body {
+    timeline-scope: --meridian-foot;
+  }
+  .no-js .footer {
+    view-timeline: --meridian-foot block;
+    view-timeline-inset: 0;
+  }
+  .no-js .header {
+    animation: header-paper linear both, header-aside linear both;
+    animation-timeline: scroll(root), --meridian-foot;
+    animation-range: 0px 24px, cover calc(100vh - var(--header-h)) cover calc(100vh - var(--header-h) + 1px);
+  }
+  /* a keyboard in the header brings it back, wherever the page is */
+  .no-js .header:focus-within {
+    translate: none !important;
+  }
+}
+@keyframes header-aside {
+  to {
+    translate: 0 calc(-100% - 2px);
+  }
+}
+@keyframes header-paper {
+  from {
+    background-color: rgba(255, 255, 255, 0);
+    box-shadow: 0 1px 0 rgba(222, 222, 222, 0);
+    -webkit-backdrop-filter: saturate(1) blur(0px);
+    backdrop-filter: saturate(1) blur(0px);
+  }
+  to {
+    background-color: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 1px 0 var(--hairline);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    backdrop-filter: saturate(1.4) blur(10px);
+  }
+}
+@supports not (animation-timeline: scroll()) {
+  .no-js .header {
+    background: rgba(255, 255, 255, 0.9);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    backdrop-filter: saturate(1.4) blur(10px);
+    box-shadow: 0 1px 0 var(--hairline);
+  }
+}
+.header__inner {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+}
+/* only the mark and the word are the way home, not the empty header beside them */
+.header__logo {
+  justify-self: start;
+}
+.header__logo .logo__mark {
+  width: 22px;
+  height: 22px;
+}
+.header__logo .logo__word {
+  font-size: 26px;
+}
+.header__nav {
+  display: flex;
+  gap: 4px;
+}
+.header__nav a {
+  position: relative;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: var(--link);
+  transition: color var(--dur) var(--ease-out);
+}
+.header__nav a:hover,
+.header__nav a[aria-current] {
+  color: var(--ink);
+}
+/* the current section: a little station marker under its name */
+.header__nav a::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.4px var(--sepia);
+  scale: 0;
+  transition: scale 0.45s var(--ease-back);
+}
+.header__nav a[aria-current]::after {
+  scale: 1;
+}
+.header__end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+}
+.header__signin {
+  font-size: 14px;
+  color: var(--ink-2);
+  padding: 8px 2px;
+}
+.header__menu {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  place-items: center;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.header__burger {
+  display: grid;
+  gap: 5px;
+  width: 16px;
+}
+.header__burger i {
+  display: block;
+  height: 1.5px;
+  background: var(--ink);
+  transition: transform 0.45s var(--ease-out);
+}
+.header__menu[aria-expanded="true"] .header__burger i:first-child {
+  transform: translateY(3.25px) rotate(45deg);
+}
+.header__menu[aria-expanded="true"] .header__burger i:last-child {
+  transform: translateY(-3.25px) rotate(-45deg);
+}
+
+/* the rail along the header's foot, and the engine on it */
+.header__rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-out);
+}
+.header.is-scrolled .header__rail {
+  opacity: 1;
+}
+.header__rail-run {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background:
+    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--sepia-3) 0 1px, transparent 1px 5px) top / 100% 2px no-repeat;
+  transform-origin: 0 0;
+  transform: scaleX(var(--progress, 0));
+}
+.header__rail-engine {
+  position: absolute;
+  bottom: 1px;
+  left: 0;
+  width: 22px;
+  height: 11px;
+  color: var(--sepia);
+  transform: translateX(calc(var(--progress, 0) * (100vw - 22px)));
+}
+
+/* the menu (under 900px) */
+.menu {
+  position: fixed;
+  inset: var(--header-h) 0 0;
+  z-index: 99;
+  display: grid;
+  align-content: space-between;
+  padding: 24px 0 calc(28px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  overflow-y: auto;
+}
+.menu[hidden] {
+  display: none;
+}
+.menu__nav {
+  display: grid;
+}
+.menu__nav a {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 34px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.menu__no {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sepia-2);
+}
+.menu__end {
+  display: grid;
+  gap: 10px;
+  margin-top: 32px;
+}
+.js:not(.is-calm) .menu:not([hidden]) .menu__nav a {
+  animation: menu-in 0.7s var(--ease-out) both;
+}
+.menu__nav a:nth-child(2) {
+  animation-delay: 0.04s !important;
+}
+.menu__nav a:nth-child(3) {
+  animation-delay: 0.08s !important;
+}
+.menu__nav a:nth-child(4) {
+  animation-delay: 0.12s !important;
+}
+.menu__nav a:nth-child(5) {
+  animation-delay: 0.16s !important;
+}
+.menu__nav a:nth-child(6) {
+  animation-delay: 0.2s !important;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.has-menu .header {
+  background: var(--paper);
+  box-shadow: 0 1px 0 var(--hairline);
+  transform: none;
+}
+
+@media (max-width: 1020px) {
+  .header__nav a {
+    padding: 8px 9px;
+  }
+}
+@media (max-width: 900px) {
+  .header__inner {
+    grid-template-columns: 1fr auto;
+  }
+  .header__nav,
+  .header__signin {
+    display: none;
+  }
+  .header__menu {
+    display: grid;
+  }
+  /* the menu needs its script; without one the footer carries the sections, and a button that does nothing goes.
+     Sign in lives in that menu, so it stays in the bar instead */
+  .no-js .header__menu {
+    display: none;
+  }
+  .no-js .header__signin {
+    display: block;
+    white-space: nowrap;
+  }
+  .header__end {
+    gap: 10px;
+  }
+}
+@media (max-width: 380px) {
+  .header__cta {
+    padding: 0 12px;
+  }
+  .header__logo .logo__word {
+    font-size: 23px;
+  }
+  .no-js .header__inner {
+    gap: 8px;
+  }
+}
+/* without scripts the bar also carries Sign in: on the narrowest phones it draws in a little more to fit */
+@media (max-width: 340px) {
+  .no-js .header__end {
+    gap: 6px;
+  }
+  .no-js .header__logo .logo__word {
+    font-size: 21px;
+  }
+}
+
+/* ── 12-flap.css ── */
+/* The split-flap display (js/flap.js). Size a display with --flap-h (cell height), on the display or on any ancestor
+   (a board sizes all its displays at once), and --flap-w (cell width); the character is set at ~0.66 of the height.
+   Dark cards by default (the departures board); .flap--paper for light. */
+
+.flap {
+  /* the default lives in the fallback, not in a declaration, so a size set on an ancestor reaches the cells */
+  --flap-size: var(--flap-h, 30px);
+  --flap-w: calc(var(--flap-size) * 0.68);
+  --flap-gap: 2px;
+  --flap-card: #2b211b;
+  --flap-card-hi: #352a23;
+  --flap-ink: var(--flap);
+  --flap-seam: rgba(0, 0, 0, 0.55);
+  display: inline-block;
+  vertical-align: middle;
+  line-height: 1;
+}
+.flap__row {
+  display: inline-flex;
+  gap: var(--flap-gap);
+}
+.flap__cell {
+  position: relative;
+  width: var(--flap-w);
+  height: var(--flap-size);
+  border-radius: 3px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
+}
+.flap__half,
+.flap__leaf {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  background: linear-gradient(var(--flap-card-hi), var(--flap-card));
+}
+/* only a turning cell is 3D: at rest a cell is two flat halves, so a resting board costs no compositing layers */
+.flap__leaf {
+  display: none;
+  backface-visibility: hidden;
+}
+.flap__cell.is-flipping {
+  perspective: calc(var(--flap-size) * 6);
+}
+.flap__cell.is-flipping .flap__leaf {
+  display: block;
+}
+.flap__top,
+.flap__leaf--top {
+  top: 0;
+  border-radius: 3px 3px 0 0;
+  transform-origin: 50% 100%;
+}
+.flap__bottom,
+.flap__leaf--bottom {
+  bottom: 0;
+  border-radius: 0 0 3px 3px;
+  transform-origin: 50% 0;
+  background: linear-gradient(var(--flap-card), color-mix(in srgb, var(--flap-card) 86%, black));
+}
+.flap__leaf--bottom {
+  transform: rotateX(90deg);
+}
+.flap__half b,
+.flap__leaf b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--flap-size);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: calc(var(--flap-size) * 0.62);
+  color: var(--flap-ink);
+  white-space: pre;
+}
+.flap__top b,
+.flap__leaf--top b {
+  top: 0;
+}
+.flap__bottom b,
+.flap__leaf--bottom b {
+  top: calc(var(--flap-size) * -0.5);
+}
+/* the seam across the middle, and the pins either side of it */
+.flap__cell::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 0.5px);
+  height: 1px;
+  background: var(--flap-seam);
+  z-index: 3;
+}
+.flap__cell::before {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  top: calc(50% - 1.5px);
+  left: -1px;
+  right: -1px;
+  height: 3px;
+  background:
+    radial-gradient(circle, rgba(0, 0, 0, 0.55) 0 1px, transparent 1.4px) 0 50% / 3px 3px no-repeat,
+    radial-gradient(circle, rgba(0, 0, 0, 0.55) 0 1px, transparent 1.4px) 100% 50% / 3px 3px no-repeat;
+}
+.flap__leaf--top {
+  z-index: 2;
+}
+.flap__leaf--bottom {
+  z-index: 2;
+}
+/* a flipping leaf darkens as it turns away from the light */
+.flap__cell.is-flipping .flap__leaf--top {
+  filter: brightness(0.85);
+}
+
+.flap--paper {
+  --flap-card: #efe7dc;
+  --flap-card-hi: #f8f3ec;
+  --flap-ink: var(--ink);
+  --flap-seam: rgba(46, 26, 14, 0.22);
+}
+.flap--paper .flap__cell {
+  box-shadow: 0 1px 0 rgba(46, 26, 14, 0.18), inset 0 0 0 0.5px rgba(46, 26, 14, 0.12);
+}
+.flap--paper .flap__cell::before {
+  background:
+    radial-gradient(circle, rgba(46, 26, 14, 0.3) 0 1px, transparent 1.4px) 0 50% / 3px 3px no-repeat,
+    radial-gradient(circle, rgba(46, 26, 14, 0.3) 0 1px, transparent 1.4px) 100% 50% / 3px 3px no-repeat;
+}
+
+/* ── 20-hero.css ── */
+/* The hero: the footer's promise as the page's headline, over a faint globe of meridians, and below it the
+   departures board: the crew's projects as a station shows them, on split-flap cards that clatter as work moves. */
+
+.hero {
+  position: relative;
+  padding-top: calc(var(--header-h) + clamp(48px, 9vh, 104px));
+  padding-bottom: clamp(72px, 9vw, 128px);
+  overflow: clip;
+  isolation: isolate;
+}
+.hero__globe {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: calc(var(--header-h) - 40px);
+  width: min(1100px, 130vw);
+  aspect-ratio: 1;
+  translate: -50% 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 2s var(--ease-out);
+}
+.hero__globe.is-on {
+  opacity: 1;
+}
+/* paper fades the globe out toward the board */
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 55%;
+  background: linear-gradient(transparent, var(--paper) 45%);
+  pointer-events: none;
+}
+.hero__inner {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.hero__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 6px 0 14px;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-sm);
+  font-size: 13px;
+  color: var(--ink-2);
+  white-space: nowrap; /* a fixed-height capsule: its words never wrap inside it */
+}
+.hero__pill-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--line-strong);
+}
+.hero__pill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--sepia-wash);
+  color: var(--sepia);
+  font-weight: 500;
+  transition: background-color var(--dur) var(--ease-out);
+}
+.hero__pill-link svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.45s var(--ease-out);
+}
+.hero__pill-link:hover {
+  background: var(--sepia-4);
+}
+.hero__pill-link:hover svg {
+  transform: translateX(2px);
+}
+.hero__title {
+  margin-top: 28px;
+  max-width: 12ch;
+}
+.hero__line {
+  display: block;
+  /* the two lines are written as two lines: the entrance's word boxes measure a hair wider than the text, and a
+     line that only just fits would otherwise wrap while they are in place and jump back when they go */
+  white-space: nowrap;
+}
+.hero__title em {
+  position: relative;
+  padding-right: 0.04em;
+}
+/* the italic word gets a hand-drawn rail under it, laid when the headline lands */
+.hero__title em::after {
+  content: "";
+  position: absolute;
+  left: 0.06em;
+  right: 0.04em;
+  bottom: -0.01em;
+  height: 7px;
+  background:
+    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.5px no-repeat,
+    repeating-linear-gradient(90deg, rgba(110, 74, 51, 0.55) 0 1.5px, transparent 1.5px 7px) top / 100% 5px no-repeat;
+  transform-origin: 0 50%;
+  transition: transform 1.1s var(--ease-out) 0.9s;
+}
+.js:not(.is-calm) .hero:not(.is-in) .hero__title em::after {
+  transform: scaleX(0);
+}
+.hero__lede {
+  margin-top: 26px;
+  max-width: 600px;
+}
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 34px;
+}
+.hero__note {
+  margin-top: 18px;
+}
+
+/* the entrance (hero.js plays it; without scripts or under reduced motion it simply shows) */
+.js:not(.is-calm) .hero:not(.is-in) [data-hero-in] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+.js:not(.is-calm) .hero [data-hero-in] {
+  transition:
+    opacity 1s var(--ease-out) var(--d, 0s),
+    transform 1.2s var(--ease-out) var(--d, 0s);
+}
+.js:not(.is-calm) .hero:not(.is-in) [data-hero-title] {
+  opacity: 0;
+}
+.js:not(.is-calm) .hero:not(.is-in) .board {
+  opacity: 0;
+  transform: translateY(40px) rotateX(10deg);
+}
+
+/* ── the departures board ── */
+.hero__stage {
+  margin-top: clamp(56px, 8vw, 96px);
+  margin-inline: auto;
+  perspective: 1600px;
+  /* the board sizes itself from the room the stage gives it */
+  container: board / inline-size;
+}
+/* scrolling away, hero.js tips this back like a sign overhead; the board's own entrance is CSS, on the board */
+.hero__tilt {
+  perspective: 1600px;
+  transform-origin: 50% 0;
+}
+.board {
+  /* every flap on the board (headers and no-JS text too) is sized from one figure: the cell height at which the
+     visible columns, their gaps and the board's padding exactly fill the stage, never above 30px. The layouts
+     below only say which columns show and how much padding there is. */
+  --cells: 43;
+  --cols: 5;
+  --col-gap: 20px;
+  --pad: 28px;
+  --row-pad: 4px;
+  --flap-h: clamp(
+    12px,
+    (100cqi - 2 * var(--pad) - var(--row-pad) - (var(--cols) - 1) * var(--col-gap) - var(--cells) * 2px - 2px) /
+      (var(--cells) * 0.68),
+    30px
+  );
+  position: relative;
+  margin-inline: auto;
+  width: max-content;
+  max-width: 100%;
+  padding: 22px var(--pad) 0;
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 220, 170, 0.06), transparent 60%),
+    linear-gradient(var(--board-2), var(--board));
+  color: var(--flap);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 220, 0.08),
+    inset 0 0 0 1px rgba(255, 240, 220, 0.04),
+    0 2px 4px rgba(46, 26, 14, 0.2),
+    0 30px 60px -20px rgba(46, 26, 14, 0.45),
+    0 60px 120px -40px rgba(46, 26, 14, 0.35);
+  transform-origin: 50% 0;
+  transition:
+    opacity 1.1s var(--ease-out) 0.35s,
+    transform 1.4s var(--ease-out) 0.35s;
+}
+/* four bolts in the corners of the frame */
+.board::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 3px 3px, #5a4638 0 2px, transparent 2.6px) 0 0 / 6px 6px no-repeat,
+    radial-gradient(circle at 3px 3px, #5a4638 0 2px, transparent 2.6px) 100% 0 / 6px 6px no-repeat,
+    radial-gradient(circle at 3px 3px, #5a4638 0 2px, transparent 2.6px) 0 100% / 6px 6px no-repeat,
+    radial-gradient(circle at 3px 3px, #5a4638 0 2px, transparent 2.6px) 100% 100% / 6px 6px no-repeat;
+}
+.board__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 2px 16px;
+  border-bottom: 1px solid rgba(243, 232, 210, 0.1);
+}
+.board__title {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.board__name {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+  color: var(--flap);
+}
+.board__sub {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--flap-dim);
+}
+.board__clock {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  --flap-h: 30px;
+}
+.board__hm {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--amber);
+}
+.board__hm.flap {
+  --flap-ink: var(--amber);
+}
+.board__sec {
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--flap-dim);
+}
+.board__table {
+  padding: 14px 0 6px;
+  border-radius: 6px;
+}
+.board__table:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 4px;
+}
+.board__cols,
+.board__row {
+  display: flex;
+  align-items: center;
+  gap: var(--col-gap);
+}
+.board__cols {
+  padding: 0 2px 10px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--flap-dim);
+}
+/* without flaps (no scripts) the columns still line up */
+.board__time {
+  width: calc(5 * (var(--flap-h) * 0.68 + 2px));
+}
+.board__dest {
+  width: calc(16 * (var(--flap-h) * 0.68 + 2px));
+}
+.board__line {
+  width: calc(9 * (var(--flap-h) * 0.68 + 2px));
+}
+.board__plat {
+  width: calc(2 * (var(--flap-h) * 0.68 + 2px));
+}
+.board__rem {
+  width: calc(11 * (var(--flap-h) * 0.68 + 2px));
+}
+.board__row {
+  position: relative;
+  padding: 4px 2px;
+  font-family: var(--mono);
+  font-size: calc(var(--flap-h) * 0.6);
+  font-weight: 600;
+  color: var(--flap);
+  white-space: pre;
+}
+.board__row > span {
+  flex: none;
+}
+.board__row .flap__cell {
+  --flap-card: #261c16;
+  --flap-card-hi: #30251e;
+}
+.board__row .board__line {
+  --flap-ink: #d9c8ac;
+}
+.board__row[data-status="ontime"] .board__rem {
+  --flap-ink: #a9dcb5;
+  color: #a9dcb5;
+}
+.board__row[data-status="boarding"] .board__rem {
+  --flap-ink: var(--amber);
+  color: var(--amber);
+}
+.board__row[data-status="delayed"] .board__rem {
+  --flap-ink: #ff9a82;
+  color: #ff9a82;
+}
+/* a shipped row dims, but still reads at 4.5:1 on the lightest part of its cards */
+.board__row[data-status="shipped"] {
+  --flap-ink: #9d8d78;
+  color: #9d8d78;
+}
+.board__row[data-status="shipped"] .board__rem {
+  --flap-ink: #a9dcb5;
+  color: #a9dcb5;
+}
+/* the boarding row's remark breathes (longhands, so the pauses below keep their hold) */
+.js:not(.is-calm) .board__row[data-status="boarding"] .board__rem .flap__row {
+  animation-name: boarding;
+  animation-duration: 1.6s;
+  animation-timing-function: steps(1);
+  animation-iteration-count: infinite;
+}
+@keyframes boarding {
+  50% {
+    opacity: 0.45;
+  }
+}
+/* a lamp to the left of the row you point at */
+.board__row::before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 10px 2px rgba(240, 181, 74, 0.6);
+  opacity: 0;
+  scale: 0.4;
+  transition: opacity 0.3s, scale 0.4s var(--ease-back);
+}
+.board__row:hover::before {
+  opacity: 1;
+  scale: 1;
+}
+.board__foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px calc(-1 * var(--pad)) 0;
+  padding: 11px var(--pad) 12px;
+  border-top: 1px solid rgba(243, 232, 210, 0.08);
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 0 0 14px 14px;
+}
+.board__calling {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: var(--amber);
+  color: var(--board);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.board__ticker {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 94%, transparent);
+}
+.board__ticker-run {
+  width: max-content;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber);
+  white-space: nowrap;
+}
+.js:not(.is-calm) .board__ticker-run {
+  animation-name: ticker;
+  animation-duration: 48s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+/* at rest (no scripts, reduced motion) the run starts on a whole word: only its far end fades */
+:is(.no-js, .is-calm) .board__ticker {
+  mask-image: linear-gradient(90deg, #000 94%, transparent);
+}
+/* the board holds still while you read it (pointer over it, or keyboard focus on its table), and its loops rest
+   while they are off screen; hero.js holds the rows and the clock the same way */
+.board:is(:hover, :focus-within) :is(.board__ticker-run, .board__rem .flap__row),
+.board:is(:hover, :focus-within) .board__row::before,
+.board__foot.is-off .board__ticker-run,
+.board__row.is-off .board__rem .flap__row,
+.board__row.is-off::before {
+  animation-play-state: paused;
+}
+.hero__caption {
+  margin-top: 22px;
+  text-align: center;
+}
+.hero__caption-hint {
+  color: var(--quiet);
+}
+
+/* the layouts, by the room the stage has: five columns; four (the line goes); then time and destination, with the
+   status as a lamp. A column with no room is only visually hidden: it stays in the table. */
+@container board (max-width: 939px) {
+  .board {
+    --cells: 34;
+    --cols: 4;
+    --pad: 22px;
+  }
+  .board__line {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@container board (max-width: 648px) {
+  .board {
+    --cells: 21;
+    --cols: 2;
+    --col-gap: 12px;
+    --pad: 14px;
+    --row-pad: 14px;
+    padding-top: 16px;
+  }
+  .board__plat,
+  .board__rem {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .board__row {
+    padding-left: 12px;
+  }
+  .board__cols {
+    padding-left: 12px;
+  }
+  /* the remark becomes a lamp at the start of the row, told apart by its shape as well as its colour: a ring on
+     time, a lit lamp boarding (it breathes), a bar delayed, a tick shipped */
+  .board__row::before {
+    left: 0;
+    width: 7px;
+    height: 7px;
+    margin-top: -3.5px;
+    opacity: 1;
+    scale: 1;
+    box-shadow: inset 0 0 0 1.5px #a9dcb5;
+    background: none;
+    transition: none;
+  }
+  .board__row[data-status="boarding"]::before {
+    box-shadow: none;
+    background: var(--amber);
+  }
+  .js:not(.is-calm) .board__row[data-status="boarding"]::before {
+    animation-name: boarding;
+    animation-duration: 1.6s;
+    animation-timing-function: steps(1);
+    animation-iteration-count: infinite;
+  }
+  .js:not(.is-calm) .board__row[data-status="boarding"] .board__rem .flap__row {
+    animation-name: none;
+  }
+  .board__row[data-status="delayed"]::before {
+    height: 2px;
+    margin-top: -1px;
+    border-radius: 1px;
+    box-shadow: none;
+    background: #ff9a82;
+  }
+  .board__row[data-status="shipped"]::before {
+    left: 2px;
+    width: 3px;
+    height: 7px;
+    margin-top: -5px;
+    border-radius: 0;
+    box-shadow: none;
+    border: solid #a59682;
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+  }
+  .board__name {
+    font-size: 21px;
+  }
+  .board__sub {
+    display: none;
+  }
+  /* the clock steps down with the rows, so it still heads the board rather than shouting over it */
+  .board__clock {
+    --flap-h: 24px;
+  }
+}
+@media (max-width: 560px) {
+  .hero__title {
+    max-width: none;
+  }
+  .hero__actions .btn {
+    width: 100%;
+  }
+  .hero__actions {
+    width: 100%;
+  }
+}
+@media (max-width: 400px) {
+  /* a phone's measure: the pill keeps to one line and the headline to its two */
+  .hero__pill {
+    gap: 8px;
+    padding-left: 12px;
+    font-size: 12px;
+  }
+  .hero__pill-link {
+    padding: 0 8px;
+  }
+  .hero__title {
+    font-size: clamp(36px, 12.4vw, 48px);
+  }
+}
+/* on touch, the "What's new" chip answers a finger-sized tap, not just its 24px capsule */
+@media (max-width: 720px), (pointer: coarse) {
+  .hero__pill-link {
+    position: relative;
+  }
+  .hero__pill-link::before {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+  }
+}
+
+/* ── 21-proof.css ── */
+/* Proof: who runs on Meridian, as a line of crests drifting past like the names of stations from a window. The
+   drift hurries with the scroll and leans with its speed. */
+
+.proof {
+  padding: clamp(24px, 4vw, 40px) 0 clamp(80px, 10vw, 128px);
+}
+.proof__head {
+  text-align: center;
+}
+.proof__title {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--muted);
+  max-width: 520px;
+  margin-inline: auto;
+}
+.proof__count {
+  font-weight: 600;
+  color: var(--ink);
+}
+.proof__track {
+  margin-top: 30px;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.proof__run {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+.proof__run li {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 clamp(22px, 3vw, 38px);
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  font-variant: small-caps;
+  color: #5d5148;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out);
+}
+.proof__run li:hover {
+  color: var(--ink);
+}
+.proof__mark {
+  width: 17px;
+  height: 17px;
+  color: var(--sepia-2);
+}
+/* the drift can be held, by keyboard and touch as well as by a pointer resting on it (shown by proof.js, which
+   drives the drift; with no drift there is nothing to hold) */
+.proof__foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.proof__hold {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 26px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition:
+    color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+.proof__hold:hover {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.proof__hold[hidden] {
+  display: none;
+}
+.proof__hold-icon {
+  width: 9px;
+  height: 9px;
+  fill: currentColor;
+}
+.proof__hold-play,
+.proof__hold.is-held .proof__hold-pause {
+  display: none;
+}
+.proof__hold.is-held .proof__hold-play {
+  display: inline;
+}
+/* without the drift (no scripts, reduced motion) the names wrap, centred, and the copies go */
+:is(.no-js, .is-calm) .proof__track {
+  mask-image: none;
+}
+:is(.no-js, .is-calm) .proof__run {
+  width: auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 14px;
+  padding-inline: var(--gutter);
+}
+:is(.no-js, .is-calm) .proof__run li[aria-hidden] {
+  display: none;
+}
+:is(.no-js, .is-calm) .proof__foot {
+  display: none;
+}
+
+/* ── 30-platform.css ── */
+/* Platform: one timetable for every project. A mock of the app (Harbour launch) with three views on a tablist —
+   the project as a line of stations, as a timetable against the calendar, and as platforms of cards — and three
+   points under it. js/platform.js drives the tabs, the stations, the board's cards, Mira's cursor and the clocks. */
+
+.platform {
+  --pf-ink: var(--ink);
+  overflow: clip;
+}
+.platform__aside {
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+}
+/* what 3.0 brings, where the hero's "What's new" lands */
+.platform__new {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  max-width: 560px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line-strong);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.platform__new-tag {
+  flex: none;
+  padding: 3px 8px 2px;
+  border-radius: 5px;
+  background: var(--sepia-wash);
+  box-shadow: inset 0 0 0 1px var(--sepia-4);
+  color: var(--sepia);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ── small parts the mock shares ── */
+.platform .avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  background: #e8dccf;
+  color: var(--sepia-ink);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 0 1.5px var(--paper);
+}
+.platform .avatar--ml {
+  background: #dde3d7;
+  color: #2c3a2c;
+}
+.platform .avatar--tr {
+  background: #e9ded0;
+}
+.platform .avatar--sh {
+  background: #e4dbe1;
+  color: #3a2a35;
+}
+.platform .avatar--id {
+  background: #f0e5c8;
+  color: #4a3a12;
+}
+.platform .tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 5px;
+  background: var(--sepia-wash);
+  color: var(--sepia);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.platform .tag--go {
+  background: var(--go-soft);
+  color: var(--go-ink);
+}
+.platform .tag--live {
+  background: var(--ink);
+  color: #fff;
+}
+.platform .tag--quiet {
+  background: var(--paper-3);
+  color: var(--muted);
+}
+
+/* ── the window ── */
+.platform__stage {
+  position: relative;
+}
+/* a sheet of paper under the window, a little wider, like a mount */
+.platform__stage::before {
+  content: "";
+  position: absolute;
+  inset: 48px -28px -28px;
+  border-radius: 24px;
+  background:
+    repeating-linear-gradient(-45deg, rgba(74, 45, 27, 0.045) 0 1px, transparent 1px 7px),
+    var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  z-index: -1;
+}
+.platform__app {
+  position: relative;
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-lg);
+  overflow: hidden;
+  isolation: isolate;
+}
+.platform__bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 44px;
+  padding: 0 14px 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(var(--paper), var(--paper-2));
+}
+.platform__dots {
+  display: inline-flex;
+  gap: 7px;
+}
+.platform__dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d8c6b4;
+  box-shadow: inset 0 0 0 0.5px rgba(46, 26, 14, 0.25);
+}
+.platform__dots i:nth-child(2) {
+  background: #c3a78e;
+}
+.platform__dots i:nth-child(3) {
+  background: #a3836b;
+}
+.platform__where {
+  font-size: 11.5px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.platform__where span:first-child {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.platform__bar-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.platform__aboard {
+  display: inline-flex;
+}
+.platform__aboard .avatar + .avatar {
+  margin-left: -6px;
+}
+.platform__now {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.platform__now time {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.platform__body {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 488px;
+}
+
+/* ── the sidebar ── */
+.platform__side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 12px 16px 14px;
+  background: var(--paper-2);
+  border-right: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.platform__search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 6px 0 11px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--muted);
+  font-size: 13px;
+}
+.platform__side-label {
+  margin: 10px 0 4px 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.platform__lines,
+.platform__teams {
+  display: grid;
+  gap: 1px;
+}
+.platform__lines li,
+.platform__teams li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--text);
+}
+.platform__teams li {
+  grid-template-columns: 18px 1fr;
+}
+.platform__teams .avatar {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  font-size: 9px;
+  box-shadow: none;
+}
+.platform__lines li > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.platform__lines .mono {
+  font-size: 11px;
+  color: var(--muted);
+}
+.platform__lines li.is-current {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
+}
+/* each line has its own way of being drawn, as on an old railway map */
+.line-mark {
+  position: relative;
+  width: 18px;
+  height: 10px;
+}
+.line-mark::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 2px;
+  background: var(--sepia);
+}
+.line-mark::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 1.5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--sepia);
+}
+.line-mark--dash::before {
+  background: repeating-linear-gradient(90deg, var(--sepia) 0 3px, transparent 3px 5px);
+}
+.line-mark--double::before {
+  top: 3px;
+  height: 4px;
+  background: linear-gradient(var(--sepia), var(--sepia)) top / 100% 1px no-repeat, linear-gradient(var(--sepia), var(--sepia)) bottom / 100% 1px no-repeat;
+}
+.line-mark--dot::before {
+  background: radial-gradient(circle, var(--sepia) 1px, transparent 1.3px) 0 50% / 4px 4px repeat-x;
+}
+.line-mark--thin::before {
+  top: 4.5px;
+  height: 1px;
+}
+.platform__signal {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 8px 0;
+  border-top: 1px dashed var(--line-strong);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.platform__lamp {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--go);
+  box-shadow: 0 0 0 3px var(--go-soft);
+}
+
+/* ── the main pane: tabs and views ── */
+.platform__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.platform__tabsbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 56px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.platform__tabs {
+  position: relative;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.platform__tabs [role="tab"] {
+  position: relative;
+  z-index: 1;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: color var(--dur) var(--ease-out);
+}
+.platform__tabs [role="tab"]:hover,
+.platform__tabs [role="tab"][aria-selected="true"] {
+  color: var(--ink);
+}
+/* without the sliding ink, the chosen tab carries its own paper */
+.platform__tabs:not(.has-ink) [role="tab"][aria-selected="true"] {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
+}
+.platform__tab-ink {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: calc(100% - 6px);
+  width: var(--w, 0);
+  transform: translateX(var(--x, 0));
+  border-radius: 7px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
+  transition:
+    transform 0.55s var(--ease-out),
+    width 0.55s var(--ease-out);
+  opacity: 0;
+}
+.platform__tabs.has-ink .platform__tab-ink {
+  opacity: 1;
+}
+.platform__status {
+  height: 28px;
+  font-size: 12.5px;
+}
+.no-js .platform__tabs {
+  display: none;
+}
+.platform__views {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.platform__view {
+  padding: 22px 24px 24px;
+}
+.platform__view:focus-visible {
+  outline-offset: -4px;
+}
+/* the three views share one cell, so the window keeps the tallest one's height whichever is shown */
+.js .platform__views {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.js .platform__view {
+  grid-area: 1 / 1;
+}
+.js .platform__view:not(.is-active) {
+  visibility: hidden;
+}
+.no-js .platform__view + .platform__view {
+  border-top: 1px solid var(--line);
+}
+
+/* ── Line ── */
+.pl-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.pl-kicker {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pl-eta {
+  margin-top: 6px;
+  font-family: var(--serif);
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: 500;
+  color: var(--ink-2);
+  letter-spacing: -0.01em;
+}
+.pl-eta b {
+  font-weight: 650;
+  color: var(--ink);
+}
+.pl-left {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pl-left span {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.pl-scroll {
+  margin: 0 -24px;
+  padding: 0 24px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.pl-track {
+  --at: 0.55;
+  position: relative;
+  min-width: 540px;
+  height: 128px;
+  margin: 22px 40px 0;
+}
+/* two rails and their sleepers; the run so far in ink, the line ahead in pencil */
+.pl-rail,
+.pl-rail__done {
+  position: absolute;
+  top: 40px;
+  height: 9px;
+  background:
+    linear-gradient(var(--rail, var(--sepia-4)), var(--rail, var(--sepia-4))) top / 100% 1.5px no-repeat,
+    linear-gradient(var(--rail, var(--sepia-4)), var(--rail, var(--sepia-4))) bottom / 100% 1.5px no-repeat,
+    repeating-linear-gradient(90deg, var(--sleeper, var(--sepia-4)) 0 1.5px, transparent 1.5px 6px);
+}
+.pl-rail {
+  left: -24px;
+  right: -24px;
+}
+.pl-rail__done {
+  --rail: var(--sepia-ink);
+  --sleeper: var(--sepia-3);
+  top: 0;
+  left: 24px;
+  width: calc(var(--at) * (100% - 48px));
+  transition: width 1.2s var(--ease-out);
+}
+.pl-engine {
+  position: absolute;
+  top: 22px;
+  left: calc(var(--at) * 100%);
+  width: 42px;
+  height: 21px;
+  color: var(--sepia-ink);
+  transform: translateX(-90%);
+  transition: left 1.2s var(--ease-out);
+}
+.pl-engine svg {
+  width: 100%;
+  height: 100%;
+}
+.pl-puff {
+  position: absolute;
+  right: 5px;
+  top: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--sepia-2);
+  opacity: 0;
+}
+.platform.is-on .pv-line.is-active .pl-puff {
+  animation: pl-puff 1.8s var(--ease-out) infinite;
+}
+@keyframes pl-puff {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.5);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-16px, -14px) scale(1.9);
+  }
+}
+.pl-stations li {
+  position: absolute;
+  top: 0;
+  left: calc(var(--x) * 100%);
+  transform: translateX(-50%);
+}
+.pl-stations button {
+  display: grid;
+  justify-items: center;
+  padding: 0 4px 4px;
+  border-radius: 8px;
+  text-align: center;
+}
+.pl-dot {
+  position: relative;
+  width: 15px;
+  height: 15px;
+  margin-top: 37px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--sepia-3);
+  transition:
+    scale 0.4s var(--ease-back),
+    box-shadow var(--dur) var(--ease-out);
+}
+.is-done .pl-dot {
+  background: var(--sepia-ink);
+  box-shadow: none;
+}
+.is-done .pl-dot::after {
+  content: "";
+  position: absolute;
+  left: 4.6px;
+  top: 3.4px;
+  width: 4px;
+  height: 6.5px;
+  border: solid #fff;
+  border-width: 0 1.6px 1.6px 0;
+  rotate: 42deg;
+}
+.is-current .pl-dot {
+  box-shadow: inset 0 0 0 2.5px var(--ink), 0 0 0 4px var(--paper), 0 0 0 5px var(--line-strong);
+}
+.platform.is-on .pv-line.is-active .is-current .pl-dot::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  animation: pl-ring 2.4s var(--ease-out) infinite;
+}
+@keyframes pl-ring {
+  0% {
+    opacity: 0.6;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 2.4;
+  }
+}
+.is-end .pl-dot {
+  border-radius: 4px;
+  rotate: 45deg;
+  width: 14px;
+  height: 14px;
+}
+.pl-name {
+  margin-top: 14px;
+  font-family: var(--serif);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+  white-space: nowrap;
+  background: linear-gradient(currentColor, currentColor) 50% 100% / 0 1px no-repeat;
+  transition:
+    color var(--dur) var(--ease-out),
+    background-size 0.45s var(--ease-out);
+}
+.pl-stations li:not(.is-done, .is-current) .pl-name {
+  color: var(--muted);
+}
+.pl-date {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.pl-stations button:hover .pl-dot,
+.pl-stations button:focus-visible .pl-dot {
+  scale: 1.2;
+}
+.pl-stations button:hover .pl-name,
+.pl-stations button[aria-pressed="true"] .pl-name {
+  color: var(--sepia);
+  background-size: 100% 1px;
+}
+.pl-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 10px 32px;
+  margin-top: 6px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line-strong);
+}
+.pl-detail__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.pl-detail__name {
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+.pl-detail__meta {
+  flex-basis: 100%;
+  order: 3;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.pl-detail__status {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--ink);
+  color: #fff;
+  translate: 0 -3px;
+}
+.pl-detail__status[data-state="done"] {
+  background: var(--go-soft);
+  color: var(--go-ink);
+}
+.pl-detail__status[data-state="next"] {
+  background: var(--paper-3);
+  color: var(--muted);
+}
+.pl-detail__who {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.pl-stops {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  /* four rows whatever the station, so a shorter list never moves the page */
+  grid-template-rows: repeat(4, minmax(1lh, auto));
+  align-content: start;
+  gap: 7px;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.pl-stops li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pl-stops li.is-done {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--sepia-3);
+}
+.pl-check {
+  position: relative;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.5px var(--sepia-3);
+}
+.is-done > .pl-check {
+  background: var(--sepia-ink);
+  box-shadow: none;
+}
+.is-done > .pl-check::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 2.4px;
+  width: 4px;
+  height: 7px;
+  border: solid #fff;
+  border-width: 0 1.6px 1.6px 0;
+  rotate: 42deg;
+}
+.pl-detail.is-swapping > * {
+  animation: pl-swap 0.5s var(--ease-out);
+}
+@keyframes pl-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ── Timetable ── */
+.tt-scroll {
+  margin: -4px -24px -6px;
+  padding: 4px 24px 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.tt-inner {
+  position: relative;
+  min-width: 720px;
+}
+.tt {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.tt th,
+.tt td {
+  padding: 0 10px;
+  text-align: left;
+  font-weight: inherit;
+}
+.tt thead th {
+  height: 30px;
+  padding-bottom: 6px;
+  vertical-align: bottom;
+  border-bottom: 1px solid var(--line-strong);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tt tbody tr {
+  height: 41px;
+  border-bottom: 1px dashed var(--line);
+}
+.tt__due {
+  width: 72px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+th.tt__stop {
+  color: var(--ink);
+  font-weight: 500;
+  white-space: nowrap;
+  /* dotted leaders, as in a printed timetable */
+  background: radial-gradient(circle, var(--sepia-3) 0.75px, transparent 1px) 0 calc(50% + 5px) / 5px 4px repeat-x;
+  background-clip: content-box;
+}
+th.tt__stop span {
+  padding-right: 8px;
+  background: var(--paper);
+}
+.tt thead th.tt__stop {
+  background: none;
+}
+.tt__who {
+  width: 52px;
+}
+.tt__state {
+  width: 104px;
+}
+.tt__lane {
+  position: relative;
+  width: 44%;
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 7));
+  background-clip: content-box;
+}
+.tt thead .tt__lane {
+  background: none;
+}
+.tt__weeks {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.tt__bar,
+.tt__station {
+  position: absolute;
+  top: 50%;
+  left: calc(10px + var(--a) * (100% - 20px));
+}
+.tt__bar {
+  --done: 1;
+  width: calc((var(--b) - var(--a)) * (100% - 20px));
+  height: 11px;
+  margin-top: -5.5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--sepia-ink) calc(var(--done) * 100%), transparent 0),
+    repeating-linear-gradient(-45deg, var(--sepia-4) 0 1.2px, transparent 1.2px 4px);
+  box-shadow: inset 0 0 0 1px var(--sepia-ink);
+  transform-origin: 0 50%;
+}
+tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
+  --done: 0;
+  box-shadow: inset 0 0 0 1px var(--sepia-3);
+}
+.is-arrived .tt__bar {
+  background: var(--sepia-ink);
+}
+.is-transit .tt__bar,
+.is-boarding .tt__bar {
+  background: linear-gradient(90deg, var(--sepia-2) calc(var(--done) * 100%), transparent 0),
+    repeating-linear-gradient(-45deg, var(--sepia-4) 0 1.2px, transparent 1.2px 4px);
+  box-shadow: inset 0 0 0 1px var(--sepia-2);
+}
+.is-boarding .tt__bar {
+  background: linear-gradient(90deg, var(--ink) calc(var(--done) * 100%), transparent 0),
+    repeating-linear-gradient(-45deg, var(--sepia-4) 0 1.2px, transparent 1.2px 4px);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.tt__station {
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  rotate: 45deg;
+  border-radius: 2px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.8px var(--sepia-3);
+}
+.is-arrived .tt__station {
+  background: var(--sepia-ink);
+  box-shadow: none;
+}
+.is-end .tt__station {
+  box-shadow: inset 0 0 0 1.8px var(--ink), 0 0 0 2.5px var(--paper), 0 0 0 3.5px var(--sepia-3);
+}
+.tt__now {
+  position: absolute;
+  top: 30px;
+  bottom: 0;
+  left: calc(56% + 10px + var(--now) * (44% - 20px));
+  width: 1px;
+  background: var(--signal);
+  pointer-events: none;
+}
+.tt__now::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+.tt__now span {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--signal);
+  color: #fff;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ── Board ── */
+.js .pv-board {
+  display: flex;
+  flex-direction: column;
+}
+.js .pv-board .bd-scroll {
+  flex: 1;
+  display: grid;
+}
+.bd-scroll {
+  margin: -4px -24px -6px;
+  padding: 4px 24px 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.bd {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(170px, 1fr));
+  gap: 12px;
+  min-width: 720px;
+}
+.bd__col {
+  min-height: 350px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.bd__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 2px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+/* the platform number, an enamel sign */
+.bd__no {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--sepia-ink);
+  color: var(--paper);
+  font-size: 11px;
+  box-shadow: inset 0 0 0 1.5px var(--sepia-ink), inset 0 0 0 2.5px rgba(255, 255, 255, 0.35);
+}
+.bd__count {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.bd__cards {
+  display: grid;
+  gap: 8px;
+}
+.bd__card {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 10px 11px;
+  border-radius: 9px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
+  font-size: 13.5px;
+}
+.bd__title {
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.bd__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bd__card.is-moving {
+  z-index: 3;
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-lg);
+}
+/* a rubber stamp, the moment a card arrives */
+.bd__stamp {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  padding: 2px 6px 1px;
+  border: 1.5px solid var(--go);
+  border-radius: 4px;
+  color: var(--go);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  rotate: -8deg;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+/* what Mira is looking at */
+.bd__card,
+.tt__bar,
+.tt__station {
+  transition: box-shadow 0.4s var(--ease-out), outline-color 0.4s var(--ease-out);
+}
+.bd__card.is-peer {
+  box-shadow: inset 0 0 0 1.5px var(--sepia-2), var(--shadow);
+}
+.tt__bar.is-peer,
+.tt__station.is-peer {
+  outline: 1.5px solid var(--sepia-2);
+  outline-offset: 3px;
+}
+.pl-stations button.is-peer .pl-name {
+  color: var(--sepia);
+}
+
+/* ── Mira's cursor ── */
+.platform__peer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  display: none;
+  align-items: flex-start;
+  pointer-events: none;
+  transform: translate(var(--px, 60%), var(--py, 220px));
+  transition: transform 1.9s cubic-bezier(0.45, 0.05, 0.25, 1);
+}
+.platform.has-peer .platform__peer {
+  display: flex;
+}
+.platform__peer svg {
+  width: 15px;
+  height: 19px;
+  fill: var(--sepia);
+  stroke: #fff;
+  stroke-width: 1.2;
+  filter: drop-shadow(0 2px 3px rgba(46, 26, 14, 0.25));
+}
+.platform__peer span {
+  margin: 15px 0 0 -2px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--sepia);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+
+/* ── the points under the window ── */
+.platform__points {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px;
+  margin-top: clamp(64px, 8vw, 104px);
+}
+.platform__points .h3 {
+  margin: 18px 0 8px;
+}
+.platform__icon {
+  width: 46px;
+  height: 46px;
+  overflow: visible;
+}
+.platform__icon .i-rail {
+  fill: none;
+  stroke: var(--sepia);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.platform__icon .i-hatch {
+  fill: none;
+  stroke: var(--sepia-3);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+.platform__icon .i-station {
+  fill: var(--paper);
+  stroke: var(--sepia);
+  stroke-width: 1.5;
+}
+.platform__icon .i-station--now {
+  fill: var(--sepia);
+}
+
+/* ── smaller screens ── */
+@media (max-width: 1100px) {
+  .platform__body {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .platform__aboard {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .platform__body {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .platform__side {
+    display: none;
+  }
+  .platform__stage::before {
+    inset: 32px -12px -16px;
+  }
+  .platform__points {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    max-width: 520px;
+  }
+}
+@media (max-width: 720px) {
+  .platform__bar {
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+  }
+  .platform__where {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .platform__now > span:not(.dot) {
+    display: none;
+  }
+  .platform__tabsbar {
+    height: 60px;
+    padding: 0 12px;
+  }
+  /* a fingertip's height on a phone */
+  .platform__tabs [role="tab"] {
+    height: 40px;
+  }
+  .platform__status {
+    display: none;
+  }
+  .no-js .platform__tabsbar {
+    display: none;
+  }
+  .platform__view {
+    padding: 18px 16px 18px;
+  }
+  .pl-scroll,
+  .tt-scroll,
+  .bd-scroll {
+    margin-inline: -16px;
+    padding-inline: 16px;
+    /* the views scroll sideways inside the window: a soft edge says there is more */
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  }
+  /* the mask would cut away a ring drawn outside the box: it is drawn inside */
+  .pl-scroll:focus-visible,
+  .tt-scroll:focus-visible,
+  .bd-scroll:focus-visible {
+    outline-offset: -4px;
+  }
+  .pl-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .pl-eta {
+    font-size: 21px;
+  }
+  .pl-detail {
+    grid-template-columns: 1fr;
+  }
+  .pl-stops {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .platform__peer {
+    display: none !important;
+  }
+}
+/* without the script the stations are a picture of the line, not controls */
+.no-js .pl-stations button {
+  cursor: default;
+  pointer-events: none;
+}
+
+/* ── 40-workflows.css ── */
+/* Workflows: plan, track, deliver — station to station. On a wide screen the section pins and the scroll drives a
+   journey across an engraved plate: the line is surveyed, laid ahead of the train, and the footer's engine runs it
+   from station to station; each station's card comes up as the train pulls in, and the signal drops from red to
+   clear. Narrow screens, reduced motion and no script get the four stations as a list, everything at rest. */
+
+.workflows {
+  overflow: clip;
+}
+.workflows__pin {
+  position: relative;
+}
+
+/* ── the plate ── */
+.workflows__stage {
+  display: grid;
+  gap: clamp(20px, 2.4vw, 32px);
+}
+.workflows__plate {
+  position: relative;
+  aspect-ratio: 1200 / 280;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow);
+  overflow: hidden;
+  isolation: isolate;
+}
+/* the plate's double rule, as on an engraving */
+.workflows__plate::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px rgba(74, 45, 27, 0.16);
+  pointer-events: none;
+  z-index: 3;
+}
+.workflows__svg,
+.workflows__train {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.workflows__svg {
+  overflow: visible;
+}
+.workflows__train {
+  z-index: 2;
+  pointer-events: none;
+}
+.wf-survey {
+  fill: none;
+  stroke: var(--sepia-4);
+  stroke-width: 1.2;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+}
+.wf-laid {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 44;
+}
+.wf-ballast {
+  fill: none;
+  stroke: var(--sepia-3);
+  stroke-width: 8;
+  stroke-dasharray: 0.1 3.2;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.wf-sleepers {
+  fill: none;
+  stroke: var(--sepia-2);
+  stroke-width: 15;
+  stroke-dasharray: 2.6 6.4;
+}
+.wf-rails {
+  fill: none;
+  stroke: var(--sepia-ink);
+  stroke-width: 9;
+}
+.wf-rails-gap {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 6.2;
+}
+.wf-stop circle {
+  fill: var(--paper);
+  stroke: var(--sepia-ink);
+  stroke-width: 2.2;
+}
+.wf-stop .wf-stop__in {
+  fill: var(--sepia-ink);
+  stroke: none;
+  transform: scale(0);
+  transition: transform 0.5s var(--ease-back);
+}
+.wf-stop.is-reached .wf-stop__in {
+  transform: none;
+}
+.wf-stop.is-here > circle:first-child {
+  stroke-width: 2.8;
+}
+.wf-semaphore__post,
+.wf-semaphore__ladder,
+.wf-semaphore__frame {
+  fill: none;
+  stroke: var(--sepia-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wf-semaphore__post {
+  fill: var(--sepia-ink);
+}
+.wf-semaphore__ladder {
+  stroke-width: 1;
+  stroke: var(--sepia-2);
+}
+.wf-semaphore__arm {
+  transform-origin: 0 -72px;
+  transform: rotate(var(--arm, 40deg));
+  transition: transform 0.9s var(--ease-back);
+}
+.wf-semaphore__blade {
+  fill: var(--signal);
+  stroke: var(--sepia-ink);
+  stroke-width: 1.4;
+}
+.wf-semaphore__stripe {
+  stroke: #fff;
+  stroke-width: 3;
+}
+.wf-semaphore__glass {
+  fill: var(--sig-lamp, var(--go));
+  stroke: var(--sepia-ink);
+  stroke-width: 1.4;
+  transition: fill 0.4s var(--ease-out);
+}
+.wf-semaphore__pivot {
+  fill: var(--paper);
+  stroke: var(--sepia-ink);
+  stroke-width: 1.2;
+}
+.workflows.is-red .wf-semaphore {
+  --arm: 0deg;
+  --sig-lamp: var(--signal);
+}
+.wf-tag {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  translate: -50% 18px;
+  padding: 3px 8px 3px 7px;
+  border-radius: 6px;
+  background: var(--paper);
+  font-family: var(--serif);
+  font-size: clamp(14px, 1.25vw, 17px);
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  z-index: 1;
+}
+.wf-tag b {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.workflows__caption,
+.workflows__date {
+  position: absolute;
+  top: 22px;
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  z-index: 3;
+}
+.workflows__caption {
+  left: 26px;
+}
+.workflows__caption span {
+  color: var(--sepia);
+  margin-right: 8px;
+}
+.workflows__date {
+  right: 26px;
+  color: var(--ink-2);
+}
+.workflows__date::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--sepia-3);
+  vertical-align: 1px;
+}
+
+/* ── the stations, as cards ── */
+.workflows__steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 22px);
+}
+.wf-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-sm);
+  transition:
+    opacity 0.6s var(--ease-out),
+    transform 0.7s var(--ease-out),
+    box-shadow 0.6s var(--ease-out);
+}
+.wf-step__head {
+  display: grid;
+  gap: 2px;
+}
+.wf-step__dot {
+  display: none;
+}
+.wf-step__no {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.wf-step__name {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.wf-step__text {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.wf-ui {
+  margin-top: auto;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12.5px;
+}
+/* while the journey runs: what is ahead waits (its picture in pencil), what is here comes up, what is past settles */
+.wf-ui,
+.wf-step__name {
+  transition:
+    opacity 0.6s var(--ease-out),
+    filter 0.6s var(--ease-out),
+    color 0.6s var(--ease-out);
+}
+.workflows.is-running .wf-step:not(.is-here, .is-past) {
+  transform: translateY(8px);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.workflows.is-running .wf-step:not(.is-here, .is-past) .wf-ui {
+  opacity: 0.42;
+  filter: grayscale(1);
+}
+.workflows.is-running .wf-step:not(.is-here, .is-past) .wf-step__name {
+  color: var(--muted);
+}
+.workflows.is-running .wf-step.is-here {
+  transform: translateY(-4px);
+  box-shadow: inset 0 0 0 1.5px var(--sepia-3), var(--shadow-lg);
+}
+.workflows.is-running .wf-step.is-here::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  width: 1px;
+  height: 10px;
+  background: var(--sepia-3);
+}
+
+/* Plan: a roadmap */
+.wf-plan {
+  display: grid;
+  gap: 7px;
+}
+.wf-plan__months,
+.wf-plan__row {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  align-items: center;
+}
+.wf-plan__months {
+  grid-template-columns: 66px repeat(3, 1fr);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.wf-plan__months span:first-child {
+  grid-column: 2;
+}
+.wf-plan__row > span:first-child {
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-plan__lane {
+  position: relative;
+  height: 16px;
+  background: repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px calc(100% / 3));
+}
+.wf-plan__lane i {
+  position: absolute;
+  top: 7px;
+  left: calc(var(--a) * 100%);
+  width: calc((var(--b) - var(--a)) * 100%);
+  height: 2px;
+  background: var(--sepia-ink);
+  transform-origin: 0 50%;
+}
+.wf-plan__lane i.is-dash {
+  background: repeating-linear-gradient(90deg, var(--sepia-ink) 0 5px, transparent 5px 8px);
+}
+.wf-plan__lane i.is-thin {
+  top: 7.5px;
+  height: 1px;
+}
+.wf-plan__lane b {
+  position: absolute;
+  top: 4px;
+  left: calc(var(--x) * 100%);
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.8px var(--sepia-ink);
+}
+/* Track: live status */
+.wf-track {
+  display: grid;
+  gap: 8px;
+}
+.wf-track__row {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  grid-template-areas: "av name pct" "av bar bar";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 3px;
+}
+.wf-av {
+  grid-area: av;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e9ded0;
+  color: var(--sepia-ink);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  font-weight: 600;
+}
+.wf-av--sh {
+  background: #e4dbe1;
+  color: #3a2a35;
+}
+.wf-track__name {
+  grid-area: name;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.wf-track__row b {
+  grid-area: pct;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.wf-track__bar {
+  grid-area: bar;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--paper-4);
+  overflow: hidden;
+}
+.wf-track__bar i {
+  display: block;
+  height: 100%;
+  width: calc(var(--p) * 100%);
+  background: var(--sepia-ink);
+  border-radius: inherit;
+  transform-origin: 0 50%;
+}
+.wf-track__live {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* Signal: a blocker, then clear */
+.wf-sig {
+  display: grid;
+  gap: 8px;
+}
+.wf-sig__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.wf-sig__lamp {
+  display: grid;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 7px;
+  background: var(--sepia-ink);
+  flex: none;
+}
+.wf-sig__lamp i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #4a3a30;
+  transition:
+    background 0.4s var(--ease-out),
+    box-shadow 0.4s var(--ease-out);
+}
+.wf-sig[data-state="red"] .wf-sig__lamp i:first-child {
+  background: var(--signal);
+  box-shadow: 0 0 8px 1px rgba(194, 65, 43, 0.7);
+}
+.wf-sig[data-state="clear"] .wf-sig__lamp i:last-child {
+  background: #5fbf86;
+  box-shadow: 0 0 8px 1px rgba(95, 191, 134, 0.6);
+}
+.wf-sig__msg {
+  display: grid;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.wf-sig__meta {
+  display: grid;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.wf-sig__msg > span,
+.wf-sig__meta > span {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.45s var(--ease-out),
+    transform 0.55s var(--ease-out);
+}
+.wf-sig__red b {
+  color: var(--signal);
+  font-weight: 600;
+}
+.wf-sig__go b {
+  color: var(--go);
+  font-weight: 600;
+}
+.wf-sig[data-state="red"] .wf-sig__go,
+.wf-sig[data-state="clear"] .wf-sig__red {
+  opacity: 0;
+  transform: translateY(5px);
+}
+.wf-sig__held {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.wf-sig__held span {
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  background: var(--go-soft);
+  color: var(--go-ink);
+  transition:
+    background 0.4s var(--ease-out),
+    color 0.4s var(--ease-out);
+}
+.wf-sig[data-state="red"] .wf-sig__held span {
+  background: var(--signal-soft);
+  color: var(--signal-ink);
+}
+.wf-sig__held span:nth-child(2) {
+  transition-delay: 0.08s;
+}
+.wf-sig__held span:nth-child(3) {
+  transition-delay: 0.16s;
+}
+
+/* Deliver: the arrivals board and the notes */
+.wf-deliver {
+  display: grid;
+  gap: 10px;
+}
+.wf-deliver__board {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 8px 8px 8px 10px;
+  border-radius: 8px;
+  background: var(--board);
+}
+.wf-deliver__line {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--flap-dim);
+  white-space: nowrap;
+}
+.wf-deliver__flap {
+  --flap-h: 21px;
+}
+.wf-deliver__flap:not(.flap) {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--flap);
+}
+.wf-deliver__notes {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.wf-deliver__notes li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wf-tick {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--go);
+}
+.wf-tick::after {
+  content: "";
+  position: absolute;
+  left: 4.8px;
+  top: 2.6px;
+  width: 3.6px;
+  height: 6.4px;
+  border: solid #fff;
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 42deg;
+}
+
+.workflows__head {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+}
+@media (max-width: 860px) {
+  .workflows__head {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── pinned (wide, with motion, where it fits: workflows.js measures): the head and the stage share one screen ── */
+.workflows.is-pinned {
+  padding-block: 0;
+  /* the frame clears the header itself: a link or deep link lands on the pin's start, not the page's
+     scroll-padding (header + 12px, 01-base) above it */
+  scroll-margin-top: calc(-1 * (var(--header-h) + 12px));
+}
+.workflows.is-pinned .workflows__pin {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  /* the header comes back on the way up: the frame starts below it */
+  padding-top: calc(var(--header-h) + clamp(12px, 2vh, 28px));
+  padding-bottom: clamp(20px, 3vh, 40px);
+}
+.workflows.is-pinned .workflows__head {
+  margin-bottom: clamp(20px, 3.2vh, 40px);
+}
+.workflows.is-pinned .workflows__head .title {
+  font-size: clamp(36px, min(4.2vw, 6.2vh), 64px);
+}
+.workflows.is-pinned .workflows__head .lede {
+  font-size: min(18px, 2.1vh);
+}
+.workflows.is-pinned .workflows__stage {
+  gap: clamp(16px, 2.4vh, 28px);
+}
+/* a laptop's short screen keeps the pin: the frame tightens its spacing rather than lose its foot */
+@media (max-height: 860px) {
+  .workflows.is-pinned .workflows__pin {
+    padding-top: calc(var(--header-h) + 10px);
+    padding-bottom: 16px;
+  }
+  .workflows.is-pinned .workflows__head {
+    margin-bottom: 16px;
+  }
+  .workflows.is-pinned .workflows__head .title {
+    font-size: clamp(34px, min(4.2vw, 5.4vh), 64px);
+  }
+  .workflows.is-pinned .workflows__stage {
+    gap: 14px;
+  }
+  .workflows.is-pinned .wf-step {
+    gap: 8px;
+    padding: 12px 14px 14px;
+  }
+}
+
+/* ── narrow: the four stations as a list along a rail ── */
+@media (max-width: 899px) {
+  .workflows__plate {
+    display: none;
+  }
+  .workflows__steps {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    max-width: 560px;
+    padding-left: 30px;
+    position: relative;
+  }
+  /* the rail: two lines and the sleepers between them */
+  .workflows__steps::before {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 18px;
+    bottom: 18px;
+    width: 9px;
+    background:
+      linear-gradient(var(--sepia-ink), var(--sepia-ink)) left / 1.5px 100% no-repeat,
+      linear-gradient(var(--sepia-ink), var(--sepia-ink)) right / 1.5px 100% no-repeat,
+      repeating-linear-gradient(var(--sepia-3) 0 1.5px, transparent 1.5px 6px);
+  }
+  .wf-step__dot {
+    display: block;
+    position: absolute;
+    left: -30px;
+    top: 18px;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 2px var(--sepia-ink), 0 0 0 4px var(--paper-2);
+  }
+  .wf-step__dot::after {
+    content: "";
+    position: absolute;
+    inset: 6.5px;
+    border-radius: 50%;
+    background: var(--sepia-ink);
+    transform: scale(var(--dot, 1));
+    transition: transform 0.5s var(--ease-back);
+  }
+  .js:not(.is-calm) .wf-step:not(.is-past) .wf-step__dot {
+    --dot: 0;
+  }
+  .wf-step {
+    padding: 18px;
+  }
+  .wf-ui {
+    margin-top: 4px;
+  }
+}
+.no-js .wf-stop .wf-stop__in {
+  transform: none;
+}
+
+/* ── 50-integrations.css ── */
+/* Integrations: a connections diagram drawn like an old railway map. The main line in the map-maker's chequered
+   band, branches with their sleepers curving off to a station per kind of tool; pick a station and its branch is
+   inked, a data train runs it down to the main line, and the panel says what it carries. Without scripts every
+   station's panel is listed under the map, and each station links to its own. */
+
+.integrations {
+  --map-ink: var(--sepia);
+}
+.integrations__map {
+  position: relative;
+  border-radius: var(--r-lg);
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.integrations__scroll {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}
+/* a mouse drags the map (integrations.js), so the scrollbar can go; without scripts it stays */
+.js .integrations__scroll {
+  scrollbar-width: none;
+}
+.js .integrations__scroll::-webkit-scrollbar {
+  display: none;
+}
+.integrations__plate {
+  position: relative;
+  min-width: 880px;
+  aspect-ratio: 1000 / 440;
+}
+.integrations__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.integrations__frame {
+  fill: none;
+  stroke: var(--sepia-3);
+  stroke-width: 1;
+}
+.integrations__frame--in {
+  stroke: var(--sepia-4);
+  stroke-width: 0.75;
+}
+
+/* the branches: a single inked line over a run of sleepers */
+.integrations__ties path {
+  fill: none;
+  stroke: var(--sepia-3);
+  stroke-width: 8;
+  stroke-dasharray: 1.1 6;
+  opacity: 0.55;
+  transition: opacity 0.6s var(--ease-out), stroke 0.4s var(--ease-out);
+}
+.integrations__branches path {
+  fill: none;
+  stroke: var(--sepia-2);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  transition:
+    stroke 0.4s var(--ease-out),
+    stroke-width 0.4s var(--ease-out);
+}
+.integrations__branches path.is-on {
+  stroke: var(--ink);
+  stroke-width: 3.2;
+}
+.integrations__ties path.is-on {
+  stroke: var(--sepia);
+  opacity: 0.9;
+}
+/* the main line: a band with the map-maker's alternating fill */
+.integrations__main {
+  fill: none;
+  stroke: var(--sepia-ink);
+  stroke-width: 9;
+}
+.integrations__main-dash {
+  fill: none;
+  stroke: var(--paper-2);
+  stroke-width: 5;
+  stroke-dasharray: 16 16;
+}
+.integrations__junctions circle {
+  fill: var(--sepia-ink);
+}
+.integrations__hubs circle {
+  fill: var(--paper);
+  stroke: var(--sepia-ink);
+  stroke-width: 3;
+}
+.integrations__hubs .integrations__hub-in {
+  fill: var(--sepia-ink);
+  stroke: none;
+}
+.integrations__hub-labels text,
+.integrations__cart-sub,
+.integrations__scale text,
+.integrations__north text {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  fill: var(--sepia-2);
+}
+.integrations__hub-labels text {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--sepia-ink);
+}
+.integrations__cart-title {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 19px;
+  fill: var(--ink);
+}
+.integrations__scale rect {
+  fill: var(--paper);
+  stroke: var(--sepia-2);
+  stroke-width: 0.8;
+}
+.integrations__scale rect.is-ink {
+  fill: var(--sepia-2);
+}
+.integrations__north path {
+  fill: var(--sepia-2);
+}
+/* the data train rides over the map, not in it: moving it is a transform on its own layer, never a layout. Sized in
+   the map's units (percentages of its width): an ink dot of 8, a paper ring of 2 */
+.integrations__train {
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* content-box: the ring is added around the dot (8 + 2 + 2), so the margin centres the whole 12 on the line */
+  box-sizing: content-box;
+  width: 0.8%;
+  aspect-ratio: 1;
+  margin: -0.6% 0 0 -0.6%;
+  padding: 0.2%;
+  border-radius: 50%;
+  background: linear-gradient(var(--ink) 0 0) content-box, var(--paper);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  will-change: transform;
+}
+.integrations__train.is-running {
+  opacity: 1;
+}
+
+/* the line lays itself as the map comes into view */
+.js:not(.is-calm) .integrations__map:not(.is-laid) :is(.integrations__main, .integrations__branches path) {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+.js:not(.is-calm) .integrations__map:not(.is-laid) :is(.integrations__ties, .integrations__junctions, .integrations__hubs, .integrations__hub-labels, .integrations__stn) {
+  opacity: 0;
+}
+.js:not(.is-calm) .integrations__map.is-laying :is(.integrations__main, .integrations__branches path) {
+  stroke-dasharray: 1 1;
+  transition: stroke-dashoffset 1.6s var(--ease-in-out) var(--d, 0s);
+}
+.js:not(.is-calm) .integrations__map :is(.integrations__ties, .integrations__junctions, .integrations__hubs, .integrations__hub-labels) {
+  transition: opacity 0.8s var(--ease-out) 0.9s;
+}
+
+/* stations: buttons over the map, each a ring and a name */
+.integrations__stations {
+  position: absolute;
+  inset: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.integrations__stn {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 64px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  transform: translate(-50%, -14px);
+  color: var(--ink-2);
+  transition:
+    opacity 0.6s var(--ease-out) var(--d, 1s),
+    color var(--dur) var(--ease-out);
+}
+.integrations__stn--up {
+  transform: translate(-50%, calc(-100% + 13px));
+}
+.integrations__stn--up .integrations__dot {
+  order: 3;
+}
+.integrations__stn--up .integrations__code {
+  order: 2;
+}
+.integrations__stn--up .integrations__name {
+  order: 1;
+}
+.integrations__dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2.4px var(--sepia-2);
+  transition:
+    transform 0.5s var(--ease-back),
+    box-shadow 0.3s var(--ease-out),
+    background-color 0.3s var(--ease-out);
+}
+.integrations__name {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+.integrations__code {
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.integrations__stn:hover .integrations__dot,
+.integrations__stn:focus-visible .integrations__dot,
+.integrations__stn[aria-pressed="true"] .integrations__dot {
+  transform: scale(1.25);
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+.integrations__stn[aria-pressed="true"] .integrations__dot {
+  background: radial-gradient(circle, var(--ink) 0 3px, var(--paper) 3.5px);
+}
+.integrations__stn[aria-pressed="true"] .integrations__name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.integrations__stn:focus-visible {
+  outline-offset: 0;
+}
+/* focus never waits for the line to lay itself: a station tabbed to shows at once, the rest without their delay */
+.integrations__map:focus-within .integrations__stn {
+  transition-delay: 0s;
+}
+.integrations__map:focus-within .integrations__stn:focus {
+  transition: color var(--dur) var(--ease-out);
+}
+
+.integrations__hint {
+  display: none;
+}
+
+/* the panel: what the chosen station carries, set out like a timetable entry */
+.integrations__panels {
+  border-top: 1px dashed var(--sepia-4);
+  background: var(--paper);
+}
+.integrations__panel {
+  display: grid;
+  grid-template-columns: minmax(160px, 0.8fr) minmax(0, 2fr) minmax(150px, 0.8fr);
+  gap: 32px;
+  align-items: start;
+  padding: 26px 30px 28px;
+  scroll-margin-top: 24px;
+}
+/* without scripts the entries follow each other, like the rows of a timetable */
+.no-js .integrations__panel + .integrations__panel {
+  border-top: 1px dashed var(--sepia-4);
+}
+/* with them they share one place, the chosen one shown, so the map's foot never moves when you choose */
+.js .integrations__panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.js .integrations__panel {
+  grid-area: 1 / 1;
+}
+.js .integrations__panel:not(.is-on) {
+  visibility: hidden;
+}
+/* if the script never makes the stations buttons, a link to a station's panel (a deep link) still opens that one */
+.js .integrations:has(a[data-st]) .integrations__panels:has(> :target) > .integrations__panel {
+  visibility: hidden;
+}
+.js .integrations:has(a[data-st]) .integrations__panels > .integrations__panel:target {
+  visibility: visible;
+}
+.integrations__panel-code {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--sepia-2);
+}
+.integrations__panel-title {
+  margin-top: 6px;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 32px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.integrations__panel-list {
+  display: grid;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.integrations__panel-list li {
+  position: relative;
+  padding-left: 22px;
+}
+.integrations__panel-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 12px;
+  height: 1.5px;
+  background: var(--sepia-2);
+}
+.integrations__panel-list li::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: calc(0.62em - 2.5px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--sepia-2);
+}
+.integrations__panel-meta {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.integrations__panel-meta div {
+  display: grid;
+  gap: 2px;
+}
+.integrations__panel-meta dt {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.integrations__panel-meta dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.integrations__panel.is-changing > * {
+  animation: integrations-in 0.55s var(--ease-out);
+}
+@keyframes integrations-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* a timetable row of facts, with dotted leaders */
+.integrations__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 40px;
+  margin-top: 36px;
+}
+.integrations__facts li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.integrations__facts .mono {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.integrations__facts i {
+  flex: 1;
+  min-width: 16px;
+  height: 1px;
+  transform: translateY(-3px);
+  background: radial-gradient(circle, var(--sepia-3) 0.8px, transparent 1px) 0 50% / 5px 2px repeat-x;
+}
+.integrations__facts strong {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .integrations__facts {
+    gap: 0 28px;
+  }
+  .integrations__facts strong {
+    font-size: 17px;
+  }
+}
+@media (max-width: 860px) {
+  .integrations__panel {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 28px;
+  }
+  .integrations__panel-list {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .integrations__facts {
+    grid-template-columns: 1fr;
+  }
+}
+/* the plate keeps its proportions; narrower than it, the map scrolls inside its frame */
+@media (max-width: 980px) {
+  .js .integrations__hint {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    left: 14px;
+    top: calc(880px * 0.44 - 44px); /* the foot of the plate, which is at its narrowest here */
+    margin: 0;
+    padding: 5px 9px 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--paper-2) 88%, transparent);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  .integrations__map.is-dragged .integrations__hint {
+    opacity: 0;
+  }
+}
+@media (max-width: 560px) {
+  .integrations__panel {
+    padding: 22px 20px 24px;
+  }
+  .integrations__panel-title {
+    font-size: 28px;
+  }
+}
+
+/* ── 60-journeys.css ── */
+/* Journeys: one big crew ticket per kind of crew, handed over the counter when you switch tabs. The stub carries its
+   codes in mono and can be punched (a hole, a chad that flies off, a "Checked" stamp). Under the tickets, an arrivals
+   board whose figures clatter into place on split flaps. Without scripts all three tickets are simply listed. */
+
+.journeys {
+  --j-bg: var(--paper-2);
+  --j-paper: var(--paper);
+  --j-notch: 11px;
+  --j-stub: var(--sepia-wash);
+  --j-stub-w: 300px;
+  overflow-x: clip;
+}
+
+/* ── tabs, on a short length of track with an engine that runs to the one you chose ── */
+.journeys__tabs {
+  position: relative;
+  display: none;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto 40px;
+  padding-bottom: 14px;
+  gap: 4px;
+}
+.journeys.is-live .journeys__tabs {
+  display: flex;
+}
+.journeys__tab {
+  position: relative;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-family: var(--sans);
+  font-size: 15.5px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.journeys__tab:hover {
+  color: var(--ink);
+}
+.journeys__tab[aria-selected="true"] {
+  color: var(--ink);
+}
+.journeys__tab:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 1px;
+}
+.journeys__rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--sepia-4), var(--sepia-4)) 0 calc(100% - 3px) / 100% 1.5px no-repeat,
+    repeating-linear-gradient(90deg, var(--sepia-4) 0 1.5px, transparent 1.5px 7px) 0 100% / 100% 6px no-repeat;
+}
+/* the stretch of line under the chosen tab is inked */
+.journeys__rail::after {
+  content: "";
+  position: absolute;
+  left: var(--tl, 0px);
+  bottom: 2px;
+  width: var(--tw, 0px);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sepia);
+  transition: left 0.7s var(--ease-in-out), width 0.7s var(--ease-in-out);
+}
+.journeys__engine {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 26px;
+  height: 13px;
+  color: var(--sepia);
+  transform: translateX(var(--ex, 0px));
+  transition: transform 0.7s var(--ease-in-out);
+}
+.journeys__engine.is-reversed {
+  transform: translateX(var(--ex, 0px)) scaleX(-1);
+}
+.is-calm .journeys__rail::after,
+.is-calm .journeys__engine {
+  transition: none;
+}
+
+/* ── the stage: without scripts the tickets stack; with them they share one place ── */
+.journeys__stage {
+  position: relative;
+  display: grid;
+  gap: 32px;
+  filter: drop-shadow(0 1px 0 rgba(46, 26, 14, 0.07)) drop-shadow(0 22px 28px rgba(46, 26, 14, 0.11));
+}
+.journeys.is-live .journeys__stage {
+  gap: 0;
+}
+.journeys.is-live .journeys__ticket {
+  grid-area: 1 / 1;
+}
+.journeys.is-live .journeys__ticket:not(.is-on):not(.is-leaving) {
+  visibility: hidden;
+}
+
+/* ── the ticket ── */
+/* the ticket itself has no paper: its two halves do, so the notches their masks cut are holes to the section behind */
+.journeys__ticket {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--j-stub-w);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  transform-origin: 50% 130%;
+  will-change: transform;
+  scroll-margin-top: 140px;
+}
+.journeys__ticket:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 4px;
+}
+
+.journeys__main {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "line line"
+    "title title"
+    "body body"
+    "benefits quote"
+    "cta cta";
+  align-content: start;
+  column-gap: 40px;
+  padding: 44px 52px 48px;
+  background: var(--j-paper);
+  /* half a notch at each end of the perforation; the stub cuts the other half */
+  -webkit-mask:
+    radial-gradient(circle var(--j-notch) at 100% 0, #0000 96%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--j-notch) at 100% 100%, #0000 96%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--j-notch) at 100% 0, #0000 96%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--j-notch) at 100% 100%, #0000 96%, #000) bottom / 100% 51% no-repeat;
+}
+/* an engraved frame, set in from the edge */
+.journeys__main::before {
+  content: "";
+  position: absolute;
+  inset: 12px 0 12px 12px;
+  border: 1px solid var(--sepia-4);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  pointer-events: none;
+}
+.journeys__line {
+  grid-area: line;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 0 22px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.journeys__title {
+  grid-area: title;
+  max-width: 17ch;
+  margin: 0 0 16px;
+}
+.journeys__body {
+  grid-area: body;
+  max-width: 52ch;
+  margin: 0 0 30px;
+}
+.journeys__benefits {
+  grid-area: benefits;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  margin: 0;
+  padding: 22px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--line-strong);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.journeys__benefits li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.journeys__check {
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--go-soft);
+  color: var(--go);
+}
+.journeys__quote {
+  grid-area: quote;
+  margin: 0;
+  padding: 22px 0 0;
+  border-top: 1px solid var(--line-strong);
+}
+.journeys__quote blockquote {
+  margin: 0 0 14px;
+}
+.journeys__quote blockquote p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-style: italic;
+  line-height: 1.42;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.journeys__quote figcaption {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.journeys__quote figcaption strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.journeys__quote figcaption span {
+  color: var(--muted);
+}
+.journeys__cta {
+  grid-area: cta;
+  justify-self: start;
+  margin-top: 34px;
+}
+
+/* ── the stub: a perforation, notches at both ends of it, the codes ── */
+.journeys__stub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+  padding: 40px 34px 30px 38px;
+  -webkit-mask:
+    radial-gradient(circle var(--j-notch) at 0 0, #0000 96%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--j-notch) at 0 100%, #0000 96%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--j-notch) at 0 0, #0000 96%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--j-notch) at 0 100%, #0000 96%, #000) bottom / 100% 51% no-repeat;
+  background:
+    radial-gradient(circle at 50% 50%, var(--j-bg) 0 1.7px, transparent 2.1px) 0 0 / 6px 10px repeat-y,
+    repeating-radial-gradient(circle at 115% -10%, transparent 0 9px, rgba(74, 45, 27, 0.035) 9px 10px),
+    var(--j-stub);
+}
+.journeys__admit {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.journeys__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 16px;
+  margin: 0;
+  padding: 18px 0;
+  border-block: 1px solid rgba(74, 45, 27, 0.16);
+}
+.journeys__fields dt {
+  margin-bottom: 4px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.journeys__fields dd {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--sepia-ink);
+}
+.journeys__valid,
+.journeys__serial {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sepia-ink);
+}
+.journeys__valid span {
+  margin-right: 8px;
+  color: var(--sepia-2);
+}
+.journeys__serial {
+  margin-top: -12px;
+  font-variant-numeric: tabular-nums;
+}
+/* a printed control strip, like the bars down the edge of an old ticket */
+.journeys__code {
+  display: block;
+  height: 28px;
+  opacity: 0.8;
+  background:
+    repeating-linear-gradient(90deg, var(--sepia-ink) 0 1px, transparent 1px 4px, var(--sepia-ink) 4px 6px, transparent 6px 7px, var(--sepia-ink) 7px 8px, transparent 8px 11px, var(--sepia-ink) 11px 14px, transparent 14px 16px)
+    0 0 / 100% 100%;
+  -webkit-mask: linear-gradient(90deg, #000 0 72%, transparent 72% 76%, #000 76%);
+  mask: linear-gradient(90deg, #000 0 72%, transparent 72% 76%, #000 76%);
+}
+
+/* the punch: holes appear where the conductor's pliers bit, each in this ticket's shape */
+.journeys__holes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.journeys__hole {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: var(--j-bg);
+  box-shadow:
+    inset 0 2.5px 3px rgba(46, 26, 14, 0.42),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.7),
+    0 0 0 1.5px rgba(74, 45, 27, 0.16),
+    0 1px 0 1.5px rgba(255, 255, 255, 0.5);
+}
+.journeys__hole--diamond,
+.journeys__chad--diamond {
+  border-radius: 2px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.journeys__hole--star,
+.journeys__chad--star {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 98%, 50% 76%, 20% 98%, 30% 60%, 0 38%, 38% 36%);
+}
+.journeys__hole--diamond,
+.journeys__hole--star {
+  width: 17px;
+  height: 17px;
+  margin: -8.5px 0 0 -8.5px;
+  background: linear-gradient(rgba(46, 26, 14, 0.34), transparent 45%), var(--j-bg);
+}
+/* the bit of card that falls out: it lives on the stage so it can leave the ticket */
+.journeys__chad {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 15px;
+  height: 15px;
+  margin: -7.5px 0 0 -7.5px;
+  border-radius: 50%;
+  background: var(--j-stub);
+  box-shadow: 0 1px 2px rgba(46, 26, 14, 0.25);
+  pointer-events: none;
+}
+
+.journeys__stamp {
+  position: absolute;
+  right: 24px;
+  bottom: 118px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 7px 12px 6px;
+  border: 2px solid currentColor;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 2px var(--j-stub), inset 0 0 0 3px currentColor;
+  color: var(--signal);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: rotate(-12deg) scale(1.4);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.journeys__stamp-date {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+.journeys__ticket.is-punched .journeys__stamp {
+  opacity: 0.86;
+  transform: rotate(-12deg) scale(1);
+}
+
+.journeys__fine {
+  margin: auto 0 0;
+  padding-top: 18px;
+  max-width: 30ch;
+  font-size: 10.5px;
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.journeys__punch {
+  display: none;
+  align-self: flex-start;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  margin-top: 4px;
+  padding: 0 16px 0 7px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--j-paper);
+  box-shadow: inset 0 0 0 1px rgba(74, 45, 27, 0.22);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sepia-ink);
+  cursor: pointer;
+  transition: box-shadow var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.journeys.is-live .journeys__punch {
+  display: inline-flex;
+}
+.journeys__punch:hover {
+  box-shadow: inset 0 0 0 1px var(--sepia);
+}
+.journeys__punch:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 2px;
+}
+.journeys__punch-ring {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--sepia-2);
+  transition: transform 0.6s var(--ease-out);
+}
+.journeys__punch-ring::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--sepia);
+  transition: transform 0.3s var(--ease-back);
+}
+.journeys__punch:hover .journeys__punch-ring {
+  transform: rotate(60deg);
+}
+.journeys__punch:active .journeys__punch-ring::after {
+  transform: scale(0.6);
+}
+
+/* ── the arrivals board ── */
+.journeys__board {
+  margin-top: clamp(48px, 6vw, 72px);
+  padding: 20px 28px 28px;
+  border-radius: var(--r-lg);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
+    var(--board);
+  box-shadow:
+    inset 0 0 0 1px rgba(243, 232, 210, 0.06),
+    0 0 0 6px var(--paper-3),
+    0 0 0 7px var(--line-strong),
+    var(--shadow);
+  color: var(--flap);
+}
+.journeys__board-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(243, 232, 210, 0.1);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--flap-dim);
+}
+.journeys__board-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--amber);
+  font-weight: 500;
+}
+.journeys__lamp {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 10px rgba(240, 181, 74, 0.7);
+}
+.journeys__clock {
+  margin-left: auto;
+  color: var(--flap);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+}
+.journeys__clock i {
+  font-style: normal;
+}
+.journeys__clock.is-tick i {
+  opacity: 0.25;
+}
+.journeys__figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+.journeys__figures > div {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 22px 24px 0;
+}
+.journeys__figures > div:first-child {
+  padding-left: 0;
+}
+.journeys__figures > div + div {
+  border-left: 1px solid rgba(243, 232, 210, 0.1);
+}
+.journeys__figures dt {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--flap-dim);
+}
+.journeys__figures dd {
+  margin: 0;
+}
+/* before the flaps are built (or without scripts) the figure is plain type in the board's ink */
+.journeys__flap:not(.flap) {
+  font-family: var(--mono);
+  font-size: clamp(32px, 3.6vw, 42px);
+  line-height: 1;
+  color: var(--flap);
+}
+.journeys__flap {
+  --flap-h: 54px;
+  --flap-gap: 3px;
+  display: inline-block;
+}
+
+/* ── smaller screens ── */
+@media (max-width: 1100px) {
+  .journeys {
+    --j-stub-w: 270px;
+  }
+  .journeys__main {
+    padding: 40px 40px 44px;
+  }
+  .journeys__flap {
+    --flap-h: 46px;
+  }
+}
+@media (max-width: 860px) {
+  .journeys__ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .journeys__main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "line" "title" "body" "benefits" "quote" "cta";
+    padding: 36px 32px 38px;
+  }
+  .journeys__main::before {
+    inset: 12px 12px 0 12px;
+    border-right: 1px solid var(--sepia-4);
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+  }
+  .journeys__quote {
+    margin-top: 26px;
+  }
+  .journeys__stub {
+    padding: 34px 32px 28px;
+    background:
+      radial-gradient(circle at 50% 50%, var(--j-bg) 0 1.7px, transparent 2.1px) 0 0 / 10px 6px repeat-x,
+      repeating-radial-gradient(circle at 115% -10%, transparent 0 9px, rgba(74, 45, 27, 0.035) 9px 10px),
+      var(--j-stub);
+  }
+  .journeys__main {
+    -webkit-mask:
+      radial-gradient(circle var(--j-notch) at 0 100%, #0000 96%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--j-notch) at 100% 100%, #0000 96%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--j-notch) at 0 100%, #0000 96%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--j-notch) at 100% 100%, #0000 96%, #000) right / 51% 100% no-repeat;
+  }
+  .journeys__stub {
+    -webkit-mask:
+      radial-gradient(circle var(--j-notch) at 0 0, #0000 96%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--j-notch) at 100% 0, #0000 96%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--j-notch) at 0 0, #0000 96%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--j-notch) at 100% 0, #0000 96%, #000) right / 51% 100% no-repeat;
+  }
+  .journeys__fields {
+    grid-template-columns: repeat(4, minmax(0, auto));
+    justify-content: start;
+    column-gap: 32px;
+  }
+  .journeys__code {
+    max-width: 260px;
+  }
+  .journeys__stamp {
+    right: 30px;
+    bottom: 30px;
+  }
+  .journeys__figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .journeys__figures > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 16px 0;
+  }
+  .journeys__figures > div + div {
+    border-left: 0;
+    border-top: 1px solid rgba(243, 232, 210, 0.1);
+  }
+  .journeys__figures > div:last-child {
+    padding-bottom: 0;
+  }
+  .journeys__flap {
+    --flap-h: 42px;
+  }
+}
+@media (max-width: 560px) {
+  .journeys__tabs {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .journeys__tab {
+    padding: 0 10px;
+    font-size: 14.5px;
+  }
+  .journeys__main {
+    padding: 30px 24px 34px;
+  }
+  .journeys__stub {
+    padding: 30px 24px 26px;
+  }
+  .journeys__fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .journeys__quote blockquote p {
+    font-size: 18px;
+  }
+  .journeys__board {
+    padding: 18px 20px 22px;
+  }
+  .journeys__board-sub {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .journeys__figures > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .journeys__flap {
+    --flap-h: 40px;
+  }
+}
+
+/* ── 70-postcards.css ── */
+/* Postcards: testimonials written on the backs of postcards, each a little askew, with an engraved stamp (viaduct,
+   signal or clock) and a wavy postmark from the town it was sent from. The row scrolls natively (touch, trackpad,
+   keyboard); with scripts a mouse can drag it with inertia, prev/next buttons step through it, and the cards lean
+   with the speed of the row. */
+
+.postcards {
+  overflow-x: clip;
+}
+.postcards__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.postcards__head {
+  margin-bottom: clamp(24px, 3vw, 40px);
+}
+.postcards__aside {
+  display: grid;
+  gap: 26px;
+  justify-items: start;
+}
+
+/* ── controls ── */
+.postcards__controls {
+  display: none;
+  align-items: center;
+  gap: 10px;
+}
+.js .postcards__controls {
+  display: flex;
+}
+.postcards__nav {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  cursor: pointer;
+  transition: box-shadow var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out), background-color var(--dur);
+}
+.postcards__nav svg {
+  width: 17px;
+  height: 17px;
+  transition: transform 0.45s var(--ease-out);
+}
+.postcards__nav[data-prev] svg {
+  transform: scaleX(-1);
+}
+.postcards__nav:hover {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.postcards__nav[data-next]:hover svg {
+  transform: translateX(3px);
+}
+.postcards__nav[data-prev]:hover svg {
+  transform: scaleX(-1) translateX(3px);
+}
+.postcards__nav:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 2px;
+}
+.postcards__nav[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.postcards__nav[aria-disabled="true"] svg {
+  transform: none;
+}
+.postcards__nav[data-prev][aria-disabled="true"] svg {
+  transform: scaleX(-1);
+}
+.postcards__count {
+  margin: 0 4px 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.postcards__count span {
+  color: var(--ink);
+}
+/* a short length of line that fills as the row travels */
+.postcards__progress {
+  position: relative;
+  width: 84px;
+  height: 6px;
+  background: repeating-linear-gradient(90deg, var(--sepia-4) 0 1.5px, transparent 1.5px 6px) 0 50% / 100% 6px no-repeat;
+}
+.postcards__progress i {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--sepia);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0.18));
+}
+
+/* ── the row ── */
+.postcards__scroller {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  /* the row clips its cards' shadows: room for the deepest (60px, and the tilt), given back to the section below */
+  margin-bottom: -28px;
+}
+/* with scripts a mouse drags the row and the buttons step it, so the scrollbar can go; without them it stays */
+.js .postcards__scroller {
+  scrollbar-width: none;
+  cursor: grab;
+}
+.js .postcards__scroller::-webkit-scrollbar {
+  display: none;
+}
+.postcards__scroller:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: -4px;
+}
+.postcards__scroller.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+.postcards__scroller.is-dragging .postcard {
+  pointer-events: none;
+}
+.postcards__track {
+  --edge: calc((100% - min(100% - 2 * var(--gutter), var(--container))) / 2);
+  display: flex;
+  gap: clamp(20px, 2.6vw, 36px);
+  width: max-content;
+  margin: 0;
+  padding: 44px var(--edge) 76px;
+  list-style: none;
+}
+.postcards__item {
+  flex: none;
+  rotate: calc(var(--r, 0deg) + var(--tilt, 0) * var(--k, 1) * 1deg);
+  translate: 0 calc(var(--lift, 0) * 1px);
+}
+
+/* ── a postcard, written side ── */
+.postcard {
+  --stamp-ink: var(--sepia);
+  --stamp-paper: #fdf6e8;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+  width: clamp(300px, 42vw, 580px);
+  min-height: 360px;
+  margin: 0;
+  padding: 30px 30px 30px 34px;
+  border-radius: 5px;
+  background:
+    radial-gradient(130% 90% at 0% 0%, rgba(216, 198, 180, 0.16), transparent 60%),
+    radial-gradient(90% 70% at 100% 100%, rgba(216, 198, 180, 0.14), transparent 60%),
+    #fffcf6;
+  box-shadow:
+    inset 0 0 0 1px rgba(74, 45, 27, 0.07),
+    inset 0 0 36px rgba(216, 198, 180, 0.22),
+    0 1px 1px rgba(46, 26, 14, 0.08),
+    0 12px 24px -14px rgba(46, 26, 14, 0.3),
+    0 36px 60px -36px rgba(46, 26, 14, 0.32);
+  translate: 0 0;
+  transition: translate 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
+}
+.postcard--signal {
+  --stamp-ink: #a33522;
+}
+.postcard--go {
+  --stamp-ink: var(--go);
+}
+@media (hover: hover) and (pointer: fine) {
+  .postcards__scroller:not(.is-dragging) .postcard:hover {
+    translate: 0 -8px;
+  }
+}
+
+.postcard__write {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-right: 26px;
+  border-right: 1px solid rgba(74, 45, 27, 0.2);
+}
+.postcard__kicker {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.postcard__kicker span {
+  letter-spacing: 0.08em;
+}
+.postcard__msg {
+  margin: 0;
+}
+.postcard__msg p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(19px, 1.6vw, 22px);
+  font-style: italic;
+  line-height: 1.42;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.postcard__from {
+  display: grid;
+  gap: 2px;
+  margin-top: auto;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.postcard__from strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.postcard__from span {
+  color: var(--muted);
+}
+
+/* ── the address side: stamp, postmark, ruled lines ── */
+.postcard__post {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-left: 24px;
+}
+.postcard__stamp {
+  position: relative;
+  align-self: flex-end;
+  display: block;
+  filter: drop-shadow(0 0 0.5px rgba(74, 45, 27, 0.45)) drop-shadow(0 1.5px 1.5px rgba(46, 26, 14, 0.18));
+  rotate: 2deg;
+}
+/* sized in whole 7px teeth so the perforation meets itself at the corners */
+.postcard__perf {
+  display: block;
+  width: 77px;
+  height: 91px;
+  padding: 5px;
+  background: var(--stamp-paper);
+  color: var(--stamp-ink);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle 2.5px, #0000 92%, #000) -3.5px -3.5px / 7px 7px;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle 2.5px, #0000 92%, #000) -3.5px -3.5px / 7px 7px;
+}
+.postcard__perf svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.postcard__postmark {
+  position: absolute;
+  top: 30px;
+  right: 30px;
+  width: 184px;
+  color: #2a211b;
+  opacity: 0.66;
+  mix-blend-mode: multiply;
+  rotate: -9deg;
+  pointer-events: none;
+}
+.postcard__address {
+  display: grid;
+  gap: 0;
+  margin: auto 0 4px;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-style: italic;
+  color: var(--sepia-ink);
+}
+.postcard__address span {
+  padding: 8px 0 4px 4px;
+  border-bottom: 1px solid rgba(74, 45, 27, 0.28);
+}
+
+/* ── smaller screens: the address side folds away, the stamp stays in its corner ── */
+@media (max-width: 860px) {
+  .postcards__aside {
+    gap: 20px;
+  }
+}
+@media (max-width: 720px) {
+  .postcard {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(84vw, 380px);
+    min-height: 0;
+    padding: 24px 22px 24px 24px;
+  }
+  .postcard__write {
+    padding-right: 0;
+    border-right: 0;
+  }
+  .postcard__kicker {
+    justify-content: flex-start;
+    gap: 12px;
+    padding-right: 84px;
+    min-height: 66px;
+  }
+  .postcard__msg p {
+    font-size: 19px;
+  }
+  .postcard__post {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    padding: 0;
+  }
+  .postcard__perf {
+    width: 63px;
+    height: 77px;
+    padding: 4px;
+  }
+  .postcard__postmark {
+    top: 34px;
+    right: 26px;
+    width: 128px;
+  }
+  .postcard__address {
+    display: none;
+  }
+  .postcards__track {
+    padding-top: 30px;
+    padding-bottom: 76px;
+  }
+}
+
+/* ── 80-fares.css ── */
+/* Fares: three railway tickets on the warm sheet. Each is notched at its corners and at its perforation, has a
+   stub with its codes and a punched hole, and lists what it carries as a timetable with dotted leaders. The Season
+   ticket is stamped "Most travelled". The billing switch works without scripts (:has); with them the prices flip. */
+
+.fares {
+  --fares-bg: var(--paper-2);
+  overflow-x: clip; /* the stamp, before it lands, is larger than its ticket */
+}
+.fares__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.fares__head {
+  align-items: end;
+}
+.fares__intro {
+  display: grid;
+  gap: 26px;
+  justify-items: start;
+}
+
+/* ── the billing switch: two labels and a thumb that slides between them ── */
+.fares__billing {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  isolation: isolate;
+}
+.fares__billing label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out);
+}
+.fares__billing input:checked + label {
+  color: #fff;
+}
+.fares__billing input:focus-visible + label {
+  outline: 2px solid var(--sepia);
+  outline-offset: 2px;
+}
+.fares__save {
+  padding: 2px 7px 1px;
+  border-radius: 999px;
+  background: var(--go-soft);
+  color: var(--go-ink, #276a43); /* the green as small type on its fill (AA) */
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: background-color var(--dur), color var(--dur);
+}
+.fares__billing input:checked + label .fares__save {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.fares__thumb {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: var(--thumb-w, 50%);
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 6px 14px -8px rgba(46, 26, 14, 0.7);
+  transition:
+    transform 0.6s var(--ease-out),
+    width 0.6s var(--ease-out);
+}
+.fares:has(#fares-yearly:checked) .fares__thumb {
+  transform: translateX(var(--thumb-x, 100%));
+}
+/* before the script has measured the labels: a thumb the size of each label, from the label's own background */
+.fares__billing:not(.is-measured) .fares__thumb {
+  display: none;
+}
+.fares__billing:not(.is-measured) input:checked + label {
+  background: var(--ink);
+}
+
+/* ── the tickets ── */
+.fares__tickets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.2vw, 28px);
+  align-items: stretch;
+  margin-top: 8px;
+}
+.fares__item {
+  display: flex;
+  /* the outline follows the notches: a shadow with no offset, hardly blurred, then a soft one under */
+  filter: drop-shadow(0 0 0.7px rgba(46, 26, 14, 0.5)) drop-shadow(0 18px 24px rgba(46, 26, 14, 0.08));
+  perspective: 1200px;
+}
+.fares__item--season {
+  transform: translateY(-14px);
+}
+.ticket {
+  --n: 11px; /* the corner notches */
+  --perf: 76px; /* where the stub is torn off */
+  --side: 9px; /* the notches at the perforation */
+  --hole: 6.5px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--paper);
+  transform-style: preserve-3d;
+  -webkit-mask:
+    radial-gradient(circle var(--n) at 0 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 100% 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 0 100%, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 100% 100%, #0000 97%, #000),
+    radial-gradient(circle var(--side) at 0 var(--perf), #0000 97%, #000),
+    radial-gradient(circle var(--side) at 100% var(--perf), #0000 97%, #000),
+    radial-gradient(circle var(--hole) at calc(100% - 32px) calc(var(--perf) / 2), #0000 97%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle var(--n) at 0 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 100% 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 0 100%, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 100% 100%, #0000 97%, #000),
+    radial-gradient(circle var(--side) at 0 var(--perf), #0000 97%, #000),
+    radial-gradient(circle var(--side) at 100% var(--perf), #0000 97%, #000),
+    radial-gradient(circle var(--hole) at calc(100% - 32px) calc(var(--perf) / 2), #0000 97%, #000);
+  mask-composite: intersect;
+}
+/* a sheen that follows the pointer (fares.js sets --gx/--gy) */
+.ticket::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, -40%), rgba(255, 255, 255, 0.55), transparent 55%);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out);
+}
+.fares__item:hover .ticket::after {
+  opacity: 1;
+}
+
+/* the stub */
+.ticket__stub {
+  position: relative;
+  height: var(--perf);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: 14px;
+  row-gap: 6px;
+  padding: 0 56px 0 24px;
+  background: var(--paper-3);
+  color: var(--sepia-2);
+}
+/* the perforation: a row of small holes showing the sheet behind */
+.ticket__stub::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--side) + 4px);
+  right: calc(var(--side) + 4px);
+  bottom: -2px;
+  height: 4px;
+  background: radial-gradient(circle at 50% 50%, var(--fares-bg) 0 1.5px, transparent 1.9px) 0 0 / 8px 4px repeat-x;
+  z-index: 2;
+}
+.ticket__code {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--sepia);
+}
+.ticket__class {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ticket__route {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.ticket__to {
+  width: 13px;
+  height: 13px;
+}
+/* the hole is cut by the mask; this is its rim, a faint pressed edge */
+.ticket__hole {
+  position: absolute;
+  right: calc(32px - var(--hole) - 1.5px);
+  top: calc(var(--perf) / 2 - var(--hole) - 1.5px);
+  width: calc(var(--hole) * 2 + 3px);
+  height: calc(var(--hole) * 2 + 3px);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(46, 26, 14, 0.25);
+}
+
+/* the body */
+.ticket__body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 30px 26px 26px;
+}
+.ticket__name {
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+.ticket__for {
+  min-height: 2.9em;
+  margin-top: 10px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.ticket__price {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  min-height: 88px; /* as tall as a price on flaps: every ticket's rule and list line up, "Custom" too */
+  margin-top: 26px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line-strong);
+  container-type: inline-size; /* the word price sizes to the block */
+}
+.ticket__amount {
+  font-family: var(--serif);
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ticket__amount--word {
+  /* in a narrow ticket the word gives way, so its caption keeps the three lines it has at full width (it needs 86px
+     beside the word) and the price block keeps its height */
+  font-size: 44px;
+  font-size: clamp(32px, (100cqi - 100px) * 0.3, 44px);
+  line-height: 1;
+}
+.ticket__amount .flap {
+  --flap-h: 50px;
+  --flap-w: 34px;
+  --flap-gap: 3px;
+}
+.ticket__amount .flap__bottom,
+.ticket__amount .flap__leaf--bottom {
+  background: linear-gradient(#efe6da, #e9dfd1);
+}
+.ticket__amount .flap__half b,
+.ticket__amount .flap__leaf b {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 38px;
+}
+.ticket__per {
+  padding-bottom: 2px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+/* no scripts: both prices are in the page; the switch picks one */
+.ticket__y {
+  display: none;
+}
+.fares:has(#fares-yearly:checked) .ticket__m {
+  display: none;
+}
+.fares:has(#fares-yearly:checked) .ticket__y {
+  display: inline;
+}
+.ticket__amount.is-flap > .ticket__m,
+.ticket__amount.is-flap > .ticket__y {
+  display: none !important;
+}
+
+/* what the fare carries, as a timetable */
+.ticket__list {
+  display: grid;
+  gap: 0;
+  margin: 18px 0 28px;
+  font-size: 14px;
+}
+.ticket__list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0;
+  color: var(--text);
+}
+.ticket__list li > span:last-child,
+.ticket__tick {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+.ticket__list i {
+  flex: 1;
+  min-width: 12px;
+  height: 1px;
+  transform: translateY(-3px);
+  background: radial-gradient(circle, var(--sepia-3) 0 0.8px, transparent 1px) 0 0 / 5px 1px repeat-x;
+}
+.ticket__tick {
+  width: 15px;
+  height: 15px;
+  align-self: center;
+  color: var(--go);
+}
+.ticket__cta {
+  margin-top: auto;
+}
+
+/* ── Season: an inked stub and a stamp ── */
+.ticket--season .ticket__stub {
+  background: var(--sepia);
+  color: var(--sepia-4);
+}
+.ticket--season .ticket__code {
+  color: var(--flap);
+}
+.ticket--season .ticket__route {
+  color: var(--sepia-4);
+}
+.ticket--season .ticket__hole {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.ticket--season .ticket__for {
+  max-width: calc(100% - 96px);
+}
+.ticket__stamp {
+  position: absolute;
+  top: 20px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  color: var(--sepia);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow:
+    inset 0 0 0 2.2px currentColor,
+    inset 0 0 0 5px transparent,
+    inset 0 0 0 6px currentColor;
+  rotate: -14deg;
+  filter: url(#stamp-ink);
+  mix-blend-mode: multiply;
+  opacity: 0.82;
+  pointer-events: none;
+}
+.ticket__stamp::before,
+.ticket__stamp::after {
+  content: "★";
+  position: absolute;
+  font-size: 9px;
+  letter-spacing: 0;
+}
+.ticket__stamp::before {
+  top: 14px;
+}
+.ticket__stamp::after {
+  bottom: 14px;
+}
+/* stamped as the section arrives */
+.js:not(.is-calm) .fares .ticket__stamp {
+  opacity: 0;
+  scale: 1.7;
+}
+.js:not(.is-calm) .fares .ticket__stamp.is-stamped {
+  opacity: 0.82;
+  scale: 1;
+  transition:
+    scale 0.32s cubic-bezier(0.5, 0, 0.75, 0),
+    opacity 0.18s linear;
+}
+
+.fares__fine {
+  margin-top: 40px;
+  text-align: center;
+}
+
+/* ── compare every fare ── */
+.fares__compare {
+  margin-top: 28px;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+}
+.fares__compare summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 64px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.fares__compare summary::-webkit-details-marker {
+  display: none;
+}
+.fares__compare-icon {
+  position: relative;
+  width: 14px;
+  height: 14px;
+}
+.fares__compare-icon::before,
+.fares__compare-icon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6.25px;
+  height: 1.5px;
+  background: currentColor;
+  transition: rotate 0.5s var(--ease-out);
+}
+.fares__compare-icon::after {
+  rotate: 90deg;
+}
+.fares__compare[open] .fares__compare-icon::after {
+  rotate: 0deg;
+}
+.fares__table-wrap {
+  overflow-x: auto;
+  padding-bottom: 28px;
+  -webkit-overflow-scrolling: touch;
+}
+.fares__compare[open] .fares__table-wrap {
+  animation: fares-unfold 0.7s var(--ease-out);
+}
+@keyframes fares-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.fares__table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.fares__table thead th {
+  position: sticky;
+  top: 0;
+  padding: 14px 12px;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  background: var(--paper-2);
+}
+.fares__table th[scope="row"] {
+  padding: 12px 12px 12px 0;
+  font-weight: 400;
+  color: var(--text);
+  text-align: left;
+}
+.fares__table td {
+  padding: 12px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.fares__table tbody tr {
+  border-top: 1px solid var(--line);
+}
+.fares__table tbody tr:hover {
+  background: rgba(74, 45, 27, 0.03);
+}
+.fares__table td:nth-child(3),
+.fares__table thead th:nth-child(3) {
+  background: rgba(74, 45, 27, 0.04);
+}
+.fares__table .fares__group {
+  padding-top: 26px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.fares__table tbody tr:has(.fares__group) {
+  border-top: 0;
+}
+.fares__table tbody tr:has(.fares__group):hover {
+  background: none;
+}
+
+/* side by side, the three tickets share one set of rows (stub, name, line, price, list, button), so the rules and
+   lists line up whatever each ticket's words wrap to; the min-heights above remain the fallback */
+@media (min-width: 961px) {
+  .fares__tickets {
+    grid-template-rows: repeat(6, auto);
+    row-gap: 0;
+  }
+  .fares__item,
+  .ticket {
+    display: grid;
+    grid-row: span 6;
+    grid-template-rows: subgrid;
+  }
+  .ticket__body {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
+}
+@media (max-width: 960px) {
+  .ticket__for {
+    min-height: 0;
+  }
+  .fares__tickets {
+    grid-template-columns: minmax(0, 520px);
+    justify-content: center;
+    gap: 22px;
+  }
+  .fares__item--season {
+    transform: none;
+  }
+}
+@media (max-width: 420px) {
+  .ticket__body {
+    padding: 26px 20px 22px;
+  }
+  .ticket__stub {
+    padding: 0 50px 0 20px;
+  }
+  .ticket__route {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .ticket__stamp {
+    width: 82px;
+    height: 82px;
+    font-size: 9.5px;
+    right: 12px;
+  }
+  .fares__billing label {
+    padding: 0 14px;
+  }
+}
+/* narrower: the four columns still fit down to a phone */
+@media (max-width: 720px) {
+  .fares__table {
+    min-width: 420px;
+  }
+}
+/* on a phone the comparison shows two fares at a time and scrolls (snapping) to the third: the features stay pinned
+   at the left, so every value keeps its row's name, and the next fare peeks in under a soft edge */
+@media (max-width: 480px) {
+  .fares__table-wrap {
+    container-type: inline-size;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 36%;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  }
+  /* the mask (and the sticky cells over the table's edges) would hide a ring drawn on the scroller: the comparison
+     around it carries the ring instead */
+  .fares__table-wrap:focus-visible {
+    outline: none;
+  }
+  .fares__compare:has(> .fares__table-wrap:focus-visible) {
+    outline: 2px solid var(--sepia);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  /* the features take 36% of the window and two fares share the rest, less a 24px peek of the third; the last fare
+     is 16px wider, so scrolled to the end its values sit clear of the soft edge */
+  .fares__table {
+    table-layout: fixed;
+    width: calc(132cqw - 20px);
+    min-width: 0;
+  }
+  .fares__table thead th:first-child {
+    width: 36cqw;
+  }
+  .fares__table thead th:last-child {
+    width: calc(32cqw + 4px);
+  }
+  .fares__table thead th:not(:first-child) {
+    scroll-snap-align: start;
+  }
+  .fares__table thead th:first-child,
+  .fares__table th[scope="row"]:not(.fares__group) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--paper-2);
+    box-shadow: 1px 0 0 var(--line);
+  }
+  .fares__table th[scope="row"] {
+    padding-right: 10px;
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+  .fares__table thead th {
+    padding-inline: 8px;
+    font-size: 17px;
+  }
+  .fares__table td {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  /* the group's name rides along with the pinned column */
+  .fares__table .fares__group span {
+    position: sticky;
+    left: 0;
+    display: inline-block;
+  }
+}
+
+/* ── 85-depot.css ── */
+/* ── 85 · Depot: the company. About (an engraved signal box and the line so far, station by station), the Journal
+   (three notes, each with an engraving that moves when you reach for it, read in a drawer) and Contact (a
+   telegram form that comes back stamped RECEIVED). ── */
+
+.depot {
+  overflow: clip;
+}
+.depot .section-head > div:first-child {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.depot__intro {
+  display: grid;
+  gap: 26px;
+}
+.depot__index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.depot__index a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) left calc(100% - 2px) / 0 1px no-repeat;
+  transition: background-size 0.5s var(--ease-out);
+}
+.depot__index a:hover {
+  background-size: 100% 1px;
+}
+.depot__index .mono {
+  font-size: 11px;
+  color: var(--sepia-2);
+}
+.depot__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.depot__label::after {
+  content: "";
+  flex: 1;
+  max-width: 64px;
+  height: 1px;
+  background: var(--line-strong);
+}
+/* targets of the footer's links: no outline box when focus lands on a whole block */
+.depot [tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* ── About ── */
+.depot__about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: clamp(32px, 6vw, 88px);
+  align-items: center;
+  scroll-margin-top: 16px;
+}
+.depot__story {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.depot__story .title-s {
+  max-width: 15ch;
+  margin-bottom: 4px;
+}
+.depot__story .body {
+  max-width: 54ch;
+}
+.depot__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 12px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+.depot__facts > div {
+  display: grid;
+  gap: 4px;
+  padding: 14px 12px 14px 0;
+}
+.depot__facts > div + div {
+  padding-left: 14px;
+  border-left: 1px dotted var(--line-strong);
+}
+.depot__facts dt {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.depot__facts dd {
+  font-family: var(--serif);
+  font-size: clamp(19px, 1.9vw, 23px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  line-height: 1.15;
+}
+.depot__art {
+  position: relative;
+}
+.depot__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+.depot__art .depot__canvas {
+  aspect-ratio: 14 / 11;
+}
+/* without scripts each engraving is a print of it at rest, in its frame (lazy and hidden with scripts, so it is
+   never fetched then), and the blank canvas goes */
+.depot__still {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.depot__art .depot__still {
+  aspect-ratio: 14 / 11;
+}
+.js .depot__still,
+.no-js .depot__canvas {
+  display: none;
+}
+.depot__caption {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.depot__caption .mono {
+  flex: none;
+  padding-top: 2px;
+  font-style: normal;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+
+/* ── the line so far: a route with a station for every year ── */
+.depot__route {
+  --stop: 15px;
+  position: relative;
+  margin-top: clamp(56px, 7vw, 96px);
+  padding-top: 46px;
+}
+.depot__stations {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.depot__station {
+  display: grid;
+  grid-template-rows: var(--stop) auto auto;
+  gap: 10px;
+  justify-items: start;
+}
+.depot__station > .depot__stop {
+  grid-row: 1;
+  margin-bottom: 8px;
+}
+.depot__station > .depot__year {
+  grid-row: 2;
+}
+.depot__station > .depot__what {
+  grid-row: 3;
+}
+.depot__year {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--sepia);
+}
+.depot__stop {
+  width: var(--stop);
+  height: var(--stop);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--ink);
+  transition:
+    background-color 0.4s var(--ease-out),
+    box-shadow 0.4s var(--ease-out),
+    scale 0.5s var(--ease-back);
+}
+.depot__what {
+  max-width: 17ch;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text);
+}
+/* the track: one rail inked as the run reaches it, ticks for sleepers under it */
+.depot__track {
+  position: absolute;
+  left: calc(var(--stop) / 2);
+  width: calc((100% - 60px) / 6 * 5 + 60px);
+  top: calc(46px + var(--stop) / 2);
+  height: 2px;
+  translate: 0 -50%;
+  background: var(--line-strong);
+}
+.depot__track::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 9px);
+  mask: linear-gradient(transparent 0 3px, #000 3px 5px, transparent 5px);
+}
+/* beyond the last station the line is still being laid */
+.depot__route::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--stop) / 2 + (100% - 60px) / 6 * 5 + 60px);
+  right: 0;
+  top: calc(46px + var(--stop) / 2);
+  height: 2px;
+  translate: 0 -50%;
+  background: repeating-linear-gradient(90deg, var(--line-strong) 0 6px, transparent 6px 11px);
+  mask: linear-gradient(90deg, #000 40%, transparent);
+}
+.depot__run {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform-origin: left;
+  scale: var(--run, 1) 1;
+}
+.depot__engine {
+  position: absolute;
+  left: calc(var(--stop) / 2);
+  top: calc(46px + var(--stop) / 2 - 21px);
+  width: 40px;
+  height: 20px;
+  color: var(--ink);
+  translate: calc(var(--x, 0px) - 34px) 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.js:not(.is-calm) .depot__route.is-live .depot__engine {
+  opacity: 1;
+  transition: opacity 0.4s;
+}
+.js:not(.is-calm) .depot__route.is-live .depot__station:not(.is-passed) .depot__stop {
+  box-shadow: inset 0 0 0 2px var(--line-strong);
+}
+.depot__station.is-passed .depot__stop,
+.depot__route:not(.is-live) .depot__stop {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 4px var(--paper), 0 0 0 5px var(--line-strong);
+}
+.depot__route.is-live .depot__station.is-passed:last-child .depot__stop {
+  scale: 1.15;
+}
+
+/* ── Journal ── */
+.depot__journal {
+  margin-top: clamp(88px, 10vw, 140px);
+  scroll-margin-top: 16px;
+}
+.depot__subhead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  align-items: end;
+  gap: 8px 40px;
+  margin-bottom: 36px;
+}
+.depot__subhead .depot__label {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+.depot__posts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 2.6vw, 36px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.post {
+  height: 100%;
+}
+.post__open {
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 0 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--r);
+}
+.post__open:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 6px;
+}
+.post__art {
+  position: relative;
+  display: block;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition:
+    box-shadow 0.5s var(--ease-out),
+    translate 0.6s var(--ease-out);
+}
+.post__art :is(.depot__canvas, .depot__still) {
+  transition: scale 1.2s var(--ease-out);
+}
+.post__open:hover .post__art,
+.post__open:focus-visible .post__art {
+  translate: 0 -4px;
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow);
+}
+.post__open:hover :is(.depot__canvas, .depot__still) {
+  scale: 1.025;
+}
+.post__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.post__title {
+  font-family: var(--serif);
+  font-size: clamp(20px, 1.9vw, 23px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+  text-wrap: balance;
+  background: linear-gradient(currentColor, currentColor) left 100% / 0 1px no-repeat;
+  transition: background-size 0.6s var(--ease-out);
+  justify-self: start;
+}
+.post__open:hover .post__title {
+  background-size: 100% 1px;
+}
+.post__excerpt {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.post__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.post__more svg {
+  width: 14px;
+  height: 14px;
+  transition: translate 0.45s var(--ease-out);
+}
+.post__open:hover .post__more svg {
+  translate: 4px 0;
+}
+
+/* ── the reader: a drawer from the right ── */
+.reader {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(640px, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.reader::backdrop {
+  background: rgba(30, 18, 10, 0.32);
+}
+.js:not(.is-calm) .reader {
+  translate: 0 0;
+  transition:
+    translate 0.6s var(--ease-out),
+    overlay 0.6s allow-discrete,
+    display 0.6s allow-discrete;
+}
+.js:not(.is-calm) .reader:not([open]) {
+  translate: 100% 0;
+  transition-duration: 0.4s;
+  transition-timing-function: var(--ease-in-out);
+}
+.js:not(.is-calm) .reader::backdrop {
+  opacity: 1;
+  transition:
+    opacity 0.5s,
+    overlay 0.6s allow-discrete,
+    display 0.6s allow-discrete;
+}
+.js:not(.is-calm) .reader:not([open])::backdrop {
+  opacity: 0;
+}
+@starting-style {
+  .js:not(.is-calm) .reader[open] {
+    translate: 100% 0;
+  }
+  .js:not(.is-calm) .reader[open]::backdrop {
+    opacity: 0;
+  }
+}
+.reader__panel {
+  display: grid;
+  gap: 28px;
+  min-height: 100%;
+  padding: clamp(24px, 4vw, 48px);
+  align-content: start;
+}
+.reader__head {
+  display: grid;
+  gap: 14px;
+  padding-right: 48px;
+  position: relative;
+}
+.reader__close {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    rotate 0.5s var(--ease-out);
+}
+.reader__close:hover {
+  background: var(--paper-3);
+  rotate: 90deg;
+}
+.reader__close:focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 2px;
+}
+.reader__meta {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.reader__title {
+  font-family: var(--serif);
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.reader__art {
+  border-block: 1px solid var(--line);
+}
+.reader__body {
+  display: grid;
+  gap: 18px;
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.62;
+  color: var(--ink-2);
+}
+.reader__body p:first-child::first-letter {
+  float: left;
+  margin: 6px 10px 0 0;
+  font-size: 3.6em;
+  line-height: 0.8;
+  font-weight: 600;
+  color: var(--sepia);
+}
+.reader__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+/* ── Contact: the telegraph office ── */
+.depot__contact {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+  gap: clamp(36px, 6vw, 88px);
+  align-items: start;
+  margin-top: clamp(88px, 10vw, 140px);
+  scroll-margin-top: 16px;
+}
+.depot__office {
+  display: grid;
+  gap: 18px;
+}
+.depot__office .body {
+  max-width: 46ch;
+}
+.depot__depots {
+  display: grid;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ink);
+}
+.depot__depots li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 4px 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.depot__city {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.depot__clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.depot__clock i {
+  font-style: normal;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* the telegram: a buff printed form, the message pasted on as tape */
+.telegram {
+  position: relative;
+  scroll-margin-top: 16px;
+}
+.telegram__form,
+.telegram__slip {
+  position: relative;
+  display: grid;
+  gap: 22px;
+  padding: clamp(22px, 3vw, 34px);
+  border-radius: var(--r-sm);
+  background: var(--paper-2);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    inset 0 0 0 7px var(--paper-2),
+    inset 0 0 0 8px var(--line),
+    var(--shadow);
+}
+.telegram__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 3px double var(--sepia-3);
+}
+.telegram__co {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sepia);
+}
+.telegram__co span {
+  font-weight: 500;
+  color: var(--sepia-2);
+}
+.telegram__no {
+  flex: none;
+  font-size: 12px;
+  color: var(--sepia);
+}
+.telegram__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 20px;
+}
+.telegram__field--message {
+  grid-column: 1 / -1;
+  position: relative;
+}
+.telegram .field__label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.telegram__input {
+  border-radius: var(--r-xs);
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+.telegram__message {
+  min-height: 132px;
+}
+.telegram__count {
+  position: absolute;
+  right: 10px;
+  top: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.telegram__preview {
+  position: relative;
+  min-height: 44px;
+  margin: -4px 0 0;
+  padding: 12px 14px 12px 82px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 0 var(--line),
+    0 4px 10px -6px rgba(46, 26, 14, 0.25);
+  rotate: -0.4deg;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+/* torn tape ends */
+.telegram__preview::before,
+.telegram__preview::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: inherit;
+  mask: linear-gradient(135deg, transparent 2.5px, #000 0) 0 0 / 5px 5px, linear-gradient(45deg, transparent 2.5px, #000 0) 0 2.5px / 5px 5px;
+}
+.telegram__preview::before {
+  left: -4px;
+}
+.telegram__preview::after {
+  right: -4px;
+  rotate: 180deg;
+}
+.telegram__preview-label {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: var(--sepia-2);
+}
+.telegram__preview .stop {
+  color: var(--sepia-2);
+  font-weight: 700;
+}
+.telegram__preview.is-empty {
+  color: var(--muted);
+}
+.telegram__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.telegram__send[aria-disabled="true"] {
+  pointer-events: none;
+}
+.telegram__send .telegram__dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 2px;
+}
+.telegram__dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: tg-key 0.9s steps(1) infinite;
+}
+.telegram__dots i:nth-child(2) {
+  width: 10px;
+  border-radius: 2px;
+  animation-delay: 0.15s;
+}
+.telegram__dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes tg-key {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+.is-calm .telegram__dots i {
+  animation: none;
+}
+.telegram__form.is-busy .telegram__input {
+  opacity: 0.6;
+}
+
+/* the slip, stamped */
+.telegram__form[hidden],
+.telegram__slip[hidden] {
+  display: none;
+}
+.telegram__slip:focus {
+  outline: none;
+}
+.telegram__slip-meta {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+}
+.telegram__slip-meta > div {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 10px;
+}
+.telegram__slip-meta dt {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.telegram__slip-meta dd {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.telegram__slip-text {
+  padding: 14px 16px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 0 var(--line),
+    0 4px 10px -6px rgba(46, 26, 14, 0.25);
+  rotate: 0.3deg;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.7;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.telegram__slip-text .stop {
+  color: var(--sepia-2);
+  font-weight: 700;
+}
+.telegram__stamp {
+  position: absolute;
+  right: clamp(18px, 4vw, 40px);
+  top: 70px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 16px 8px;
+  border: 3px solid currentColor;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px var(--paper-2), inset 0 0 0 3.5px currentColor;
+  color: var(--sepia);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  rotate: -9deg;
+  opacity: 0.85;
+  filter: url(#stamp-ink);
+  pointer-events: none;
+}
+.telegram__stamp-date {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.js:not(.is-calm) .telegram__slip .telegram__stamp {
+  opacity: 0;
+  scale: 1.8;
+}
+.js:not(.is-calm) .telegram__slip.is-stamped .telegram__stamp {
+  opacity: 0.85;
+  scale: 1;
+  transition:
+    scale 0.3s cubic-bezier(0.5, 0, 0.75, 0),
+    opacity 0.16s linear;
+}
+.telegram__thanks {
+  max-width: 40ch;
+}
+.telegram__slip .btn {
+  justify-self: start;
+}
+
+/* ── narrower ── */
+.depot__facts > div:nth-child(3) {
+  padding-left: 0;
+  border-left: 0;
+}
+.depot__facts > div:nth-child(n + 3) {
+  border-top: 1px dotted var(--line-strong);
+}
+@media (max-width: 860px) {
+  .depot__about,
+  .depot__contact {
+    grid-template-columns: 1fr;
+  }
+  .depot__art {
+    max-width: 620px;
+  }
+  .depot__posts {
+    grid-template-columns: 1fr;
+    gap: 44px;
+  }
+  .post__open {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    gap: 8px 24px;
+  }
+  .post__art {
+    grid-row: 1 / -1;
+    margin: 0;
+    align-self: start;
+  }
+  .depot__subhead {
+    grid-template-columns: 1fr;
+  }
+}
+/* the route turns to run down the page */
+@media (max-width: 720px) {
+  /* the index links are a fingertip tall (40px); the extra is taken back from the rule's padding and the margin
+     under it, so the words stay where they were */
+  .depot__index {
+    padding-top: 11.5px;
+    margin-bottom: -4.5px;
+  }
+  .depot__index a {
+    padding-block: 8.5px;
+    background-position-y: calc(100% - 6.5px);
+  }
+  .depot__route {
+    padding-top: 0;
+  }
+  .depot__stations {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .depot__station {
+    grid-template-columns: var(--stop) 48px 1fr;
+    grid-template-rows: auto;
+    align-items: center;
+    gap: 0 16px;
+  }
+  .depot__station > .depot__stop {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+  }
+  .depot__station > .depot__year {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .depot__station > .depot__what {
+    grid-column: 3;
+    grid-row: 1;
+    max-width: none;
+  }
+  .depot__route::after {
+    display: none;
+  }
+  .depot__track {
+    left: calc(var(--stop) / 2);
+    right: auto;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    height: auto;
+    translate: -50% 0;
+  }
+  .depot__track::before {
+    inset: 0 -4px;
+    background: repeating-linear-gradient(180deg, var(--line) 0 1px, transparent 1px 9px);
+    mask: linear-gradient(90deg, transparent 0 3px, #000 3px 5px, transparent 5px);
+  }
+  .depot__run {
+    transform-origin: top;
+    scale: 1 var(--run, 1);
+  }
+  .depot__engine {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .post__open {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+  .post__art {
+    grid-row: auto;
+    margin-bottom: 6px;
+  }
+  .telegram__fields {
+    grid-template-columns: 1fr;
+  }
+  .depot__depots li {
+    grid-template-columns: 1fr auto;
+  }
+  .depot__depots .small {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  /* a phone's slip is too narrow to stamp beside the sender's details: the stamp takes a row of its own, under the
+     taped message */
+  .telegram__stamp {
+    position: relative;
+    top: auto;
+    right: auto;
+    justify-self: end;
+    margin: -6px 6px -8px 0;
+    font-size: 16px;
+  }
+  .reader__body {
+    font-size: 17.5px;
+  }
+}
+/* without a script nothing can send the telegram: the button goes, and a line says where to write instead */
+.telegram__nojs {
+  display: none;
+}
+.no-js .telegram__nojs {
+  display: block;
+  margin: 0;
+}
+.no-js .telegram__send {
+  display: none;
+}
+
+/* ── 90-cta.css ── */
+/* ── 90 · All aboard: the last call. A big engraved station clock keeps the visitor's own time (the seconds hand
+   sweeps the dial in 58.5 s, waits at the top, and the minute hand jumps); a little departures board counts down to
+   the next quarter-hour train to Shipped. ── */
+
+.cta {
+  overflow: clip;
+  border-top: 1px solid var(--line);
+}
+.cta__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+  align-items: center;
+  gap: clamp(40px, 6vw, 96px);
+}
+.cta__copy {
+  display: grid;
+  justify-items: start;
+  gap: 22px;
+}
+.cta__title {
+  font-size: clamp(60px, 10.4vw, 148px);
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  margin-top: 4px;
+}
+.cta__copy .lede {
+  max-width: 30em;
+}
+.cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.cta__fine {
+  margin-top: -6px;
+}
+
+/* the departures board: one row, dark, with flaps */
+.cta__board {
+  --flap-h: 30px;
+  width: min(100%, 470px);
+  margin-top: 18px;
+  padding: 14px 16px 16px;
+  border-radius: var(--r);
+  background: var(--board);
+  color: var(--flap);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+    var(--shadow);
+}
+.cta__board-head,
+.cta__board-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+}
+.cta__board-head {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(243, 232, 210, 0.12);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--flap-dim);
+}
+.cta__board-head span:nth-child(1) {
+  width: calc(var(--flap-h) * 0.68 * 5 + 8px);
+}
+.cta__board-head span:nth-child(3),
+.cta__board-row .cta__plat {
+  width: 44px;
+  text-align: center;
+}
+.cta__board-head span:nth-child(4) {
+  width: calc(var(--flap-h) * 0.68 * 5 + 8px);
+}
+.cta__time,
+.cta__count {
+  font-family: var(--mono);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--flap);
+}
+.cta__dest {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.cta__plat {
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--flap);
+}
+/* the last minute: the countdown turns amber */
+.cta__count.is-due {
+  --flap-ink: var(--amber);
+  color: var(--amber);
+}
+
+/* the clock */
+.cta__face {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 500px);
+  margin: 0;
+}
+.cta__clock {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  color: var(--sepia);
+}
+.cta__clock .paper {
+  fill: var(--paper);
+  stroke: var(--sepia-ink);
+  stroke-width: 1.4;
+}
+.cta__clock .heavy {
+  stroke-width: 2.2;
+}
+.cta__clock .line {
+  fill: none;
+  stroke: var(--sepia-ink);
+  stroke-width: 1.2;
+}
+.cta__clock .line.thin {
+  stroke-width: 0.7;
+}
+.cta__clock .line.heavy {
+  stroke-width: 2.4;
+}
+.cta__clock .rod {
+  stroke: var(--sepia-ink);
+  stroke-width: 5;
+}
+.cta__clock .ring,
+.cta__clock .scroll {
+  fill: none;
+  stroke: var(--sepia-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.cta__clock .ring {
+  fill: var(--paper);
+}
+.cta__turned circle {
+  fill: none;
+  stroke: var(--sepia-ink);
+  stroke-width: 0.7;
+}
+.cta__track circle {
+  fill: none;
+  stroke: var(--sepia-ink);
+  stroke-width: 1.3;
+}
+.cta__track line {
+  stroke: var(--sepia-ink);
+  stroke-width: 1.1;
+}
+.cta__track line.big {
+  stroke-width: 3.2;
+}
+.cta__numerals text {
+  font-family: var(--serif);
+  font-size: 33px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  fill: var(--ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.cta__maker,
+.cta__maker-sub,
+.cta__maker-place {
+  text-anchor: middle;
+  fill: var(--sepia-ink);
+}
+.cta__maker {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4em;
+}
+.cta__maker-sub {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14px;
+}
+.cta__maker-place {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.28em;
+}
+.cta__hand path {
+  fill: var(--ink);
+}
+.cta__hand--second path {
+  fill: var(--sepia);
+}
+.cta__hand .hole {
+  fill: var(--paper);
+}
+.cta__shadow path {
+  fill: var(--sepia-ink);
+  opacity: 0.16;
+}
+.cta__boss {
+  fill: var(--ink);
+}
+/* the hands turn about the dial's centre (in the drawing's units); cta.js sets the time on their transform, and
+   until it does (or without scripts) they rest at 10:08 */
+.cta__dial :is([data-hand="hour"], [data-hand="minute"], [data-hand-shadow="hour"], [data-hand-shadow="minute"]) {
+  transform-box: view-box;
+  transform-origin: 240px 276px;
+  will-change: transform;
+}
+.cta__dial :is([data-hand="hour"], [data-hand-shadow="hour"]) {
+  transform: rotate(304deg);
+}
+.cta__dial :is([data-hand="minute"], [data-hand-shadow="minute"]) {
+  transform: rotate(48deg);
+}
+/* the hands lie over the dial as layers of the same size and units. the seconds hand and its shadow are turned
+   whole (a box turns on the compositor; a part of a drawing has the drawing laid out again, every frame): the hand
+   about the dial's centre, the shadow about its own, set off 4, 6 like its drawing. their corners swing out of the
+   clock as they turn, so the dial clips them (nothing of the clock is drawn there) */
+.cta__dial {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+}
+.cta__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cta__dial [data-hand="second"] {
+  transform-origin: 50% calc(100% * 276 / 520);
+  will-change: transform;
+}
+.cta__dial [data-hand-shadow="second"] {
+  transform-origin: calc(100% * 244 / 480) calc(100% * 282 / 520);
+  will-change: transform;
+}
+.cta__caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@media (max-width: 860px) {
+  .cta__inner {
+    grid-template-columns: 1fr;
+  }
+  .cta__face {
+    width: min(100%, 420px);
+  }
+}
+@media (max-width: 560px) {
+  .cta__board {
+    --flap-h: 26px;
+    padding: 12px;
+  }
+  .cta__board-head,
+  .cta__board-row {
+    gap: 10px;
+  }
+  .cta__board-head,
+  .cta__board-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .cta__board-head span:nth-child(3),
+  .cta__board-row .cta__plat {
+    display: none;
+  }
+  .cta__dest {
+    font-size: 13px;
+    letter-spacing: 0.06em;
+  }
+}
+@media (max-width: 380px) {
+  .cta__board {
+    --flap-h: 23px;
+  }
+}
+/* the board's authored time (10:15, in 07:00) is the rest pose for a page without scripts; with one, it stays unseen
+   until the flaps take over (or, should the script not arrive, until the page gives up waiting for it) */
+.js:not(.is-ready) .cta__time:not(.flap),
+.js:not(.is-ready) .cta__count:not(.flap) {
+  visibility: hidden;
+}
+
+/* ── 95-dialogs.css ── */
+/* Get a ticket / Sign in: native dialogs dressed as a booking-office counter slip. The ticket prints out of a slot
+   when the form is sent: a pass with a torn stub, a barcode made from the email, and a punch that lands last. */
+
+.sheet {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: min(460px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: visible;
+  color: var(--ink);
+  /* the slip lays out by its own width, not the window's: while a modal holds the page still the window keeps its
+     scrollbar's gutter, so the two differ by that much on desktops with classic scrollbars */
+  container: sheet / inline-size;
+}
+.sheet::backdrop {
+  background: rgba(27, 19, 14, 0.42);
+  backdrop-filter: blur(5px) saturate(0.9);
+}
+.js:not(.is-calm) .sheet[open]::backdrop {
+  animation: sheet-fade 0.5s var(--ease-out);
+}
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+.sheet__panel {
+  position: relative;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  border-radius: var(--r-xl);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-lg);
+}
+.sheet__close {
+  position: absolute;
+  z-index: 2;
+  top: 52px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--muted);
+  transition:
+    background var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    rotate 0.5s var(--ease-out);
+}
+.sheet__close svg {
+  width: 18px;
+  height: 18px;
+}
+.sheet__close:hover {
+  background: var(--paper-3);
+  color: var(--ink);
+  rotate: 90deg;
+}
+
+/* the counter slip's header: a mono strip with a perforation under it, notched at both ends */
+.sheet__strip {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 22px 14px;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  background: var(--paper-2);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.sheet__strip::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: -1px;
+  height: 2px;
+  background: radial-gradient(circle, var(--line-strong) 1px, transparent 1.4px) 0 50% / 7px 2px repeat-x;
+}
+.sheet__body {
+  display: grid;
+  gap: 18px;
+  padding: 26px 30px 30px;
+}
+.sheet [hidden] {
+  display: none;
+}
+.sheet__title {
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  font-variation-settings: "opsz" 48;
+  padding-right: 32px;
+}
+.sheet__title em {
+  font-style: italic;
+  color: var(--sepia);
+}
+.sheet__title:focus {
+  outline: none;
+}
+.sheet__lede {
+  margin-top: -8px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.sheet__lede strong {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sheet__opt {
+  margin-left: 4px;
+  font-weight: 400;
+  color: var(--quiet);
+}
+.sheet__fine {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--quiet);
+}
+.sheet__note:empty {
+  display: none;
+}
+.sheet__or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: -4px;
+  font-size: 12px;
+  color: var(--quiet);
+}
+.sheet__or::before,
+.sheet__or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.sheet .field {
+  gap: 6px;
+}
+.sheet .field__error:empty {
+  min-height: 0;
+  margin-top: -6px;
+}
+.sheet .btn--line svg {
+  width: 18px;
+  height: 18px;
+}
+.sheet__done {
+  /* one track as wide as the sheet: the pass's own widths never push it past the padding */
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+
+/* fare picker: three small tickets, the chosen one inked */
+.fare-pick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.fare-pick legend {
+  grid-column: 1 / -1;
+  margin-bottom: 6px;
+  padding: 0;
+}
+.fare-pick__opt {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 11px 12px 10px;
+  border-radius: var(--r);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+  transition:
+    box-shadow var(--dur) var(--ease-out),
+    background var(--dur) var(--ease-out),
+    transform 0.4s var(--ease-back);
+}
+.fare-pick__opt::after {
+  /* the notch of a ticket on its right edge */
+  content: "";
+  position: absolute;
+  right: -5px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 1px 0 0 0 var(--line-strong);
+  transition: box-shadow var(--dur) var(--ease-out);
+}
+.fare-pick__opt:hover {
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.32);
+}
+.fare-pick__opt input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: inherit;
+  margin: 0;
+}
+.fare-pick__name {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.fare-pick__price {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.fare-pick__opt:has(input:checked) {
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.fare-pick__opt:has(input:checked)::after {
+  box-shadow: inset 1.5px 0 0 0 var(--ink);
+}
+.fare-pick__opt:has(input:checked) .fare-pick__price {
+  color: var(--sepia);
+}
+.fare-pick__opt:has(input:focus-visible) {
+  outline: 2px solid var(--sepia);
+  outline-offset: 2px;
+}
+.js:not(.is-calm) .fare-pick__opt:active {
+  transform: scale(0.97);
+}
+
+/* ── the printed pass ── */
+.sheet__slot {
+  width: 100%;
+  height: 10px;
+  margin-bottom: -18px;
+  border-radius: 5px;
+  background: linear-gradient(var(--board), var(--board-2));
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5);
+  position: relative;
+  z-index: 1;
+}
+.pass {
+  --tear: 92px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--tear);
+  width: calc(100% - 20px);
+  margin-inline: 10px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(135deg, rgba(74, 45, 27, 0.035) 0 1px, transparent 1px 5px),
+    var(--flap);
+  color: var(--board);
+  box-shadow: 0 1px 0 rgba(74, 45, 27, 0.1), 0 10px 24px -12px rgba(46, 26, 14, 0.4);
+  clip-path: inset(0 0 0 0 round 6px);
+  transform-origin: 50% 0;
+}
+.pass__main {
+  min-width: 0;
+  padding: 16px 16px 14px 18px;
+  display: grid;
+  gap: 10px;
+}
+.pass__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sepia-2);
+}
+.pass__head span:last-child {
+  color: var(--signal-ink);
+  font-weight: 600;
+}
+.pass__route {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--serif);
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.pass__to em {
+  font-style: italic;
+  color: var(--sepia);
+}
+.pass__arrow {
+  width: 18px;
+  height: 18px;
+  color: var(--sepia-3);
+}
+.pass__grid {
+  display: grid;
+  /* the line takes what plat., coach and seat leave (they need only their labels): "Harbour launch" fits whole, and a
+     longer name is cut short, not let out over the stub */
+  grid-template-columns: minmax(8.4em, 1fr) repeat(3, auto);
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pass__grid dt {
+  color: var(--sepia-2);
+}
+.pass__grid dd {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--board);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pass__stub {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+  padding: 16px 10px 14px;
+  /* the tear: a perforated rule between the pass and its stub */
+  background: radial-gradient(circle, rgba(74, 45, 27, 0.35) 1px, transparent 1.4px) 0 0 / 2px 6px repeat-y;
+}
+.pass__no {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--sepia-2);
+  white-space: nowrap;
+}
+.pass__bars {
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  height: 40px;
+}
+.pass__bars i {
+  width: var(--w, 1px);
+  background: var(--board);
+}
+.pass__punch {
+  position: absolute;
+  top: 50%;
+  right: -9px;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 2px 1px 3px rgba(46, 26, 14, 0.35);
+}
+.js:not(.is-calm) .pass__punch {
+  scale: 0;
+}
+.js:not(.is-calm) .pass.is-punched .pass__punch {
+  scale: 1;
+  transition: scale 0.32s var(--ease-back);
+}
+
+/* a phone's slip: 442px wide is a 480px window (a modal dialog keeps 19px clear each side) */
+@container sheet (max-width: 442px) {
+  .sheet__body {
+    padding: 22px 20px 24px;
+  }
+  .sheet__title {
+    font-size: 29px;
+  }
+  .sheet__strip {
+    padding-inline: 18px;
+  }
+  .sheet__strip span:last-child {
+    display: none;
+  }
+  .fare-pick__opt {
+    padding: 10px 9px 9px;
+  }
+  .fare-pick__name {
+    font-size: 16px;
+  }
+  /* a phone's boarding pass: the stub tears off along the foot, so the route and all four fields get the full width */
+  .pass {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pass__main {
+    padding: 15px 16px 13px;
+  }
+  .pass__route {
+    font-size: clamp(19px, calc(5.9cqi + 2.242px), 23px);
+  }
+  .pass__grid {
+    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+    gap: 6px 14px;
+  }
+  .pass__stub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 30px 12px 16px;
+    background: radial-gradient(circle, rgba(74, 45, 27, 0.35) 1px, transparent 1.4px) 0 0 / 6px 2px repeat-x;
+  }
+  .pass__bars {
+    height: 26px;
+  }
+}
+/* the narrowest phones: the line gets a row of its own (where "Harbour launch" would not fit beside the rest), and
+   plat., coach and seat share the next; a longer name still ellipsizes rather than widening the grid */
+/* the narrowest slips, a window under about 317px (and again under about 291px): the big buttons give their labels room */
+@container sheet (max-width: 278px) {
+  .sheet .btn--lg {
+    padding-inline: 16px;
+  }
+}
+@container sheet (max-width: 253px) {
+  .sheet .btn--lg {
+    padding-inline: 12px;
+    font-size: 15px;
+  }
+}
+@container sheet (max-width: 345px) {
+  .pass__grid {
+    grid-template-columns: repeat(3, auto);
+  }
+  .pass__grid > div:first-child {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+}
+
+/* once the pass has printed, its Close button does the closing and the slot gets the top edge */
+.sheet__panel:has([data-step="done"]:not([hidden])) .sheet__close {
+  display: none;
+}
+.btn[aria-busy="true"] .btn__arrow {
+  opacity: 0;
+}
+/* while a modal is open the page behind it holds still: Lenis stops it in motion mode, and this covers calm mode,
+   touch and no scripts, where a wheel over the backdrop would otherwise scroll the page (in every mode: this wins over
+   Lenis's own overflow: clip). Where scrollbars take room, the room the scrollbar gave up is kept, so nothing behind
+   shifts sideways. */
+/* With scripts, core.js holds it (html.is-held: from the open to the close, or until a reader's drawer has slid out,
+   and while the menu is open) and has measured that room (--sbw; 0 for overlay scrollbars), which the page keeps as
+   padding: the layout and every vw size hold still (a gutter would shrink 100vw and reflow the page behind), the
+   backdrop covers the whole window, and the fixed header keeps clear of it. */
+html.is-held,
+html.is-measured:has(dialog:modal) {
+  overflow: hidden !important;
+  padding-right: var(--sbw, 0px);
+}
+html.is-held .header,
+html.is-measured:has(dialog:modal) .header {
+  right: var(--sbw, 0px);
+}
+/* without scripts (or before they run) a modal holds the page itself, and keeps the room as the scrollbar's gutter.
+   That shows the canvas where the backdrop does not reach: behind a slip it takes the backdrop's tone,
+   rgba(27, 19, 14, 0.42) over the paper (twice over when the sign-in slip's "Get one" opens the ticket on top of it).
+   A reader's stays paper, beside its paper drawer. */
+html:not(.is-measured):has(dialog:modal) {
+  overflow: hidden !important;
+  scrollbar-gutter: stable;
+}
+html:not(.is-measured):has(dialog.sheet:modal) {
+  background-color: rgb(159, 156, 154);
+}
+html:not(.is-measured):has(dialog.sheet:modal ~ dialog.sheet:modal) {
+  background-color: rgb(104, 98, 95);
+}
+/* single sign-on is a script's job: without one, the button and its "or" go, and the email form stands alone */
+.no-js [data-sso],
+.no-js .sheet__or {
+  display: none;
+}
+/* so is sending: without a script the submit goes (it is authored disabled, so Enter in a field cannot close the
+   slip either) and a line says where to write instead. Until dialogs.js has enabled it (a slip opened before the
+   scripts ran, or scripts that never arrive) the slip reads the same. */
+.sheet__nojs {
+  display: none;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--paper-3);
+  color: var(--text);
+}
+.no-js .sheet__nojs,
+.sheet:has([type="submit"]:disabled) .sheet__nojs {
+  display: block;
+}
+.no-js .sheet [type="submit"],
+.sheet [type="submit"]:disabled,
+.no-js .sheet__sends,
+.sheet:has([type="submit"]:disabled) .sheet__sends {
+  display: none;
+}
+
+/* ── 99-footer.css ── */
+/* The footer: the shot, measured at 1440 × 808. A hairline on top, the wheel and "meridian", the tagline and the
+   copyright at the left; Explore / Journeys / Depot in three 180px columns at the right of the 1058px frame; below
+   them the engraving: a stone viaduct of many arches and a steam train crossing it (js/footer.js, js/engraving.js). */
+
+.footer {
+  position: relative;
+  background: var(--paper);
+  border-top: 1px solid var(--hairline);
+  overflow: hidden;
+  isolation: isolate;
+}
+.footer__top {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 180px);
+  column-gap: 20px;
+  padding-top: 42px;
+  min-height: 167px; /* with the 640px engraving and the hairline: 808, the shot's height */
+}
+.footer__brand {
+  display: grid;
+  align-content: start;
+}
+.footer__logo {
+  gap: 13px;
+  width: max-content;
+  margin-left: 0.5px;
+  margin-top: 9px;
+}
+.footer__logo .logo__mark {
+  width: 23px;
+  height: 23px;
+  margin-top: -9px;
+}
+.footer__logo .logo__word {
+  font-size: 29px;
+  font-variation-settings: "opsz" 26;
+}
+.footer__tag {
+  max-width: 285px;
+  margin-top: 15px;
+  font-size: 12.5px;
+  line-height: 18.6px;
+  color: #585858;
+  letter-spacing: 0;
+}
+.footer__copy {
+  margin-top: 13px;
+  font-size: 11.6px;
+  line-height: 16px;
+  color: var(--quiet);
+}
+.footer__cols {
+  display: contents;
+}
+.footer__col {
+  padding-top: 3.5px;
+}
+.footer__head {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 20px;
+  letter-spacing: 0;
+  color: var(--ink);
+  font-variation-settings: "opsz" 18;
+}
+.footer__col ul {
+  margin-top: 13.5px;
+  display: grid;
+  gap: 15px;
+}
+.footer__col li {
+  line-height: 18px;
+}
+.footer__col a {
+  position: relative;
+  display: inline-flex;
+  font-size: 14px;
+  line-height: 18px;
+  color: var(--link);
+  transition: color var(--dur) var(--ease-out);
+}
+.footer__col a:hover {
+  color: var(--ink);
+}
+/* a rail with sleepers lays itself under a link on hover */
+.footer__col a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 4px;
+  background:
+    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--sepia-3) 0 1px, transparent 1px 4px) top / 100% 3px no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.6s var(--ease-out);
+}
+.footer__col a:hover::after,
+.footer__col a:focus-visible::after {
+  clip-path: inset(0 0 0 0);
+}
+
+/* ── the engraving ── */
+.footer__scene {
+  position: relative;
+  z-index: 1;
+  height: clamp(360px, 44.4445vw, 860px);
+  touch-action: pan-y;
+}
+.footer__poster,
+.footer__canvas {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+}
+.footer__poster {
+  object-fit: cover;
+  object-position: 50% 100%;
+  transition: opacity 0.6s var(--ease-out);
+}
+.footer__canvas {
+  opacity: 0;
+}
+.footer.is-live .footer__canvas {
+  opacity: 1;
+}
+.footer.is-live .footer__poster,
+.js .footer__poster {
+  /* only for no-script visitors: with scripts the scene draws itself (and the lazy poster is never fetched) */
+  display: none;
+}
+.footer.is-over-train .footer__scene {
+  cursor: pointer;
+}
+.footer__whistle {
+  position: absolute;
+  right: var(--gutter);
+  top: 16px;
+  z-index: 3;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+}
+.footer__whistle:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* the intro: the type arrives as the plate is pulled */
+.js:not(.is-calm) .footer.is-armed:not(.is-in) .footer__brand > *,
+.js:not(.is-calm) .footer.is-armed:not(.is-in) .footer__col {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.js:not(.is-calm) .footer .footer__brand > *,
+.js:not(.is-calm) .footer .footer__col {
+  transition:
+    opacity 0.9s var(--ease-out) var(--d, 0s),
+    transform 1.1s var(--ease-out) var(--d, 0s);
+}
+.footer__brand > :nth-child(2) {
+  --d: 0.08s;
+}
+.footer__brand > :nth-child(3) {
+  --d: 0.16s;
+}
+.footer__col:nth-child(1) {
+  --d: 0.12s;
+}
+.footer__col:nth-child(2) {
+  --d: 0.2s;
+}
+.footer__col:nth-child(3) {
+  --d: 0.28s;
+}
+
+@media (max-width: 1100px) {
+  .footer__top {
+    grid-template-columns: minmax(0, 1fr) repeat(3, minmax(120px, 160px));
+  }
+}
+@media (max-width: 820px) {
+  .footer__top {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 40px;
+    padding-top: 44px;
+  }
+  .footer__brand {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 420px) {
+  .footer__top {
+    column-gap: 12px;
+  }
+  .footer__col a {
+    font-size: 13.5px;
+  }
+}
+/* a finger needs more than an 18px line: an invisible pad around each link, as tall as the row pitch allows
+   (18px line + 15px gap) so neighbours never overlap. Nothing visible changes. */
+@media (max-width: 720px), (pointer: coarse) {
+  .footer__col a::before {
+    content: "";
+    position: absolute;
+    inset: -7.5px -8px;
+  }
+}
+@media (max-width: 340px) {
+  .footer__col a::before {
+    inset: -7.5px -6px;
+  }
+}
+/* without scripts the scene is the poster: on a phone a centred crop would cut the engine off at the right, so the
+   crop leans right far enough to keep the whole train and its steam in frame */
+@media (max-width: 720px) {
+  .footer__poster {
+    object-position: 78% 100%;
+  }
+}

@@ -1,0 +1,168 @@
+    <section class="section section--warm fares" id="fares" aria-labelledby="fares-title" data-module="fares">
+      <!-- the ink of a rubber stamp: a rough, uneven edge (used by every stamp on the page) -->
+      <svg class="fares__defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <filter id="stamp-ink" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="grain" />
+          <feDisplacementMap in="SourceGraphic" in2="grain" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="rough" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.06 0.5" numOctaves="2" seed="9" result="patches" />
+          <feColorMatrix in="patches" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.7 1.75" result="wear" />
+          <feComposite in="rough" in2="wear" operator="in" />
+        </filter>
+      </svg>
+
+      <div class="container">
+        <div class="section-head section-head--split fares__head">
+          <div>
+            <p class="eyebrow" data-reveal>Fares</p>
+            <h2 class="title" id="fares-title" data-split>Fares for <em>every</em> distance.</h2>
+          </div>
+          <div class="fares__intro">
+            <p class="lede" data-reveal>Start on a single, travel on a season, charter the whole line. Every fare rides the same timetable, and you can change trains at any station.</p>
+            <fieldset class="fares__billing">
+              <legend class="visually-hidden">Billing period</legend>
+              <input class="visually-hidden" type="radio" name="fares-billing" id="fares-monthly" value="monthly" checked />
+              <label for="fares-monthly">Monthly</label>
+              <input class="visually-hidden" type="radio" name="fares-billing" id="fares-yearly" value="yearly" />
+              <label for="fares-yearly">Yearly <span class="fares__save">2 months free</span></label>
+              <span class="fares__thumb" aria-hidden="true"></span>
+            </fieldset>
+          </div>
+        </div>
+
+        <ol class="fares__tickets" role="list" data-reveal-stagger="0.12">
+          <!-- Single -->
+          <li class="fares__item" data-reveal data-plan="single">
+            <article class="ticket" aria-labelledby="fare-single">
+              <div class="ticket__stub">
+                <span class="ticket__code mono">MRD·01·SGL</span>
+                <span class="ticket__route mono">Backlog <svg class="ticket__to" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg> Shipped</span>
+                <span class="ticket__class mono">3rd class</span>
+                <span class="ticket__hole" aria-hidden="true"></span>
+              </div>
+              <div class="ticket__body">
+                <h3 class="ticket__name" id="fare-single">Single</h3>
+                <p class="ticket__for">For a small crew on its first line.</p>
+                <p class="ticket__price">
+                  <span class="ticket__amount" data-monthly="$0" data-yearly="$0"><span class="ticket__m">$0</span><span class="ticket__y">$0</span></span>
+                  <span class="ticket__per">free, for good<br />up to 3 people</span>
+                </p>
+                <ul class="ticket__list" role="list">
+                  <li><span>Lines</span><i aria-hidden="true"></i><span>3</span></li>
+                  <li><span>Stations per line</span><i aria-hidden="true"></i><span>Unlimited</span></li>
+                  <li><span>Timetable &amp; board views</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Signals (blockers)</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Arrivals board</span><i aria-hidden="true"></i><span>Weekly</span></li>
+                  <li><span>History kept</span><i aria-hidden="true"></i><span>90 days</span></li>
+                </ul>
+                <button class="btn btn--line btn--block ticket__cta" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-plan="single">
+                  <span class="roll"><span>Board for free</span><span aria-hidden="true">Board for free</span></span>
+                </button>
+              </div>
+            </article>
+          </li>
+
+          <!-- Season -->
+          <li class="fares__item fares__item--season" data-reveal data-plan="season">
+            <article class="ticket ticket--season" aria-labelledby="fare-season">
+              <div class="ticket__stub">
+                <span class="ticket__code mono">MRD·02·SSN</span>
+                <span class="ticket__route mono">Any station <svg class="ticket__to" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg> Any station</span>
+                <span class="ticket__class mono">1st class</span>
+                <span class="ticket__hole" aria-hidden="true"></span>
+              </div>
+              <div class="ticket__body">
+                <p class="ticket__stamp" data-stamp><span>Most<br />travelled</span></p>
+                <h3 class="ticket__name" id="fare-season">Season</h3>
+                <p class="ticket__for">For teams running several lines at once.</p>
+                <p class="ticket__price">
+                  <span class="ticket__amount" data-monthly="$12" data-yearly="$10"><span class="ticket__m">$12</span><span class="ticket__y">$10</span></span>
+                  <span class="ticket__per">per seat, a month<br /><span class="ticket__m">billed monthly</span><span class="ticket__y">billed yearly</span></span>
+                </p>
+                <ul class="ticket__list" role="list">
+                  <li><span>Lines</span><i aria-hidden="true"></i><span>Unlimited</span></li>
+                  <li><span>Junctions (dependencies)</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Signals with escalation</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Arrivals board</span><i aria-hidden="true"></i><span>Daily, live</span></li>
+                  <li><span>Connections</span><i aria-hidden="true"></i><span>60+</span></li>
+                  <li><span>History kept</span><i aria-hidden="true"></i><span>Forever</span></li>
+                </ul>
+                <button class="btn btn--ink btn--block ticket__cta" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-plan="season" data-magnetic="0.12">
+                  <span class="roll"><span>Get a season ticket</span><span aria-hidden="true">Get a season ticket</span></span>
+                  <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg>
+                </button>
+              </div>
+            </article>
+          </li>
+
+          <!-- Charter -->
+          <li class="fares__item" data-reveal data-plan="charter">
+            <article class="ticket" aria-labelledby="fare-charter">
+              <div class="ticket__stub">
+                <span class="ticket__code mono">MRD·03·CHR</span>
+                <span class="ticket__route mono">Your line <svg class="ticket__to" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg> Your rules</span>
+                <span class="ticket__class mono">Private car</span>
+                <span class="ticket__hole" aria-hidden="true"></span>
+              </div>
+              <div class="ticket__body">
+                <h3 class="ticket__name" id="fare-charter">Charter</h3>
+                <p class="ticket__for">For organisations with a network of lines.</p>
+                <p class="ticket__price">
+                  <span class="ticket__amount ticket__amount--word">Custom</span>
+                  <span class="ticket__per">priced by the network<br />from 50 seats</span>
+                </p>
+                <ul class="ticket__list" role="list">
+                  <li><span>Everything in Season</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Single sign-on &amp; SCIM</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Audit log</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Data residency</span><i aria-hidden="true"></i><span>EU · US</span></li>
+                  <li><span>A named conductor</span><i aria-hidden="true"></i><svg class="ticket__tick" viewBox="0 0 16 16" role="img" aria-label="Included"><use href="#check" /></svg></li>
+                  <li><span>Uptime, in writing</span><i aria-hidden="true"></i><span>99.95%</span></li>
+                </ul>
+                <button class="btn btn--line btn--block ticket__cta" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-plan="charter">
+                  <span class="roll"><span>Charter the line</span><span aria-hidden="true">Charter the line</span></span>
+                </button>
+              </div>
+            </article>
+          </li>
+        </ol>
+
+        <p class="fares__fine small" data-reveal>Prices in US dollars, before tax. Nonprofits and schools travel at half fare — just ask at the <a class="link" href="#contact">ticket office</a>.</p>
+
+        <details class="fares__compare" data-reveal>
+          <summary>
+            <span class="fares__compare-label">Compare every fare</span>
+            <span class="fares__compare-icon" aria-hidden="true"></span>
+          </summary>
+          <div class="fares__table-wrap">
+            <table class="fares__table">
+              <caption class="visually-hidden">Fares compared, feature by feature</caption>
+              <thead>
+                <tr>
+                  <th scope="col"><span class="visually-hidden">Feature</span></th>
+                  <th scope="col">Single</th>
+                  <th scope="col">Season</th>
+                  <th scope="col">Charter</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row" colspan="4" class="fares__group"><span>The timetable</span></th></tr>
+                <tr><th scope="row">Lines (projects)</th><td>3</td><td>Unlimited</td><td>Unlimited</td></tr>
+                <tr><th scope="row">People</th><td>Up to 3</td><td>Any number</td><td>From 50</td></tr>
+                <tr><th scope="row">Line, timetable and board views</th><td><span aria-hidden="true">✓</span><span class="visually-hidden">Included</span></td><td><span aria-hidden="true">✓</span><span class="visually-hidden">Included</span></td><td><span aria-hidden="true">✓</span><span class="visually-hidden">Included</span></td></tr>
+                <tr><th scope="row">Junctions (dependencies)</th><td><span aria-hidden="true">—</span><span class="visually-hidden">Not included</span></td><td><span aria-hidden="true">✓</span><span class="visually-hidden">Included</span></td><td><span aria-hidden="true">✓</span><span class="visually-hidden">Included</span></td></tr>
+                <tr><th scope="row">Network map across lines</th><td><span aria-hidden="true">—</span><span class="visually-hidden">Not included</span></td><td><span aria-hidden="true">✓</span><span class="visually-hidden">Included</span></td><td><span aria-hidden="true">✓</span><span class="visually-hidden">Included</span></td></tr>
+                <tr><th scope="row" colspan="4" class="fares__group"><span>On the way</span></th></tr>
+                <tr><th scope="row">Signals (blockers)</th><td><span aria-hidden="true">✓</span><span class="visually-hidden">Included</span></td><td><span aria-hidden="true">✓</span><span class="visually-hidden">Included</span></td><td><span aria-hidden="true">✓</span><span class="visually-hidden">Included</span></td></tr>
+                <tr><th scope="row">Signal escalation</th><td><span aria-hidden="true">—</span><span class="visually-hidden">Not included</span></td><td><span aria-hidden="true">✓</span><span class="visually-hidden">Included</span></td><td><span aria-hidden="true">✓</span><span class="visually-hidden">Included</span></td></tr>
+                <tr><th scope="row">Arrivals board</th><td>Weekly</td><td>Daily, live</td><td>Daily, live</td></tr>
+                <tr><th scope="row">Connections</th><td>5</td><td>60+</td><td>60+ and private</td></tr>
+                <tr><th scope="row" colspan="4" class="fares__group"><span>The depot</span></th></tr>
+                <tr><th scope="row">History kept</th><td>90 days</td><td>Forever</td><td>Forever</td></tr>
+                <tr><th scope="row">Single sign-on, SCIM, audit log</th><td><span aria-hidden="true">—</span><span class="visually-hidden">Not included</span></td><td><span aria-hidden="true">—</span><span class="visually-hidden">Not included</span></td><td><span aria-hidden="true">✓</span><span class="visually-hidden">Included</span></td></tr>
+                <tr><th scope="row">Support</th><td>The Journal</td><td>Within a day</td><td>A named conductor</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>

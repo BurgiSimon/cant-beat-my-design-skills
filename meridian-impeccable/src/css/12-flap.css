@@ -1,0 +1,134 @@
+/* The split-flap display (js/flap.js). Size a display with --flap-h (cell height), on the display or on any ancestor
+   (a board sizes all its displays at once), and --flap-w (cell width); the character is set at ~0.66 of the height.
+   Dark cards by default (the departures board); .flap--paper for light. */
+
+.flap {
+  /* the default lives in the fallback, not in a declaration, so a size set on an ancestor reaches the cells */
+  --flap-size: var(--flap-h, 30px);
+  --flap-w: calc(var(--flap-size) * 0.68);
+  --flap-gap: 2px;
+  --flap-card: #2b211b;
+  --flap-card-hi: #352a23;
+  --flap-ink: var(--flap);
+  --flap-seam: rgba(0, 0, 0, 0.55);
+  display: inline-block;
+  vertical-align: middle;
+  line-height: 1;
+}
+.flap__row {
+  display: inline-flex;
+  gap: var(--flap-gap);
+}
+.flap__cell {
+  position: relative;
+  width: var(--flap-w);
+  height: var(--flap-size);
+  border-radius: 3px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
+}
+.flap__half,
+.flap__leaf {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  background: linear-gradient(var(--flap-card-hi), var(--flap-card));
+}
+/* only a turning cell is 3D: at rest a cell is two flat halves, so a resting board costs no compositing layers */
+.flap__leaf {
+  display: none;
+  backface-visibility: hidden;
+}
+.flap__cell.is-flipping {
+  perspective: calc(var(--flap-size) * 6);
+}
+.flap__cell.is-flipping .flap__leaf {
+  display: block;
+}
+.flap__top,
+.flap__leaf--top {
+  top: 0;
+  border-radius: 3px 3px 0 0;
+  transform-origin: 50% 100%;
+}
+.flap__bottom,
+.flap__leaf--bottom {
+  bottom: 0;
+  border-radius: 0 0 3px 3px;
+  transform-origin: 50% 0;
+  background: linear-gradient(var(--flap-card), color-mix(in srgb, var(--flap-card) 86%, black));
+}
+.flap__leaf--bottom {
+  transform: rotateX(90deg);
+}
+.flap__half b,
+.flap__leaf b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--flap-size);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: calc(var(--flap-size) * 0.62);
+  color: var(--flap-ink);
+  white-space: pre;
+}
+.flap__top b,
+.flap__leaf--top b {
+  top: 0;
+}
+.flap__bottom b,
+.flap__leaf--bottom b {
+  top: calc(var(--flap-size) * -0.5);
+}
+/* the seam across the middle, and the pins either side of it */
+.flap__cell::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 0.5px);
+  height: 1px;
+  background: var(--flap-seam);
+  z-index: 3;
+}
+.flap__cell::before {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  top: calc(50% - 1.5px);
+  left: -1px;
+  right: -1px;
+  height: 3px;
+  background:
+    radial-gradient(circle, rgba(0, 0, 0, 0.55) 0 1px, transparent 1.4px) 0 50% / 3px 3px no-repeat,
+    radial-gradient(circle, rgba(0, 0, 0, 0.55) 0 1px, transparent 1.4px) 100% 50% / 3px 3px no-repeat;
+}
+.flap__leaf--top {
+  z-index: 2;
+}
+.flap__leaf--bottom {
+  z-index: 2;
+}
+/* a flipping leaf darkens as it turns away from the light */
+.flap__cell.is-flipping .flap__leaf--top {
+  filter: brightness(0.85);
+}
+
+.flap--paper {
+  --flap-card: #efe7dc;
+  --flap-card-hi: #f8f3ec;
+  --flap-ink: var(--ink);
+  --flap-seam: rgba(46, 26, 14, 0.22);
+}
+.flap--paper .flap__cell {
+  box-shadow: 0 1px 0 rgba(46, 26, 14, 0.18), inset 0 0 0 0.5px rgba(46, 26, 14, 0.12);
+}
+.flap--paper .flap__cell::before {
+  background:
+    radial-gradient(circle, rgba(46, 26, 14, 0.3) 0 1px, transparent 1.4px) 0 50% / 3px 3px no-repeat,
+    radial-gradient(circle, rgba(46, 26, 14, 0.3) 0 1px, transparent 1.4px) 100% 50% / 3px 3px no-repeat;
+}
