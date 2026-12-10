@@ -14,6 +14,16 @@
   box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
 }
+/* the map's edge is drawn again over what it holds: the panel's paper under the plate would otherwise cover it, and
+   the panel would hang open at the foot. Plate and panel read as one framed sheet */
+.integrations__map::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--line);
+  pointer-events: none;
+}
 .integrations__scroll {
   position: relative;
   overflow-x: auto;
@@ -353,6 +363,11 @@
   letter-spacing: 0.1em;
   color: var(--sepia-2);
 }
+/* its two parts never break inside, and the dot between them travels with the second: a narrow panel reads
+   "Platform WH" over "· every event", never a dot left at a line's end */
+.integrations__seg {
+  white-space: nowrap;
+}
 .integrations__panel-title {
   font-family: var(--serif);
   font-weight: 600;
@@ -612,5 +627,37 @@
   }
   .js .integrations__hint {
     display: none;
+  }
+  /* where a name could not keep to one line in two columns (a narrow phone, or text set wider by the reader), the
+     index is one column: ten rows in the line's order. integrations.js measures the names; without scripts, the
+     narrowest phones get it */
+  .integrations__stations.is-single {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+  /* the panel's name and its facts share a row while both fit whole, as two equal columns; where they cannot, the
+     facts go under the name instead of being cut at the map's edge */
+  .integrations__panel {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .integrations__panel-name,
+  .integrations__panel-meta {
+    flex: 1 1 0;
+  }
+  .integrations__panel-meta {
+    order: 1;
+  }
+  .integrations__panel-list {
+    order: 2;
+    flex: 1 1 100%;
+  }
+}
+@media (max-width: 354px) {
+  .no-js .integrations__stations {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
   }
 }

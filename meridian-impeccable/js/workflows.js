@@ -8,7 +8,7 @@
 // refresh, never inside the frame loop.
 // A wide screen where the pinned frame doesn't fit under the header gets the same journey without the pin; narrow
 // screens, reduced motion and no script get the stations as a list, at rest.
-import { calm, gsap, ScrollTrigger, lenis, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible } from "./core.js";
+import { calm, gsap, ScrollTrigger, lenis, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible, idle } from "./core.js";
 import { makeTrain, drawTrain, Steam, TRAIN } from "./engraving.js";
 import { Flap } from "./flap.js";
 
@@ -40,7 +40,8 @@ const KEYS = [
 const CLEAR_AT = 0.665; // the blocker clears, the arm drops
 const DAYS = [-1, 0, 22, 37, 46]; // the date the plate shows at each stop (days from Mon 2 Nov 2026)
 
-export default function init(root) {
+// (its start is split over idle moments: the route is sampled in four parts, and the engine is drawn in a fifth)
+export default async function init(root) {
   const pin = $(".workflows__pin", root);
   const plate = $(".workflows__plate", root);
   const svg = $(".workflows__svg", root);
@@ -62,6 +63,7 @@ export default function init(root) {
   const xs = new Float32Array(N + 1);
   const ys = new Float32Array(N + 1);
   for (let i = 0; i <= N; i++) {
+    if (i % 250 === 249) await idle(300);
     const p = route.getPointAtLength((i / N) * total);
     xs[i] = p.x;
     ys[i] = p.y;
@@ -450,6 +452,7 @@ export default function init(root) {
   }
 
   // ── choose, and choose again when the screen changes ──
+  await idle(300);
   new ResizeObserver(() => {
     if (size() && st.mode === "rest") rest();
   }).observe(plate);

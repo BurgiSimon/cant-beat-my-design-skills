@@ -28,7 +28,7 @@ const PLANS = {
   },
   charter: {
     lede: "Charter is a train of your own: your SSO, your audit trail, someone from our depot on call. We’ll reply within a working day.",
-    done: "Someone from the depot in Leeds or Lisbon will write within a working day.",
+    done: "On a real line, someone from the depot in Leeds or Lisbon would write within a working day.",
   },
 };
 const FARE = { single: "Single", season: "Season", charter: "Charter" };
@@ -107,19 +107,18 @@ export default function init() {
       if (e.target.name === "plan") lede(d, e.target.value);
     });
     const note = $("[data-sso-note]", d);
+    // SSO needs the address too: checked first, the way the submit checks it (the field says what is missing, and
+    // takes focus), and only a whole address goes looking for its company's line
     $("[data-sso]", d)?.addEventListener("click", (e) => {
       const b = e.currentTarget;
       if (b.getAttribute("aria-busy") === "true") return;
-      const email = form.elements.email.value.trim();
       if (note) note.textContent = "";
+      const email = check(form);
+      if (email == null) return;
       b.setAttribute("aria-busy", "true");
       setTimeout(() => {
         b.removeAttribute("aria-busy");
-        if (!note) return;
-        const domain = EMAIL.test(email) ? email.split("@")[1] : "";
-        note.textContent = domain
-          ? `${domain} hasn’t set up SSO with us yet. Use the boarding link above, or ask your admin about Charter.`
-          : "Put your work email above and we’ll find your company’s line.";
+        if (note) note.textContent = `${email.split("@")[1]} hasn’t set up SSO with us yet. Use the boarding link above, or ask your admin about Charter.`;
       }, 900);
     });
   }
@@ -199,9 +198,8 @@ function idle(b) {
   b.removeAttribute("aria-disabled");
 }
 
-function submit(d, form) {
-  const btn = $('button[type="submit"]', form);
-  if (btn.getAttribute("aria-busy") === "true") return;
+// the slip's email, checked: a field that says what it still lacks (and takes focus) and null, or the address
+function check(form) {
   const email = form.elements.email;
   const err = $(`#${email.getAttribute("aria-describedby")}`);
   const value = email.value.trim();
@@ -211,10 +209,18 @@ function submit(d, form) {
     err.textContent = gap;
     email.focus();
     if (!calm && gsap) gsap.fromTo(email, { x: -6 }, { x: 0, duration: 0.6, ease: "elastic.out(1, 0.3)" });
-    return;
+    return null;
   }
   email.removeAttribute("aria-invalid");
   err.textContent = "";
+  return value;
+}
+
+function submit(d, form) {
+  const btn = $('button[type="submit"]', form);
+  if (btn.getAttribute("aria-busy") === "true") return;
+  const value = check(form);
+  if (value == null) return;
   busy(btn);
   d._sending = setTimeout(() => {
     idle(btn);

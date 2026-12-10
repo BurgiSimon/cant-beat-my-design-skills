@@ -186,9 +186,10 @@ export default function init(root) {
     setTimeout(() => {
       const vis = shown();
       rows.forEach((r, i) =>
-        // (each cell falls through its last eight cards: at most forty turn at once, so the board lands as a ripple)
+        // (each cell falls through its last six cards, row after row: at most about twenty turn at once, so the board
+        // lands as a ripple and a slow phone is not asked for every cell in the same frames)
         r.flaps.forEach((f, j) =>
-          f.set(r.values[j], { instant: held || !vis[j], delay: i * 0.12 + j * 0.06, stagger: 0.018, speed: 0.05, maxSteps: 8 }),
+          f.set(r.values[j], { instant: held || !vis[j], delay: i * 0.2 + j * 0.07, stagger: 0.024, speed: 0.05, maxSteps: 6 }),
         ),
       );
       lastHM = now()[0];
@@ -218,6 +219,7 @@ export default function init(root) {
   const draft = () => rows.map((r) => ({ values: r.values.slice(), status: r.status, gap: r.gap }));
   const show = (next, stagger = 0.05) => Promise.all(rows.map((r, i) => setRow(r, next[i], { delay: i * stagger })));
   let tick = 0;
+  let waited = 0;
   let busy = false;
   const step = async () => {
     // nothing moves while the board is held, off screen, or being read
@@ -245,14 +247,13 @@ export default function init(root) {
       }
       // (pressed while that was turning: the board stays as it is)
       if (held) return;
-      // and every few ticks a delay clears, a day at a time
+      // and now and then a delay clears (it waits out two of these checks first, as the board's days once counted)
       if (tick % 3 === 0) {
         const next = draft();
         const d = next.find((x) => x.status === "delayed");
-        if (d) {
-          const days = parseInt(d.values[4].replace(/\D/g, ""), 10) || 1;
-          if (days > 1) d.values[4] = `DELAYED ${days - 1}D`;
-          else [d.status, d.values[4]] = ["ontime", REMARK.ontime];
+        if (d && ++waited >= 2) {
+          waited = 0;
+          [d.status, d.values[4]] = ["ontime", REMARK.ontime];
           await show(timetable(next));
         }
       }

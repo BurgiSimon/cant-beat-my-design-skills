@@ -1,6 +1,8 @@
-// Meridian — entry. The hero (the first screen) and the page-wide modules start together; then every other
-// [data-module="name"] gets js/<name>.js (default export init(root)), side by side.
-import { $$, run, startScroll, ScrollTrigger, html, lenis, emit, landingY, keeper } from "./core.js";
+// Meridian — entry. The hero (the first screen) and the page-wide modules start together; every other
+// [data-module="name"] gets js/<name>.js (default export init(root)) as it comes within a screen of the window, or,
+// one section to an idle moment, in the page's order once the first screen is quiet. A deep link, or a jump from a
+// link, first starts every section up to its target (core.upTo).
+import { $$, run, startScroll, ScrollTrigger, html, lenis, emit, landingY, keeper, startsUpTo, idle } from "./core.js";
 
 const GLOBAL = ["ui", "header", "dialogs", "reveals"];
 
@@ -55,6 +57,7 @@ function holdLanding() {
 
 async function boot() {
   const sections = $$("[data-module]");
+  // every module's code is fetched now, side by side; a section's init waits for the section
   const names = new Set([...GLOBAL, ...sections.flatMap((el) => el.dataset.module.split(/\s+/))]);
   for (const name of names) import(`./${name}.js`).catch(() => {});
 
@@ -62,12 +65,69 @@ async function boot() {
   // the hero is the first screen: it starts now, beside the page-wide modules, not queued behind them
   const hero = sections.find((el) => el.dataset.module === "hero");
   const heroRun = hero ? run("hero", hero) : null;
+
+  // ── the rest start on approach ──
+  const later = sections.filter((el) => el !== hero);
+  for (const el of later) el.setAttribute("data-waiting", ""); // (90-cta.css keeps its authored time unseen meanwhile)
+  const started = new Map();
+  const done = new Set();
+  let ready = false;
+  let refreshing = 0;
+  // a section started after the first measure may have made room (a pin) or given some back (tabs): measure again
+  const remeasure = () => {
+    if (!ready || !ScrollTrigger) return;
+    clearTimeout(refreshing);
+    refreshing = setTimeout(() => {
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    }, 80);
+  };
+  const start = (el) => {
+    if (!started.has(el))
+      started.set(
+        el,
+        Promise.all(el.dataset.module.split(/\s+/).map((name) => run(name, el))).then(() => {
+          done.add(el);
+          el.removeAttribute("data-waiting");
+          remeasure();
+        }),
+      );
+    return started.get(el);
+  };
+  // every section up to el (and el's own) started: null when they all have, else a promise, measured once they are
+  startsUpTo((el) => {
+    const need = later.filter((s) => s.contains(el) || s.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (need.every((s) => done.has(s))) return null;
+    return Promise.all(need.map(start)).then(() => {
+      if (!ScrollTrigger) return;
+      clearTimeout(refreshing);
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    });
+  });
+  const near = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        near.unobserve(e.target);
+        start(e.target);
+      }
+    },
+    { rootMargin: "100% 0px" },
+  );
+
   for (const name of GLOBAL) await run(name, document);
   await heroRun;
+  for (const el of later) near.observe(el);
 
-  await Promise.all(
-    sections.filter((el) => el !== hero).flatMap((el) => el.dataset.module.split(/\s+/).map((name) => run(name, el))),
-  );
+  // a deep link: the sections up to its target start before the first measure, so it lands once
+  let deep = null;
+  if (html.classList.contains("is-deep")) {
+    try {
+      deep = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    } catch {}
+  }
+  if (deep) await Promise.all(later.filter((s) => s.contains(deep) || s.compareDocumentPosition(deep) & Node.DOCUMENT_POSITION_FOLLOWING).map(start));
 
   if (ScrollTrigger) {
     const refresh = () => {
@@ -80,11 +140,20 @@ async function boot() {
     addEventListener("load", refresh, { once: true });
   } else land();
   holdLanding();
+  ready = true;
   clearTimeout(window.__meridianFallback);
   html.classList.add("is-ready");
   try {
     sessionStorage.setItem("meridian:seen", "1");
   } catch {}
+
+  // then, one section to an idle moment, in the page's order: by the time a reader scrolls on, it is all there
+  await idle(2000);
+  for (const el of later) {
+    if (started.has(el)) continue;
+    await idle(1000);
+    await start(el);
+  }
 }
 
 boot();

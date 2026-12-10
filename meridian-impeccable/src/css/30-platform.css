@@ -53,15 +53,15 @@
   box-shadow: 0 0 0 1.5px var(--paper);
 }
 .platform .avatar--ml {
-  background: #dde3d7;
-  color: #2c3a2c;
+  background: #dfd0bd;
+  color: var(--sepia-ink);
 }
 .platform .avatar--tr {
   background: #e9ded0;
 }
 .platform .avatar--sh {
-  background: #e4dbe1;
-  color: #3a2a35;
+  background: #efe0d5;
+  color: var(--sepia-ink);
 }
 .platform .avatar--id {
   background: #f0e5c8;
@@ -107,6 +107,10 @@
     var(--paper-2);
   box-shadow: inset 0 0 0 1px var(--line);
   z-index: -1;
+}
+/* where a link that names a view lands (ui.js): the window's top 16px under the header (scroll-padding gives 12) */
+[data-views] {
+  scroll-margin-top: 4px;
 }
 .platform__app {
   position: relative;
@@ -892,19 +896,31 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   border-radius: 50%;
   background: var(--signal);
 }
+/* Today is a red rule with an ink label: the signal is the 1px line and
+   its dot, not a solid red pill (Signal Red marks, it does not fill). */
 .tt__now span {
   position: absolute;
   top: -52px;
   left: 50%;
   translate: -50% 0;
-  padding: 2px 6px;
+  padding: 2px 4px;
   border-radius: var(--r-xs);
-  background: var(--signal);
-  color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
   font-size: 12px;
   line-height: 1.25;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+.tt__now span::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1px;
+  height: 6px;
+  background: var(--signal);
 }
 
 /* ── Board ── */
@@ -921,6 +937,13 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   padding: 4px 24px 6px;
   overflow-x: auto;
   scrollbar-width: thin;
+}
+/* a view that scrolls sideways takes focus while it overflows (ui.js, [data-scroll-region]); it runs to the window's
+   edges, which would cut a ring drawn outside it, so its ring is drawn inside */
+.pl-scroll:focus-visible,
+.tt-scroll:focus-visible,
+.bd-scroll:focus-visible {
+  outline-offset: -4px;
 }
 .bd {
   display: grid;
@@ -1205,11 +1228,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
   }
-  /* the mask would cut away a ring drawn outside the box: it is drawn inside */
+  /* the soft edge would fade the ring's right side: a focused view shows its edge with the ring instead */
   .pl-scroll:focus-visible,
   .tt-scroll:focus-visible,
   .bd-scroll:focus-visible {
-    outline-offset: -4px;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   .pl-head {
     flex-direction: column;

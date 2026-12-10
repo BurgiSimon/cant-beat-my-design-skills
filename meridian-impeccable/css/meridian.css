@@ -82,6 +82,7 @@
   --sepia-rgb: 74 45 27;
   --flap-rgb: 243 232 210;   /* the rules and rings drawn on a board */
   --signal-rgb: 194 65 43;
+  --go-board-rgb: 169 220 181; /* Lit Green, for a lit lamp's glow */
 
   /* ── type ── */
   --serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
@@ -1756,6 +1757,11 @@ textarea.input {
 .hero__caption-hint {
   color: var(--muted);
 }
+/* the lamps' key, under the caption while the board shows lamps for its remarks (a narrow board, below): each lamp in
+   a small housing of Board Black, lit as the board lights it, so the board's palette stays on a piece of the board */
+.hero__key {
+  display: none;
+}
 
 /* the layouts, by the room the stage has: five columns; four (the line goes); then time and destination, with the
    status as a lamp. A column with no room is only visually hidden: it stays in the table. */
@@ -1856,6 +1862,117 @@ textarea.input {
   .board__clock {
     --flap-h: 24px;
   }
+  .hero__key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 16px;
+    margin-top: 12px;
+    color: var(--muted);
+    line-height: 20px;
+  }
+  .hero__key-item {
+    position: relative;
+    padding-left: 20px;
+  }
+  .hero__key-item::before,
+  .hero__key-item::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+  }
+  .hero__key-item::before {
+    left: 0;
+    width: 14px;
+    height: 14px;
+    margin-top: -7px;
+    border-radius: 50%;
+    background: var(--board);
+  }
+  .hero__key-item::after {
+    left: 3.5px;
+    width: 7px;
+    height: 7px;
+    margin-top: -3.5px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--go-board);
+  }
+  .hero__key-item[data-status="boarding"]::after {
+    box-shadow: none;
+    background: var(--amber);
+  }
+  .hero__key-item[data-status="delayed"]::after {
+    height: 2px;
+    margin-top: -1px;
+    border-radius: 1px;
+    box-shadow: none;
+    background: var(--signal-board);
+  }
+  .hero__key-item[data-status="shipped"]::after {
+    left: 5.5px;
+    width: 3px;
+    height: 7px;
+    margin-top: -5px;
+    border-radius: 0;
+    box-shadow: none;
+    border: solid #a59682;
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+  }
+}
+/* a laptop's short screen: the rhythm above the board tightens, so the board's head and its first departures are on
+   the first screen with the headline (at 1440x900 two rows show). Below 800px of height the headline steps down with
+   the height too: at 1280x720 a full-size headline would leave no room for the board at all. */
+@media (min-width: 900px) and (max-height: 960px) {
+  .hero {
+    padding-top: calc(var(--header-h) + clamp(20px, 4vh, 64px));
+  }
+  .hero__lede {
+    margin-top: 20px;
+  }
+  .hero__actions {
+    margin-top: 26px;
+  }
+  .hero__note {
+    margin-top: 14px;
+  }
+  .hero__canopy {
+    margin-top: clamp(24px, 4vh, 56px);
+  }
+}
+@media (min-width: 900px) and (max-height: 800px) {
+  .hero {
+    padding-top: calc(var(--header-h) + clamp(16px, 3.2vh, 64px));
+  }
+  .hero__title {
+    font-size: clamp(48px, min(8.4vw, 10vh), 116px);
+  }
+  .hero__lede {
+    margin-top: 16px;
+  }
+  .hero__actions {
+    margin-top: 22px;
+  }
+  .hero__note {
+    margin-top: 10px;
+  }
+  .hero__canopy {
+    margin-top: clamp(20px, 3.2vh, 56px);
+  }
+}
+@media (min-width: 900px) and (max-height: 740px) {
+  .hero {
+    padding-top: calc(var(--header-h) + clamp(12px, 2.2vh, 64px));
+  }
+  .hero__actions {
+    margin-top: 20px;
+  }
+  .hero__note {
+    margin-top: 8px;
+  }
+  .hero__canopy {
+    margin-top: 16px;
+  }
 }
 @media (max-width: 560px) {
   .hero__title {
@@ -1894,6 +2011,12 @@ textarea.input {
   color: var(--muted);
   max-width: 520px;
   margin-inline: auto;
+  /* two lines of even length wherever it wraps, and "two-person" and "forty-team" never split at their hyphens (held
+     whole by a span: the font's subset has no non-breaking hyphen, U+2011, so that glyph would come from another face) */
+  text-wrap: balance;
+}
+.proof__nb {
+  white-space: nowrap;
 }
 .proof__count {
   font-weight: 600;
@@ -2023,15 +2146,15 @@ textarea.input {
   box-shadow: 0 0 0 1.5px var(--paper);
 }
 .platform .avatar--ml {
-  background: #dde3d7;
-  color: #2c3a2c;
+  background: #dfd0bd;
+  color: var(--sepia-ink);
 }
 .platform .avatar--tr {
   background: #e9ded0;
 }
 .platform .avatar--sh {
-  background: #e4dbe1;
-  color: #3a2a35;
+  background: #efe0d5;
+  color: var(--sepia-ink);
 }
 .platform .avatar--id {
   background: #f0e5c8;
@@ -2077,6 +2200,10 @@ textarea.input {
     var(--paper-2);
   box-shadow: inset 0 0 0 1px var(--line);
   z-index: -1;
+}
+/* where a link that names a view lands (ui.js): the window's top 16px under the header (scroll-padding gives 12) */
+[data-views] {
+  scroll-margin-top: 4px;
 }
 .platform__app {
   position: relative;
@@ -2862,19 +2989,31 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   border-radius: 50%;
   background: var(--signal);
 }
+/* Today is a red rule with an ink label: the signal is the 1px line and
+   its dot, not a solid red pill (Signal Red marks, it does not fill). */
 .tt__now span {
   position: absolute;
   top: -52px;
   left: 50%;
   translate: -50% 0;
-  padding: 2px 6px;
+  padding: 2px 4px;
   border-radius: var(--r-xs);
-  background: var(--signal);
-  color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
   font-size: 12px;
   line-height: 1.25;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+.tt__now span::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1px;
+  height: 6px;
+  background: var(--signal);
 }
 
 /* ── Board ── */
@@ -2891,6 +3030,13 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   padding: 4px 24px 6px;
   overflow-x: auto;
   scrollbar-width: thin;
+}
+/* a view that scrolls sideways takes focus while it overflows (ui.js, [data-scroll-region]); it runs to the window's
+   edges, which would cut a ring drawn outside it, so its ring is drawn inside */
+.pl-scroll:focus-visible,
+.tt-scroll:focus-visible,
+.bd-scroll:focus-visible {
+  outline-offset: -4px;
 }
 .bd {
   display: grid;
@@ -3175,11 +3321,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
   }
-  /* the mask would cut away a ring drawn outside the box: it is drawn inside */
+  /* the soft edge would fade the ring's right side: a focused view shows its edge with the ring instead */
   .pl-scroll:focus-visible,
   .tt-scroll:focus-visible,
   .bd-scroll:focus-visible {
-    outline-offset: -4px;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   .pl-head {
     flex-direction: column;
@@ -3642,8 +3789,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   font-weight: 600;
 }
 .wf-av--sh {
-  background: #e4dbe1;
-  color: #3a2a35;
+  background: #efe0d5;
+  color: var(--sepia-ink);
 }
 .wf-track__name {
   grid-area: name;
@@ -3709,9 +3856,10 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   background: var(--signal);
   box-shadow: 0 0 8px 1px rgb(var(--signal-rgb) / 0.7);
 }
+/* the signal's lamp head is a lit object, as the departures board is: its green is the board's Lit Green */
 .wf-sig[data-state="clear"] .wf-sig__lamp i:last-child {
-  background: #5fbf86;
-  box-shadow: 0 0 8px 1px rgba(95, 191, 134, 0.6);
+  background: var(--go-board);
+  box-shadow: 0 0 8px 1px rgb(var(--go-board-rgb) / 0.6);
 }
 .wf-sig__msg {
   display: grid;
@@ -3955,6 +4103,16 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   background: var(--paper-2);
   box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
+}
+/* the map's edge is drawn again over what it holds: the panel's paper under the plate would otherwise cover it, and
+   the panel would hang open at the foot. Plate and panel read as one framed sheet */
+.integrations__map::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--line);
+  pointer-events: none;
 }
 .integrations__scroll {
   position: relative;
@@ -4295,6 +4453,11 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   letter-spacing: 0.1em;
   color: var(--sepia-2);
 }
+/* its two parts never break inside, and the dot between them travels with the second: a narrow panel reads
+   "Platform WH" over "· every event", never a dot left at a line's end */
+.integrations__seg {
+  white-space: nowrap;
+}
 .integrations__panel-title {
   font-family: var(--serif);
   font-weight: 600;
@@ -4554,6 +4717,38 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
   .js .integrations__hint {
     display: none;
+  }
+  /* where a name could not keep to one line in two columns (a narrow phone, or text set wider by the reader), the
+     index is one column: ten rows in the line's order. integrations.js measures the names; without scripts, the
+     narrowest phones get it */
+  .integrations__stations.is-single {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+  /* the panel's name and its facts share a row while both fit whole, as two equal columns; where they cannot, the
+     facts go under the name instead of being cut at the map's edge */
+  .integrations__panel {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .integrations__panel-name,
+  .integrations__panel-meta {
+    flex: 1 1 0;
+  }
+  .integrations__panel-meta {
+    order: 1;
+  }
+  .integrations__panel-list {
+    order: 2;
+    flex: 1 1 100%;
+  }
+}
+@media (max-width: 354px) {
+  .no-js .integrations__stations {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
   }
 }
 
@@ -5312,12 +5507,14 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--ink);
   cursor: pointer;
-  transition: box-shadow var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out), background-color var(--dur);
+  transition: box-shadow var(--dur) var(--ease-out), background-color var(--dur);
 }
 .postcards__nav svg {
   width: 17px;
   height: 17px;
-  transition: transform 0.45s var(--ease-out);
+  transition:
+    transform 0.45s var(--ease-out),
+    opacity var(--dur) var(--ease-out);
 }
 .postcards__nav[data-prev] svg {
   transform: scaleX(-1);
@@ -5335,12 +5532,14 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   outline: 2px solid var(--sepia);
   outline-offset: 2px;
 }
+/* at the end of the row the arrow dims, not the button: a disabled arrow that still takes focus keeps its focus ring
+   at full strength */
 .postcards__nav[aria-disabled="true"] {
-  opacity: 0.4;
   cursor: default;
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .postcards__nav[aria-disabled="true"] svg {
+  opacity: 0.4;
   transform: none;
 }
 .postcards__nav[data-prev][aria-disabled="true"] svg {
@@ -5686,8 +5885,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .fares__save {
   padding: 2px 7px 1px;
   border-radius: var(--r-pill);
-  background: var(--go-soft);
-  color: var(--go-ink); /* the green as small type on its fill (AA) */
+  /* the page's default tag, sepia on Sepia Wash: a saving is not a state, so it takes no signal green */
+  background: var(--sepia-wash);
+  color: var(--sepia);
   font-family: var(--mono);
   font-size: 12px;
   letter-spacing: 0.1em;
@@ -6029,7 +6229,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   content: "★";
   content: "★" / "";
   position: absolute;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0;
 }
 .ticket__stamp::before {
@@ -6927,7 +7127,29 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   text-transform: uppercase;
   color: var(--sepia);
 }
-.telegram__co span {
+/* the company and the form are two pieces that never break inside. Where the form wraps to a line of its own, the dot
+   between them stays out of sight: each piece carries its dot before it, and the row sits 1.6em to the left inside a
+   box that clips, so the dot that starts a line falls outside it */
+.telegram__co {
+  overflow: hidden;
+}
+.telegram__segs {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -1.6em;
+}
+.telegram__segs > span {
+  white-space: nowrap;
+}
+.telegram__segs > span::before {
+  content: "·";
+  display: inline-block;
+  width: 1.6em;
+  text-align: center;
+  font-weight: 500;
+  color: var(--sepia-2);
+}
+.telegram__segs > span + span {
   font-weight: 500;
   color: var(--sepia-2);
 }
@@ -7420,6 +7642,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .cta__fine {
   margin-top: -6px;
 }
+/* on a phone the closing call's buttons take the full width, as the hero's do */
+@media (max-width: 560px) {
+  .cta__actions .btn {
+    width: 100%;
+  }
+}
 
 /* the departures board: one row, dark, with flaps */
 .cta__board {
@@ -7704,9 +7932,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
 }
 /* the board's authored time (10:15, in 07:00) is the rest pose for a page without scripts; with one, it stays unseen
-   until the flaps take over (or, should the script not arrive, until the page gives up waiting for it) */
+   until the flaps take over (or, should the script not arrive, until the page gives up waiting for it). The section's
+   module starts as it comes near (main.js): until then it is [data-waiting] */
 .js:not(.is-ready) .cta__time:not(.flap),
-.js:not(.is-ready) .cta__count:not(.flap) {
+.js:not(.is-ready) .cta__count:not(.flap),
+.js .cta[data-waiting] .cta__time:not(.flap),
+.js .cta[data-waiting] .cta__count:not(.flap) {
   visibility: hidden;
 }
 
@@ -7726,6 +7957,13 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   /* the slip lays out by its own width, not the window's: while a modal holds the page still the window keeps its
      scrollbar's gutter, so the two differ by that much on desktops with classic scrollbars */
   container: sheet / inline-size;
+}
+/* where the screen has the room, the slip hangs from a fixed top rather than from its middle, so a line that appears
+   in it (the SSO note, a field's error) grows it downward instead of moving it */
+@media (min-height: 760px) {
+  .sheet {
+    margin-block: min(12vh, 96px) auto;
+  }
 }
 .sheet::backdrop {
   background: rgba(27, 19, 14, 0.42);
@@ -7844,6 +8082,13 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .sheet__note:empty {
   display: none;
+}
+/* what a field takes, said under it (the line name's 40 characters), as the telegram says what to write */
+.field__help {
+  margin-top: -2px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
 }
 .sheet__or {
   display: flex;
@@ -8010,8 +8255,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   text-transform: uppercase;
   color: var(--sepia-2);
 }
+/* the fare class, printed in the plate's deepest ink (a fare is not a state, so never a signal colour) */
 .pass__head span:last-child {
-  color: var(--signal-ink);
+  color: var(--sepia-ink);
   font-weight: 600;
 }
 .pass__route {

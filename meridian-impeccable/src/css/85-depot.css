@@ -596,7 +596,29 @@
   text-transform: uppercase;
   color: var(--sepia);
 }
-.telegram__co span {
+/* the company and the form are two pieces that never break inside. Where the form wraps to a line of its own, the dot
+   between them stays out of sight: each piece carries its dot before it, and the row sits 1.6em to the left inside a
+   box that clips, so the dot that starts a line falls outside it */
+.telegram__co {
+  overflow: hidden;
+}
+.telegram__segs {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -1.6em;
+}
+.telegram__segs > span {
+  white-space: nowrap;
+}
+.telegram__segs > span::before {
+  content: "·";
+  display: inline-block;
+  width: 1.6em;
+  text-align: center;
+  font-weight: 500;
+  color: var(--sepia-2);
+}
+.telegram__segs > span + span {
   font-weight: 500;
   color: var(--sepia-2);
 }
