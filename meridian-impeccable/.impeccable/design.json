@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T14:26:51.000Z",
+  "generatedAt": "2026-12-10T15:55:41.000Z",
   "title": "Design System: Meridian",
   "extensions": {
     "colorMeta": {
@@ -272,6 +272,36 @@
           "#80b391",
           "#abd7b9",
           "#e3f3e8"
+        ]
+      },
+      "go-board": {
+        "role": "secondary",
+        "displayName": "Lit Green",
+        "canonical": "oklch(84.8% 0.076 151.7)",
+        "tonalRamp": [
+          "#030f05",
+          "#102b18",
+          "#23492e",
+          "#3d6949",
+          "#5d8d6a",
+          "#83b28e",
+          "#acd7b6",
+          "#e4f3e7"
+        ]
+      },
+      "signal-board": {
+        "role": "secondary",
+        "displayName": "Lit Coral",
+        "canonical": "oklch(78.5% 0.127 34.2)",
+        "tonalRamp": [
+          "#1c0300",
+          "#431106",
+          "#6d2414",
+          "#953f2c",
+          "#bf614b",
+          "#e58771",
+          "#feb6a5",
+          "#fee9e4"
         ]
       },
       "paper": {
@@ -571,7 +601,7 @@
       {
         "name": "focus-ring",
         "value": "outline: 2px solid #4a2d1b; outline-offset: 3px",
-        "purpose": "Keyboard focus on paper; on Board Black the same outline in Lamp Amber (#f0b54a)."
+        "purpose": "Keyboard focus on paper. On Board Black the same outline is drawn in Lamp Amber (#f0b54a, about 10:1): the sepia ring there is about 1.5:1, under the 3:1 a focus indicator needs."
       }
     ],
     "motion": [
@@ -591,9 +621,19 @@
         "purpose": "Rare symmetrical moves."
       },
       {
+        "name": "dur-fast",
+        "value": "160ms",
+        "purpose": "A stamp's ink as it lands (the Most travelled stamp, the telegram's RECEIVED)."
+      },
+      {
         "name": "dur",
         "value": "320ms",
-        "purpose": "Colour, ring and background state changes."
+        "purpose": "Colour, ring and background state changes; a stamp's press; the pass's punch."
+      },
+      {
+        "name": "dur-slow",
+        "value": "900ms",
+        "purpose": "The semaphore arm's swing in Workflows (on ease-back)."
       },
       {
         "name": "tide",
@@ -690,7 +730,7 @@
       "refersTo": "button-ink",
       "description": "The primary action: a black pill in which a sepia tide rises on hover, its label rolling up and its arrow nudging on.",
       "html": "<button class=\"ds-btn-ink\" type=\"button\"><span class=\"ds-roll\"><span>Get your ticket</span><span aria-hidden=\"true\">Get your ticket</span></span><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M2.5 8h10.5M9 4l4 4-4 4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button>",
-      "css": ".ds-btn-ink{position:relative;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--ink,#111111);color:#fff;font:500 15px/1 var(--sans, \"Inter\", system-ui, sans-serif);letter-spacing:-0.005em;white-space:nowrap;cursor:pointer;isolation:isolate;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 8px 20px -10px rgba(46,26,14,.6)}.ds-btn-ink::before{content:\"\";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--sepia,#4a2d1b);transform:translateY(101%);transition:transform .5s cubic-bezier(.16,1,.3,1)}.ds-btn-ink:hover::before{transform:none}.ds-btn-ink svg{transition:transform .45s cubic-bezier(.16,1,.3,1)}.ds-btn-ink:hover svg{transform:translateX(3px)}.ds-btn-ink:focus-visible{outline:2px solid var(--sepia,#4a2d1b);outline-offset:3px}.ds-roll{position:relative;display:inline-grid;overflow:hidden;line-height:1.25}.ds-roll>span{grid-area:1/1;transition:transform .55s cubic-bezier(.16,1,.3,1)}.ds-roll>span+span{transform:translateY(105%)}.ds-btn-ink:hover .ds-roll>span:first-child{transform:translateY(-105%)}.ds-btn-ink:hover .ds-roll>span+span{transform:none}"
+      "css": ".ds-btn-ink{position:relative;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border:0;border-radius:var(--r-pill,999px);background:var(--ink,#111111);color:#fff;font:500 15px/1 var(--sans, \"Inter\", system-ui, sans-serif);letter-spacing:-0.005em;white-space:nowrap;cursor:pointer;isolation:isolate;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 8px 20px -10px rgb(var(--sepia-ink-rgb,46 26 14) / .6)}.ds-btn-ink::before{content:\"\";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--sepia,#4a2d1b);transform:translateY(101%);transition:transform .5s cubic-bezier(.16,1,.3,1)}.ds-btn-ink:hover::before{transform:none}.ds-btn-ink svg{transition:transform .45s cubic-bezier(.16,1,.3,1)}.ds-btn-ink:hover svg{transform:translateX(3px)}.ds-btn-ink:focus-visible{outline:2px solid var(--sepia,#4a2d1b);outline-offset:3px}.ds-roll{position:relative;display:inline-grid;overflow:hidden;line-height:1.25}.ds-roll>span{grid-area:1/1;transition:transform .55s cubic-bezier(.16,1,.3,1)}.ds-roll>span+span{transform:translateY(105%)}.ds-btn-ink:hover .ds-roll>span:first-child{transform:translateY(-105%)}.ds-btn-ink:hover .ds-roll>span+span{transform:none}"
     },
     {
       "name": "Line Button",
@@ -698,7 +738,7 @@
       "refersTo": "button-line",
       "description": "The secondary action: a white pill drawn by a 14% ink ring that darkens to ink on hover.",
       "html": "<a class=\"ds-btn-line\" href=\"#\">See the timetable</a>",
-      "css": ".ds-btn-line{display:inline-flex;align-items:center;height:48px;padding:0 22px;border-radius:999px;background:var(--paper,#fff);color:var(--ink,#111111);font:500 15px/1 var(--sans, \"Inter\", system-ui, sans-serif);letter-spacing:-0.005em;text-decoration:none;box-shadow:inset 0 0 0 1px var(--line-strong,rgba(17,17,17,.14));transition:box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-btn-line:hover{box-shadow:inset 0 0 0 1px var(--ink,#111111)}.ds-btn-line:focus-visible{outline:2px solid var(--sepia,#4a2d1b);outline-offset:3px}"
+      "css": ".ds-btn-line{display:inline-flex;align-items:center;height:48px;padding:0 22px;border-radius:var(--r-pill,999px);background:var(--paper,#fff);color:var(--ink,#111111);font:500 15px/1 var(--sans, \"Inter\", system-ui, sans-serif);letter-spacing:-0.005em;text-decoration:none;box-shadow:inset 0 0 0 1px var(--line-strong,rgba(17,17,17,.14));transition:box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-btn-line:hover{box-shadow:inset 0 0 0 1px var(--ink,#111111)}.ds-btn-line:focus-visible{outline:2px solid var(--sepia,#4a2d1b);outline-offset:3px}"
     },
     {
       "name": "Pause",
@@ -706,7 +746,7 @@
       "refersTo": "hold",
       "description": "The one control that holds a moving part of the page still until pressed again: mono caps pill on a 1px ring, inked for paper or for the board (amber focus on Board Black).",
       "html": "<button class=\"ds-hold\" type=\"button\"><svg class=\"ds-hold__icon\" viewBox=\"0 0 10 10\" width=\"10\" height=\"10\" aria-hidden=\"true\"><path d=\"M2 1.5h2v7H2zM6 1.5h2v7H6z\"/></svg><span>Pause</span><span class=\"ds-vh\"> the crew names</span></button> <span class=\"ds-hold-board\"><button class=\"ds-hold ds-hold--board\" type=\"button\"><svg class=\"ds-hold__icon\" viewBox=\"0 0 10 10\" width=\"10\" height=\"10\" aria-hidden=\"true\"><path d=\"M2 1.5h2v7H2zM6 1.5h2v7H6z\"/></svg><span>Pause</span><span class=\"ds-vh\"> the departures board</span></button></span>",
-      "css": ".ds-hold{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:4px 12px;border:0;border-radius:999px;background:transparent;font:500 12px/1.4 var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;color:var(--hold-ink,var(--muted,#6b6b6b));box-shadow:inset 0 0 0 1px var(--hold-ring,var(--line-strong,rgba(17,17,17,.14)));transition:color .32s cubic-bezier(.16,1,.3,1),box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-hold:hover{color:var(--hold-ink-on,var(--ink,#111111));box-shadow:inset 0 0 0 1px var(--hold-ring-on,var(--ink,#111111))}.ds-hold:focus-visible{outline:2px solid var(--sepia,#4a2d1b);outline-offset:3px}.ds-hold__icon{width:10px;height:10px;flex:none;fill:currentColor}.ds-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.ds-hold-board{display:inline-flex;margin-left:16px;padding:14px 18px;border-radius:14px;background:linear-gradient(var(--board-2,#2a1e17),var(--board,#1b130e))}.ds-hold--board{--hold-ink:var(--flap-dim,#b8a58a);--hold-ring:rgba(243,232,210,.16);--hold-ink-on:var(--flap,#f3e8d2);--hold-ring-on:rgba(243,232,210,.42)}.ds-hold--board:focus-visible{outline-color:var(--amber,#f0b54a)}"
+      "css": ".ds-hold{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:4px 12px;border:0;border-radius:var(--r-pill,999px);background:transparent;font:500 12px/1.4 var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;color:var(--hold-ink,var(--muted,#6b6b6b));box-shadow:inset 0 0 0 1px var(--hold-ring,var(--line-strong,rgba(17,17,17,.14)));transition:color .32s cubic-bezier(.16,1,.3,1),box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-hold:hover{color:var(--hold-ink-on,var(--ink,#111111));box-shadow:inset 0 0 0 1px var(--hold-ring-on,var(--ink,#111111))}.ds-hold:focus-visible{outline:2px solid var(--sepia,#4a2d1b);outline-offset:3px}.ds-hold__icon{width:10px;height:10px;flex:none;fill:currentColor}.ds-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.ds-hold-board{display:inline-flex;margin-left:16px;padding:14px 18px;border-radius:14px;background:linear-gradient(var(--board-2,#2a1e17),var(--board,#1b130e))}.ds-hold--board{--hold-ink:var(--flap-dim,#b8a58a);--hold-ring:rgb(var(--flap-rgb,243 232 210) / .16);--hold-ink-on:var(--flap,#f3e8d2);--hold-ring-on:rgb(var(--flap-rgb,243 232 210) / .42)}.ds-hold--board:focus-visible{outline-color:var(--amber,#f0b54a)}"
     },
     {
       "name": "Field",
@@ -714,7 +754,7 @@
       "refersTo": "input",
       "description": "A labelled text field: ringed white, sepia ring and halo on focus, a red ring and a named problem when invalid.",
       "html": "<label class=\"ds-field\"><span class=\"ds-field__label\">Work email</span><input class=\"ds-input\" type=\"email\" placeholder=\"you@company.com\"></label>",
-      "css": ".ds-field{display:grid;gap:7px;max-width:360px}.ds-field__label{font:500 13px/1.4 var(--sans, \"Inter\", system-ui, sans-serif);color:var(--ink-2,#2a2a2a)}.ds-input{width:100%;height:46px;padding:0 14px;border:0;border-radius:10px;background:var(--paper,#fff);color:var(--ink,#111111);font:400 15px var(--sans, \"Inter\", system-ui, sans-serif);box-shadow:inset 0 0 0 1px var(--line-strong,rgba(17,17,17,.14));transition:box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-input::placeholder{color:var(--muted,#6b6b6b)}.ds-input:hover{box-shadow:inset 0 0 0 1px rgba(17,17,17,.3)}.ds-input:focus-visible{outline:none;box-shadow:inset 0 0 0 1.5px var(--sepia,#4a2d1b),0 0 0 4px rgba(74,45,27,.06)}.ds-input[aria-invalid=\"true\"]{box-shadow:inset 0 0 0 1.5px var(--signal,#c2412b)}"
+      "css": ".ds-field{display:grid;gap:7px;max-width:360px}.ds-field__label{font:500 13px/1.4 var(--sans, \"Inter\", system-ui, sans-serif);color:var(--ink-2,#2a2a2a)}.ds-input{width:100%;height:46px;padding:0 14px;border:0;border-radius:10px;background:var(--paper,#fff);color:var(--ink,#111111);font:400 15px var(--sans, \"Inter\", system-ui, sans-serif);box-shadow:inset 0 0 0 1px var(--line-strong,rgba(17,17,17,.14));transition:box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-input::placeholder{color:var(--muted,#6b6b6b)}.ds-input:hover{box-shadow:inset 0 0 0 1px rgba(17,17,17,.3)}.ds-input:focus-visible{outline:none;box-shadow:inset 0 0 0 1.5px var(--sepia,#4a2d1b),0 0 0 4px rgb(var(--sepia-rgb,74 45 27) / .06)}.ds-input[aria-invalid=\"true\"]{box-shadow:inset 0 0 0 1.5px var(--signal,#c2412b)}"
     },
     {
       "name": "Header Navigation",
@@ -730,7 +770,7 @@
       "refersTo": "chip",
       "description": "A ringed white status pill with a leading dot in its state's colour, and the small 5px tags in sepia, clear green, live black and quiet.",
       "html": "<span class=\"ds-chip\"><span class=\"ds-dot\"></span>On time</span> <span class=\"ds-tag\">Design</span> <span class=\"ds-tag ds-tag--go\">Arrived</span> <span class=\"ds-tag ds-tag--live\">72%</span> <span class=\"ds-tag ds-tag--quiet\">Ops</span>",
-      "css": ".ds-chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 10px;border-radius:999px;background:var(--paper,#fff);box-shadow:inset 0 0 0 1px var(--line-strong,rgba(17,17,17,.14));font:400 13px var(--sans, \"Inter\", system-ui, sans-serif);color:var(--ink-2,#2a2a2a)}.ds-dot{width:7px;height:7px;border-radius:50%;background:var(--go,#2f7a4f)}.ds-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;background:var(--sepia-wash,#f6efe7);color:var(--sepia,#4a2d1b);font:500 12px var(--sans, \"Inter\", system-ui, sans-serif);white-space:nowrap}.ds-tag--go{background:var(--go-soft,#e3f0e7);color:var(--go-ink,#276a43)}.ds-tag--live{background:var(--ink,#111111);color:#fff}.ds-tag--quiet{background:var(--paper-3,#f4efe8);color:var(--muted,#6b6b6b)}"
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 10px;border-radius:var(--r-pill,999px);background:var(--paper,#fff);box-shadow:inset 0 0 0 1px var(--line-strong,rgba(17,17,17,.14));font:400 13px var(--sans, \"Inter\", system-ui, sans-serif);color:var(--ink-2,#2a2a2a)}.ds-dot{width:7px;height:7px;border-radius:50%;background:var(--go,#2f7a4f)}.ds-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:var(--r-tag,5px);background:var(--sepia-wash,#f6efe7);color:var(--sepia,#4a2d1b);font:500 12px var(--sans, \"Inter\", system-ui, sans-serif);white-space:nowrap}.ds-tag--go{background:var(--go-soft,#e3f0e7);color:var(--go-ink,#276a43)}.ds-tag--live{background:var(--ink,#111111);color:#fff}.ds-tag--quiet{background:var(--paper-3,#f4efe8);color:var(--muted,#6b6b6b)}"
     },
     {
       "name": "Fare Ticket",
@@ -738,7 +778,7 @@
       "refersTo": "ticket-body",
       "description": "The signature container: a notched railway ticket with a stub of printed codes, a punched hole, a perforation, a serif fare and a timetable of what it carries, with the comparison's drawn check and dash.",
       "html": "<div class=\"ds-ticket-wrap\"><article class=\"ds-ticket\"><div class=\"ds-ticket__stub\"><span class=\"ds-ticket__code\">MRD·02·SSN</span><span class=\"ds-ticket__class\">1st class</span><span class=\"ds-ticket__route\">Any station<svg viewBox=\"0 0 16 16\" width=\"13\" height=\"13\" aria-hidden=\"true\"><path d=\"M2.5 8h10.5M9 4l4 4-4 4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span class=\"ds-vh\">to</span>any station</span></div><div class=\"ds-ticket__body\"><h3 class=\"ds-ticket__name\">Season</h3><p class=\"ds-ticket__price\"><b>$12</b><span>per seat, a month</span></p><ul class=\"ds-ticket__list\"><li>Lines<i></i><span>Unlimited</span></li><li>Signal escalation<i></i><span class=\"ds-ticket__tick\"><svg viewBox=\"0 0 16 16\" width=\"15\" height=\"15\" aria-hidden=\"true\"><path d=\"M3 8.5l3.2 3L13 4.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span class=\"ds-vh\">Included</span></span></li><li>Single sign-on<i></i><span class=\"ds-ticket__no\" aria-hidden=\"true\"></span><span class=\"ds-vh\">Not included</span></li></ul></div></article></div>",
-      "css": ".ds-ticket-wrap{display:flex;max-width:320px;padding:16px;background:var(--paper-2,#fbf9f6);filter:drop-shadow(0 0 .7px rgba(46,26,14,.5)) drop-shadow(0 18px 24px rgba(46,26,14,.08))}.ds-ticket{--n:11px;--perf:76px;--side:9px;--hole:6.5px;width:100%;background:var(--paper,#fff);-webkit-mask:radial-gradient(circle var(--n) at 0 0,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 0,#0000 97%,#000),radial-gradient(circle var(--n) at 0 100%,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 100%,#0000 97%,#000),radial-gradient(circle var(--side) at 0 var(--perf),#0000 97%,#000),radial-gradient(circle var(--side) at 100% var(--perf),#0000 97%,#000),radial-gradient(circle var(--hole) at calc(100% - 32px) calc(var(--perf)/2),#0000 97%,#000);-webkit-mask-composite:source-in;mask:radial-gradient(circle var(--n) at 0 0,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 0,#0000 97%,#000),radial-gradient(circle var(--n) at 0 100%,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 100%,#0000 97%,#000),radial-gradient(circle var(--side) at 0 var(--perf),#0000 97%,#000),radial-gradient(circle var(--side) at 100% var(--perf),#0000 97%,#000),radial-gradient(circle var(--hole) at calc(100% - 32px) calc(var(--perf)/2),#0000 97%,#000);mask-composite:intersect}.ds-ticket__stub{position:relative;display:grid;grid-template-columns:1fr auto;align-content:center;row-gap:6px;column-gap:14px;height:var(--perf);padding:0 56px 0 24px;background:var(--sepia,#4a2d1b);color:var(--sepia-4,#d8c6b4);font:400 12px var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.1em;text-transform:uppercase}.ds-ticket__stub::after{content:\"\";position:absolute;left:13px;right:13px;bottom:-2px;height:4px;background:radial-gradient(circle,var(--paper-2,#fbf9f6) 0 1.5px,transparent 1.9px) 0 0/8px 4px repeat-x}.ds-ticket__code{font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--flap,#f3e8d2)}.ds-ticket__route{grid-column:1/-1;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.ds-ticket__body{padding:30px 26px 26px}.ds-ticket__name{margin:0;font:600 30px/1 var(--serif, \"Newsreader\", Georgia, serif);letter-spacing:-.015em;color:var(--ink,#111111)}.ds-ticket__price{display:flex;align-items:flex-end;gap:14px;margin:22px 0 0;padding-bottom:20px;border-bottom:1px solid var(--line-strong,rgba(17,17,17,.14))}.ds-ticket__price b{font:600 56px/.9 var(--serif, \"Newsreader\", Georgia, serif);letter-spacing:-.03em;color:var(--ink,#111111);font-variant-numeric:tabular-nums lining-nums}.ds-ticket__price span{font:400 13px/1.35 var(--sans, \"Inter\", system-ui, sans-serif);color:var(--muted,#6b6b6b)}.ds-ticket__list{margin:14px 0 0;padding:0;list-style:none;font:400 14px var(--sans, \"Inter\", system-ui, sans-serif);color:var(--text,#4a4a4a)}.ds-ticket__list li{display:flex;align-items:baseline;gap:8px;padding:8px 0}.ds-ticket__list i{flex:1;height:1px;transform:translateY(-3px);background:radial-gradient(circle,var(--sepia-3,#a3836b) 0 .8px,transparent 1px) 0 0/5px 1px repeat-x}.ds-ticket__list span{font:400 12px var(--mono, \"JetBrains Mono\", ui-monospace, monospace);color:var(--ink-2,#2a2a2a)}.ds-ticket__list .ds-ticket__tick{align-self:center;color:var(--go,#2f7a4f)}.ds-ticket__no{display:block;width:10px;height:2px;border-radius:1px;background:var(--sepia-2,#6e4a33);align-self:center}.ds-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}"
+      "css": ".ds-ticket-wrap{display:flex;max-width:320px;padding:16px;background:var(--paper-2,#fbf9f6);filter:drop-shadow(0 0 .7px rgb(var(--sepia-ink-rgb,46 26 14) / .5)) drop-shadow(0 18px 24px rgb(var(--sepia-ink-rgb,46 26 14) / .08))}.ds-ticket{--n:11px;--perf:76px;--side:9px;--hole:6.5px;width:100%;background:var(--paper,#fff);-webkit-mask:radial-gradient(circle var(--n) at 0 0,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 0,#0000 97%,#000),radial-gradient(circle var(--n) at 0 100%,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 100%,#0000 97%,#000),radial-gradient(circle var(--side) at 0 var(--perf),#0000 97%,#000),radial-gradient(circle var(--side) at 100% var(--perf),#0000 97%,#000),radial-gradient(circle var(--hole) at calc(100% - 32px) calc(var(--perf)/2),#0000 97%,#000);-webkit-mask-composite:source-in;mask:radial-gradient(circle var(--n) at 0 0,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 0,#0000 97%,#000),radial-gradient(circle var(--n) at 0 100%,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 100%,#0000 97%,#000),radial-gradient(circle var(--side) at 0 var(--perf),#0000 97%,#000),radial-gradient(circle var(--side) at 100% var(--perf),#0000 97%,#000),radial-gradient(circle var(--hole) at calc(100% - 32px) calc(var(--perf)/2),#0000 97%,#000);mask-composite:intersect}.ds-ticket__stub{position:relative;display:grid;grid-template-columns:1fr auto;align-content:center;row-gap:6px;column-gap:14px;height:var(--perf);padding:0 56px 0 24px;background:var(--sepia,#4a2d1b);color:var(--sepia-4,#d8c6b4);font:400 12px var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.1em;text-transform:uppercase}.ds-ticket__stub::after{content:\"\";position:absolute;left:13px;right:13px;bottom:-2px;height:4px;background:radial-gradient(circle,var(--paper-2,#fbf9f6) 0 1.5px,transparent 1.9px) 0 0/8px 4px repeat-x}.ds-ticket__code{font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--flap,#f3e8d2)}.ds-ticket__route{grid-column:1/-1;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.ds-ticket__body{padding:30px 26px 26px}.ds-ticket__name{margin:0;font:600 30px/1 var(--serif, \"Newsreader\", Georgia, serif);letter-spacing:-.015em;color:var(--ink,#111111)}.ds-ticket__price{display:flex;align-items:flex-end;gap:14px;margin:22px 0 0;padding-bottom:20px;border-bottom:1px solid var(--line-strong,rgba(17,17,17,.14))}.ds-ticket__price b{font:600 56px/.9 var(--serif, \"Newsreader\", Georgia, serif);letter-spacing:-.03em;color:var(--ink,#111111);font-variant-numeric:tabular-nums lining-nums}.ds-ticket__price span{font:400 13px/1.35 var(--sans, \"Inter\", system-ui, sans-serif);color:var(--muted,#6b6b6b)}.ds-ticket__list{margin:14px 0 0;padding:0;list-style:none;font:400 14px var(--sans, \"Inter\", system-ui, sans-serif);color:var(--text,#4a4a4a)}.ds-ticket__list li{display:flex;align-items:baseline;gap:8px;padding:8px 0}.ds-ticket__list i{flex:1;height:1px;transform:translateY(-3px);background:radial-gradient(circle,var(--sepia-3,#a3836b) 0 .8px,transparent 1px) 0 0/5px 1px repeat-x}.ds-ticket__list span{font:400 12px var(--mono, \"JetBrains Mono\", ui-monospace, monospace);color:var(--ink-2,#2a2a2a)}.ds-ticket__list .ds-ticket__tick{align-self:center;color:var(--go,#2f7a4f)}.ds-ticket__no{display:block;width:10px;height:2px;border-radius:1px;background:var(--sepia-2,#6e4a33);align-self:center}.ds-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}"
     },
     {
       "name": "Departures Board",
@@ -746,7 +786,7 @@
       "refersTo": "board",
       "description": "The night palette's one home: a bolted dark board hung from the canopy, with an italic serif name, its Pause, mono caps column heads at 12px and split-flap cells, remarks in words coloured by state.",
       "html": "<div class=\"ds-board\"><div class=\"ds-board__head\"><span class=\"ds-board__name\">Departures</span><span class=\"ds-board__sub\">Meridian Works · all lines</span><button class=\"ds-board__hold\" type=\"button\"><svg class=\"ds-board__hold-icon\" viewBox=\"0 0 10 10\" width=\"10\" height=\"10\" aria-hidden=\"true\"><path d=\"M2 1.5h2v7H2zM6 1.5h2v7H6z\"/></svg><span>Pause</span></button></div><p class=\"ds-board__cols\"><span>Time</span><span>Destination</span><span>Remarks</span></p><p class=\"ds-board__row\"><span class=\"ds-flap\">1</span><span class=\"ds-flap\">0</span><span class=\"ds-flap\">:</span><span class=\"ds-flap\">0</span><span class=\"ds-flap\">5</span><span class=\"ds-board__dest\">BILLING V2</span><span class=\"ds-board__ok\">ON TIME</span></p><p class=\"ds-board__row\"><span class=\"ds-flap\">1</span><span class=\"ds-flap\">1</span><span class=\"ds-flap\">:</span><span class=\"ds-flap\">0</span><span class=\"ds-flap\">0</span><span class=\"ds-board__dest\">BRAND REFRESH</span><span class=\"ds-board__late\">DELAYED 2D</span></p></div>",
-      "css": ".ds-board{max-width:560px;padding:22px 28px 18px;border-radius:14px;background:radial-gradient(120% 80% at 50% 0%,rgba(255,220,170,.06),transparent 60%),linear-gradient(var(--board-2,#2a1e17),var(--board,#1b130e));color:var(--flap,#f3e8d2);box-shadow:inset 0 1px 0 rgba(255,240,220,.08),inset 0 0 0 1px rgba(255,240,220,.04),0 2px 4px rgba(46,26,14,.2),0 30px 60px -20px rgba(46,26,14,.45),0 40px 64px -32px rgba(46,26,14,.28)}.ds-board__head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0;padding-bottom:16px;border-bottom:1px solid rgba(243,232,210,.1)}.ds-board__name{font:italic 500 26px var(--serif, \"Newsreader\", Georgia, serif);letter-spacing:-.01em}.ds-board__sub{font:400 11px var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--flap-dim,#b8a58a)}.ds-board__hold{display:inline-flex;align-items:center;gap:8px;min-height:28px;margin-left:auto;padding:4px 12px;border:0;border-radius:999px;background:transparent;font:500 12px/1.4 var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.1em;text-transform:uppercase;color:var(--flap-dim,#b8a58a);box-shadow:inset 0 0 0 1px rgba(243,232,210,.16);cursor:pointer;transition:color .32s cubic-bezier(.16,1,.3,1),box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-board__hold:hover{color:var(--flap,#f3e8d2);box-shadow:inset 0 0 0 1px rgba(243,232,210,.42)}.ds-board__hold:focus-visible{outline:2px solid var(--amber,#f0b54a);outline-offset:3px}.ds-board__hold-icon{width:10px;height:10px;fill:currentColor}.ds-board__cols{display:flex;gap:64px;margin:14px 0 8px;font:400 12px/1.2 var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.1em;text-transform:uppercase;color:var(--flap-dim,#b8a58a)}.ds-board__row{display:flex;align-items:center;gap:2px;margin:0;padding:4px 0;font:600 15px var(--mono, \"JetBrains Mono\", ui-monospace, monospace)}.ds-flap{position:relative;display:inline-grid;place-items:center;width:17px;height:25px;border-radius:3px;background:linear-gradient(#30251e,#261c16);color:var(--flap,#f3e8d2);box-shadow:0 1px 0 rgba(0,0,0,.35)}.ds-flap::after{content:\"\";position:absolute;left:0;right:0;top:calc(50% - .5px);height:1px;background:rgba(0,0,0,.55)}.ds-board__dest{margin-left:18px;min-width:150px}.ds-board__ok{color:#a9dcb5}.ds-board__late{color:#ff9a82}"
+      "css": ".ds-board{max-width:560px;padding:22px 28px 18px;border-radius:14px;background:radial-gradient(120% 80% at 50% 0%,rgba(255,220,170,.06),transparent 60%),linear-gradient(var(--board-2,#2a1e17),var(--board,#1b130e));color:var(--flap,#f3e8d2);box-shadow:inset 0 1px 0 rgba(255,240,220,.08),inset 0 0 0 1px rgba(255,240,220,.04),0 2px 4px rgb(var(--sepia-ink-rgb,46 26 14) / .2),0 30px 60px -20px rgb(var(--sepia-ink-rgb,46 26 14) / .45),0 40px 64px -32px rgb(var(--sepia-ink-rgb,46 26 14) / .28)}.ds-board__head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0;padding-bottom:16px;border-bottom:1px solid rgb(var(--flap-rgb,243 232 210) / .1)}.ds-board__name{font:italic 500 26px var(--serif, \"Newsreader\", Georgia, serif);letter-spacing:-.01em}.ds-board__sub{font:400 11px var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--flap-dim,#b8a58a)}.ds-board__hold{display:inline-flex;align-items:center;gap:8px;min-height:28px;margin-left:auto;padding:4px 12px;border:0;border-radius:var(--r-pill,999px);background:transparent;font:500 12px/1.4 var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.1em;text-transform:uppercase;color:var(--flap-dim,#b8a58a);box-shadow:inset 0 0 0 1px rgb(var(--flap-rgb,243 232 210) / .16);cursor:pointer;transition:color .32s cubic-bezier(.16,1,.3,1),box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-board__hold:hover{color:var(--flap,#f3e8d2);box-shadow:inset 0 0 0 1px rgb(var(--flap-rgb,243 232 210) / .42)}.ds-board__hold:focus-visible{outline:2px solid var(--amber,#f0b54a);outline-offset:3px}.ds-board__hold-icon{width:10px;height:10px;fill:currentColor}.ds-board__cols{display:flex;gap:64px;margin:14px 0 8px;font:400 12px/1.2 var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.1em;text-transform:uppercase;color:var(--flap-dim,#b8a58a)}.ds-board__row{display:flex;align-items:center;gap:2px;margin:0;padding:4px 0;font:600 15px var(--mono, \"JetBrains Mono\", ui-monospace, monospace)}.ds-flap{position:relative;display:inline-grid;place-items:center;width:17px;height:25px;border-radius:3px;background:linear-gradient(#30251e,#261c16);color:var(--flap,#f3e8d2);box-shadow:0 1px 0 rgba(0,0,0,.35)}.ds-flap::after{content:\"\";position:absolute;left:0;right:0;top:calc(50% - .5px);height:1px;background:rgba(0,0,0,.55)}.ds-board__dest{margin-left:18px;min-width:150px}.ds-board__ok{color:var(--go-board,#a9dcb5)}.ds-board__late{color:var(--signal-board,#ff9a82)}"
     },
     {
       "name": "Canopy Nameplate",
@@ -789,7 +829,7 @@
       },
       {
         "name": "The Night Board Rule",
-        "body": "Board Black, Flap Cream and Lamp Amber belong to boards and the printed pass. The page ground never goes dark.",
+        "body": "Board Black, Flap Cream, Lamp Amber and the lit signals belong to boards and the printed pass. The page ground never goes dark.",
         "section": "colors"
       },
       {
@@ -824,7 +864,7 @@
       },
       {
         "name": "The Brown Shadow Rule",
-        "body": "Shadows are cast in the engraving's ink (rgba(46, 26, 14, …)), soft and offset downward. No neutral black shadow on paper, no zero-blur offset block.",
+        "body": "Shadows are cast in the engraving's ink (rgba(46, 26, 14, …), written `rgb(var(--sepia-ink-rgb) / …)`), soft and offset downward. No neutral black shadow on paper, no zero-blur offset block.",
         "section": "elevation"
       },
       {
@@ -842,17 +882,17 @@
       "**Do** keep the footer exactly as drawn: type, columns, the viaduct, the train and its steam at the same pixels. It is the source the rest of the page answers to.",
       "**Do** set every heading in Newsreader 600 on Compositor's Black (#111111) with tracking between -0.01em and -0.04em, set it in place (present at rest, never faded in), and let at most one italic sepia word carry the emphasis.",
       "**Do** keep text that does a job at 12px or more and decorative printed codes at 11px or more, and track mono caps labels at +0.1em, closing them up only as a named exception where the room runs out.",
-      "**Do** draw edges as 1px inset rings at 8% or 14% ink and cast every shadow in rgba(46, 26, 14, …).",
+      "**Do** draw edges as 1px inset rings at 8% or 14% ink and cast every shadow in rgba(46, 26, 14, …), written through the ink's channels: `rgb(var(--sepia-ink-rgb) / …)`.",
       "**Do** reach for the railway's printed matter (a ticket, a board, a slip, a station line, a nameplate) before a generic card when a new surface needs a container.",
       "**Do** draw icons as authored SVG with a 1.5 to 1.6px round-capped stroke in currentColor, like the wheel, arrow, check, close, engine and the Platform icons.",
       "**Do** print stamps and postmarks in the plate's sepia, in one of its three tints.",
       "**Do** let a demonstration play once and then rest, and give whatever keeps moving a Pause and a rest while it is off screen.",
-      "**Do** give every animated piece a resting state that reads complete with no script, under reduced motion and with `?reduced`; ease out on cubic-bezier(0.16, 1, 0.3, 1).",
+      "**Do** give every animated piece a resting state that reads complete with no script, under reduced motion and with `?reduced`; ease out on cubic-bezier(0.16, 1, 0.3, 1), and time a change of state on the three duration steps: 160ms (`--dur-fast`, a stamp's ink as it lands), 320ms (`--dur`, colour, ring and background changes, a stamp's press, the pass's punch) and 900ms (`--dur-slow`, the semaphore arm's swing).",
       "**Do** give every small control a 44px target on touch without changing how it looks.",
       "**Do** theme the browser's own surfaces from the palette: selection in Engraver's Sepia with white text, a 2px sepia focus ring at 3px offset, and Lamp Amber for focus on Board Black."
     ],
     "donts": [
-      "**Don't** put a label, eyebrow or kicker above a heading, in mono or otherwise; the heading carries its own weight. A station's platform code goes under its name, as on a station sign.",
+      "**Don't** put a label, eyebrow or kicker above a heading, in mono or otherwise; the heading carries its own weight. A station's platform code, a line's particulars and a ticket's issuer line go under the name they belong to, as on a station sign.",
       "**Don't** number sections, menu entries or index links (01, 02, 03) unless the order itself is information the reader needs.",
       "**Don't** add a second accent hue on paper, or use red and green as decoration (a postcard's stamp is decoration).",
       "**Don't** take the board palette (Board Black, Flap Cream, Lamp Amber) off the board or the pass.",

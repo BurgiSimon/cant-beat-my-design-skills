@@ -308,19 +308,21 @@
   background: var(--sepia-3);
 }
 
-/* Plan: a roadmap */
+/* Plan: a roadmap. The names' column is 66px, or as wide as the widest name if a reader's own text spacing needs
+   more: every row and the months share it (subgrid), so the lanes still start together under November */
 .wf-plan {
   display: grid;
-  gap: 7px;
+  grid-template-columns: minmax(66px, max-content) repeat(3, 1fr);
+  gap: 7px 0;
 }
 .wf-plan__months,
 .wf-plan__row {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 66px 1fr;
+  grid-template-columns: subgrid;
   align-items: center;
 }
 .wf-plan__months {
-  grid-template-columns: 66px repeat(3, 1fr);
   font-size: 12px;
   color: var(--muted);
   letter-spacing: 0.06em;
@@ -332,11 +334,9 @@
 .wf-plan__row > span:first-child {
   font-size: 12px;
   color: var(--ink-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .wf-plan__lane {
+  grid-column: 2 / -1;
   position: relative;
   height: 16px;
   background: repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px calc(100% / 3));

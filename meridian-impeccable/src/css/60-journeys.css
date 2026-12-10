@@ -24,9 +24,11 @@
 .journeys.is-live .journeys__tabs {
   display: flex;
 }
+/* a tab's name keeps to one line while it fits; a reader's own text spacing may break it onto two, inside a taller
+   tab, so on the narrowest phones all three stay inside the gutter */
 .journeys__tab {
   position: relative;
-  height: 44px;
+  min-height: 44px;
   padding: 0 20px;
   border: 0;
   border-radius: var(--r-pill);
@@ -36,7 +38,7 @@
   font-weight: 500;
   color: var(--muted);
   cursor: pointer;
-  white-space: nowrap;
+  text-wrap: balance;
   transition: color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
 }
 .journeys__tab:hover {
@@ -404,7 +406,8 @@
 }
 
 /* printed fine print (the decorative 11px floor) at the original's line pitch: its measure and height keep it clear
-   of where the CHECKED stamp lands */
+   of where the CHECKED stamp lands. It is printed in the stub's own Tone Sepia, as its codes and terms are: Muted Grey
+   falls under 4.5:1 where the stub's rings cross it */
 .journeys__fine {
   margin: auto 0 0;
   padding-top: 18px;
@@ -412,7 +415,7 @@
   font-size: 11px;
   line-height: 1.48;
   letter-spacing: 0.04em;
-  color: var(--muted);
+  color: var(--sepia-2);
 }
 .journeys__punch {
   position: relative;

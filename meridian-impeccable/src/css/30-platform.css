@@ -219,8 +219,8 @@
   grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
   gap: 9px;
-  height: 32px;
-  padding: 0 8px;
+  min-height: 32px;
+  padding: 4px 8px;
   border-radius: 8px;
   color: var(--text);
 }
@@ -234,10 +234,11 @@
   font-size: 11px;
   box-shadow: none;
 }
+/* a line's name is never cut: the sidebar is sized so every name fits on one line, and a reader's own text spacing
+   takes a second line in a taller row rather than an ellipsis */
 .platform__lines li > span:nth-child(2) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 .platform__lines .mono {
   font-size: 12px;
@@ -459,7 +460,7 @@
   --at: 0.55;
   position: relative;
   min-width: 540px;
-  height: 128px;
+  min-height: 128px;
   margin: 22px 40px 0;
 }
 /* two rails and their sleepers; the run so far in ink, the line ahead in pencil */
@@ -527,10 +528,18 @@
     transform: translate(-16px, -14px) scale(1.9);
   }
 }
+/* the stations share one cell the width of the track, each set at its point along it: the track is as tall as its
+   tallest station and never under 128px. A station is at most the distance to the next (a fifth of the track), so a
+   name a reader's own text spacing widens takes a second line instead of running into its neighbour */
+.pl-stations {
+  display: grid;
+}
 .pl-stations li {
-  position: absolute;
-  top: 0;
+  position: relative;
+  grid-area: 1 / 1;
+  justify-self: start;
   left: calc(var(--x) * 100%);
+  max-width: 20%;
   transform: translateX(-50%);
 }
 .pl-stations button {
@@ -602,7 +611,7 @@
   font-weight: 600;
   line-height: 1.15;
   color: var(--ink);
-  white-space: nowrap;
+  text-wrap: balance;
   background: linear-gradient(currentColor, currentColor) 50% 100% / 0 1px no-repeat;
   transition:
     color var(--dur) var(--ease-out),
@@ -1007,6 +1016,40 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     top: auto;
     bottom: 6px;
     background: var(--paper);
+  }
+  /* the stamp is printed at 85% (its paper too), so under it lies a sheet of the card's own paper at full strength,
+     cut to the stamp (the same word in the same type, unseen and unread) and there only while the stamp is. It comes
+     and goes with the stamp, whose timing platform.js sets: in 640ms after the stamp is laid on, gone by 2.9s */
+  .bd__card:has(> .bd__stamp)::before {
+    content: "ARRIVED" / "";
+    position: absolute;
+    right: 8px;
+    bottom: 6px;
+    padding: 2px 6px 1px;
+    border: 1.5px solid transparent;
+    border-radius: var(--r-xs);
+    background: var(--paper);
+    color: transparent;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    rotate: -8deg;
+    pointer-events: none;
+    animation: bd-underlay 2.9s linear both;
+  }
+}
+@keyframes bd-underlay {
+  0%,
+  22% {
+    opacity: 0;
+  }
+  26%,
+  79.3% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 

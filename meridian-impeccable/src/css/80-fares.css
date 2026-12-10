@@ -34,13 +34,18 @@
   box-shadow: inset 0 0 0 1px var(--line-strong);
   isolation: isolate;
 }
+/* a label may wrap between its word and its "2 months free" (under a reader's own text spacing, say): the save drops
+   under the word inside the same label, the pill grows round both, and the switch never runs past its column */
 .fares__billing label {
   position: relative;
   z-index: 1;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  height: 38px;
+  align-content: center;
+  justify-content: center;
+  gap: 4px 8px;
+  min-height: 38px;
   padding: 0 18px;
   border-radius: var(--r-pill);
   font-size: 14px;
@@ -350,8 +355,15 @@
   align-self: center;
   color: var(--go);
 }
+/* the label takes a second line rather than lose its end when the ticket is narrow and the reader's text spacing is
+   wide: the pill grows round it, and at rest it is the 48px button it always was */
 .ticket__cta {
+  height: auto;
+  min-height: var(--h);
   margin-top: auto;
+  padding-block: 10px;
+  white-space: normal;
+  text-wrap: balance;
 }
 
 /* ── Season: an inked stub and a stamp ── */
@@ -595,6 +607,13 @@
   }
   .fares__save {
     letter-spacing: 0.02em;
+  }
+}
+/* stacked, the head's one column is the container's width and no wider: the title and lede wrap inside it whatever
+   the billing switch would like */
+@media (max-width: 860px) {
+  .fares__head {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 960px) {
