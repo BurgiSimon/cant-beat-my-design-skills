@@ -7,7 +7,9 @@
   border: 0;
   background: transparent;
   width: min(460px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
+  /* the room the slip may take, 12px clear of the window's edges; what does not fit scrolls inside the panel */
+  --sheet-room: calc(100dvh - 24px);
+  max-height: var(--sheet-room);
   overflow: visible;
   color: var(--ink);
   /* the slip lays out by its own width, not the window's: while a modal holds the page still the window keeps its
@@ -15,10 +17,12 @@
   container: sheet / inline-size;
 }
 /* where the screen has the room, the slip hangs from a fixed top rather than from its middle, so a line that appears
-   in it (the SSO note, a field's error) grows it downward instead of moving it */
+   in it (the SSO note, a field's error) grows it downward instead of moving it. It still ends 12px above the foot of
+   the window, as a centred slip does: what does not fit scrolls inside it rather than running off the screen. */
 @media (min-height: 760px) {
   .sheet {
     margin-block: min(12vh, 96px) auto;
+    --sheet-room: calc(100dvh - min(12vh, 96px) - 12px);
   }
 }
 .sheet::backdrop {
@@ -35,7 +39,7 @@
 }
 .sheet__panel {
   position: relative;
-  max-height: calc(100dvh - 24px);
+  max-height: var(--sheet-room);
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--paper);
@@ -171,6 +175,16 @@
 .sheet .btn--line svg {
   width: 18px;
   height: 18px;
+}
+/* a slip's full-width buttons take a second line rather than lose the end of their label when the slip is narrow and
+   the reader's text spacing is wide, as the fare tickets' do: the pill grows round it, and at rest it is the button
+   it always was */
+.sheet .btn--block {
+  height: auto;
+  min-height: var(--h);
+  padding-block: 10px;
+  white-space: normal;
+  text-wrap: balance;
 }
 .sheet__done {
   /* one track as wide as the sheet: the pass's own widths never push it past the padding */

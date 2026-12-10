@@ -8,7 +8,7 @@
 // refresh, never inside the frame loop.
 // A wide screen where the pinned frame doesn't fit under the header gets the same journey without the pin; narrow
 // screens, reduced motion and no script get the stations as a list, at rest.
-import { calm, gsap, ScrollTrigger, lenis, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible, idle } from "./core.js";
+import { calm, gsap, ScrollTrigger, lenis, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible, idle, emit } from "./core.js";
 import { makeTrain, drawTrain, Steam, TRAIN } from "./engraving.js";
 import { Flap } from "./flap.js";
 
@@ -441,6 +441,28 @@ export default async function init(root) {
     };
   }
 
+  // ScrollTrigger keeps the scroll's pixels, not the place: a pin made (or unmade) while the reader is already past the
+  // section (a jump down the page before this module had started: End, find in page, the scrollbar) adds its room above
+  // them (or takes it away) and would carry what they read by a screen and a third. The view moves with that room, so
+  // what they see stays where it was. A reader at or above the section is left alone: the journey plays as they come.
+  function keepPast(change) {
+    const next = root.nextElementSibling;
+    const past = next && root.getBoundingClientRect().bottom <= 0;
+    const was = past ? next.getBoundingClientRect().top : 0;
+    const out = change();
+    const by = past ? Math.round(next.getBoundingClientRect().top - was) : 0;
+    if (by) {
+      const y = scrollY + by;
+      if (lenis) {
+        lenis.resize(); // (its limit is measured on a debounce: the page has just changed length)
+        lenis.scrollTo(y, { immediate: true, force: true });
+      } else window.scrollTo({ top: y, behavior: "instant" });
+      emit("scroll:jump");
+      ScrollTrigger.update();
+    }
+    return out;
+  }
+
   // the pinned frame (its padding clears the header) must fit the screen, or the cards' foot would be cut off
   function fits() {
     const was = root.classList.contains("is-pinned");
@@ -471,16 +493,18 @@ export default async function init(root) {
     }
     // pinned where it fits; asked again after every refresh (a resize, the fonts), once the pins have settled
     let pinned = fits();
-    let undo = journey(pinned);
+    let undo = keepPast(() => journey(pinned));
     let raf = 0;
     const recheck = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         if (fits() === pinned) return;
-        undo();
-        pinned = !pinned;
-        undo = journey(pinned);
-        ScrollTrigger.refresh(); // the pin's room came or went: everything below moved
+        keepPast(() => {
+          undo();
+          pinned = !pinned;
+          undo = journey(pinned);
+          ScrollTrigger.refresh(); // the pin's room came or went: everything below moved
+        });
       });
     };
     ScrollTrigger.addEventListener("refresh", recheck);

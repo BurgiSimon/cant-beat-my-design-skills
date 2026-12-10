@@ -1,8 +1,9 @@
 // Meridian — entry. The hero (the first screen) and the page-wide modules start together; every other
 // [data-module="name"] gets js/<name>.js (default export init(root)) as it comes within a screen of the window, or,
 // one section to an idle moment, in the page's order once the first screen is quiet. A deep link, or a jump from a
-// link, first starts every section up to its target (core.upTo).
-import { $$, run, startScroll, ScrollTrigger, html, lenis, emit, landingY, keeper, startsUpTo, idle } from "./core.js";
+// link, first starts every section up to its target (core.upTo); so does a reader's own jump past sections that have
+// not started yet (End, find in page, the scrollbar).
+import { $$, run, startScroll, ScrollTrigger, html, lenis, emit, landingY, keeper, startsUpTo, upTo, idle } from "./core.js";
 
 const GLOBAL = ["ui", "header", "dialogs", "reveals"];
 
@@ -119,6 +120,23 @@ async function boot() {
   for (const name of GLOBAL) await run(name, document);
   await heroRun;
   for (const el of later) near.observe(el);
+
+  // A reader who jumps past sections that have not started (End, PageDown, the scrollbar, find in page) starts every
+  // one of them up to the window at once, through the path a link's jump takes, rather than one to an idle moment while
+  // they read on: the page settles in one step and is measured once. (A pin made behind them keeps their place:
+  // workflows.js.) Read once a frame, and only until every section has started.
+  let looking = 0;
+  const jumped = () => {
+    if (looking) return;
+    looking = requestAnimationFrame(() => {
+      looking = 0;
+      const left = later.filter((s) => !started.has(s));
+      if (!left.length) return removeEventListener("scroll", jumped);
+      const passed = left.filter((s) => s.getBoundingClientRect().top < innerHeight);
+      if (passed.length) upTo(passed[passed.length - 1]);
+    });
+  };
+  addEventListener("scroll", jumped, { passive: true });
 
   // a deep link: the sections up to its target start before the first measure, so it lands once
   let deep = null;
