@@ -6,12 +6,6 @@
   --fares-bg: var(--paper-2);
   overflow-x: clip; /* the stamp, before it lands, is larger than its ticket */
 }
-.fares__defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
 .fares__head {
   align-items: end;
 }
@@ -335,12 +329,12 @@
   padding: 8px 0;
   color: var(--text);
 }
+/* what the fare gives is words and a few counts: the sans, a step firmer than the line's name, figures tabular */
 .ticket__list li > span:last-child,
 .ticket__tick {
   flex: none;
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.02em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
 .ticket__list i {
@@ -392,7 +386,6 @@
   place-items: center;
   width: 96px;
   height: 96px;
-  border-radius: 50%;
   color: var(--sepia);
   font-family: var(--mono);
   font-size: 12px;
@@ -401,29 +394,19 @@
   letter-spacing: 0.1em;
   text-align: center;
   text-transform: uppercase;
-  box-shadow:
-    inset 0 0 0 2.2px currentColor,
-    inset 0 0 0 5px transparent,
-    inset 0 0 0 6px currentColor;
   rotate: -14deg;
-  filter: url(#stamp-ink);
-  mix-blend-mode: multiply;
-  opacity: 0.82;
   pointer-events: none;
 }
-.ticket__stamp::before,
-.ticket__stamp::after {
-  content: "★";
-  content: "★" / "";
-  position: absolute;
-  font-size: 11px;
-  letter-spacing: 0;
-}
+/* the roundel, engraved as the footer is drawn: clean line in the stamp's own sepia, no worn ink. A ruled outer ring,
+   a beaded ring, a fine inner ring, and a drawn star at its head and foot (one shape, used as a mask over
+   currentColor, so the ink stays the token) */
 .ticket__stamp::before {
-  top: 14px;
-}
-.ticket__stamp::after {
-  bottom: 14px;
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23000'%3E%3Ccircle cx='48' cy='48' r='46.6' stroke-width='1.6'/%3E%3Ccircle cx='48' cy='48' r='44.3' stroke-width='1.3' stroke-dasharray='0 2.9' stroke-linecap='round'/%3E%3Ccircle cx='48' cy='48' r='42' stroke-width='0.8'/%3E%3C/g%3E%3Cpath d='M48 10.9L49.12 13.96L52.37 14.08L49.81 16.09L50.7 19.22L48 17.4L45.3 19.22L46.19 16.09L43.63 14.08L46.88 13.96ZM48 75.9L49.12 78.96L52.37 79.08L49.81 81.09L50.7 84.22L48 82.4L45.3 84.22L46.19 81.09L43.63 79.08L46.88 78.96Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23000'%3E%3Ccircle cx='48' cy='48' r='46.6' stroke-width='1.6'/%3E%3Ccircle cx='48' cy='48' r='44.3' stroke-width='1.3' stroke-dasharray='0 2.9' stroke-linecap='round'/%3E%3Ccircle cx='48' cy='48' r='42' stroke-width='0.8'/%3E%3C/g%3E%3Cpath d='M48 10.9L49.12 13.96L52.37 14.08L49.81 16.09L50.7 19.22L48 17.4L45.3 19.22L46.19 16.09L43.63 14.08L46.88 13.96ZM48 75.9L49.12 78.96L52.37 79.08L49.81 81.09L50.7 84.22L48 82.4L45.3 84.22L46.19 81.09L43.63 79.08L46.88 78.96Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 /* stamped as the section arrives */
 .js:not(.is-calm) .fares .ticket__stamp {
@@ -431,7 +414,7 @@
   scale: 1.7;
 }
 .js:not(.is-calm) .fares .ticket__stamp.is-stamped {
-  opacity: 0.82;
+  opacity: 1;
   scale: 1;
   transition:
     scale var(--dur) cubic-bezier(0.5, 0, 0.75, 0),
@@ -525,8 +508,8 @@
 }
 .fares__table td {
   padding: 12px;
-  font-family: var(--mono);
-  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
 .fares__table tbody tr {
@@ -705,7 +688,7 @@
   }
   .fares__table td {
     padding-inline: 8px;
-    font-size: 12px;
+    font-size: 13.5px;
   }
   /* the group's name rides along with the pinned column */
   .fares__table .fares__group span {
