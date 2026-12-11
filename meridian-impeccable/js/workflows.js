@@ -2,11 +2,14 @@
 // the scroll becomes a journey: the line ahead is laid as you go, the footer's train runs it from station to station
 // (each car following the curve on its own bogies, steam chuffing by the distance run), each station's card comes up
 // as it pulls in, the home signal stands at red until the blocker clears, and the arrivals flap turns over at the end.
-// A card still ahead of the train reads whole: its ring open, its work not yet done (the roadmap undrawn, the status
-// at nought), drawn in as the train calls. The canvas is measured on resize and refresh, never inside the frame loop.
+// A card still ahead of the train reads whole, its picture and its figures the real ones (the figures the Platform
+// shows): only its open ring, its quiet name and a small drop say the train has not called. When it calls, the
+// picture answers with a short settle that starts and ends where it stands. The canvas is measured on resize and
+// refresh, never inside the frame loop.
 // A wide screen where the pinned frame doesn't fit under the header gets the same journey without the pin; narrow
-// screens, reduced motion and no script get the stations as a list, at rest.
-import { calm, gsap, ScrollTrigger, lenis, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible } from "./core.js";
+// screens, reduced motion and no script get the stations as a list, at rest. The pin itself is part of the page's
+// layout, so it is made at boot (prepare), long before the module starts, and the module takes it over.
+import { calm, gsap, ScrollTrigger, lenis, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible, idle, emit } from "./core.js";
 import { makeTrain, drawTrain, Steam, TRAIN } from "./engraving.js";
 import { Flap } from "./flap.js";
 
@@ -37,8 +40,82 @@ const KEYS = [
 ];
 const CLEAR_AT = 0.665; // the blocker clears, the arm drops
 const DAYS = [-1, 0, 22, 37, 46]; // the date the plate shows at each stop (days from Mon 2 Nov 2026)
+const WIDE = "(min-width: 900px)";
 
-export default function init(root) {
+// the pinned frame (its padding clears the header) must fit the screen, or the cards' foot would be cut off
+function fits(root, pin) {
+  const was = root.classList.contains("is-pinned");
+  root.classList.add("is-pinned");
+  const cs = getComputedStyle(pin);
+  const need = pin.lastElementChild.getBoundingClientRect().bottom - pin.firstElementChild.getBoundingClientRect().top + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  root.classList.toggle("is-pinned", was);
+  return need <= innerHeight;
+}
+// the pin: the frame holds for a screen and a third while the train runs; whoever listens hears how far it has run
+function pinRun(pin) {
+  const run = { hear: null };
+  run.trigger = ScrollTrigger.create({
+    trigger: pin,
+    start: "top top",
+    end: () => `+=${Math.round(innerHeight * 1.3)}`,
+    pin: true,
+    pinSpacing: true,
+    anticipatePin: lenis ? 0 : 1, // Lenis moves the page and ScrollTrigger in the same tick: nothing to anticipate
+    invalidateOnRefresh: true,
+    onUpdate: (self) => run.hear?.(self.progress),
+  });
+  return run;
+}
+
+// The module starts as the section comes near, or when the page is idle (main.js); a reader who jumps down the page at
+// once (End, PageDown, the scrollbar) can be past the section before then. Made only then, the pin would add a screen
+// and a third of room, and the frame its own spacing, around what they are reading (and the arrivals flap its cards'
+// few pixels). So main.js calls prepare at boot, before the page is first measured: the flap is built, and where the
+// journey will pin, the frame takes its pinned layout and its pin now, and the module takes them over when it starts.
+// Until then the choice is made again whenever it could change: the window's size, the fonts, the reader's own text
+// spacing (the frame's parts change size).
+let early = null; // the pin made at boot, until the module takes it over
+let stopPreparing = () => {};
+const flaps = new WeakMap(); // the arrivals flap built at boot, by its element
+const flapOf = (el) => el && (flaps.get(el) || flaps.set(el, new Flap(el, { length: 7 })).get(el));
+export function prepare(root) {
+  flapOf($("[data-wf-flap]", root));
+  const pin = $(".workflows__pin", root);
+  if (calm || !gsap || !ScrollTrigger || !pin) return;
+  let booted = false;
+  const choose = () => {
+    const want = matchMedia(WIDE).matches && fits(root, pin);
+    if (want === !!early) return;
+    if (want) {
+      root.classList.add("is-pinned");
+      early = pinRun(pin);
+    } else {
+      early.trigger.kill(true);
+      early = null;
+      root.classList.remove("is-pinned");
+    }
+    if (booted) ScrollTrigger.refresh(); // (at boot the page's first measure follows)
+  };
+  choose();
+  booted = true;
+  // (asked in the next frame: a choice changes the size of what is observed)
+  let raf = 0;
+  const later = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(choose);
+  };
+  const ro = new ResizeObserver(later);
+  for (const el of pin.children) ro.observe(el);
+  addEventListener("resize", later);
+  stopPreparing = () => {
+    cancelAnimationFrame(raf);
+    ro.disconnect();
+    removeEventListener("resize", later);
+  };
+}
+
+// (its start is split over idle moments: the route is sampled in four parts, and the engine is drawn in a fifth)
+export default async function init(root) {
   const pin = $(".workflows__pin", root);
   const plate = $(".workflows__plate", root);
   const svg = $(".workflows__svg", root);
@@ -52,7 +129,7 @@ export default function init(root) {
   const flapEl = $("[data-wf-flap]", root);
   if (!plate || !route || !canvas) return;
   const ctx = canvas.getContext("2d");
-  const flap = flapEl ? new Flap(flapEl, { length: 7 }) : null;
+  const flap = flapOf(flapEl) || null;
 
   // ── the route, sampled by length ──
   const total = route.getTotalLength();
@@ -60,6 +137,7 @@ export default function init(root) {
   const xs = new Float32Array(N + 1);
   const ys = new Float32Array(N + 1);
   for (let i = 0; i <= N; i++) {
+    if (i % 250 === 249) await idle(300);
     const p = route.getPointAtLength((i / N) * total);
     xs[i] = p.x;
     ys[i] = p.y;
@@ -253,43 +331,40 @@ export default function init(root) {
     root.classList.toggle("is-red", red);
     sigCard.dataset.state = red ? "red" : "clear";
   }
-  // the two cards whose pictures wait for the train: the roadmap (0) and the live status (1). Each is either prepared
-  // (its work not yet done, while ahead), settled (done, at once) or arrives (drawn in as the train calls)
-  const lanes = $$(".wf-plan__lane i, .wf-plan__lane b", steps[0]);
-  const bars = $$(".wf-track__bar i", steps[1]);
-  const pcts = $$("[data-to]", steps[1]);
-  const counters = [];
-  const shown = [];
+  // the two cards with a picture: the roadmap (0) and the live status (1). Their pictures and figures never change: the
+  // roadmap is always drawn, the status always reads 72%, 90% and 15%, ahead of the train or not. A card is owed its
+  // settle while the train is still to come, and plays it once when the train calls: the roadmap's stations and the
+  // status bars each give a short pulse, from the picture as it stands and back to it.
+  const marks = $$(".wf-plan__lane b", steps[0]);
+  const bars = $$(".wf-track__bar", steps[1]);
+  const owed = [false, false];
   function still(j) {
-    if (!gsap) return;
-    const els = j === 0 ? lanes : bars;
-    gsap.killTweensOf(els);
-    gsap.set(els, { clearProps: "transform,opacity" });
-    if (j === 1) counters.splice(0).forEach((t) => t.kill());
+    for (const el of j === 0 ? marks : bars) for (const a of el.getAnimations()) a.cancel();
   }
-  function prep(j) {
+  function owe(j) {
     still(j);
-    shown[j] = false;
-    if (j === 1) pcts.forEach((b) => (b.textContent = "0%"));
+    owed[j] = true;
   }
   function settle(j) {
     still(j);
-    shown[j] = true;
-    if (j === 1) pcts.forEach((b) => (b.textContent = `${b.dataset.to}%`));
+    owed[j] = false;
   }
+  const pulse = (els, peak) =>
+    els.forEach((el, i) =>
+      el.animate([{ transform: "none" }, { transform: peak, offset: 0.4 }, { transform: "none" }], {
+        duration: 560,
+        delay: 150 + i * 90,
+        easing: "cubic-bezier(0.33, 1, 0.68, 1)",
+      }),
+    );
   const arrive = [
     () => {
-      shown[0] = true;
-      gsap?.fromTo(lanes, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.9, ease: "expo.out", stagger: 0.06, clearProps: "transform,opacity" });
+      owed[0] = false;
+      pulse(marks, "scale(1.45)");
     },
     () => {
-      if (!gsap) return settle(1);
-      shown[1] = true;
-      gsap.fromTo(bars, { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.out", stagger: 0.08, clearProps: "transform" });
-      for (const b of pcts) {
-        const o = { v: 0 };
-        counters.push(gsap.to(o, { v: +b.dataset.to, duration: 1.2, ease: "expo.out", onUpdate: () => (b.textContent = `${Math.round(o.v)}%`) }));
-      }
+      owed[1] = false;
+      pulse(bars, "scaleY(2.2)");
     },
     () => {},
     () => {
@@ -312,8 +387,8 @@ export default function init(root) {
     });
     if (i < 3) flap?.set("ON TIME", { instant: !animate, stagger: 0.03 });
     for (let j = 0; j < 2; j++) {
-      if (j > i) shown[j] !== false && prep(j);
-      else if (!shown[j]) animate && forward && j === i ? arrive[j]() : settle(j);
+      if (j > i) owed[j] || owe(j);
+      else if (owed[j]) animate && forward && j === i ? arrive[j]() : settle(j);
     }
     if (animate && forward && i >= 2) arrive[i]();
   }
@@ -374,8 +449,8 @@ export default function init(root) {
     rest();
     if (calm) return () => {};
     steps.forEach((s) => (s.classList.remove("is-past"), s.classList.add("is-ahead")));
-    prep(0);
-    prep(1);
+    owe(0);
+    owe(1);
     sigCard.dataset.state = "red";
     flap?.set("ON TIME", { instant: true });
     const offs = steps.map((s, i) => {
@@ -408,26 +483,21 @@ export default function init(root) {
     st.red = null;
     steam.puffs.length = 0;
     reflect(false);
-    const trigger = ScrollTrigger.create(
-      pinned
-        ? {
-            trigger: pin,
-            start: "top top",
-            end: () => `+=${Math.round(innerHeight * 1.3)}`,
-            pin: true,
-            pinSpacing: true,
-            anticipatePin: lenis ? 0 : 1, // Lenis moves the page and ScrollTrigger in the same tick: nothing to anticipate
-            invalidateOnRefresh: true,
-            onUpdate: (self) => (st.p = self.progress),
-          }
-        : {
-            trigger: plate,
-            start: "top 85%",
-            end: "bottom 15%",
-            invalidateOnRefresh: true,
-            onUpdate: (self) => (st.p = self.progress),
-          },
-    );
+    let trigger;
+    if (pinned) {
+      // (the pin made at boot, where there is one)
+      const run = early || pinRun(pin);
+      early = null;
+      run.hear = (p) => (st.p = p);
+      trigger = run.trigger;
+    } else
+      trigger = ScrollTrigger.create({
+        trigger: plate,
+        start: "top 85%",
+        end: "bottom 15%",
+        invalidateOnRefresh: true,
+        onUpdate: (self) => (st.p = self.progress),
+      });
     st.p = trigger.progress;
     st.F = frontAt(st.p);
     size();
@@ -440,17 +510,35 @@ export default function init(root) {
     };
   }
 
-  // the pinned frame (its padding clears the header) must fit the screen, or the cards' foot would be cut off
-  function fits() {
-    const was = root.classList.contains("is-pinned");
-    root.classList.add("is-pinned");
-    const cs = getComputedStyle(pin);
-    const need = pin.lastElementChild.getBoundingClientRect().bottom - pin.firstElementChild.getBoundingClientRect().top + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-    root.classList.toggle("is-pinned", was);
-    return need <= innerHeight;
+  // ScrollTrigger keeps the scroll's pixels, not the place: a pin made (or unmade) while the reader is already past its
+  // start and can see what follows the section (a jump down the page before this module had started: End, find in
+  // page, the scrollbar, a long fling of the wheel) adds its room above what they see (or takes it away), and would
+  // carry it by a screen and a third. The view moves with that room, so what they see stays where it was, and a glide
+  // under way carries on to where it was going, moved with it. A reader above the pin's start, or inside its run with
+  // nothing below the section in sight, is left alone: the journey plays as they come.
+  function keepPast(change) {
+    const next = root.nextElementSibling;
+    const past = next && pin.getBoundingClientRect().top < 0 && next.getBoundingClientRect().top < innerHeight;
+    const was = past ? next.getBoundingClientRect().top : 0;
+    const out = change();
+    const by = past ? Math.round(next.getBoundingClientRect().top - was) : 0;
+    if (by) {
+      const y = scrollY + by;
+      if (lenis) {
+        const glide = lenis.animate;
+        const to = glide?.isRunning && typeof glide.to === "number" ? glide.to + by : null;
+        lenis.resize(); // (its limit is measured on a debounce: the page has just changed length)
+        lenis.scrollTo(y, { immediate: true, force: true });
+        if (to !== null) lenis.scrollTo(to, { force: true });
+      } else window.scrollTo({ top: y, behavior: "instant" });
+      emit("scroll:jump");
+      ScrollTrigger.update();
+    }
+    return out;
   }
 
   // ── choose, and choose again when the screen changes ──
+  await idle(300);
   new ResizeObserver(() => {
     if (size() && st.mode === "rest") rest();
   }).observe(plate);
@@ -459,26 +547,37 @@ export default function init(root) {
     rest();
     return;
   }
+  // the pin made at boot is this module's now: let it go where the screen no longer pins
+  stopPreparing();
+  const drop = () => {
+    if (!early) return;
+    early.trigger.kill(true);
+    early = null;
+    root.classList.remove("is-pinned");
+  };
   const mm = gsap.matchMedia();
   // ("all" keeps the handler running when the other doesn't match)
-  mm.add({ all: "all", wide: "(min-width: 900px)" }, (c) => {
+  mm.add({ all: "all", wide: WIDE }, (c) => {
     const clear = () => steps.forEach((s) => s.classList.remove("is-here", "is-past", "is-ahead"));
     if (!c.conditions.wide) {
+      keepPast(drop);
       const undo = list();
       return () => (undo(), clear());
     }
     // pinned where it fits; asked again after every refresh (a resize, the fonts), once the pins have settled
-    let pinned = fits();
-    let undo = journey(pinned);
+    let pinned = fits(root, pin);
+    let undo = keepPast(() => (pinned || drop(), journey(pinned)));
     let raf = 0;
     const recheck = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        if (fits() === pinned) return;
-        undo();
-        pinned = !pinned;
-        undo = journey(pinned);
-        ScrollTrigger.refresh(); // the pin's room came or went: everything below moved
+        if (fits(root, pin) === pinned) return;
+        keepPast(() => {
+          undo();
+          pinned = !pinned;
+          undo = journey(pinned);
+          ScrollTrigger.refresh(); // the pin's room came or went: everything below moved
+        });
       });
     };
     ScrollTrigger.addEventListener("refresh", recheck);

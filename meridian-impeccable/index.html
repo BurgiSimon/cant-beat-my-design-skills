@@ -36,7 +36,6 @@
   </script>
   <script defer src="vendor/gsap.min.js"></script>
   <script defer src="vendor/ScrollTrigger.min.js"></script>
-  <script defer src="vendor/SplitText.min.js"></script>
   <script defer src="vendor/lenis.min.js"></script>
   <script type="module" src="js/main.js?v={{VERSION}}"></script>
   <link rel="modulepreload" href="js/core.js" />
@@ -44,6 +43,10 @@
   <link rel="modulepreload" href="js/header.js" />
   <link rel="modulepreload" href="js/hero.js" />
   <link rel="modulepreload" href="js/flap.js" />
+  <!-- (the modules whose prepare() lays out part of the page at boot: main.js) -->
+  <link rel="modulepreload" href="js/workflows.js" />
+  <link rel="modulepreload" href="js/engraving.js" />
+  <link rel="modulepreload" href="js/journeys.js" />
   <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Meridian","applicationCategory":"BusinessApplication","operatingSystem":"Web, macOS, Windows, iOS, Android","description":"The project timetable your whole team can read. Plan, track, and deliver from station to station.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
   </script>
@@ -154,21 +157,22 @@
         <p class="lede hero__lede">Meridian turns every project into a line your whole crew can read: its stops, its signals, and the hour it arrives.</p>
         <div class="hero__actions">
           <button class="btn btn--ink btn--lg" type="button" data-open="ticket" command="show-modal" commandfor="dialog-ticket" data-magnetic>
-            <span class="roll"><span>Get your ticket</span><span aria-hidden="true">Get your ticket</span></span>
+            <span class="roll"><span>Get a ticket</span><span aria-hidden="true">Get a ticket</span></span>
             <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg>
           </button>
           <a class="btn btn--line btn--lg" href="#platform" data-view="timetable" data-magnetic="0.18">
             <span class="roll"><span>See the timetable</span><span aria-hidden="true">See the timetable</span></span>
           </a>
         </div>
-        <p class="hero__note small">Free for crews of three. No card, and no timetable to learn.</p>
+        <p class="hero__note small">Free for crews of up to three. No card, and no timetable to learn.</p>
       </div>
 
       <!-- the station canopy the board hangs from: a riveted lattice girder with a fretted valance, engraved in the
-           footer's hand (generated as SVG so it prints with the page, with or without scripts) -->
+           footer's hand, bay by bay (generated as SVG from the footer's seeded random, so it prints with the page, with
+           or without scripts), and the release lettered on a nameplate bolted across it -->
       <div class="hero__canopy">
-        <svg class="hero__girder" width="100%" height="106" aria-hidden="true" focusable="false"><defs><pattern id="hero-bay" patternUnits="userSpaceOnUse" width="76" height="106"><path d="M0 0h76v106h-76Z" fill="#fff"/><path d="M0 0.6L76 0.6" fill="none" stroke="currentColor" stroke-width="1"/><path d="M1.1 1.6L1.1 4.2M3.3 1.6L3.3 4.2M5.5 1.6L5.5 4.2M7.7 1.6L7.7 4.2M9.9 1.6L9.9 4.2M12.1 1.6L12.1 4.2M14.3 1.6L14.3 4.2M16.5 1.6L16.5 4.2M18.7 1.6L18.7 4.2M20.9 1.6L20.9 4.2M23.1 1.6L23.1 4.2M25.3 1.6L25.3 4.2M27.5 1.6L27.5 4.2M29.7 1.6L29.7 4.2M31.9 1.6L31.9 4.2M34.1 1.6L34.1 4.2M36.3 1.6L36.3 4.2M38.5 1.6L38.5 4.2M40.7 1.6L40.7 4.2M42.9 1.6L42.9 4.2M45.1 1.6L45.1 4.2M47.3 1.6L47.3 4.2M49.5 1.6L49.5 4.2M51.7 1.6L51.7 4.2M53.9 1.6L53.9 4.2M56.1 1.6L56.1 4.2M58.3 1.6L58.3 4.2M60.5 1.6L60.5 4.2M62.7 1.6L62.7 4.2M64.9 1.6L64.9 4.2M67.1 1.6L67.1 4.2M69.3 1.6L69.3 4.2M71.5 1.6L71.5 4.2M73.7 1.6L73.7 4.2M75.9 1.6L75.9 4.2" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.6"/><path d="M0 5L76 5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M0 7.2h76v4.6h-76Z" fill="currentColor"/><path d="M0 11.8h76v2.2h-76Z" fill="currentColor" fill-opacity="0.18"/><path d="M0 24.5h76v38h-76Z" fill="#5a3822"/><path d="M0.8 27.7L17.4 27.7M19.8 27.7L36.4 27.7M38.8 27.7L55.4 27.7M57.8 27.7L74.4 27.7M0 31L10.1 31M12.5 31L29.1 31M31.5 31L48.1 31M50.5 31L67.1 31M69.5 31L76 31M0 34.3L2.8 34.3M5.2 34.3L21.8 34.3M24.2 34.3L40.8 34.3M43.2 34.3L59.8 34.3M62.2 34.3L76 34.3M0 37.6L14.5 37.6M16.9 37.6L33.5 37.6M35.9 37.6L52.5 37.6M54.9 37.6L71.5 37.6M73.9 37.6L76 37.6M0 40.9L7.2 40.9M9.6 40.9L26.2 40.9M28.6 40.9L45.2 40.9M47.6 40.9L64.2 40.9M66.6 40.9L76 40.9M0 44.2L-0.1 44.2M2.3 44.2L18.9 44.2M21.3 44.2L37.9 44.2M40.3 44.2L56.9 44.2M59.3 44.2L75.9 44.2M0 47.5L11.6 47.5M14 47.5L30.6 47.5M33 47.5L49.6 47.5M52 47.5L68.6 47.5M71 47.5L76 47.5M0 50.8L4.3 50.8M6.7 50.8L23.3 50.8M25.7 50.8L42.3 50.8M44.7 50.8L61.3 50.8M63.7 50.8L76 50.8M0 54.1L16 54.1M18.4 54.1L35 54.1M37.4 54.1L54 54.1M56.4 54.1L73 54.1M75.4 54.1L76 54.1M0 57.4L8.7 57.4M11.1 57.4L27.7 57.4M30.1 57.4L46.7 57.4M49.1 57.4L65.7 57.4M68.1 57.4L76 57.4M0 60.7L1.4 60.7M3.8 60.7L20.4 60.7M22.8 60.7L39.4 60.7M41.8 60.7L58.4 60.7M60.8 60.7L76 60.7" fill="none" stroke="#dec6ac" stroke-opacity="0.42" stroke-width="1.6"/><path d="M0 25.5L76 25.5M0 27L76 27M0 28.5L76 28.5M0 30L76 30M0 31.5L76 31.5M0 33L76 33" fill="none" stroke="#1e1008" stroke-opacity="0.45" stroke-width="0.7"/><path d="M0 24.5h76v1.8h-76Z" fill="currentColor" fill-opacity="0.28"/><path d="M-3.7 25.7L-41.7 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M-2.6 24.5L2.6 24.5L-35.4 62.5L-40.6 62.5Z" fill="#fff"/><path d="M-2.6 24.5L-40.6 62.5M2.6 24.5L-35.4 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M15.3 25.7L-22.7 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M16.4 24.5L21.6 24.5L-16.4 62.5L-21.6 62.5Z" fill="#fff"/><path d="M16.4 24.5L-21.6 62.5M21.6 24.5L-16.4 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M34.3 25.7L-3.7 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M35.4 24.5L40.6 24.5L2.6 62.5L-2.6 62.5Z" fill="#fff"/><path d="M35.4 24.5L-2.6 62.5M40.6 24.5L2.6 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M53.3 25.7L15.3 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M54.4 24.5L59.6 24.5L21.6 62.5L16.4 62.5Z" fill="#fff"/><path d="M54.4 24.5L16.4 62.5M59.6 24.5L21.6 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M72.3 25.7L34.3 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M73.4 24.5L78.6 24.5L40.6 62.5L35.4 62.5Z" fill="#fff"/><path d="M73.4 24.5L35.4 62.5M78.6 24.5L40.6 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M91.3 25.7L53.3 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M92.4 24.5L97.6 24.5L59.6 62.5L54.4 62.5Z" fill="#fff"/><path d="M92.4 24.5L54.4 62.5M97.6 24.5L59.6 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M110.3 25.7L72.3 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M111.4 24.5L116.6 24.5L78.6 62.5L73.4 62.5Z" fill="#fff"/><path d="M111.4 24.5L73.4 62.5M116.6 24.5L78.6 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M-41.7 25.7L-3.7 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M-40.6 24.5L-35.4 24.5L2.6 62.5L-2.6 62.5Z" fill="#fff"/><path d="M-40.6 24.5L-2.6 62.5M-35.4 24.5L2.6 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M-22.7 25.7L15.3 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M-21.6 24.5L-16.4 24.5L21.6 62.5L16.4 62.5Z" fill="#fff"/><path d="M-21.6 24.5L16.4 62.5M-16.4 24.5L21.6 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M-3.7 25.7L34.3 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M-2.6 24.5L2.6 24.5L40.6 62.5L35.4 62.5Z" fill="#fff"/><path d="M-2.6 24.5L35.4 62.5M2.6 24.5L40.6 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M15.3 25.7L53.3 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M16.4 24.5L21.6 24.5L59.6 62.5L54.4 62.5Z" fill="#fff"/><path d="M16.4 24.5L54.4 62.5M21.6 24.5L59.6 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M34.3 25.7L72.3 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M35.4 24.5L40.6 24.5L78.6 62.5L73.4 62.5Z" fill="#fff"/><path d="M35.4 24.5L73.4 62.5M40.6 24.5L78.6 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M53.3 25.7L91.3 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M54.4 24.5L59.6 24.5L97.6 62.5L92.4 62.5Z" fill="#fff"/><path d="M54.4 24.5L92.4 62.5M59.6 24.5L97.6 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M72.3 25.7L110.3 63.7" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"/><path d="M73.4 24.5L78.6 24.5L116.6 62.5L111.4 62.5Z" fill="#fff"/><path d="M73.4 24.5L111.4 62.5M78.6 24.5L116.6 62.5" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M0.9 43.5L0.9 43.5A0.9 0.9 0 0 1 -0.9 43.5A0.9 0.9 0 0 1 0.9 43.5M10.4 53L10.4 53A0.9 0.9 0 0 1 8.6 53A0.9 0.9 0 0 1 10.4 53M10.4 34L10.4 34A0.9 0.9 0 0 1 8.6 34A0.9 0.9 0 0 1 10.4 34M19.9 43.5L19.9 43.5A0.9 0.9 0 0 1 18.1 43.5A0.9 0.9 0 0 1 19.9 43.5M29.4 53L29.4 53A0.9 0.9 0 0 1 27.6 53A0.9 0.9 0 0 1 29.4 53M29.4 34L29.4 34A0.9 0.9 0 0 1 27.6 34A0.9 0.9 0 0 1 29.4 34M38.9 43.5L38.9 43.5A0.9 0.9 0 0 1 37.1 43.5A0.9 0.9 0 0 1 38.9 43.5M48.4 53L48.4 53A0.9 0.9 0 0 1 46.6 53A0.9 0.9 0 0 1 48.4 53M48.4 34L48.4 34A0.9 0.9 0 0 1 46.6 34A0.9 0.9 0 0 1 48.4 34M57.9 43.5L57.9 43.5A0.9 0.9 0 0 1 56.1 43.5A0.9 0.9 0 0 1 57.9 43.5M67.4 53L67.4 53A0.9 0.9 0 0 1 65.6 53A0.9 0.9 0 0 1 67.4 53M67.4 34L67.4 34A0.9 0.9 0 0 1 65.6 34A0.9 0.9 0 0 1 67.4 34M76.9 43.5L76.9 43.5A0.9 0.9 0 0 1 75.1 43.5A0.9 0.9 0 0 1 76.9 43.5" fill="currentColor"/><path d="M-3 24.5h6v38h-6Z" fill="#fff"/><path d="M-3 24.5L-3 62.5M3 24.5L3 62.5" fill="none" stroke="currentColor" stroke-width="1"/><path d="M3 24.5h1.8v38h-1.8Z" fill="currentColor"/><path d="M3.9 26.5h0.6v34h-0.6Z" fill="#fff" fill-opacity="0.22"/><path d="M0.8 28L0.8 28A0.8 0.8 0 0 1 -0.8 28A0.8 0.8 0 0 1 0.8 28M0.8 32.6L0.8 32.6A0.8 0.8 0 0 1 -0.8 32.6A0.8 0.8 0 0 1 0.8 32.6M0.8 37.2L0.8 37.2A0.8 0.8 0 0 1 -0.8 37.2A0.8 0.8 0 0 1 0.8 37.2M0.8 41.8L0.8 41.8A0.8 0.8 0 0 1 -0.8 41.8A0.8 0.8 0 0 1 0.8 41.8M0.8 46.4L0.8 46.4A0.8 0.8 0 0 1 -0.8 46.4A0.8 0.8 0 0 1 0.8 46.4M0.8 51L0.8 51A0.8 0.8 0 0 1 -0.8 51A0.8 0.8 0 0 1 0.8 51M0.8 55.6L0.8 55.6A0.8 0.8 0 0 1 -0.8 55.6A0.8 0.8 0 0 1 0.8 55.6M0.8 60.2L0.8 60.2A0.8 0.8 0 0 1 -0.8 60.2A0.8 0.8 0 0 1 0.8 60.2" fill="currentColor"/><path d="M73 24.5h6v38h-6Z" fill="#fff"/><path d="M73 24.5L73 62.5M79 24.5L79 62.5" fill="none" stroke="currentColor" stroke-width="1"/><path d="M79 24.5h1.8v38h-1.8Z" fill="currentColor"/><path d="M79.9 26.5h0.6v34h-0.6Z" fill="#fff" fill-opacity="0.22"/><path d="M76.8 28L76.8 28A0.8 0.8 0 0 1 75.2 28A0.8 0.8 0 0 1 76.8 28M76.8 32.6L76.8 32.6A0.8 0.8 0 0 1 75.2 32.6A0.8 0.8 0 0 1 76.8 32.6M76.8 37.2L76.8 37.2A0.8 0.8 0 0 1 75.2 37.2A0.8 0.8 0 0 1 76.8 37.2M76.8 41.8L76.8 41.8A0.8 0.8 0 0 1 75.2 41.8A0.8 0.8 0 0 1 76.8 41.8M76.8 46.4L76.8 46.4A0.8 0.8 0 0 1 75.2 46.4A0.8 0.8 0 0 1 76.8 46.4M76.8 51L76.8 51A0.8 0.8 0 0 1 75.2 51A0.8 0.8 0 0 1 76.8 51M76.8 55.6L76.8 55.6A0.8 0.8 0 0 1 75.2 55.6A0.8 0.8 0 0 1 76.8 55.6M76.8 60.2L76.8 60.2A0.8 0.8 0 0 1 75.2 60.2A0.8 0.8 0 0 1 76.8 60.2" fill="currentColor"/><path d="M0 15h76v9.5h-76Z" fill="#fff"/><path d="M0 15L76 15M0 24.5L76 24.5" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M0 17.2L76 17.2" fill="none" stroke="currentColor" stroke-opacity="0.38" stroke-width="0.6"/><path d="M3.5 20.65L3.5 20.65A0.75 0.75 0 0 1 2 20.65A0.75 0.75 0 0 1 3.5 20.65M9 20.65L9 20.65A0.75 0.75 0 0 1 7.5 20.65A0.75 0.75 0 0 1 9 20.65M14.5 20.65L14.5 20.65A0.75 0.75 0 0 1 13 20.65A0.75 0.75 0 0 1 14.5 20.65M20 20.65L20 20.65A0.75 0.75 0 0 1 18.5 20.65A0.75 0.75 0 0 1 20 20.65M25.5 20.65L25.5 20.65A0.75 0.75 0 0 1 24 20.65A0.75 0.75 0 0 1 25.5 20.65M31 20.65L31 20.65A0.75 0.75 0 0 1 29.5 20.65A0.75 0.75 0 0 1 31 20.65M36.5 20.65L36.5 20.65A0.75 0.75 0 0 1 35 20.65A0.75 0.75 0 0 1 36.5 20.65M42 20.65L42 20.65A0.75 0.75 0 0 1 40.5 20.65A0.75 0.75 0 0 1 42 20.65M47.5 20.65L47.5 20.65A0.75 0.75 0 0 1 46 20.65A0.75 0.75 0 0 1 47.5 20.65M53 20.65L53 20.65A0.75 0.75 0 0 1 51.5 20.65A0.75 0.75 0 0 1 53 20.65M58.5 20.65L58.5 20.65A0.75 0.75 0 0 1 57 20.65A0.75 0.75 0 0 1 58.5 20.65M64 20.65L64 20.65A0.75 0.75 0 0 1 62.5 20.65A0.75 0.75 0 0 1 64 20.65M69.5 20.65L69.5 20.65A0.75 0.75 0 0 1 68 20.65A0.75 0.75 0 0 1 69.5 20.65M75 20.65L75 20.65A0.75 0.75 0 0 1 73.5 20.65A0.75 0.75 0 0 1 75 20.65" fill="currentColor"/><path d="M0 62.5h76v9.5h-76Z" fill="#fff"/><path d="M0 62.5L76 62.5M0 72L76 72" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M0 64.7L76 64.7" fill="none" stroke="currentColor" stroke-opacity="0.38" stroke-width="0.6"/><path d="M3.5 68.15L3.5 68.15A0.75 0.75 0 0 1 2 68.15A0.75 0.75 0 0 1 3.5 68.15M9 68.15L9 68.15A0.75 0.75 0 0 1 7.5 68.15A0.75 0.75 0 0 1 9 68.15M14.5 68.15L14.5 68.15A0.75 0.75 0 0 1 13 68.15A0.75 0.75 0 0 1 14.5 68.15M20 68.15L20 68.15A0.75 0.75 0 0 1 18.5 68.15A0.75 0.75 0 0 1 20 68.15M25.5 68.15L25.5 68.15A0.75 0.75 0 0 1 24 68.15A0.75 0.75 0 0 1 25.5 68.15M31 68.15L31 68.15A0.75 0.75 0 0 1 29.5 68.15A0.75 0.75 0 0 1 31 68.15M36.5 68.15L36.5 68.15A0.75 0.75 0 0 1 35 68.15A0.75 0.75 0 0 1 36.5 68.15M42 68.15L42 68.15A0.75 0.75 0 0 1 40.5 68.15A0.75 0.75 0 0 1 42 68.15M47.5 68.15L47.5 68.15A0.75 0.75 0 0 1 46 68.15A0.75 0.75 0 0 1 47.5 68.15M53 68.15L53 68.15A0.75 0.75 0 0 1 51.5 68.15A0.75 0.75 0 0 1 53 68.15M58.5 68.15L58.5 68.15A0.75 0.75 0 0 1 57 68.15A0.75 0.75 0 0 1 58.5 68.15M64 68.15L64 68.15A0.75 0.75 0 0 1 62.5 68.15A0.75 0.75 0 0 1 64 68.15M69.5 68.15L69.5 68.15A0.75 0.75 0 0 1 68 68.15A0.75 0.75 0 0 1 69.5 68.15M75 68.15L75 68.15A0.75 0.75 0 0 1 73.5 68.15A0.75 0.75 0 0 1 75 68.15" fill="currentColor"/><path d="M0 72.6h76v1.6h-76Z" fill="currentColor" fill-opacity="0.28"/><path d="M0 76.5L76 76.5" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M0.45 76.5L12.22 76.5L12.22 96L6.33 104.5L0.45 96Z" fill="#fff"/><path d="M0.45 76.5L12.22 76.5L12.22 96L6.33 104.5L0.45 96Z" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M10.92 77L11.77 77L11.77 96L6.73 103.3L10.92 95.7Z" fill="currentColor" fill-opacity="0.3"/><path d="M2.74 78.8L2.69 93.75M5.67 84.58L5.63 88.86" fill="none" stroke="currentColor" stroke-opacity="0.42" stroke-width="0.55"/><path d="M1.77 96.96L3.19 94.59M2.97 98.89L4.1 97.06M4.17 100.82L5 99.54M5.37 102.75L5.91 102.02" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.5"/><path d="M13.12 76.5L24.88 76.5L24.88 96L19 104.5L13.12 96Z" fill="#fff"/><path d="M13.12 76.5L24.88 76.5L24.88 96L19 104.5L13.12 96Z" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M23.58 77L24.43 77L24.43 96L19.4 103.3L23.58 95.7Z" fill="currentColor" fill-opacity="0.3"/><path d="M15.46 78.57L15.51 94.49M18.7 86.94L18.84 91.88" fill="none" stroke="currentColor" stroke-opacity="0.42" stroke-width="0.55"/><path d="M14.44 96.96L15.86 94.59M15.64 98.89L16.77 97.06M16.84 100.82L17.67 99.54M18.04 102.75L18.58 102.02" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.5"/><path d="M25.78 76.5L37.55 76.5L37.55 96L31.67 104.5L25.78 96Z" fill="#fff"/><path d="M25.78 76.5L37.55 76.5L37.55 96L31.67 104.5L25.78 96Z" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M36.25 77L37.1 77L37.1 96L32.07 103.3L36.25 95.7Z" fill="currentColor" fill-opacity="0.3"/><path d="M28.76 78.61L28.88 91.97M31.59 84.15L31.61 87.54" fill="none" stroke="currentColor" stroke-opacity="0.42" stroke-width="0.55"/><path d="M27.1 96.96L28.53 94.59M28.3 98.89L29.43 97.06M29.51 100.82L30.34 99.54M30.71 102.75L31.24 102.02" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.5"/><path d="M38.45 76.5L50.22 76.5L50.22 96L44.33 104.5L38.45 96Z" fill="#fff"/><path d="M38.45 76.5L50.22 76.5L50.22 96L44.33 104.5L38.45 96Z" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M48.92 77L49.77 77L49.77 96L44.73 103.3L48.92 95.7Z" fill="currentColor" fill-opacity="0.3"/><path d="M40.85 78.67L40.72 92.66M43.46 84.58L43.35 88.84" fill="none" stroke="currentColor" stroke-opacity="0.42" stroke-width="0.55"/><path d="M39.77 96.96L41.19 94.59M40.97 98.89L42.1 97.06M42.17 100.82L43 99.54M43.37 102.75L43.91 102.02" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.5"/><path d="M51.12 76.5L62.88 76.5L62.88 96L57 104.5L51.12 96Z" fill="#fff"/><path d="M51.12 76.5L62.88 76.5L62.88 96L57 104.5L51.12 96Z" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M61.58 77L62.43 77L62.43 96L57.4 103.3L61.58 95.7Z" fill="currentColor" fill-opacity="0.3"/><path d="M53.99 79.13L54.11 92.27M56.71 84.47L56.81 89.6" fill="none" stroke="currentColor" stroke-opacity="0.42" stroke-width="0.55"/><path d="M52.44 96.96L53.86 94.59M53.64 98.89L54.77 97.06M54.84 100.82L55.67 99.54M56.04 102.75L56.58 102.02" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.5"/><path d="M63.78 76.5L75.55 76.5L75.55 96L69.67 104.5L63.78 96Z" fill="#fff"/><path d="M63.78 76.5L75.55 76.5L75.55 96L69.67 104.5L63.78 96Z" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M74.25 77L75.1 77L75.1 96L70.07 103.3L74.25 95.7Z" fill="currentColor" fill-opacity="0.3"/><path d="M66.93 78.66L66.8 92.16M68.85 82.72L68.92 87.44" fill="none" stroke="currentColor" stroke-opacity="0.42" stroke-width="0.55"/><path d="M65.1 96.96L66.53 94.59M66.3 98.89L67.43 97.06M67.51 100.82L68.34 99.54M68.71 102.75L69.24 102.02" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.5"/></pattern><symbol id="hero-hanger" viewBox="0 0 16 78"><path d="M3.5 0h9v8h-9Z" fill="#fff"/><path d="M3.5 0h9v8h-9Z" fill="none" stroke="currentColor" stroke-width="0.95"/><path d="M12.5 1.2h1.5v7.4h-1.5ZM9 3.8A1 1 0 0 1 7 3.8A1 1 0 0 1 9 3.8" fill="currentColor"/><path d="M6.4 8h3.2v35h-3.2Z" fill="#fff"/><path d="M6.4 8L6.4 43M9.6 8L9.6 43" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M8.5 8h0.8v35h-0.8Z" fill="currentColor" fill-opacity="0.55"/><path d="M6 43L10 43L11.6 45.6L11.6 54.4L10 57L6 57L4.4 54.4L4.4 45.6Z" fill="#fff"/><path d="M6 43L10 43L11.6 45.6L11.6 54.4L10 57L6 57L4.4 54.4L4.4 45.6Z" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M6.5 46.2h3v7.6h-3Z" fill="currentColor"/><path d="M6.8 47L9.2 47.5M6.8 48.4L9.2 48.9M6.8 49.8L9.2 50.3M6.8 51.2L9.2 51.7M6.8 52.6L9.2 53.1" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="0.5"/><path d="M11.6 46h1.2v8.6h-1.2Z" fill="currentColor"/><path d="M6.4 57h3.2v6h-3.2Z" fill="#fff"/><path d="M6.4 57L6.4 63M9.6 57L9.6 63" fill="none" stroke="currentColor" stroke-width="0.85"/><path d="M8.5 57h0.8v6h-0.8Z" fill="currentColor" fill-opacity="0.55"/><path d="M4.8 68h6.4v10h-6.4Z" fill="#fff"/><path d="M4.8 68h6.4v10h-6.4Z" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M8.95 74.6A0.95 0.95 0 0 1 7.05 74.6A0.95 0.95 0 0 1 8.95 74.6" fill="currentColor"/><path d="M11.4 65A3.4 3.4 0 0 1 4.6 65A3.4 3.4 0 0 1 11.4 65" fill="#fff"/><path d="M11.4 65A3.4 3.4 0 0 1 4.6 65A3.4 3.4 0 0 1 11.4 65" fill="none" stroke="currentColor" stroke-width="0.95"/><path d="M9.25 65A1.25 1.25 0 0 1 6.75 65A1.25 1.25 0 0 1 9.25 65" fill="currentColor"/></symbol></defs><svg x="50%" overflow="visible"><rect x="-3040" width="6080" height="106" fill="url(#hero-bay)"/><path d="M-137.5 59.5h273.5v2h-273.5Z" fill="currentColor" fill-opacity="0.28"/><path d="M-136 27.5h272v32h-272Z" fill="#fff"/><path d="M-136 27.5h272v32h-272Z" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M136 28.9h2.2v31.8h-2.2Z" fill="currentColor"/><path d="M-132.5 31h265v25h-265Z" fill="none" stroke="currentColor" stroke-opacity="0.75" stroke-width="0.65"/><path d="M-126.9 35A1.6 1.6 0 0 1 -130.1 35A1.6 1.6 0 0 1 -126.9 35" fill="#fff"/><path d="M-126.9 35A1.6 1.6 0 0 1 -130.1 35A1.6 1.6 0 0 1 -126.9 35" fill="none" stroke="currentColor" stroke-width="0.8"/><path d="M-127.95 35A0.55 0.55 0 0 1 -129.05 35A0.55 0.55 0 0 1 -127.95 35" fill="currentColor"/><path d="M130.1 35A1.6 1.6 0 0 1 126.9 35A1.6 1.6 0 0 1 130.1 35" fill="#fff"/><path d="M130.1 35A1.6 1.6 0 0 1 126.9 35A1.6 1.6 0 0 1 130.1 35" fill="none" stroke="currentColor" stroke-width="0.8"/><path d="M129.05 35A0.55 0.55 0 0 1 127.95 35A0.55 0.55 0 0 1 129.05 35" fill="currentColor"/><path d="M-126.9 52A1.6 1.6 0 0 1 -130.1 52A1.6 1.6 0 0 1 -126.9 52" fill="#fff"/><path d="M-126.9 52A1.6 1.6 0 0 1 -130.1 52A1.6 1.6 0 0 1 -126.9 52" fill="none" stroke="currentColor" stroke-width="0.8"/><path d="M-127.95 52A0.55 0.55 0 0 1 -129.05 52A0.55 0.55 0 0 1 -127.95 52" fill="currentColor"/><path d="M130.1 52A1.6 1.6 0 0 1 126.9 52A1.6 1.6 0 0 1 130.1 52" fill="#fff"/><path d="M130.1 52A1.6 1.6 0 0 1 126.9 52A1.6 1.6 0 0 1 130.1 52" fill="none" stroke="currentColor" stroke-width="0.8"/><path d="M129.05 52A0.55 0.55 0 0 1 127.95 52A0.55 0.55 0 0 1 129.05 52" fill="currentColor"/></svg></svg>
-        <p class="hero__notice">Now boarding: Meridian 3.0</p>
+        <svg class="hero__girder" width="100%" height="106" aria-hidden="true" focusable="false"><defs><pattern id="hero-bays" patternUnits="userSpaceOnUse" width="534.67" height="106"><path d="M0 0.6L534.7 0.6" fill="none" stroke="currentColor" stroke-width="1"/><path d="M0 2.9H534.7" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="2.6" stroke-dasharray="0.6 1.6" stroke-dashoffset="-0.8"/><path d="M0 5L534.7 5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M0 7.2h534.7v3.2h-534.7Z" fill="currentColor"/><path d="M0 10.4h534.7v2.2h-534.7Z" fill="currentColor" fill-opacity="0.18"/><path d="M0 26.8H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="27 1.8 42.9 1.4 23.4 1.7 16.1 2.3 41.1 1.1 19 1.7 34.1 1.4 39.2 1.2 18.9 1.9 12.7 1.7 43.5 2.2 13.6 1.3 21.8 2.2 28.2 1.5 37 2 27.6 1.4 26.6 2.4 31.6 1.3" stroke-dashoffset="62.1"/><path d="M0 28.8H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="14.2 1.9 26.5 1.4 37.4 2 39.8 1.5 26.9 1 21 1.3 38 1.4 20.1 1.4 11.9 2.2 33.7 0.9 12.8 1.3 23.4 1.2 24.9 1.1 25.6 2.3 36.4 1.5 40.8 1.2 16.1 1.1 20.6 1.6 37.2 1" stroke-dashoffset="161.9"/><path d="M0 30.8H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="35 1.9 28.6 1.5 23.7 2 26.6 1.8 26.2 1.2 21.1 2.2 12.4 1.3 14.2 1 18.3 1.7 26.1 0.9 19.4 1.3 22.5 1.9 14.1 1.3 34.5 1.3 14.9 1.5 16.8 1.9 12.5 1.6 37.3 2.3 21.2 1.6 34.3 1.9 40.8 2.2" stroke-dashoffset="114.3"/><path d="M0 33H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="27.2 1.6 21.8 1.6 28.7 2 22.9 1.9 33.8 1.2 20 1.1 37.5 1.6 39.8 2.3 18.3 0.9 15 2 37.5 1.2 41.9 2.2 33.7 1.9 17.4 1.4 21.5 2.1 23.6 1.8 29.8 2.2 34.4 1" stroke-dashoffset="135.7"/><path d="M0 35.2H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="23 1.4 35.4 2 33 1.9 29.4 1.7 27.3 1.5 28.7 2 22.7 1.4 11.5 0.9 16.2 2.2 32.5 2.1 39.4 1 34.3 2.2 29.2 1.2 39.5 0.9 27 1.7 38.1 1.3 41.2 1" stroke-dashoffset="426.3"/><path d="M0 37.6H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="23.2 2.1 20.4 1.5 37.4 1.1 20.2 1.8 22.8 0.9 30.6 1.3 27.9 1.3 39.7 1 17.5 1.6 30.2 0.9 33.6 1.6 17.2 1.6 14.2 1.8 30 1.7 32.5 2.1 21.8 0.9 23.6 1.4 23.6 2 22.9 1 15.5 2.3" stroke-dashoffset="82.3"/><path d="M0 40H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="21.3 1.2 14.9 1.7 41.2 1 27.6 1.9 19 1.7 42.7 0.9 20.3 1.5 18.8 1.9 18.2 2.2 12.2 1.1 33.8 2.1 31.9 1.7 13.6 2.2 26.5 0.9 31.7 1.2 39.4 0.9 32.2 1.8 14.8 1.4 25.4 1.5 18.2 1.8" stroke-dashoffset="492.8"/><path d="M0 42.6H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="27.1 2 36.7 0.9 32.4 0.9 38.9 1.5 25.5 1.6 29.8 2 29.1 1.4 28.8 1.2 21.8 1.9 39.9 1.9 40.7 1.2 34.3 1.1 20.8 1.8 40.8 1.1 22.2 1.7 41.5 2.1" stroke-dashoffset="512.3"/><path d="M0 45.2H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="38.6 1.1 42.4 1.9 40.2 1.5 39.7 2 36.2 1.3 22.9 1.2 41.7 2 32.1 1.5 30.6 1.3 39.1 2.3 31.6 1.9 38.7 1.1 35.4 1.8 43.3 1.4" stroke-dashoffset="209.2"/><path d="M0 48H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="36.2 1.9 40.6 1.1 24.8 1.6 16.4 2.1 31.9 1 29.8 1.6 29.7 2.2 13.9 1.3 19.1 1.8 30.6 2.2 20.5 1.2 36.8 1.9 23 1.2 12.3 2.2 20.7 2.3 25.9 2.1 14.4 1.7 36.2 1.3 39 2.3" stroke-dashoffset="103.8"/><path d="M0 50.8H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="39.4 1.8 21.2 1.8 28.2 0.9 16 1.6 33.1 1.3 25.4 2.3 38.6 1.1 13.6 1.9 43.2 2.2 34.5 1.9 36.8 1.3 32.1 1.9 15.2 1 16.8 1 12 1 41.2 1.7 38.8 1 20.8 2.1" stroke-dashoffset="359.5"/><path d="M0 53.8H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="32.7 1.8 34.3 2.2 29.7 1.7 27.8 1.7 26.2 1.7 39.3 1.7 35.2 1.5 25 2 27.2 1.9 12.6 2.3 35.7 1.5 13.8 2 34.6 1.9 24.5 2.1 41.7 1.4 22.5 1.5 42.2 1.1" stroke-dashoffset="85.5"/><path d="M0 56.8H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="24.4 2.1 17.8 1.3 34.2 2.1 20.7 2.1 38.9 1.6 27.2 2.2 26.5 1.9 35.4 1.7 12.3 1.6 34.7 2.2 31.6 1.7 27.2 1.5 26 0.9 19.8 2.3 35.2 1.3 25 1.5 39.1 2 27.3 1.2" stroke-dashoffset="130.2"/><path d="M0 59.9H534.7" fill="none" stroke="#5a3822" stroke-width="0.9" stroke-dasharray="33.1 1.6 28.8 1.8 25.2 2.2 18.5 2 34.7 1.5 27.3 2 37.8 1.7 13.5 1.2 39 1.4 19.5 2.2 31.3 1.5 26.1 1 23.7 2 19.2 1.9 13.6 0.9 21.6 2.1 25.5 0.9 23.7 1.6 41 1.9" stroke-dashoffset="461.7"/><path d="M0 24.5h534.7v1.8h-534.7Z" fill="currentColor" fill-opacity="0.28"/><path d="M-3.7 25.7L-41.7 63.7M15.3 25.7L-22.7 63.7M35.2 25.7L-2.8 63.7M53.4 25.7L15.4 63.7M72.8 25.7L34.8 63.7M91.3 25.7L53.3 63.7M110.4 25.7L72.4 63.7M128.8 25.7L90.8 63.7M148.7 25.7L110.7 63.7M167.9 25.7L129.9 63.7M186.9 25.7L148.9 63.7M206.1 25.7L168.1 63.7M225.6 25.7L187.6 63.7M244.1 25.7L206.1 63.7M263.6 25.7L225.6 63.7M283.3 25.7L245.3 63.7M303 25.7L265 63.7M322.8 25.7L284.8 63.7M341.4 25.7L303.4 63.7M360.5 25.7L322.5 63.7M380 25.7L342 63.7M398.3 25.7L360.3 63.7M417.2 25.7L379.2 63.7M435.6 25.7L397.6 63.7M454.9 25.7L416.9 63.7M473.6 25.7L435.6 63.7M493 25.7L455 63.7M511.7 25.7L473.7 63.7M531 25.7L493 63.7M550 25.7L512 63.7M569.9 25.7L531.9 63.7" fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1"/><path d="M-2.6 24.5L2.6 24.5L-35.4 62.5L-40.6 62.5ZM16.4 24.5L21.6 24.5L-16.4 62.5L-21.6 62.5ZM36.3 24.5L41.5 24.5L3.5 62.5L-1.7 62.5ZM54.5 24.5L59.7 24.5L21.7 62.5L16.5 62.5ZM73.9 24.5L79.1 24.5L41.1 62.5L35.9 62.5ZM92.4 24.5L97.6 24.5L59.6 62.5L54.4 62.5ZM111.5 24.5L116.7 24.5L78.7 62.5L73.5 62.5ZM129.9 24.5L135.1 24.5L97.1 62.5L91.9 62.5ZM149.8 24.5L155 24.5L117 62.5L111.8 62.5ZM169 24.5L174.2 24.5L136.2 62.5L131 62.5ZM188 24.5L193.2 24.5L155.2 62.5L150 62.5ZM207.2 24.5L212.4 24.5L174.4 62.5L169.2 62.5ZM226.7 24.5L231.9 24.5L193.9 62.5L188.7 62.5ZM245.2 24.5L250.4 24.5L212.4 62.5L207.2 62.5ZM264.7 24.5L269.9 24.5L231.9 62.5L226.7 62.5ZM284.4 24.5L289.6 24.5L251.6 62.5L246.4 62.5ZM304.1 24.5L309.3 24.5L271.3 62.5L266.1 62.5ZM323.9 24.5L329.1 24.5L291.1 62.5L285.9 62.5ZM342.5 24.5L347.7 24.5L309.7 62.5L304.5 62.5ZM361.6 24.5L366.8 24.5L328.8 62.5L323.6 62.5ZM381.1 24.5L386.3 24.5L348.3 62.5L343.1 62.5ZM399.4 24.5L404.6 24.5L366.6 62.5L361.4 62.5ZM418.3 24.5L423.5 24.5L385.5 62.5L380.3 62.5ZM436.7 24.5L441.9 24.5L403.9 62.5L398.7 62.5ZM456 24.5L461.2 24.5L423.2 62.5L418 62.5ZM474.7 24.5L479.9 24.5L441.9 62.5L436.7 62.5ZM494.1 24.5L499.3 24.5L461.3 62.5L456.1 62.5ZM512.8 24.5L518 24.5L480 62.5L474.8 62.5ZM532.1 24.5L537.3 24.5L499.3 62.5L494.1 62.5ZM551.1 24.5L556.3 24.5L518.3 62.5L513.1 62.5ZM571 24.5L576.2 24.5L538.2 62.5L533 62.5Z" fill="#fff"/><path d="M-2.6 24.5L-40.6 62.5M2.6 24.5L-35.4 62.5M16.4 24.5L-21.6 62.5M21.6 24.5L-16.4 62.5M36.3 24.5L-1.7 62.5M41.5 24.5L3.5 62.5M54.5 24.5L16.5 62.5M59.7 24.5L21.7 62.5M73.9 24.5L35.9 62.5M79.1 24.5L41.1 62.5M92.4 24.5L54.4 62.5M97.6 24.5L59.6 62.5M111.5 24.5L73.5 62.5M116.7 24.5L78.7 62.5M129.9 24.5L91.9 62.5M135.1 24.5L97.1 62.5M149.8 24.5L111.8 62.5M155 24.5L117 62.5M169 24.5L131 62.5M174.2 24.5L136.2 62.5M188 24.5L150 62.5M193.2 24.5L155.2 62.5M207.2 24.5L169.2 62.5M212.4 24.5L174.4 62.5M226.7 24.5L188.7 62.5M231.9 24.5L193.9 62.5M245.2 24.5L207.2 62.5M250.4 24.5L212.4 62.5M264.7 24.5L226.7 62.5M269.9 24.5L231.9 62.5M284.4 24.5L246.4 62.5M289.6 24.5L251.6 62.5M304.1 24.5L266.1 62.5M309.3 24.5L271.3 62.5M323.9 24.5L285.9 62.5M329.1 24.5L291.1 62.5M342.5 24.5L304.5 62.5M347.7 24.5L309.7 62.5M361.6 24.5L323.6 62.5M366.8 24.5L328.8 62.5M381.1 24.5L343.1 62.5M386.3 24.5L348.3 62.5M399.4 24.5L361.4 62.5M404.6 24.5L366.6 62.5M418.3 24.5L380.3 62.5M423.5 24.5L385.5 62.5M436.7 24.5L398.7 62.5M441.9 24.5L403.9 62.5M456 24.5L418 62.5M461.2 24.5L423.2 62.5M474.7 24.5L436.7 62.5M479.9 24.5L441.9 62.5M494.1 24.5L456.1 62.5M499.3 24.5L461.3 62.5M512.8 24.5L474.8 62.5M518 24.5L480 62.5M532.1 24.5L494.1 62.5M537.3 24.5L499.3 62.5M551.1 24.5L513.1 62.5M556.3 24.5L518.3 62.5M571 24.5L533 62.5M576.2 24.5L538.2 62.5" fill="none" stroke="currentColor" stroke-width="0.7"/><path d="M-41.7 25.7L-3.7 63.7M-23 25.7L15 63.7M-3.7 25.7L34.3 63.7M15.3 25.7L53.3 63.7M35.2 25.7L73.2 63.7M53.4 25.7L91.4 63.7M72.8 25.7L110.8 63.7M91.3 25.7L129.3 63.7M110.4 25.7L148.4 63.7M128.8 25.7L166.8 63.7M148.7 25.7L186.7 63.7M167.9 25.7L205.9 63.7M186.9 25.7L224.9 63.7M206.1 25.7L244.1 63.7M225.6 25.7L263.6 63.7M244.1 25.7L282.1 63.7M263.6 25.7L301.6 63.7M283.3 25.7L321.3 63.7M303 25.7L341 63.7M322.8 25.7L360.8 63.7M341.4 25.7L379.4 63.7M360.5 25.7L398.5 63.7M380 25.7L418 63.7M398.3 25.7L436.3 63.7M417.2 25.7L455.2 63.7M435.6 25.7L473.6 63.7M454.9 25.7L492.9 63.7M473.6 25.7L511.6 63.7M493 25.7L531 63.7M511.7 25.7L549.7 63.7M531 25.7L569 63.7" fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1"/><path d="M-40.6 24.5L-35.4 24.5L2.6 62.5L-2.6 62.5ZM-21.9 24.5L-16.7 24.5L21.3 62.5L16.1 62.5ZM-2.6 24.5L2.6 24.5L40.6 62.5L35.4 62.5ZM16.4 24.5L21.6 24.5L59.6 62.5L54.4 62.5ZM36.3 24.5L41.5 24.5L79.5 62.5L74.3 62.5ZM54.5 24.5L59.7 24.5L97.7 62.5L92.5 62.5ZM73.9 24.5L79.1 24.5L117.1 62.5L111.9 62.5ZM92.4 24.5L97.6 24.5L135.6 62.5L130.4 62.5ZM111.5 24.5L116.7 24.5L154.7 62.5L149.5 62.5ZM129.9 24.5L135.1 24.5L173.1 62.5L167.9 62.5ZM149.8 24.5L155 24.5L193 62.5L187.8 62.5ZM169 24.5L174.2 24.5L212.2 62.5L207 62.5ZM188 24.5L193.2 24.5L231.2 62.5L226 62.5ZM207.2 24.5L212.4 24.5L250.4 62.5L245.2 62.5ZM226.7 24.5L231.9 24.5L269.9 62.5L264.7 62.5ZM245.2 24.5L250.4 24.5L288.4 62.5L283.2 62.5ZM264.7 24.5L269.9 24.5L307.9 62.5L302.7 62.5ZM284.4 24.5L289.6 24.5L327.6 62.5L322.4 62.5ZM304.1 24.5L309.3 24.5L347.3 62.5L342.1 62.5ZM323.9 24.5L329.1 24.5L367.1 62.5L361.9 62.5ZM342.5 24.5L347.7 24.5L385.7 62.5L380.5 62.5ZM361.6 24.5L366.8 24.5L404.8 62.5L399.6 62.5ZM381.1 24.5L386.3 24.5L424.3 62.5L419.1 62.5ZM399.4 24.5L404.6 24.5L442.6 62.5L437.4 62.5ZM418.3 24.5L423.5 24.5L461.5 62.5L456.3 62.5ZM436.7 24.5L441.9 24.5L479.9 62.5L474.7 62.5ZM456 24.5L461.2 24.5L499.2 62.5L494 62.5ZM474.7 24.5L479.9 24.5L517.9 62.5L512.7 62.5ZM494.1 24.5L499.3 24.5L537.3 62.5L532.1 62.5ZM512.8 24.5L518 24.5L556 62.5L550.8 62.5ZM532.1 24.5L537.3 24.5L575.3 62.5L570.1 62.5Z" fill="#fff"/><path d="M-40.6 24.5L-2.6 62.5M-35.4 24.5L2.6 62.5M-21.9 24.5L16.1 62.5M-16.7 24.5L21.3 62.5M-2.6 24.5L35.4 62.5M2.6 24.5L40.6 62.5M16.4 24.5L54.4 62.5M21.6 24.5L59.6 62.5M36.3 24.5L74.3 62.5M41.5 24.5L79.5 62.5M54.5 24.5L92.5 62.5M59.7 24.5L97.7 62.5M73.9 24.5L111.9 62.5M79.1 24.5L117.1 62.5M92.4 24.5L130.4 62.5M97.6 24.5L135.6 62.5M111.5 24.5L149.5 62.5M116.7 24.5L154.7 62.5M129.9 24.5L167.9 62.5M135.1 24.5L173.1 62.5M149.8 24.5L187.8 62.5M155 24.5L193 62.5M169 24.5L207 62.5M174.2 24.5L212.2 62.5M188 24.5L226 62.5M193.2 24.5L231.2 62.5M207.2 24.5L245.2 62.5M212.4 24.5L250.4 62.5M226.7 24.5L264.7 62.5M231.9 24.5L269.9 62.5M245.2 24.5L283.2 62.5M250.4 24.5L288.4 62.5M264.7 24.5L302.7 62.5M269.9 24.5L307.9 62.5M284.4 24.5L322.4 62.5M289.6 24.5L327.6 62.5M304.1 24.5L342.1 62.5M309.3 24.5L347.3 62.5M323.9 24.5L361.9 62.5M329.1 24.5L367.1 62.5M342.5 24.5L380.5 62.5M347.7 24.5L385.7 62.5M361.6 24.5L399.6 62.5M366.8 24.5L404.8 62.5M381.1 24.5L419.1 62.5M386.3 24.5L424.3 62.5M399.4 24.5L437.4 62.5M404.6 24.5L442.6 62.5M418.3 24.5L456.3 62.5M423.5 24.5L461.5 62.5M436.7 24.5L474.7 62.5M441.9 24.5L479.9 62.5M456 24.5L494 62.5M461.2 24.5L499.2 62.5M474.7 24.5L512.7 62.5M479.9 24.5L517.9 62.5M494.1 24.5L532.1 62.5M499.3 24.5L537.3 62.5M512.8 24.5L550.8 62.5M518 24.5L556 62.5M532.1 24.5L570.1 62.5M537.3 24.5L575.3 62.5" fill="none" stroke="currentColor" stroke-width="0.7"/><path d="M-3 24.5h6v38h-6ZM73.5 24.5h6v38h-6ZM149.4 24.5h6v38h-6ZM226.3 24.5h6v38h-6ZM303.7 24.5h6v38h-6ZM380.7 24.5h6v38h-6ZM455.6 24.5h6v38h-6ZM531.7 24.5h6v38h-6Z" fill="#fff"/><path d="M-3 24.5L-3 62.5M3 24.5L3 62.5M73.5 24.5L73.5 62.5M79.5 24.5L79.5 62.5M149.4 24.5L149.4 62.5M155.4 24.5L155.4 62.5M226.3 24.5L226.3 62.5M232.3 24.5L232.3 62.5M303.7 24.5L303.7 62.5M309.7 24.5L309.7 62.5M380.7 24.5L380.7 62.5M386.7 24.5L386.7 62.5M455.6 24.5L455.6 62.5M461.6 24.5L461.6 62.5M531.7 24.5L531.7 62.5M537.7 24.5L537.7 62.5" fill="none" stroke="currentColor" stroke-width="1"/><path d="M3 24.5h1.8v38h-1.8ZM79.5 24.5h1.8v38h-1.8ZM155.4 24.5h1.8v38h-1.8ZM232.3 24.5h1.8v38h-1.8ZM309.7 24.5h1.8v38h-1.8ZM386.7 24.5h1.8v38h-1.8ZM461.6 24.5h1.8v38h-1.8ZM537.7 24.5h1.8v38h-1.8Z" fill="currentColor"/><path d="M3.9 28.5h0.6v29.1h-0.6ZM80.4 26.5h0.6v30h-0.6ZM156.3 26.5h0.6v30.2h-0.6ZM233.2 27.9h0.6v31.5h-0.6ZM310.6 27.7h0.6v30.6h-0.6ZM387.6 28.1h0.6v28.9h-0.6ZM462.5 28.4h0.6v31h-0.6ZM538.6 27.5h0.6v32.2h-0.6Z" fill="#fff" fill-opacity="0.22"/><path d="M0 15h534.7v9.5h-534.7Z" fill="#fff"/><path d="M0 15L534.7 15M0 24.5L534.7 24.5" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M0 15.8H534.7" fill="none" stroke="currentColor" stroke-opacity="0.62" stroke-width="0.6" stroke-dasharray="32.7 2.6 41.7 2.7 41.2 2.5 33 1.6 30.5 1.9 36.1 2.9 38.5 1.7 29.4 2.3 21.6 2.6 39.8 1.3 14.5 3.3 31.4 3.3 20.1 1.2 32.2 1.6 39.6 3.3 15 2.2" stroke-dashoffset="2.4"/><path d="M0 16.6H534.7" fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="0.6" stroke-dasharray="29.9 2.9 32.7 3.8 22.8 3.1 25.7 3.3 25.9 4.1 23.8 3.2 33 4.6 34.4 4.2 28.9 1.7 35.8 3.6 31.7 1.9 35 4 35.4 2.2 30.4 3 28 3.1 30.6 1.9" stroke-dashoffset="275.4"/><path d="M0 17.7H534.7" fill="none" stroke="currentColor" stroke-opacity="0.38" stroke-width="0.6" stroke-dasharray="29.2 4.2 32 5.6 30.4 5.4 34.2 3.4 25.2 4.4 28.3 3.7 31.6 4.1 32.4 4.7 26.4 3.1 29.3 4.2 26 3.8 28.9 3.5 31.2 4.3 30.1 2.1 25.7 4.9 28.5 3.9" stroke-dashoffset="299.9"/><path d="M0 19H534.7" fill="none" stroke="currentColor" stroke-opacity="0.24" stroke-width="0.6" stroke-dasharray="29.2 4.6 31.6 6.3 29.6 7.6 30.2 7.7 30.5 3.8 29.3 6.7 31.5 3.3 29 7.2 29.8 4.5 31.4 3.4 29.2 3.7 28.8 7.2 30.3 7.5 29.3 5.1 30.3 6.1" stroke-dashoffset="32"/><path d="M0 62.5h534.7v9.5h-534.7Z" fill="#fff"/><path d="M0 62.5L534.7 62.5M0 72L534.7 72" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M0 64.7L534.7 64.7" fill="none" stroke="currentColor" stroke-opacity="0.38" stroke-width="0.6"/><path d="M0 72.6h534.7v1.6h-534.7Z" fill="currentColor" fill-opacity="0.28"/><path d="M0 76.5L534.7 76.5" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M531.7 68h0M526.5 68.1h0M515.5 68.1h0M504.2 68.2h0M498.6 68h0M493.5 68.2h0M471.1 68.2h0M466 68h0M443.9 68.2h0M433 68.2h0M427.1 68.2h0M399.7 68.2h0M394.4 68.1h0M377.4 68.1h0M366.4 68.2h0M355.6 68h0M339.1 68.1h0M333.3 68.1h0M322.5 68h0M311.5 68.2h0M295 68h0M278.1 68.3h0M272.8 68h0M267.2 68.3h0M261.6 68h0M250.8 68.1h0M245.1 68.3h0M228.7 68.3h0M218 68.2h0M212.1 68.2h0M195.7 68h0M189.9 68.1h0M184.5 68.3h0M179.4 68h0M173.6 68h0M168.4 68.2h0M162.7 68.1h0M151.5 68.1h0M140.5 68.3h0M124.3 68.3h0M113.3 68h0M107.2 68.1h0M91.2 68.3h0M80 68.3h0M68.9 68.2h0M57.8 68.1h0M41.1 68h0M30.4 68.3h0M24.8 68h0M19.2 68.2h0M8.1 68h0M2.8 68.1h0M526.3 20.7h0M509.7 20.7h0M487.5 20.5h0M482.4 20.7h0M466 20.7h0M460.5 20.5h0M454.5 20.6h0M449.4 20.8h0M437.9 20.5h0M421.5 20.5h0M416.3 20.7h0M360.8 20.7h0M355.4 20.8h0M349.8 20.8h0M338.7 20.5h0M316.9 20.5h0M300.3 20.6h0M295 20.7h0M284 20.8h0M267.4 20.7h0M245.2 20.8h0M239.8 20.8h0M223 20.5h0M206.7 20.8h0M201.2 20.8h0M195.9 20.7h0M173.7 20.8h0M145.8 20.6h0M140.5 20.8h0M129.4 20.7h0M124.1 20.7h0M118.7 20.7h0M107.4 20.5h0M102 20.8h0M96.3 20.8h0M90.8 20.8h0M85.3 20.7h0M79.8 20.5h0M74.3 20.7h0M69.1 20.6h0M63.2 20.5h0M57.9 20.8h0M36.1 20.7h0M30.2 20.8h0M25 20.5h0M13.7 20.7h0M3.1 20.7h0M534.7 37.1h0M534.7 32.8h0M383.8 55.8h0M383.6 41.8h0M306.8 45.7h0M306.8 28.2h0M229.2 59.6h0M229.4 36.8h0M152.2 41.9h0M76.5 41.7h0M76.5 27.8h0M0 57.8h0M0.1 43.1h0M0.1 33.3h0M505.9 53.1h0M487.1 34.3h0M439.6 43.5h0M402.4 42.9h0M335.7 33.8h0M238.6 53.2h0M209.9 44h0M85.5 52.9h0M19.5 44h0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M521.1 68.2h0M509.8 68h0M487.5 68.1h0M482.4 68h0M476.9 68.3h0M460.4 68.3h0M454.5 68.3h0M449 68.2h0M438.1 68.1h0M421.5 68.3h0M415.9 68h0M410.5 68h0M405.3 68.3h0M388.7 68.1h0M383.2 68.1h0M372 68.1h0M361.3 68h0M350 68.1h0M344.3 68.2h0M327.8 68h0M316.9 68h0M305.8 68h0M300.5 68.2h0M289.2 68.3h0M283.6 68h0M256.4 68.3h0M240 68.2h0M234 68.2h0M223.4 68.1h0M206.9 68.3h0M201.1 68.3h0M157 68h0M145.9 68.2h0M135 68.3h0M129.8 68.1h0M118.3 68.1h0M102.1 68h0M96.3 68.1h0M85.5 68.3h0M74.3 68.2h0M63.3 68.3h0M52.7 68.1h0M47 68.1h0M35.8 68.3h0M13.8 68.2h0M531.9 20.8h0M520.6 20.7h0M515.3 20.7h0M504.1 20.5h0M498.8 20.7h0M493.3 20.5h0M477 20.7h0M471 20.6h0M443.5 20.8h0M432.7 20.7h0M427.4 20.7h0M410.9 20.6h0M404.9 20.8h0M399.5 20.7h0M394.3 20.8h0M388.4 20.7h0M382.9 20.7h0M377.6 20.6h0M372.1 20.6h0M366.7 20.5h0M344.7 20.7h0M333.4 20.6h0M327.9 20.5h0M322.3 20.5h0M311.3 20.7h0M306 20.7h0M289.2 20.5h0M278.5 20.6h0M273.1 20.7h0M261.6 20.6h0M256.4 20.7h0M251 20.7h0M234.1 20.6h0M228.9 20.6h0M217.6 20.7h0M212.3 20.7h0M190 20.7h0M184.5 20.6h0M179.2 20.6h0M167.9 20.7h0M162.7 20.6h0M156.8 20.8h0M151.4 20.8h0M134.9 20.5h0M112.9 20.6h0M52.4 20.7h0M46.8 20.6h0M41.6 20.6h0M19.3 20.5h0M8.6 20.8h0M534.7 59.5h0M534.6 46.2h0M534.6 41.7h0M534.6 28.3h0M458.5 59.3h0M458.7 50.5h0M458.6 46.2h0M458.6 41.5h0M458.6 37.1h0M383.8 60.4h0M383.6 50.9h0M383.8 46.3h0M383.6 36.9h0M383.5 32.5h0M383.6 27.7h0M306.7 58.9h0M306.8 54.7h0M306.9 50.4h0M306.6 32.7h0M229.4 55.2h0M229.4 50.6h0M229.2 32.3h0M229.3 27.6h0M152.5 46.9h0M152.3 32.5h0M152.2 27.8h0M76.5 59.7h0M76.5 55.1h0M76.5 37h0M76.4 32.4h0M0.1 52.9h0M0.1 47.9h0M0.1 38.1h0M0.1 28.1h0M515.7 43.4h0M496.5 43.4h0M477.6 43.6h0M468.1 33.7h0M448.8 34h0M449.1 52.7h0M420.6 43.1h0M411.5 34.1h0M411.5 52.4h0M392.7 33.8h0M373.9 34.2h0M258.1 53.2h0M248.2 43.4h0M219.4 34.1h0M200.2 34.2h0M200.6 53.4h0M181 34.1h0M171.4 43.5h0M161.4 53.5h0M142.5 34.3h0M143 53.4h0M123.3 33.7h0M85.7 33.8h0M66.7 34.3h0M47.9 53.3h0M28.4 52.9h0M9.6 53.7h0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M534.7 55.2h0M534.6 50.6h0M458.7 54.9h0M458.7 32.7h0M458.5 28.3h0M306.7 41.6h0M306.7 37h0M229.4 46h0M229.4 41.4h0M152.4 56.3h0M152.2 51.5h0M152.5 37.4h0M76.5 50.6h0M76.6 46h0M525 34.1h0M525.1 52.9h0M486.9 52.7h0M468 53.4h0M430.4 52.8h0M373.5 53h0M364.2 43.9h0M345.4 43.2h0M335.3 53.4h0M325.8 43.7h0M316.6 34.4h0M316 53.4h0M296.8 34.5h0M296.8 54h0M277.3 34.4h0M277.3 53.9h0M238.7 33.7h0M219.2 53h0M190.7 43.6h0M181 53.1h0M161.9 34.1h0M133.3 43.7h0M123.5 53.2h0M113.8 43.5h0M104.6 34.2h0M104.5 52.6h0M95.3 43.4h0M66.9 52.5h0M57.9 43.1h0M48 33.6h0M38.1 43.5h0M28.9 34.6h0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M506.2 33.8h0M430 33.8h0M392.6 52.9h0M354.8 34.2h0M355.1 52.9h0M287.1 44.2h0M267.3 44.1h0M257.5 34.3h0M9.4 34h0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></pattern><pattern id="hero-valance" patternUnits="userSpaceOnUse" width="101.333" height="106"><path d="M0.5 76.5L12.2 76.5L12.2 96L6.3 104.5L0.5 96ZM13.1 76.5L24.9 76.5L24.9 96L19 104.5L13.1 96ZM25.8 76.5L37.6 76.5L37.6 96L31.7 104.5L25.8 96ZM38.5 76.5L50.2 76.5L50.2 96L44.3 104.5L38.5 96ZM51.1 76.5L62.9 76.5L62.9 96L57 104.5L51.1 96ZM63.8 76.5L75.6 76.5L75.6 96L69.7 104.5L63.8 96ZM76.5 76.5L88.2 76.5L88.2 96L82.3 104.5L76.5 96ZM89.1 76.5L100.9 76.5L100.9 96L95 104.5L89.1 96Z" fill="#fff"/><path d="M0.5 76.5L12.2 76.5L12.2 96L6.3 104.5L0.5 96ZM13.1 76.5L24.9 76.5L24.9 96L19 104.5L13.1 96ZM25.8 76.5L37.6 76.5L37.6 96L31.7 104.5L25.8 96ZM38.5 76.5L50.2 76.5L50.2 96L44.3 104.5L38.5 96ZM51.1 76.5L62.9 76.5L62.9 96L57 104.5L51.1 96ZM63.8 76.5L75.6 76.5L75.6 96L69.7 104.5L63.8 96ZM76.5 76.5L88.2 76.5L88.2 96L82.3 104.5L76.5 96ZM89.1 76.5L100.9 76.5L100.9 96L95 104.5L89.1 96Z" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M1 77.4L10.7 77.3M14 77.4L23.4 77.3M26.6 77.5L35.8 77.4M39.4 77.4L48.6 77.4M51.7 77.4L61.5 77.3M64.9 77.4L74.1 77.4M77.1 77.4L86.5 77.4M89.7 77.3L99.1 77.3" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.5"/><path d="M1.1 78.4L10.5 78.5M13.7 78.4L23.4 78.5M26.8 78.4L35.4 78.6M39.4 78.4L48.8 78.5M51.7 78.6L60.7 78.6M64.8 78.4L74 78.6M77.2 78.6L85.8 78.5M89.8 78.6L98.5 78.4" fill="none" stroke="currentColor" stroke-opacity="0.44" stroke-width="0.5"/><path d="M1.3 79.9L10.5 79.9M14.1 79.8L22.5 79.9M26.4 79.8L36.1 80M39.4 79.8L48.6 79.9M51.8 79.8L61.2 79.9M64.3 79.8L73.3 79.9M77.3 79.8L86.3 80M90 79.9L99.3 79.8" fill="none" stroke="currentColor" stroke-opacity="0.32" stroke-width="0.5"/><path d="M1.1 81.6L8.6 81.7M13.7 81.8L21.6 81.7M26.7 81.8L34.7 81.7M39.5 81.6L48.4 81.7M51.7 81.6L59.2 81.7M64.8 81.6L72.5 81.6M77.5 81.6L86.1 81.6M89.9 81.6L98.5 81.8" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="0.5"/><path d="M10.9 77L11.8 77L11.8 96L6.7 103.3L10.9 95.7ZM23.6 77L24.4 77L24.4 96L19.4 103.3L23.6 95.7ZM36.3 77L37.1 77L37.1 96L32.1 103.3L36.3 95.7ZM48.9 77L49.8 77L49.8 96L44.7 103.3L48.9 95.7ZM61.6 77L62.4 77L62.4 96L57.4 103.3L61.6 95.7ZM74.3 77L75.1 77L75.1 96L70.1 103.3L74.3 95.7ZM86.9 77L87.8 77L87.8 96L82.7 103.3L86.9 95.7ZM99.6 77L100.4 77L100.4 96L95.4 103.3L99.6 95.7Z" fill="currentColor" fill-opacity="0.3"/><path d="M4 85L3.9 91.8M6 85.1L6.2 91.1M15.3 83.5L15.4 93.2M18.1 86.3L17.9 90.2M28.5 84.1L28.6 90.9M31.3 84.7L31.2 88.9M41 84.3L41 93.7M44.8 84.5L44.9 90.7M53.2 84.4L53.2 90.8M66.3 83.9L66.4 93M69.3 84.9L69.5 87.9M79.6 84.6L79.7 91.2M81.1 87.1L81 93.5M91.5 84.7L91.6 92.3M94.2 90.2L94.2 94.7" fill="none" stroke="currentColor" stroke-opacity="0.42" stroke-width="0.6"/><path d="M1.8 97L3.1 94.6M3 98.9L4.2 97.1M4.2 100.8L4.9 99.5M5.4 102.8L5.9 102M14.4 97L16 94.6M15.6 98.9L16.8 97.1M16.8 100.8L17.5 99.5M18 102.8L18.7 102M27.1 97L28.4 94.6M28.3 98.9L29.3 97.1M29.5 100.8L30.3 99.5M30.7 102.8L31.4 102M39.8 97L41.1 94.6M41 98.9L42 97.1M42.2 100.8L43.1 99.5M43.4 102.8L43.8 102M52.4 97L54 94.6M53.6 98.9L54.7 97.1M54.8 100.8L55.5 99.5M56 102.8L56.5 102M65.1 97L66.6 94.6M66.3 98.9L67.6 97.1M67.5 100.8L68.2 99.5M68.7 102.8L69.3 102M77.8 97L79.3 94.6M79 98.9L80.1 97.1M80.2 100.8L81.1 99.5M81.4 102.8L81.9 102M90.4 97L92 94.6M91.6 98.9L92.7 97.1M92.8 100.8L93.5 99.5M94 102.8L94.6 102" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="0.5"/></pattern><symbol id="hero-hanger" viewBox="0 0 16 78"><path d="M3.5 0h9v8h-9Z" fill="#fff"/><path d="M3.5 0h9v8h-9Z" fill="none" stroke="currentColor" stroke-width="1"/><path d="M12.5 1.2h1.5v7.4h-1.5Z" fill="currentColor"/><path d="M6.4 8h3.2v35h-3.2Z" fill="#fff"/><path d="M6.4 8L6.4 43M9.6 8L9.6 43" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M8.5 8h0.8v35h-0.8Z" fill="currentColor" fill-opacity="0.55"/><path d="M6 43L10 43L11.6 45.6L11.6 54.4L10 57L6 57L4.4 54.4L4.4 45.6Z" fill="#fff"/><path d="M6 43L10 43L11.6 45.6L11.6 54.4L10 57L6 57L4.4 54.4L4.4 45.6Z" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M6.5 46.2h3v7.6h-3Z" fill="currentColor"/><path d="M6.8 47L9.2 47.5M6.8 48.4L9.2 48.9M6.8 49.8L9.2 50.3M6.8 51.2L9.2 51.7M6.8 52.6L9.2 53.1" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="0.5"/><path d="M11.6 46h1.2v8.6h-1.2Z" fill="currentColor"/><path d="M6.4 57h3.2v6h-3.2Z" fill="#fff"/><path d="M6.4 57L6.4 63M9.6 57L9.6 63" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M8.5 57h0.8v6h-0.8Z" fill="currentColor" fill-opacity="0.55"/><path d="M4.8 68h6.4v10h-6.4Z" fill="#fff"/><path d="M4.8 68h6.4v10h-6.4Z" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M11.4 65A3.4 3.4 0 0 1 4.6 65A3.4 3.4 0 0 1 11.4 65" fill="#fff"/><path d="M11.4 65A3.4 3.4 0 0 1 4.6 65A3.4 3.4 0 0 1 11.4 65" fill="none" stroke="currentColor" stroke-width="1"/><path d="M8 74.6h0M8 3.8h0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 65h0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol></defs><svg x="50%" overflow="visible"><rect x="-3000" width="6000" height="77" fill="url(#hero-bays)"/><rect x="-3000" y="76" width="6000" height="30" fill="url(#hero-valance)"/></svg></svg>
+        <p class="hero__notice"><span class="hero__plate">Now boarding: Meridian 3.0</span></p>
       </div>
 
       <div class="hero__stage container--wide" data-hero-stage>
@@ -181,8 +185,8 @@
                 <span class="board__name">Departures</span>
                 <span class="board__sub mono">Meridian Works · all lines</span>
               </p>
-              <button class="board__hold mono" type="button" aria-pressed="false" data-board-hold hidden>
-                <svg class="board__hold-icon" viewBox="0 0 10 10" aria-hidden="true"><path class="board__hold-pause" d="M2 1.5h2v7H2zM6 1.5h2v7H6z" /><path class="board__hold-run" d="M2.5 1.5 8.5 5l-6 3.5z" /></svg>
+              <button class="hold board__hold" type="button" data-board-hold hidden>
+                <svg class="hold__icon" viewBox="0 0 10 10" aria-hidden="true"><path class="hold__pause" d="M2 1.5h2v7H2zM6 1.5h2v7H6z" /><path class="hold__play" d="M2.5 1.5 8.5 5l-6 3.5z" /></svg>
                 <span data-board-hold-label>Pause</span><span class="visually-hidden"> the departures board</span>
               </button>
               <p class="board__clock">
@@ -233,7 +237,7 @@
                   <span class="board__dest" role="cell">BRAND REFRESH</span>
                   <span class="board__line" role="cell">STUDIO</span>
                   <span class="board__plat" role="cell">3</span>
-                  <span class="board__rem" role="cell">DELAYED 2D</span>
+                  <span class="board__rem" role="cell">DELAYED</span>
                 </div>
                 <div class="board__row" role="row" data-status="ontime">
                   <span class="board__time" role="cell">11:20</span>
@@ -253,6 +257,13 @@
           </div>
         </div>
         <p class="hero__caption small">Your projects, as a station sees them. <span class="hero__caption-hint">Every line updates itself as the work moves.</span></p>
+        <!-- on a narrow board the remarks are lamps: their key, drawn with the same lamps, in the board's own words -->
+        <ul class="hero__key small" aria-hidden="true">
+          <li class="hero__key-item" data-status="ontime">On time</li>
+          <li class="hero__key-item" data-status="boarding">Boarding</li>
+          <li class="hero__key-item" data-status="delayed">Delayed</li>
+          <li class="hero__key-item" data-status="shipped">Shipped</li>
+        </ul>
       </div>
     </section>
         <section class="proof" id="proof" aria-labelledby="proof-title" data-module="proof">
@@ -265,7 +276,7 @@
         </defs>
       </svg>
       <div class="container proof__head">
-        <h2 class="proof__title" id="proof-title">Running on time for <span class="proof__count tnum" data-proof-count>4,200+</span> crews, from two-person studios to forty-team agencies</h2>
+        <h2 class="proof__title" id="proof-title">Running on time for <span class="proof__count tnum" data-proof-count>4,200+</span> crews, from <span class="proof__nb">two-person</span> studios to <span class="proof__nb">forty-team</span> agencies</h2>
       </div>
       <div class="proof__track">
         <ul class="proof__run" data-proof-run>
@@ -296,8 +307,8 @@
         </ul>
       </div>
       <div class="container proof__foot">
-        <button class="proof__hold mono" type="button" aria-pressed="false" data-proof-hold hidden>
-          <svg class="proof__hold-icon" viewBox="0 0 10 10" aria-hidden="true"><path class="proof__hold-pause" d="M2 1.5h2v7H2zM6 1.5h2v7H6z" /><path class="proof__hold-play" d="M2.5 1.5 8.5 5l-6 3.5z" /></svg>
+        <button class="hold proof__hold" type="button" data-proof-hold hidden>
+          <svg class="hold__icon" viewBox="0 0 10 10" aria-hidden="true"><path class="hold__pause" d="M2 1.5h2v7H2zM6 1.5h2v7H6z" /><path class="hold__play" d="M2.5 1.5 8.5 5l-6 3.5z" /></svg>
           <span data-proof-hold-label>Pause</span><span class="visually-hidden"> the crew names</span>
         </button>
       </div>
@@ -316,7 +327,7 @@
       </div>
 
       <div class="container container--wide platform__stage" data-reveal>
-        <div class="platform__app" role="group" aria-label="The Meridian app, showing the Harbour launch: six stations from kickoff on 2 November to launch on Friday 18 December, three passed, the beta next, arriving on time.">
+        <div class="platform__app" data-views role="group" aria-label="The Meridian app, showing the Harbour launch: six stations from kickoff on 2 November to launch on Friday 18 December, three passed, the beta next, arriving on time.">
           <div class="platform__bar">
             <p class="platform__where mono"><span>Harbour launch</span> <span aria-hidden="true">·</span> <span data-view-name>Line view</span></p>
             <div class="platform__bar-end">
@@ -365,8 +376,8 @@
                 <div class="platform__view pv-line is-active" role="tabpanel" id="pv-line" aria-labelledby="pt-line" tabindex="0">
                   <div class="pl-head">
                     <div>
-                      <p class="pl-kicker mono">Line · 6 stations · 19 stops</p>
                       <p class="pl-eta">Arriving <b>Fri 18 Dec</b>, on time</p>
+                      <p class="pl-route mono">Line · 6 stations · 19 stops</p>
                     </div>
                     <p class="pl-left mono tnum"><span>10</span> days to run</p>
                   </div>
@@ -398,11 +409,13 @@
                       <li><span class="pl-check" aria-hidden="true"></span>Release notes, first draft</li>
                     </ul>
                   </div>
+                  <!-- the view's caption, printed at the window's foot: what this view is for -->
+                  <div class="platform__caption"><h3 class="platform__caption-head">Lines, not lists.</h3> <p>A project reads left to right like a journey. Stations for what matters, stops for the work between them.</p></div>
                 </div>
 
                 <!-- ── Timetable: every stop against the calendar ── -->
                 <div class="platform__view pv-timetable" role="tabpanel" id="pv-timetable" aria-labelledby="pt-timetable" tabindex="0">
-                  <div class="tt-scroll">
+                  <div class="tt-scroll" data-scroll-region="Timetable view, scrolls sideways">
                     <div class="tt-inner">
                     <table class="tt">
                       <caption class="visually-hidden">The Harbour launch timetable: its key stops from 2 November to 18 December, with who drives each and where it stands.</caption>
@@ -433,11 +446,13 @@
                     <span class="tt__now" aria-hidden="true" style="--now: 0.747"><span class="mono">Today</span></span>
                     </div>
                   </div>
+                  <!-- the view's caption, printed at the window's foot: what this view is for -->
+                  <div class="platform__caption"><h3 class="platform__caption-head">A timetable that keeps itself.</h3> <p>Dates move when work moves. Everyone downstream sees the new arrival time before they have to ask.</p></div>
                 </div>
 
                 <!-- ── Board: the work by status ── -->
                 <div class="platform__view pv-board" role="tabpanel" id="pv-board" aria-labelledby="pt-board" tabindex="0">
-                  <div class="bd-scroll">
+                  <div class="bd-scroll" data-scroll-region="Board view, scrolls sideways">
                     <div class="bd">
                       <div class="bd__col" role="group" aria-label="Planned, 3 cards" data-col="0">
                         <p class="bd__head"><span class="bd__no mono" aria-hidden="true">1</span>Planned <span class="bd__count mono tnum">3</span></p>
@@ -470,6 +485,8 @@
                       </div>
                     </div>
                   </div>
+                  <!-- the view's caption, printed at the window's foot: what this view is for -->
+                  <div class="platform__caption"><h3 class="platform__caption-head">Every platform at a glance.</h3> <p>Each team works its own platform. Blockers show as a signal at red, to everyone, the minute they happen.</p></div>
                 </div>
               </div>
             </div>
@@ -480,38 +497,15 @@
             <span>Mira</span>
           </div>
         </div>
-      </div>
 
-      <div class="container">
-        <ul class="platform__points" data-reveal-stagger="0.1">
-          <li data-reveal>
-            <svg class="platform__icon" viewBox="0 0 48 48" aria-hidden="true">
-              <path class="i-rail" d="M3 33c9 0 11-14 21-14s12 14 21 14" />
-              <g class="i-hatch"><path d="M8 35.5l1.5-4M14 33l2-4M20 28l1.6-4.2M26.4 24l1.6 4.2M32 29l2 4M38.6 31.5l1.5 4" /></g>
-              <circle class="i-station" cx="10" cy="31.6" r="3.2" /><circle class="i-station i-station--now" cx="24" cy="19" r="3.6" /><circle class="i-station" cx="38" cy="31.6" r="3.2" />
-            </svg>
-            <h3 class="h3">Lines, not lists.</h3>
-            <p class="small">A project reads left to right like a journey. Stations for what matters, stops for the work between them.</p>
-          </li>
-          <li data-reveal>
-            <svg class="platform__icon" viewBox="0 0 48 48" aria-hidden="true">
-              <circle class="i-rail" cx="24" cy="26" r="15" /><path class="i-rail" d="M24 11V7m-4 0h8M24 26V16m0 10l7 5" />
-              <g class="i-hatch"><path d="M13.5 33.5a15 15 0 0 0 21 0M11.8 30a15 15 0 0 0 4 5.4M36.2 30a15 15 0 0 1-4 5.4M10.4 26.5a15 15 0 0 0 1 5" /></g>
-              <circle class="i-station" cx="24" cy="26" r="1.8" />
-            </svg>
-            <h3 class="h3">A timetable that keeps itself.</h3>
-            <p class="small">Dates move when work moves. Everyone downstream sees the new arrival time before they have to ask.</p>
-          </li>
-          <li data-reveal>
-            <svg class="platform__icon" viewBox="0 0 48 48" aria-hidden="true">
-              <path class="i-rail" d="M17 44V8M11 44h12" /><path class="i-rail" d="M17 13l22 6.5-1.6 5L17 18.5" />
-              <g class="i-hatch"><path d="M21 15.5l-1 3.4M25 16.7l-1 3.4M29 17.9l-1 3.3M33 19.1l-1 3.3" /></g>
-              <circle class="i-station i-station--now" cx="17" cy="9" r="3" />
-            </svg>
-            <h3 class="h3">Every platform at a glance.</h3>
-            <p class="small">Each team works its own platform. Blockers show as a signal at red, to everyone, the minute they happen.</p>
-          </li>
-        </ul>
+        <!-- the key to the window: its three views as stations on one short line, printed on the mount under it. With
+             scripts a name opens its view there, and the station of the view on show is inked. Without them every
+             view is printed in turn, captioned, and the key is not drawn -->
+        <ol class="platform__key" aria-label="The views in the window above">
+          <li><button class="platform__key-btn" type="button" data-key-view="line" aria-controls="pv-line" aria-pressed="true" tabindex="-1" aria-disabled="true"><span class="platform__key-dot" aria-hidden="true"></span>Line view</button></li>
+          <li><button class="platform__key-btn" type="button" data-key-view="timetable" aria-controls="pv-timetable" aria-pressed="false" tabindex="-1" aria-disabled="true"><span class="platform__key-dot" aria-hidden="true"></span>Timetable</button></li>
+          <li><button class="platform__key-btn" type="button" data-key-view="board" aria-controls="pv-board" aria-pressed="false" tabindex="-1" aria-disabled="true"><span class="platform__key-dot" aria-hidden="true"></span>Board</button></li>
+        </ol>
       </div>
     </section>
         <section class="section section--warm workflows" id="workflows" aria-labelledby="workflows-title" data-module="workflows">
@@ -519,9 +513,9 @@
         <div class="container">
           <div class="section-head section-head--split workflows__head">
             <div>
-              <h2 class="title" id="workflows-title" data-split>From first idea to <em>arrival</em>.</h2>
+              <h2 class="title" id="workflows-title" data-split>From first idea to arrival.</h2>
             </div>
-            <p class="lede">From the first idea to the arrivals report: Meridian lays the line, keeps the work moving along it and tells everyone when it gets in.</p>
+            <p class="lede">The first idea is the first station and the arrivals report the last: Meridian lays the line, keeps the work moving along it and tells everyone when it gets in.</p>
           </div>
         </div>
 
@@ -561,7 +555,7 @@
                 <circle class="wf-semaphore__pivot" cx="0" cy="-72" r="1.8" />
               </g>
             </svg>
-            <canvas class="workflows__train"></canvas>
+            <canvas class="workflows__train" aria-hidden="true"></canvas>
             <span class="wf-tag" style="--x: 12.5%; --y: 70.7%"><b class="mono">01</b>Plan</span>
             <span class="wf-tag" style="--x: 37.5%; --y: 53.6%"><b class="mono">02</b>Track</span>
             <span class="wf-tag" style="--x: 62.5%; --y: 67.1%"><b class="mono">03</b>Signal</span>
@@ -593,9 +587,9 @@
               </div>
               <p class="wf-step__text">Every stop reports in as the work moves. Nobody has to ask.</p>
               <div class="wf-ui wf-track" role="img" aria-label="Live status: Beta build 72 percent, API and sync 90 percent, store assets 15 percent.">
-                <div class="wf-track__row" aria-hidden="true"><span class="wf-av wf-av--tr">TR</span><span class="wf-track__name">Beta build</span><b class="mono tnum" data-to="72">72%</b><span class="wf-track__bar"><i style="--p: 0.72"></i></span></div>
-                <div class="wf-track__row" aria-hidden="true"><span class="wf-av wf-av--tr">TR</span><span class="wf-track__name">API &amp; sync</span><b class="mono tnum" data-to="90">90%</b><span class="wf-track__bar"><i style="--p: 0.9"></i></span></div>
-                <div class="wf-track__row" aria-hidden="true"><span class="wf-av wf-av--sh">SH</span><span class="wf-track__name">Store assets</span><b class="mono tnum" data-to="15">15%</b><span class="wf-track__bar"><i style="--p: 0.15"></i></span></div>
+                <div class="wf-track__row" aria-hidden="true"><span class="wf-av wf-av--tr">TR</span><span class="wf-track__name">Beta build</span><b class="mono tnum">72%</b><span class="wf-track__bar"><i style="--p: 0.72"></i></span></div>
+                <div class="wf-track__row" aria-hidden="true"><span class="wf-av wf-av--tr">TR</span><span class="wf-track__name">API &amp; sync</span><b class="mono tnum">90%</b><span class="wf-track__bar"><i style="--p: 0.9"></i></span></div>
+                <div class="wf-track__row" aria-hidden="true"><span class="wf-av wf-av--sh">SH</span><span class="wf-track__name">Store assets</span><b class="mono tnum">15%</b><span class="wf-track__bar"><i style="--p: 0.15"></i></span></div>
                 <p class="wf-track__live mono" aria-hidden="true"><span class="dot dot--live"></span>Live · updated just now</p>
               </div>
             </li>
@@ -645,9 +639,9 @@
     </section>
         <section class="section integrations" id="integrations" aria-labelledby="integrations-title" data-module="integrations">
       <div class="container">
-        <header class="section-head section-head--split">
+        <header class="section-head integrations__head">
           <div>
-            <h2 class="title" id="integrations-title" data-split>Change here for <em>every</em> tool.</h2>
+            <h2 class="title" id="integrations-title" data-split>Change here for every tool.</h2>
           </div>
           <p class="lede">Meridian runs on the main line; the tools your crew already uses join it at their own station. Updates travel both ways, so nobody copies a status from one window to another again.</p>
         </header>
@@ -736,7 +730,7 @@
               </ul>
             </div>
           </div>
-          <p class="integrations__hint mono" aria-hidden="true">Drag the map →</p>
+          <p class="integrations__hint mono" aria-hidden="true">Drag the map <svg viewBox="0 0 16 16"><use href="#arrow" /></svg></p>
 
           <!-- what each station carries: listed without scripts, one at a time with them (integrations.js) -->
           <div class="integrations__panels" aria-live="polite">
@@ -751,8 +745,8 @@
                 <li>Ask for any line by name, right in the conversation</li>
               </ul>
               <dl class="integrations__panel-meta">
-                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
-                <div><dt class="mono">Runs</dt><dd>Instantly</dd></div>
+                <div><dt>Direction</dt><dd>Two-way</dd></div>
+                <div><dt>Runs</dt><dd>Instantly</dd></div>
               </dl>
             </div>
             <div class="integrations__panel" id="int-code" data-panel="code">
@@ -766,8 +760,8 @@
                 <li>A failing build sets that stop’s signal to red</li>
               </ul>
               <dl class="integrations__panel-meta">
-                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
-                <div><dt class="mono">Runs</dt><dd>Instantly</dd></div>
+                <div><dt>Direction</dt><dd>Two-way</dd></div>
+                <div><dt>Runs</dt><dd>Instantly</dd></div>
               </dl>
             </div>
             <div class="integrations__panel" id="int-design" data-panel="design">
@@ -781,8 +775,8 @@
                 <li>A new version nudges whoever is waiting on it</li>
               </ul>
               <dl class="integrations__panel-meta">
-                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
-                <div><dt class="mono">Runs</dt><dd>Every 30 seconds</dd></div>
+                <div><dt>Direction</dt><dd>Two-way</dd></div>
+                <div><dt>Runs</dt><dd>Every 30 seconds</dd></div>
               </dl>
             </div>
             <div class="integrations__panel" id="int-docs" data-panel="docs">
@@ -796,8 +790,8 @@
                 <li>Each arrival drafts its own release note</li>
               </ul>
               <dl class="integrations__panel-meta">
-                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
-                <div><dt class="mono">Runs</dt><dd>Every 30 seconds</dd></div>
+                <div><dt>Direction</dt><dd>Two-way</dd></div>
+                <div><dt>Runs</dt><dd>Every 30 seconds</dd></div>
               </dl>
             </div>
             <div class="integrations__panel" id="int-calendar" data-panel="calendar">
@@ -811,8 +805,8 @@
                 <li>A stop shows who is away the week it is due</li>
               </ul>
               <dl class="integrations__panel-meta">
-                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
-                <div><dt class="mono">Runs</dt><dd>Every 5 minutes</dd></div>
+                <div><dt>Direction</dt><dd>Two-way</dd></div>
+                <div><dt>Runs</dt><dd>Every 5 minutes</dd></div>
               </dl>
             </div>
             <div class="integrations__panel" id="int-mail" data-panel="mail">
@@ -826,8 +820,8 @@
                 <li>Clients answer updates without an account</li>
               </ul>
               <dl class="integrations__panel-meta">
-                <div><dt class="mono">Direction</dt><dd>In, and a digest out</dd></div>
-                <div><dt class="mono">Runs</dt><dd>Instantly</dd></div>
+                <div><dt>Direction</dt><dd>In, and a digest out</dd></div>
+                <div><dt>Runs</dt><dd>Instantly</dd></div>
               </dl>
             </div>
             <div class="integrations__panel" id="int-support" data-panel="support">
@@ -841,8 +835,8 @@
                 <li>Volume by line shows up on the board</li>
               </ul>
               <dl class="integrations__panel-meta">
-                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
-                <div><dt class="mono">Runs</dt><dd>Every minute</dd></div>
+                <div><dt>Direction</dt><dd>Two-way</dd></div>
+                <div><dt>Runs</dt><dd>Every minute</dd></div>
               </dl>
             </div>
             <div class="integrations__panel" id="int-analytics" data-panel="analytics">
@@ -856,14 +850,14 @@
                 <li>Charts ride along on the arrivals board</li>
               </ul>
               <dl class="integrations__panel-meta">
-                <div><dt class="mono">Direction</dt><dd>Read only</dd></div>
-                <div><dt class="mono">Runs</dt><dd>Hourly</dd></div>
+                <div><dt>Direction</dt><dd>Read only</dd></div>
+                <div><dt>Runs</dt><dd>Hourly</dd></div>
               </dl>
             </div>
             <div class="integrations__panel" id="int-webhooks" data-panel="webhooks">
               <div class="integrations__panel-name">
                 <h3 class="integrations__panel-title">Webhooks</h3>
-                <p class="mono integrations__panel-code">Platform WH · every event</p>
+                <p class="mono integrations__panel-code"><span class="integrations__seg">Platform WH</span> <span class="integrations__seg">· every event</span></p>
               </div>
               <ul class="integrations__panel-list" role="list">
                 <li>Every signal, stop and arrival fires an event</li>
@@ -871,14 +865,14 @@
                 <li>Filter by line, crew or station</li>
               </ul>
               <dl class="integrations__panel-meta">
-                <div><dt class="mono">Direction</dt><dd>Outbound</dd></div>
-                <div><dt class="mono">Runs</dt><dd>As it happens</dd></div>
+                <div><dt>Direction</dt><dd>Outbound</dd></div>
+                <div><dt>Runs</dt><dd>As it happens</dd></div>
               </dl>
             </div>
             <div class="integrations__panel" id="int-api" data-panel="api">
               <div class="integrations__panel-name">
                 <h3 class="integrations__panel-title">API</h3>
-                <p class="mono integrations__panel-code">Platform API · REST</p>
+                <p class="mono integrations__panel-code"><span class="integrations__seg">Platform API</span> <span class="integrations__seg">· REST</span></p>
               </div>
               <ul class="integrations__panel-list" role="list">
                 <li>Everything the app can do, over a documented API</li>
@@ -886,24 +880,24 @@
                 <li>Typed clients in three languages</li>
               </ul>
               <dl class="integrations__panel-meta">
-                <div><dt class="mono">Direction</dt><dd>Two-way</dd></div>
-                <div><dt class="mono">Runs</dt><dd>On request</dd></div>
+                <div><dt>Direction</dt><dd>Two-way</dd></div>
+                <div><dt>Runs</dt><dd>On request</dd></div>
               </dl>
             </div>
           </div>
         </div>
 
         <ul class="integrations__facts" role="list" data-reveal-stagger="0.08">
-          <li data-reveal><span class="mono">Connections</span><i aria-hidden="true"></i><strong>60+</strong></li>
-          <li data-reveal><span class="mono">The API</span><i aria-hidden="true"></i><strong>Open, documented</strong></li>
-          <li data-reveal><span class="mono">Webhooks</span><i aria-hidden="true"></i><strong>At every signal</strong></li>
+          <li data-reveal><span>Connections</span><i aria-hidden="true"></i><strong>60+</strong></li>
+          <li data-reveal><span>The API</span><i aria-hidden="true"></i><strong>Open, documented</strong></li>
+          <li data-reveal><span>Webhooks</span><i aria-hidden="true"></i><strong>At every signal</strong></li>
         </ul>
       </div>
     </section>
         <section class="section section--warm journeys" id="journeys" aria-labelledby="journeys-title" data-module="journeys">
       <div class="container">
         <header class="section-head section-head--center">
-          <h2 class="title" id="journeys-title" data-split>Same line, a different <em>crew</em>.</h2>
+          <h2 class="title" id="journeys-title" data-split>Same line, a&nbsp;different crew.</h2>
           <p class="lede">The same line runs through a studio of five and an agency of four hundred. What changes is who rides it, and what each of them needs to see from the window.</p>
         </header>
 
@@ -917,8 +911,8 @@
         <div class="journeys__stage" data-stage data-reveal>
           <div class="journeys__ticket" role="tabpanel" id="teams" aria-labelledby="tab-teams" data-tab-target data-plan="season">
             <div class="journeys__main">
+              <h3 class="journeys__title title-s">One timetable for the whole crew.</h3>
               <p class="journeys__line mono"><span>Meridian Railway</span><span aria-hidden="true">·</span><span>Crew ticket · For Teams</span></p>
-              <h3 class="journeys__title title-s">One timetable for the <em>whole</em> crew.</h3>
               <p class="journeys__body body">Product, engineering and design on the same line, so the plan you agree in the meeting is the plan everyone sees afterwards.</p>
               <ul class="journeys__benefits" role="list">
                 <li><svg class="journeys__check" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg>Lines for every project, stations for every milestone</li>
@@ -956,8 +950,8 @@
           </div>
           <div class="journeys__ticket" role="tabpanel" id="studios" aria-labelledby="tab-studios" data-tab-target data-plan="season">
             <div class="journeys__main">
+              <h3 class="journeys__title title-s">Make the work, not the status update.</h3>
               <p class="journeys__line mono"><span>Meridian Railway</span><span aria-hidden="true">·</span><span>Crew ticket · For Studios</span></p>
-              <h3 class="journeys__title title-s">Make the work, not the <em>status</em> update.</h3>
               <p class="journeys__body body">For studios running a few big launches at once: the app release, the rebrand, the pitch that has to be ready by Thursday.</p>
               <ul class="journeys__benefits" role="list">
                 <li><svg class="journeys__check" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg>Frames and files ride along on the stop they belong to</li>
@@ -995,8 +989,8 @@
           </div>
           <div class="journeys__ticket" role="tabpanel" id="agencies" aria-labelledby="tab-agencies" data-tab-target data-plan="charter">
             <div class="journeys__main">
+              <h3 class="journeys__title title-s">Many clients. One clear line each.</h3>
               <p class="journeys__line mono"><span>Meridian Railway</span><span aria-hidden="true">·</span><span>Crew ticket · For Agencies</span></p>
-              <h3 class="journeys__title title-s">Many clients. One clear <em>line</em> each.</h3>
               <p class="journeys__body body">For agencies with clients on different clocks: every account its own line, every client their own view of it, and one board for you.</p>
               <ul class="journeys__benefits" role="list">
                 <li><svg class="journeys__check" viewBox="0 0 16 16" aria-hidden="true"><use href="#check" /></svg>A client view per line, showing only the stations they should see</li>
@@ -1131,10 +1125,10 @@
       <div class="container">
         <header class="section-head section-head--split postcards__head">
           <div>
-            <h2 class="title" id="voices-title" data-split>Postcards from the <em>line</em>.</h2>
+            <h2 class="title" id="voices-title" data-split>Postcards from the line.</h2>
           </div>
           <div class="postcards__aside">
-            <p class="lede">Crews write in from all over. A few of the cards on the depot wall, posted back to Leeds by the people who ride the line every week.</p>
+            <p class="lede">Crews write in from all over. A few of the cards on the depot wall, posted back to the depot by the people who ride the line every week.</p>
             <div class="postcards__controls">
               <button class="postcards__nav" type="button" data-prev aria-label="Previous postcard" aria-controls="postcards-track">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg>
@@ -1143,6 +1137,7 @@
                 <svg viewBox="0 0 16 16" aria-hidden="true"><use href="#arrow" /></svg>
               </button>
               <p class="postcards__count mono" aria-hidden="true"><span data-count>01</span> / 06</p>
+              <p class="visually-hidden" role="status" data-count-status></p>
               <span class="postcards__progress" aria-hidden="true"><i data-progress></i></span>
             </div>
           </div>
@@ -1298,21 +1293,10 @@
       </div>
     </section>
         <section class="section section--warm fares" id="fares" aria-labelledby="fares-title" data-module="fares">
-      <!-- the ink of a rubber stamp: a rough, uneven edge (used by every stamp on the page) -->
-      <svg class="fares__defs" width="0" height="0" aria-hidden="true" focusable="false">
-        <filter id="stamp-ink" x="-10%" y="-10%" width="120%" height="120%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="grain" />
-          <feDisplacementMap in="SourceGraphic" in2="grain" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="rough" />
-          <feTurbulence type="fractalNoise" baseFrequency="0.06 0.5" numOctaves="2" seed="9" result="patches" />
-          <feColorMatrix in="patches" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.7 1.75" result="wear" />
-          <feComposite in="rough" in2="wear" operator="in" />
-        </filter>
-      </svg>
-
       <div class="container">
-        <div class="section-head section-head--split fares__head">
+        <div class="section-head section-head--center fares__head">
           <div>
-            <h2 class="title" id="fares-title" data-split>Single, Season or <em>Charter</em>.</h2>
+            <h2 class="title" id="fares-title" data-split>Single, Season or Charter.</h2>
           </div>
           <div class="fares__intro">
             <p class="lede">Start on a single, travel on a season, charter the whole line. Every fare rides the same timetable, and you can change trains at any station.</p>
@@ -1375,7 +1359,7 @@
                 <p class="ticket__for">For teams running several lines at once.</p>
                 <p class="ticket__price">
                   <span class="ticket__amount" data-monthly="$12" data-yearly="$10"><span class="ticket__m">$12</span><span class="ticket__y">$10</span></span>
-                  <span class="ticket__per">per seat, a month<br /><span class="ticket__m">billed monthly</span><span class="ticket__y">billed yearly</span></span>
+                  <span class="ticket__per">per seat, a month<br /><span class="ticket__m">billed monthly</span><span class="ticket__y">billed yearly</span><br />the first 14 days on us</span>
                 </p>
                 <ul class="ticket__list" role="list">
                   <li><span>Lines</span><i aria-hidden="true"></i><span>Unlimited</span></li>
@@ -1432,7 +1416,7 @@
             <span class="fares__compare-label">Compare every fare</span>
             <span class="fares__compare-icon" aria-hidden="true"></span>
           </summary>
-          <div class="fares__table-wrap">
+          <div class="fares__table-wrap" data-scroll-region="Fares compared, scrolls sideways">
             <table class="fares__table">
               <caption class="visually-hidden">Fares compared, feature by feature</caption>
               <thead>
@@ -1469,7 +1453,7 @@
       <div class="container">
         <div class="section-head section-head--split">
           <div>
-            <h2 class="title" id="depot-title" data-split>Where the <em>trains</em> sleep.</h2>
+            <h2 class="title" id="depot-title" data-split>Where the trains sleep.</h2>
           </div>
           <div class="depot__intro">
             <p class="lede">The people who keep the timetable, the notes they write on the way, and the window where you can reach them.</p>
@@ -1484,7 +1468,7 @@
         <!-- ── About ── -->
         <div class="depot__about" id="about" tabindex="-1">
           <div class="depot__story" data-reveal-stagger="0.08">
-            <h3 class="title-s">Built by people who <em>missed</em> a few trains.</h3>
+            <h3 class="title-s">Built by people who missed a few trains.</h3>
             <p class="body" data-reveal>Meridian began in 2021 in a converted signal box in Leeds, where Ines Duarte, three launches late and out of sticky notes, drew her team’s work on a whiteboard as a railway line: stations for the milestones, stops for the tasks, a red signal wherever someone was waiting on someone else. People who had never read a Gantt chart read it at a glance.</p>
             <p class="body" data-reveal>Five years on, the whiteboard is software, the team is thirty-four people in Leeds and Lisbon, and the rule is the same: a plan should be as easy to read as a departures board, and as honest. If a line is late, the board says so.</p>
             <dl class="depot__facts" data-reveal>
@@ -1519,7 +1503,7 @@
         <!-- ── Journal ── -->
         <div class="depot__journal" id="journal" tabindex="-1">
           <div class="depot__subhead">
-            <h3 class="title-s">Notes from the <em>footplate</em>.</h3>
+            <h3 class="title-s">Notes from the footplate.</h3>
             <p class="small" data-reveal>Written by the crew, every other Thursday. On planning, on keeping time, and on the engine room.</p>
           </div>
           <ul class="depot__posts" role="list" data-reveal-stagger="0.1">
@@ -1562,7 +1546,7 @@
         <!-- ── Contact ── -->
         <div class="depot__contact" id="contact" tabindex="-1">
           <div class="depot__office">
-            <h3 class="title-s">Send us a <em>telegram</em>.</h3>
+            <h3 class="title-s">Send us a telegram.</h3>
             <p class="body" data-reveal>Questions about fares, a line that won’t run, or just a kind word for the crew. A person reads every one and answers within a working day.</p>
             <ul class="depot__depots" role="list" data-reveal>
               <li>
@@ -1582,7 +1566,7 @@
           <div class="telegram" data-reveal>
             <form class="telegram__form" method="dialog" novalidate data-telegram aria-labelledby="telegram-title">
               <div class="telegram__head">
-                <p class="telegram__co mono" id="telegram-title">Meridian Telegraph Co. <span>· Form T.1</span></p>
+                <p class="telegram__co mono" id="telegram-title"><span class="telegram__segs"><span>Meridian Telegraph&nbsp;Co.</span> <span>Form T.1</span></span></p>
                 <p class="telegram__no mono tnum" aria-hidden="true">Nº <span data-tg-no>0417</span></p>
               </div>
               <div class="telegram__fields">
@@ -1617,7 +1601,7 @@
 
             <div class="telegram__slip" data-tg-slip hidden tabindex="-1" role="region" aria-label="Telegram received">
               <div class="telegram__head">
-                <p class="telegram__co mono">Meridian Telegraph Co. <span>· Received</span></p>
+                <p class="telegram__co mono"><span class="telegram__segs"><span>Meridian Telegraph&nbsp;Co.</span> <span>Received</span></span></p>
                 <p class="telegram__no mono tnum">Nº <span data-tg-no-slip>0417</span></p>
               </div>
               <dl class="telegram__slip-meta mono">
@@ -1638,7 +1622,7 @@
       <dialog class="reader" id="post-signal" aria-labelledby="post-signal-title" closedby="any" data-lenis-prevent>
         <article class="reader__panel">
           <header class="reader__head">
-            <button class="reader__close" type="button" command="close" commandfor="post-signal"><span class="visually-hidden">Close</span><span aria-hidden="true">×</span></button>
+            <button class="reader__close" type="button" command="close" commandfor="post-signal"><span class="visually-hidden">Close</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
             <p class="reader__meta mono">Journal · 3 Dec 2026 · Ada Okafor, product lead</p>
             <h3 class="reader__title" id="post-signal-title">Why every project needs a signal at red</h3>
           </header>
@@ -1659,7 +1643,7 @@
       <dialog class="reader" id="post-watch" aria-labelledby="post-watch-title" closedby="any" data-lenis-prevent>
         <article class="reader__panel">
           <header class="reader__head">
-            <button class="reader__close" type="button" command="close" commandfor="post-watch"><span class="visually-hidden">Close</span><span aria-hidden="true">×</span></button>
+            <button class="reader__close" type="button" command="close" commandfor="post-watch"><span class="visually-hidden">Close</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
             <p class="reader__meta mono">Journal · 19 Nov 2026 · Sol Haddad, operations</p>
             <h3 class="reader__title" id="post-watch-title">Keeping time: estimates that actually arrive</h3>
           </header>
@@ -1680,7 +1664,7 @@
       <dialog class="reader" id="post-bridge" aria-labelledby="post-bridge-title" closedby="any" data-lenis-prevent>
         <article class="reader__panel">
           <header class="reader__head">
-            <button class="reader__close" type="button" command="close" commandfor="post-bridge"><span class="visually-hidden">Close</span><span aria-hidden="true">×</span></button>
+            <button class="reader__close" type="button" command="close" commandfor="post-bridge"><span class="visually-hidden">Close</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
             <p class="reader__meta mono">Journal · 5 Nov 2026 · Tomás Reyes, engineering</p>
             <h3 class="reader__title" id="post-bridge-title">Building the viaduct: a new timeline engine</h3>
           </header>
@@ -1861,13 +1845,14 @@
         </div>
         <div class="field">
           <label class="field__label" for="ticket-line">Your first line <span class="sheet__opt">Optional</span></label>
-          <input class="input" id="ticket-line" name="line" type="text" autocomplete="off" placeholder="e.g. Harbour launch" maxlength="40" />
+          <input class="input" id="ticket-line" name="line" type="text" autocomplete="off" placeholder="e.g. Harbour launch" maxlength="40" aria-describedby="ticket-line-help" />
+          <p class="field__help" id="ticket-line-help">Up to 40 characters.</p>
         </div>
         <p class="sheet__fine sheet__nojs">Printing a ticket takes a script. With scripts off, write to <span class="mono">hello@meridian.works</span> and the depot will send one.</p>
         <button class="btn btn--ink btn--block btn--lg" type="submit" disabled><span class="roll"><span>Print my ticket</span><span aria-hidden="true">Print my ticket</span></span>
           <svg class="btn__arrow" aria-hidden="true"><use href="#arrow" /></svg>
         </button>
-        <p class="sheet__fine"><span class="sheet__sends">We’ll email a boarding link. </span>No card for Single, and no tickets sold on to anyone, ever.</p>
+        <p class="sheet__fine"><span class="sheet__sends">A demo ticket office: nothing is sent, and your address stays on this page. </span>No card for Single, and no tickets sold on to anyone, ever.</p>
       </div>
       <div class="sheet__body sheet__done" data-step="done" hidden>
         <div class="sheet__slot" aria-hidden="true"><span></span></div>
@@ -1889,7 +1874,7 @@
           </div>
         </div>
         <h2 class="sheet__title" tabindex="-1">You’re on the platform.</h2>
-        <p class="sheet__lede">Your boarding link is on its way to <strong data-email>your inbox</strong>. <span data-plan-done></span></p>
+        <p class="sheet__lede">Your ticket is printed here. On a real line, a boarding link would also go to <strong data-email>your inbox</strong>. <span data-plan-done></span></p>
         <div class="sheet__actions">
           <button class="btn btn--line" type="button" data-close command="close" commandfor="dialog-ticket">Close</button>
           <button class="link sheet__goto" type="button" data-goto="platform">Show me a line</button>
@@ -1918,11 +1903,11 @@
           Continue with SSO
         </button>
         <p class="sheet__fine sheet__note" role="status" data-sso-note></p>
-        <p class="sheet__fine">No ticket yet? <button class="link" type="button" data-swap="ticket" command="show-modal" commandfor="dialog-ticket">Get one, it’s free</button></p>
+        <p class="sheet__fine"><span class="sheet__sends">A demo barrier: nothing is sent, and your address stays on this page. </span>No ticket yet? <button class="link" type="button" data-swap="ticket" command="show-modal" commandfor="dialog-ticket">Get one, it’s free</button></p>
       </div>
       <div class="sheet__body sheet__done" data-step="done" hidden>
-        <h2 class="sheet__title" tabindex="-1">Your link is on its way.</h2>
-        <p class="sheet__lede">We’ve sent it to <strong data-email>your inbox</strong>. Open it on this device and the doors will open.</p>
+        <h2 class="sheet__title" tabindex="-1">Your link would be on its way.</h2>
+        <p class="sheet__lede">On a real line it would go to <strong data-email>your inbox</strong>, and open the doors on this device. This demo sends nothing.</p>
         <button class="btn btn--line" type="button" data-close command="close" commandfor="dialog-signin">Close</button>
       </div>
     </form>

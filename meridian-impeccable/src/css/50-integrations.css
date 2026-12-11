@@ -7,12 +7,33 @@
 .integrations {
   --map-ink: var(--sepia);
 }
+/* the heading set over its object: the title on one line across the map's frame, the lede under it at its measure, and
+   the plate close beneath, so title, lede and map read as one plate (the split opening, title left and lede right, is
+   the Platform's) */
+.integrations__head {
+  max-width: none;
+  gap: 16px;
+  margin-bottom: clamp(32px, 4vw, 48px);
+}
+.integrations__head .lede {
+  max-width: 600px;
+}
 .integrations__map {
   position: relative;
   border-radius: var(--r-lg);
   background: var(--paper-2);
   box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
+}
+/* the map's edge is drawn again over what it holds: the panel's paper under the plate would otherwise cover it, and
+   the panel would hang open at the foot. Plate and panel read as one framed sheet */
+.integrations__map::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--line);
+  pointer-events: none;
 }
 .integrations__scroll {
   position: relative;
@@ -112,6 +133,41 @@
   font-size: 12px;
   font-weight: 600;
   fill: var(--sepia-ink);
+}
+/* the lettering is set in the map's own units, so it shrinks with the plate. Where the plate prints narrower than its
+   1000 units (down to 880px, past which it scrolls) the letters are cut larger, so they never print under the floor:
+   11px for the cartouche, the scale and the north point, 12px for the route names */
+@media (max-width: 1180px) {
+  .integrations__cart-sub,
+  .integrations__scale text,
+  .integrations__north text {
+    font-size: 11.8px;
+  }
+  .integrations__hub-labels text {
+    font-size: 12.9px;
+  }
+  /* the larger scale lettering takes 4 units more: the scale steps in, so '1 MIN' keeps its paper to the frame */
+  .integrations__scale {
+    transform: translate(838px, 414px);
+  }
+}
+@media (max-width: 1060px) {
+  .integrations__cart-sub,
+  .integrations__scale text,
+  .integrations__north text {
+    font-size: 12.6px;
+  }
+  .integrations__hub-labels text {
+    font-size: 13.8px;
+  }
+  /* the larger letters take a little more room: the cartouche sits a touch higher, clear of Chat below it, and the
+     scale a touch further in, inside the frame */
+  .integrations__cartouche {
+    transform: translate(30px, 25px);
+  }
+  .integrations__scale {
+    transform: translate(834px, 414px);
+  }
 }
 .integrations__cart-title {
   font-family: var(--serif);
@@ -318,6 +374,11 @@
   letter-spacing: 0.1em;
   color: var(--sepia-2);
 }
+/* its two parts never break inside, and the dot between them travels with the second: a narrow panel reads
+   "Platform WH" over "· every event", never a dot left at a line's end */
+.integrations__seg {
+  white-space: nowrap;
+}
 .integrations__panel-title {
   font-family: var(--serif);
   font-weight: 600;
@@ -366,10 +427,11 @@
   display: grid;
   gap: 2px;
 }
+/* the terms are words, not printed codes: the sans label, quiet above the value */
 .integrations__panel-meta dt {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
   color: var(--muted);
 }
 .integrations__panel-meta dd {
@@ -402,10 +464,9 @@
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
 }
-.integrations__facts .mono {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+.integrations__facts li > span {
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -449,14 +510,16 @@
 /* the plate keeps its proportions; narrower than it, the map scrolls inside its frame */
 @media (max-width: 980px) {
   .js .integrations__hint {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 6px;
     position: absolute;
     z-index: 2;
     left: 14px;
     top: calc(880px * 0.44 - 44px); /* the foot of the plate, which is at its narrowest here */
     margin: 0;
     padding: 5px 9px 4px;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--paper-2) 88%, transparent);
     box-shadow: inset 0 0 0 1px var(--line);
     font-size: 12px;
@@ -465,6 +528,11 @@
     color: var(--muted);
     pointer-events: none;
     transition: opacity 0.4s;
+  }
+  .integrations__hint svg {
+    width: 13px;
+    height: 13px;
+    flex: none;
   }
   .integrations__map.is-dragged .integrations__hint {
     opacity: 0;
@@ -570,5 +638,37 @@
   }
   .js .integrations__hint {
     display: none;
+  }
+  /* where a name could not keep to one line in two columns (a narrow phone, or text set wider by the reader), the
+     index is one column: ten rows in the line's order. integrations.js measures the names; without scripts, the
+     narrowest phones get it */
+  .integrations__stations.is-single {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+  /* the panel's name and its facts share a row while both fit whole, as two equal columns; where they cannot, the
+     facts go under the name instead of being cut at the map's edge */
+  .integrations__panel {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .integrations__panel-name,
+  .integrations__panel-meta {
+    flex: 1 1 0;
+  }
+  .integrations__panel-meta {
+    order: 1;
+  }
+  .integrations__panel-list {
+    order: 2;
+    flex: 1 1 100%;
+  }
+}
+@media (max-width: 354px) {
+  .no-js .integrations__stations {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
   }
 }

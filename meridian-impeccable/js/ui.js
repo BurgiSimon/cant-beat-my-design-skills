@@ -1,6 +1,6 @@
 // Page-wide small things: a cursor that says what a click will do, magnetic buttons, anchors that glide (and open
 // the tab they point at), the header's wheel turning with the page, a note in the console.
-import { $, $$, calm, fine, gsap, pointer, scrollTo, on, emit, onScreen } from "./core.js";
+import { $, $$, calm, fine, gsap, pointer, scrollTo, upTo, on, emit, onScreen } from "./core.js";
 
 export default function init() {
   anchors();
@@ -10,6 +10,7 @@ export default function init() {
   }
   wheels();
   liveDots();
+  scrollRegions();
   console.log(
     "%c❂ meridian%c\nAll aboard. The 18:04 to Shipped leaves from platform 1 — and if you're reading the source, you're already on it.",
     "font: 600 15px Newsreader, Georgia, serif; color: #111",
@@ -28,19 +29,36 @@ function anchors() {
     let target = document.getElementById(id);
     if (!target) return;
     e.preventDefault();
-    const tab = target.closest("[data-tab-target]") ? target : null;
-    if (tab) {
-      emit("journey", id);
-      target = target.closest("section") || target;
-    }
-    scrollTo(target); // lands where the browser would, and where a deep link to it lands
     history.replaceState(null, "", `#${id}`);
-    const focusTo = tab ? document.querySelector(`[aria-controls="${id}"]`) || target : target;
-    if (!focusTo.hasAttribute("tabindex") && !focusTo.matches("a, button, input, select, textarea")) {
-      focusTo.setAttribute("tabindex", "-1");
-      focusTo.setAttribute("data-landing", ""); // a place to read from, not a control: no focus ring (01-base)
-    }
-    focusTo.focus({ preventScroll: true });
+    // (the sections on the way start first, so the journeys' tabs are there to hear which one to open: core.upTo)
+    const go = () => {
+      const tab = target.closest("[data-tab-target]") ? target : null;
+      if (tab) {
+        emit("journey", id);
+        target = target.closest("section") || target;
+      }
+      // a link that names a view ("See the timetable") lands on the window that shows it, not on the section's head
+      const views = a.hasAttribute("data-view") && target.querySelector("[data-views]");
+      // a landing inside a reveal still to come lands it now, without its slide (as a deep link does, main.js): measured
+      // mid-slide, the glide would end short of where it should
+      for (let el = (views || target).closest("[data-reveal]"); el; el = el.parentElement?.closest("[data-reveal]")) {
+        if (el.classList.contains("is-in")) continue;
+        el.style.transition = "none";
+        el.classList.add("is-in");
+        void el.offsetHeight;
+        el.style.transition = "";
+      }
+      scrollTo(views || target); // lands where the browser would, and where a deep link to it lands
+      const focusTo = tab ? document.querySelector(`[aria-controls="${id}"]`) || target : target;
+      if (!focusTo.hasAttribute("tabindex") && !focusTo.matches("a, button, input, select, textarea")) {
+        focusTo.setAttribute("tabindex", "-1");
+        focusTo.setAttribute("data-landing", ""); // a place to read from, not a control: no focus ring (01-base)
+      }
+      focusTo.focus({ preventScroll: true });
+    };
+    const wait = upTo(target);
+    if (wait) wait.then(go);
+    else go();
   });
 }
 
@@ -136,4 +154,33 @@ function wheels() {
 function liveDots() {
   if (calm) return;
   for (const dot of $$(".dot--live")) onScreen(dot, (seen) => dot.classList.toggle("is-away", !seen), "0px");
+}
+
+// a box that scrolls sideways ([data-scroll-region="its name"]) is a place a keyboard can reach and a screen reader can
+// name, but only while it overflows: Safari never makes a scroller focusable on its own. A ResizeObserver on the box
+// and on what it holds adds tabindex, role=region and the label when the content outgrows the box, and takes them
+// away when it fits again, so a wide window gains no tab stop. The ring is the page's sepia one (01-base).
+function scrollRegions() {
+  const boxes = $$("[data-scroll-region]");
+  if (!boxes.length || !("ResizeObserver" in window)) return;
+  const set = (box) => {
+    const over = box.scrollWidth > box.clientWidth + 1;
+    if (over === box.hasAttribute("tabindex")) return;
+    if (over) {
+      box.tabIndex = 0;
+      box.setAttribute("role", "region");
+      box.setAttribute("aria-label", box.dataset.scrollRegion);
+    } else {
+      if (box === document.activeElement) box.blur();
+      for (const a of ["tabindex", "role", "aria-label"]) box.removeAttribute(a);
+    }
+  };
+  const ro = new ResizeObserver((entries) => {
+    for (const e of entries) set(e.target.closest("[data-scroll-region]"));
+  });
+  for (const box of boxes) {
+    ro.observe(box);
+    if (box.firstElementChild) ro.observe(box.firstElementChild);
+    set(box);
+  }
 }

@@ -1,8 +1,8 @@
 // The crests drift past like station names from a window. The drift itself is a CSS animation (21-proof.css) that the
 // compositor runs, so the page does no work per frame for it. This module sets its pace from the line's length, lets a
 // pointer over the line bring it gently to a stop (so a name can be read), lets the Pause button hold it there (by
-// keyboard or touch too) until it is pressed again, and rests it while it is off screen. Under reduced motion and
-// without scripts there is no drift: the names wrap, centred, and the button is not shown.
+// keyboard or touch too) until it is pressed again (it then reads Resume), and rests it while it is off screen. Under
+// reduced motion and without scripts there is no drift: the names wrap, centred, and the button is not shown.
 import { $, calm, onScreen } from "./core.js";
 
 const SPEED = 32; // px a second
@@ -11,10 +11,21 @@ export default function init(root) {
   const run = $("[data-proof-run]", root);
   if (!run || calm) return;
 
-  // the pace: one set of names (half the line) passes at SPEED, whatever the type and the width make its length
+  const anim = run.getAnimations?.().find((a) => a.animationName === "proof-drift") || null;
+  // the pace: one set of names (half the line) passes at SPEED, whatever the type and the width make its length. A new
+  // pace keeps the line where it is: the time into the drift is scaled with its length, so nothing jumps.
   const pace = () => {
     const half = run.scrollWidth / 2;
-    if (half > 0) run.style.setProperty("--proof-dur", `${(half / SPEED).toFixed(1)}s`);
+    if (!(half > 0)) return;
+    const dur = Math.round((half / SPEED) * 10) / 10;
+    const was = anim?.effect?.getComputedTiming().duration;
+    if (was === dur * 1000) return;
+    const t = anim?.currentTime;
+    run.style.setProperty("--proof-dur", `${dur}s`);
+    if (anim && t != null && was > 0) anim.currentTime = (t * dur * 1000) / was;
+    // (held, its rate is 0, and Chrome then draws a line whose pace has changed at its start until it moves again: a
+    // rate too slow to move it a pixel in a year keeps it drawn where it is)
+    if (anim && anim.playbackRate === 0) anim.playbackRate = 1e-9;
   };
   pace();
   document.fonts?.ready.then(pace);
@@ -25,7 +36,6 @@ export default function init(root) {
     pace();
   });
 
-  const anim = run.getAnimations?.().find((a) => a.animationName === "proof-drift") || null;
   let over = false;
   let held = false;
   let rate = 1;
@@ -53,11 +63,11 @@ export default function init(root) {
   if (hold) {
     const label = $("[data-proof-hold-label]", hold);
     hold.hidden = false;
+    // (one pattern with the board's Pause: the label says what a press will do, and the name with it)
     hold.addEventListener("click", () => {
       held = !held;
       hold.classList.toggle("is-held", held);
-      hold.setAttribute("aria-pressed", String(held));
-      if (label) label.textContent = held ? "Play" : "Pause";
+      if (label) label.textContent = held ? "Resume" : "Pause";
       aim();
     });
   }

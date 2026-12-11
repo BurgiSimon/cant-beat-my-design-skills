@@ -31,13 +31,14 @@
         </div>
         <div class="field">
           <label class="field__label" for="ticket-line">Your first line <span class="sheet__opt">Optional</span></label>
-          <input class="input" id="ticket-line" name="line" type="text" autocomplete="off" placeholder="e.g. Harbour launch" maxlength="40" />
+          <input class="input" id="ticket-line" name="line" type="text" autocomplete="off" placeholder="e.g. Harbour launch" maxlength="40" aria-describedby="ticket-line-help" />
+          <p class="field__help" id="ticket-line-help">Up to 40 characters.</p>
         </div>
         <p class="sheet__fine sheet__nojs">Printing a ticket takes a script. With scripts off, write to <span class="mono">hello@meridian.works</span> and the depot will send one.</p>
         <button class="btn btn--ink btn--block btn--lg" type="submit" disabled><span class="roll"><span>Print my ticket</span><span aria-hidden="true">Print my ticket</span></span>
           <svg class="btn__arrow" aria-hidden="true"><use href="#arrow" /></svg>
         </button>
-        <p class="sheet__fine"><span class="sheet__sends">We’ll email a boarding link. </span>No card for Single, and no tickets sold on to anyone, ever.</p>
+        <p class="sheet__fine"><span class="sheet__sends">A demo ticket office: nothing is sent, and your address stays on this page. </span>No card for Single, and no tickets sold on to anyone, ever.</p>
       </div>
       <div class="sheet__body sheet__done" data-step="done" hidden>
         <div class="sheet__slot" aria-hidden="true"><span></span></div>
@@ -59,7 +60,7 @@
           </div>
         </div>
         <h2 class="sheet__title" tabindex="-1">You’re on the platform.</h2>
-        <p class="sheet__lede">Your boarding link is on its way to <strong data-email>your inbox</strong>. <span data-plan-done></span></p>
+        <p class="sheet__lede">Your ticket is printed here. On a real line, a boarding link would also go to <strong data-email>your inbox</strong>. <span data-plan-done></span></p>
         <div class="sheet__actions">
           <button class="btn btn--line" type="button" data-close command="close" commandfor="dialog-ticket">Close</button>
           <button class="link sheet__goto" type="button" data-goto="platform">Show me a line</button>
@@ -88,11 +89,11 @@
           Continue with SSO
         </button>
         <p class="sheet__fine sheet__note" role="status" data-sso-note></p>
-        <p class="sheet__fine">No ticket yet? <button class="link" type="button" data-swap="ticket" command="show-modal" commandfor="dialog-ticket">Get one, it’s free</button></p>
+        <p class="sheet__fine"><span class="sheet__sends">A demo barrier: nothing is sent, and your address stays on this page. </span>No ticket yet? <button class="link" type="button" data-swap="ticket" command="show-modal" commandfor="dialog-ticket">Get one, it’s free</button></p>
       </div>
       <div class="sheet__body sheet__done" data-step="done" hidden>
-        <h2 class="sheet__title" tabindex="-1">Your link is on its way.</h2>
-        <p class="sheet__lede">We’ve sent it to <strong data-email>your inbox</strong>. Open it on this device and the doors will open.</p>
+        <h2 class="sheet__title" tabindex="-1">Your link would be on its way.</h2>
+        <p class="sheet__lede">On a real line it would go to <strong data-email>your inbox</strong>, and open the doors on this device. This demo sends nothing.</p>
         <button class="btn btn--line" type="button" data-close command="close" commandfor="dialog-signin">Close</button>
       </div>
     </form>

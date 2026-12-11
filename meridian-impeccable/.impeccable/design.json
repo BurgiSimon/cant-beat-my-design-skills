@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T07:13:27.230Z",
+  "generatedAt": "2026-12-10T15:55:41.000Z",
   "title": "Design System: Meridian",
   "extensions": {
     "colorMeta": {
@@ -94,7 +94,7 @@
           "#fbf9f6"
         ]
       },
-      "engraving-ink": {
+      "engrave": {
         "role": "primary",
         "displayName": "Engraving Ink",
         "canonical": "oklch(30.9% 0.046 50.3)",
@@ -272,6 +272,36 @@
           "#80b391",
           "#abd7b9",
           "#e3f3e8"
+        ]
+      },
+      "go-board": {
+        "role": "secondary",
+        "displayName": "Lit Green",
+        "canonical": "oklch(84.8% 0.076 151.7)",
+        "tonalRamp": [
+          "#030f05",
+          "#102b18",
+          "#23492e",
+          "#3d6949",
+          "#5d8d6a",
+          "#83b28e",
+          "#acd7b6",
+          "#e4f3e7"
+        ]
+      },
+      "signal-board": {
+        "role": "secondary",
+        "displayName": "Lit Coral",
+        "canonical": "oklch(78.5% 0.127 34.2)",
+        "tonalRamp": [
+          "#1c0300",
+          "#431106",
+          "#6d2414",
+          "#953f2c",
+          "#bf614b",
+          "#e58771",
+          "#feb6a5",
+          "#fee9e4"
         ]
       },
       "paper": {
@@ -458,11 +488,15 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "The hero headline only, two lines written as two lines."
+        "purpose": "The hero headline only, two lines written as two lines, held at the 6rem ceiling (48 to 96px)."
+      },
+      "display-call": {
+        "displayName": "Closing call",
+        "purpose": "\"All aboard.\" at the foot of the page: the page's one named peak above 6rem, tracked at the -0.04em floor."
       },
       "title": {
         "displayName": "Headline",
-        "purpose": "Every section title; may carry one italic sepia word."
+        "purpose": "Every section title, set roman; only the Platform's carries the rationed italic sepia word."
       },
       "title-s": {
         "displayName": "Title",
@@ -470,11 +504,15 @@
       },
       "h3": {
         "displayName": "Title (small)",
-        "purpose": "Small heads: the points under the Platform window, ticket-sized heads."
+        "purpose": "Small heads: sub-sections and ticket-sized heads."
       },
       "wordmark": {
         "displayName": "Wordmark",
         "purpose": "The lowercase serif \"meridian\" beside the wheel mark (26px header, 29px footer)."
+      },
+      "nameplate": {
+        "displayName": "Nameplate",
+        "purpose": "Serif capitals cast on an engraved plate: the release lettered on the hero's canopy."
       },
       "lede": {
         "displayName": "Lede",
@@ -488,13 +526,21 @@
         "displayName": "Small",
         "purpose": "Captions, notes under buttons, point descriptions."
       },
+      "caption-head": {
+        "displayName": "Plate caption head",
+        "purpose": "The head of each Platform view's caption, run in on its first line (Newsreader 600, 18px): the view's h3, never a heading over a paragraph."
+      },
+      "caption": {
+        "displayName": "Plate caption",
+        "purpose": "The line of copy in each Platform view's caption at the window's foot (Inter 400, 14.5px, 1.55, Muted Grey), held to about 600px."
+      },
       "button": {
         "displayName": "Button",
         "purpose": "Labels on pills and controls."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Form labels and small control text."
+        "purpose": "Form labels and small control text, and words that only name a value: dt terms in fact lists, fact names, the names on the Platform key's stations, fare values in words (500, 13 to 14px)."
       },
       "data": {
         "displayName": "Data",
@@ -502,14 +548,18 @@
       },
       "data-caps": {
         "displayName": "Data caps",
-        "purpose": "Uppercase mono for board column heads, ticket classes and routes, slip strips. Never above a heading."
+        "purpose": "Uppercase mono labels at the 12px functional floor, +0.1em: board and timetable column heads, statuses, ticket classes and routes, field labels, the Pause control. Never above a heading."
+      },
+      "data-fine": {
+        "displayName": "Fine print",
+        "purpose": "Decorative printed codes at the 11px floor: ticket serials, stamp dates, the slip's strip, the pass number, printed ticket and postcard lines."
       }
     },
     "shadows": [
       {
         "name": "rest",
         "value": "0 1px 2px rgba(46, 26, 14, 0.06), 0 1px 1px rgba(46, 26, 14, 0.04)",
-        "purpose": "Selected tab, current sidebar row, hero capsule, workflow steps."
+        "purpose": "The selected tab, the current sidebar row, cards on the Platform window's board, workflow steps."
       },
       {
         "name": "lift",
@@ -519,7 +569,7 @@
       {
         "name": "float",
         "value": "0 4px 12px rgba(46, 26, 14, 0.06), 0 32px 64px -24px rgba(46, 26, 14, 0.28)",
-        "purpose": "The Platform window and the counter slip."
+        "purpose": "The Platform window, a card while it moves across the Platform board, the station card the train is at, the reader drawer, the counter slip."
       },
       {
         "name": "ink-button",
@@ -528,8 +578,8 @@
       },
       {
         "name": "board",
-        "value": "0 2px 4px rgba(46, 26, 14, 0.2), 0 30px 60px -20px rgba(46, 26, 14, 0.45), 0 60px 120px -40px rgba(46, 26, 14, 0.35)",
-        "purpose": "The departures board, the heaviest object on the page."
+        "value": "0 2px 4px rgba(46, 26, 14, 0.2), 0 30px 60px -20px rgba(46, 26, 14, 0.45), 0 40px 64px -32px rgba(46, 26, 14, 0.28)",
+        "purpose": "The departures board hung under the canopy, the heaviest object on the page; its long drop ends short of the caption."
       },
       {
         "name": "ticket-outline",
@@ -544,24 +594,34 @@
       {
         "name": "ring-strong",
         "value": "inset 0 0 0 1px rgba(17, 17, 17, 0.14)",
-        "purpose": "The edge of a control: line button, chip, input (Line Strong)."
+        "purpose": "The edge of a control: line button, chip, input, the Pause on paper (Line Strong)."
+      },
+      {
+        "name": "ring-board",
+        "value": "inset 0 0 0 1px rgba(243, 232, 210, 0.16)",
+        "purpose": "The Pause on Board Black at rest (0.42 when pressed or under the pointer)."
       },
       {
         "name": "focus-field",
         "value": "inset 0 0 0 1.5px #4a2d1b, 0 0 0 4px rgba(74, 45, 27, 0.06)",
         "purpose": "A focused input: sepia ring and halo."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid #4a2d1b; outline-offset: 3px",
+        "purpose": "Keyboard focus on paper. On Board Black the same outline is drawn in Lamp Amber (#f0b54a, about 10:1): the sepia ring there is about 1.5:1, under the 3:1 a focus indicator needs."
       }
     ],
     "motion": [
       {
         "name": "ease-out",
         "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "The house curve: reveals, the sepia tide, rolling labels, rails laying, tab ink."
+        "purpose": "The house curve: object reveals, the sepia tide, rolling labels, rails laying, tab ink, the Pause's ring."
       },
       {
         "name": "ease-back",
         "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
-        "purpose": "Small pops only: the nav station marker, station dots, row lamps, fare picks."
+        "purpose": "Small mechanical settles only: the nav station marker, station dots, row lamps, fare picks."
       },
       {
         "name": "ease-in-out",
@@ -569,9 +629,19 @@
         "purpose": "Rare symmetrical moves."
       },
       {
+        "name": "dur-fast",
+        "value": "160ms",
+        "purpose": "A stamp's ink as it lands (the Most travelled stamp, the telegram's RECEIVED)."
+      },
+      {
         "name": "dur",
         "value": "320ms",
-        "purpose": "Colour, ring and background state changes."
+        "purpose": "Colour, ring and background state changes; a stamp's press; the pass's punch."
+      },
+      {
+        "name": "dur-slow",
+        "value": "900ms",
+        "purpose": "The semaphore arm's swing in Workflows (on ease-back)."
       },
       {
         "name": "tide",
@@ -591,15 +661,34 @@
       {
         "name": "reveal",
         "value": "opacity 1s / transform 1.2s, translateY(28px)",
-        "purpose": "The scroll reveal as built; recorded, not prescribed (see Not canonized)."
+        "purpose": "Objects only (the board, the window, tickets, the clock) rise into place; section titles and their ledes are set in place and present at rest."
+      },
+      {
+        "name": "flap-turn",
+        "value": "at most 40 cells turning at once",
+        "purpose": "Split flaps turn only where a character changes, and only while their row is in sight."
+      },
+      {
+        "name": "plays-once",
+        "value": "within 5s, then rest",
+        "purpose": "A demonstration plays once and rests: the Platform board's moves, Mira's cursor tour, the engine's puffs and the station ring (two beats)."
+      },
+      {
+        "name": "hold",
+        "value": "Pause / Resume",
+        "purpose": "Whatever keeps moving (the departures board, the crew names) can be held by its Pause, and rests while off screen."
       },
       {
         "name": "calm",
         "value": "prefers-reduced-motion, ?reduced, .is-calm",
-        "purpose": "Transitions removed outright and loops stopped: every effect shows its resting state."
+        "purpose": "Transitions removed outright and loops stopped: every effect shows its resting state, and no Pause is shown."
       }
     ],
     "breakpoints": [
+      {
+        "name": "depot-in-header",
+        "value": "1024px"
+      },
       {
         "name": "header-menu",
         "value": "900px"
@@ -613,12 +702,16 @@
         "value": "820px"
       },
       {
-        "name": "touch-hit-pads",
-        "value": "720px"
+        "name": "phone-index",
+        "value": "600px"
       },
       {
         "name": "hero-buttons-full",
         "value": "560px"
+      },
+      {
+        "name": "touch-targets",
+        "value": "pointer: coarse (the footer: 720px or coarse)"
       },
       {
         "name": "board-four-columns",
@@ -627,6 +720,14 @@
       {
         "name": "board-two-columns",
         "value": "648px (container)"
+      },
+      {
+        "name": "call-board-drops-plat",
+        "value": "400px (container)"
+      },
+      {
+        "name": "telegram-stacks",
+        "value": "460px (container)"
       }
     ]
   },
@@ -635,17 +736,25 @@
       "name": "Ink Button",
       "kind": "button",
       "refersTo": "button-ink",
-      "description": "The primary action: a black pill in which a sepia tide rises on hover, its label rolling up and its arrow nudging on.",
+      "description": "The primary action: a black pill in which a sepia tide rises on hover, its label rolling up and its arrow nudging on. Full width (a fare ticket's, a slip's), it takes a second line under a reader's wider text spacing rather than cut its label.",
       "html": "<button class=\"ds-btn-ink\" type=\"button\"><span class=\"ds-roll\"><span>Get your ticket</span><span aria-hidden=\"true\">Get your ticket</span></span><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M2.5 8h10.5M9 4l4 4-4 4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button>",
-      "css": ".ds-btn-ink{position:relative;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--ink,#111111);color:#fff;font:500 15px/1 var(--sans, \"Inter\", system-ui, sans-serif);letter-spacing:-0.005em;white-space:nowrap;cursor:pointer;isolation:isolate;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 8px 20px -10px rgba(46,26,14,.6)}.ds-btn-ink::before{content:\"\";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--sepia,#4a2d1b);transform:translateY(101%);transition:transform .5s cubic-bezier(.16,1,.3,1)}.ds-btn-ink:hover::before{transform:none}.ds-btn-ink svg{transition:transform .45s cubic-bezier(.16,1,.3,1)}.ds-btn-ink:hover svg{transform:translateX(3px)}.ds-btn-ink:focus-visible{outline:2px solid var(--sepia,#4a2d1b);outline-offset:3px}.ds-roll{position:relative;display:inline-grid;overflow:hidden;line-height:1.25}.ds-roll>span{grid-area:1/1;transition:transform .55s cubic-bezier(.16,1,.3,1)}.ds-roll>span+span{transform:translateY(105%)}.ds-btn-ink:hover .ds-roll>span:first-child{transform:translateY(-105%)}.ds-btn-ink:hover .ds-roll>span+span{transform:none}"
+      "css": ".ds-btn-ink{position:relative;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border:0;border-radius:var(--r-pill,999px);background:var(--ink,#111111);color:#fff;font:500 15px/1 var(--sans, \"Inter\", system-ui, sans-serif);letter-spacing:-0.005em;white-space:nowrap;cursor:pointer;isolation:isolate;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 8px 20px -10px rgb(var(--sepia-ink-rgb,46 26 14) / .6)}.ds-btn-ink::before{content:\"\";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--sepia,#4a2d1b);transform:translateY(101%);transition:transform .5s cubic-bezier(.16,1,.3,1)}.ds-btn-ink:hover::before{transform:none}.ds-btn-ink svg{transition:transform .45s cubic-bezier(.16,1,.3,1)}.ds-btn-ink:hover svg{transform:translateX(3px)}.ds-btn-ink:focus-visible{outline:2px solid var(--sepia,#4a2d1b);outline-offset:3px}.ds-roll{position:relative;display:inline-grid;overflow:hidden;line-height:1.25}.ds-roll>span{grid-area:1/1;transition:transform .55s cubic-bezier(.16,1,.3,1)}.ds-roll>span+span{transform:translateY(105%)}.ds-btn-ink:hover .ds-roll>span:first-child{transform:translateY(-105%)}.ds-btn-ink:hover .ds-roll>span+span{transform:none}"
     },
     {
       "name": "Line Button",
       "kind": "button",
       "refersTo": "button-line",
-      "description": "The secondary action: a white pill drawn by a 14% ink ring that darkens to ink on hover.",
+      "description": "The secondary action: a white pill drawn by a 14% ink ring that darkens to ink on hover. Full width (a fare ticket's, a slip's), it takes a second line under a reader's wider text spacing rather than cut its label.",
       "html": "<a class=\"ds-btn-line\" href=\"#\">See the timetable</a>",
-      "css": ".ds-btn-line{display:inline-flex;align-items:center;height:48px;padding:0 22px;border-radius:999px;background:var(--paper,#fff);color:var(--ink,#111111);font:500 15px/1 var(--sans, \"Inter\", system-ui, sans-serif);letter-spacing:-0.005em;text-decoration:none;box-shadow:inset 0 0 0 1px var(--line-strong,rgba(17,17,17,.14));transition:box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-btn-line:hover{box-shadow:inset 0 0 0 1px var(--ink,#111111)}.ds-btn-line:focus-visible{outline:2px solid var(--sepia,#4a2d1b);outline-offset:3px}"
+      "css": ".ds-btn-line{display:inline-flex;align-items:center;height:48px;padding:0 22px;border-radius:var(--r-pill,999px);background:var(--paper,#fff);color:var(--ink,#111111);font:500 15px/1 var(--sans, \"Inter\", system-ui, sans-serif);letter-spacing:-0.005em;text-decoration:none;box-shadow:inset 0 0 0 1px var(--line-strong,rgba(17,17,17,.14));transition:box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-btn-line:hover{box-shadow:inset 0 0 0 1px var(--ink,#111111)}.ds-btn-line:focus-visible{outline:2px solid var(--sepia,#4a2d1b);outline-offset:3px}"
+    },
+    {
+      "name": "Pause",
+      "kind": "button",
+      "refersTo": "hold",
+      "description": "The one control that holds a moving part of the page still until pressed again: mono caps pill on a 1px ring, inked for paper or for the board (amber focus on Board Black).",
+      "html": "<button class=\"ds-hold\" type=\"button\"><svg class=\"ds-hold__icon\" viewBox=\"0 0 10 10\" width=\"10\" height=\"10\" aria-hidden=\"true\"><path d=\"M2 1.5h2v7H2zM6 1.5h2v7H6z\"/></svg><span>Pause</span><span class=\"ds-vh\"> the crew names</span></button> <span class=\"ds-hold-board\"><button class=\"ds-hold ds-hold--board\" type=\"button\"><svg class=\"ds-hold__icon\" viewBox=\"0 0 10 10\" width=\"10\" height=\"10\" aria-hidden=\"true\"><path d=\"M2 1.5h2v7H2zM6 1.5h2v7H6z\"/></svg><span>Pause</span><span class=\"ds-vh\"> the departures board</span></button></span>",
+      "css": ".ds-hold{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:4px 12px;border:0;border-radius:var(--r-pill,999px);background:transparent;font:500 12px/1.4 var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;color:var(--hold-ink,var(--muted,#6b6b6b));box-shadow:inset 0 0 0 1px var(--hold-ring,var(--line-strong,rgba(17,17,17,.14)));transition:color .32s cubic-bezier(.16,1,.3,1),box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-hold:hover{color:var(--hold-ink-on,var(--ink,#111111));box-shadow:inset 0 0 0 1px var(--hold-ring-on,var(--ink,#111111))}.ds-hold:focus-visible{outline:2px solid var(--sepia,#4a2d1b);outline-offset:3px}.ds-hold__icon{width:10px;height:10px;flex:none;fill:currentColor}.ds-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.ds-hold-board{display:inline-flex;margin-left:16px;padding:14px 18px;border-radius:14px;background:linear-gradient(var(--board-2,#2a1e17),var(--board,#1b130e))}.ds-hold--board{--hold-ink:var(--flap-dim,#b8a58a);--hold-ring:rgb(var(--flap-rgb,243 232 210) / .16);--hold-ink-on:var(--flap,#f3e8d2);--hold-ring-on:rgb(var(--flap-rgb,243 232 210) / .42)}.ds-hold--board:focus-visible{outline-color:var(--amber,#f0b54a)}"
     },
     {
       "name": "Field",
@@ -653,7 +762,7 @@
       "refersTo": "input",
       "description": "A labelled text field: ringed white, sepia ring and halo on focus, a red ring and a named problem when invalid.",
       "html": "<label class=\"ds-field\"><span class=\"ds-field__label\">Work email</span><input class=\"ds-input\" type=\"email\" placeholder=\"you@company.com\"></label>",
-      "css": ".ds-field{display:grid;gap:7px;max-width:360px}.ds-field__label{font:500 13px/1.4 var(--sans, \"Inter\", system-ui, sans-serif);color:var(--ink-2,#2a2a2a)}.ds-input{width:100%;height:46px;padding:0 14px;border:0;border-radius:10px;background:var(--paper,#fff);color:var(--ink,#111111);font:400 15px var(--sans, \"Inter\", system-ui, sans-serif);box-shadow:inset 0 0 0 1px var(--line-strong,rgba(17,17,17,.14));transition:box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-input::placeholder{color:var(--muted,#6b6b6b)}.ds-input:hover{box-shadow:inset 0 0 0 1px rgba(17,17,17,.3)}.ds-input:focus-visible{outline:none;box-shadow:inset 0 0 0 1.5px var(--sepia,#4a2d1b),0 0 0 4px rgba(74,45,27,.06)}.ds-input[aria-invalid=\"true\"]{box-shadow:inset 0 0 0 1.5px var(--signal,#c2412b)}"
+      "css": ".ds-field{display:grid;gap:7px;max-width:360px}.ds-field__label{font:500 13px/1.4 var(--sans, \"Inter\", system-ui, sans-serif);color:var(--ink-2,#2a2a2a)}.ds-input{width:100%;height:46px;padding:0 14px;border:0;border-radius:10px;background:var(--paper,#fff);color:var(--ink,#111111);font:400 15px var(--sans, \"Inter\", system-ui, sans-serif);box-shadow:inset 0 0 0 1px var(--line-strong,rgba(17,17,17,.14));transition:box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-input::placeholder{color:var(--muted,#6b6b6b)}.ds-input:hover{box-shadow:inset 0 0 0 1px rgba(17,17,17,.3)}.ds-input:focus-visible{outline:none;box-shadow:inset 0 0 0 1.5px var(--sepia,#4a2d1b),0 0 0 4px rgb(var(--sepia-rgb,74 45 27) / .06)}.ds-input[aria-invalid=\"true\"]{box-shadow:inset 0 0 0 1.5px var(--signal,#c2412b)}"
     },
     {
       "name": "Header Navigation",
@@ -667,25 +776,33 @@
       "name": "Status Chip and Tags",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "A ringed white pill with a live signal dot, and the small 5px tags in sepia, clear green, live black and quiet.",
-      "html": "<span class=\"ds-chip\"><span class=\"ds-dot\"></span>Now boarding: Meridian 3.0</span> <span class=\"ds-tag\">Design</span> <span class=\"ds-tag ds-tag--go\">Arrived</span> <span class=\"ds-tag ds-tag--live\">72%</span> <span class=\"ds-tag ds-tag--quiet\">Ops</span>",
-      "css": ".ds-chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 10px;border-radius:999px;background:var(--paper,#fff);box-shadow:inset 0 0 0 1px var(--line-strong,rgba(17,17,17,.14));font:400 13px var(--sans, \"Inter\", system-ui, sans-serif);color:var(--ink-2,#2a2a2a)}.ds-dot{width:7px;height:7px;border-radius:50%;background:var(--signal,#c2412b)}.ds-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;background:var(--sepia-wash,#f6efe7);color:var(--sepia,#4a2d1b);font:500 11.5px var(--sans, \"Inter\", system-ui, sans-serif);white-space:nowrap}.ds-tag--go{background:var(--go-soft,#e3f0e7);color:var(--go-ink,#276a43)}.ds-tag--live{background:var(--ink,#111111);color:#fff}.ds-tag--quiet{background:var(--paper-3,#f4efe8);color:var(--muted,#6b6b6b)}"
+      "description": "A ringed white status pill with a leading dot in its state's colour, and the small 5px tags in sepia, clear green, live black and quiet.",
+      "html": "<span class=\"ds-chip\"><span class=\"ds-dot\"></span>On time</span> <span class=\"ds-tag\">Design</span> <span class=\"ds-tag ds-tag--go\">Arrived</span> <span class=\"ds-tag ds-tag--live\">72%</span> <span class=\"ds-tag ds-tag--quiet\">Ops</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 10px;border-radius:var(--r-pill,999px);background:var(--paper,#fff);box-shadow:inset 0 0 0 1px var(--line-strong,rgba(17,17,17,.14));font:400 13px var(--sans, \"Inter\", system-ui, sans-serif);color:var(--ink-2,#2a2a2a)}.ds-dot{width:7px;height:7px;border-radius:50%;background:var(--go,#2f7a4f)}.ds-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:var(--r-tag,5px);background:var(--sepia-wash,#f6efe7);color:var(--sepia,#4a2d1b);font:500 12px var(--sans, \"Inter\", system-ui, sans-serif);white-space:nowrap}.ds-tag--go{background:var(--go-soft,#e3f0e7);color:var(--go-ink,#276a43)}.ds-tag--live{background:var(--ink,#111111);color:#fff}.ds-tag--quiet{background:var(--paper-3,#f4efe8);color:var(--muted,#6b6b6b)}"
     },
     {
       "name": "Fare Ticket",
       "kind": "card",
       "refersTo": "ticket-body",
-      "description": "The signature container: a notched railway ticket with a stub of printed codes, a punched hole, a perforation, a serif fare and a timetable of what it carries.",
-      "html": "<div class=\"ds-ticket-wrap\"><article class=\"ds-ticket\"><div class=\"ds-ticket__stub\"><span class=\"ds-ticket__code\">MRD·02·SSN</span><span class=\"ds-ticket__class\">1st class</span><span class=\"ds-ticket__route\">Any station → any station</span></div><div class=\"ds-ticket__body\"><h3 class=\"ds-ticket__name\">Season</h3><p class=\"ds-ticket__price\"><b>$12</b><span>per seat, a month</span></p><ul class=\"ds-ticket__list\"><li>Lines<i></i><span>Unlimited</span></li><li>Signals with escalation<i></i><span class=\"ds-ticket__tick\"><svg viewBox=\"0 0 16 16\" width=\"15\" height=\"15\" aria-hidden=\"true\"><path d=\"M3 8.5l3.2 3L13 4.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></span></li></ul></div></article></div>",
-      "css": ".ds-ticket-wrap{display:flex;max-width:320px;padding:16px;background:var(--paper-2,#fbf9f6);filter:drop-shadow(0 0 .7px rgba(46,26,14,.5)) drop-shadow(0 18px 24px rgba(46,26,14,.08))}.ds-ticket{--n:11px;--perf:76px;--side:9px;--hole:6.5px;width:100%;background:var(--paper,#fff);-webkit-mask:radial-gradient(circle var(--n) at 0 0,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 0,#0000 97%,#000),radial-gradient(circle var(--n) at 0 100%,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 100%,#0000 97%,#000),radial-gradient(circle var(--side) at 0 var(--perf),#0000 97%,#000),radial-gradient(circle var(--side) at 100% var(--perf),#0000 97%,#000),radial-gradient(circle var(--hole) at calc(100% - 32px) calc(var(--perf)/2),#0000 97%,#000);-webkit-mask-composite:source-in;mask:radial-gradient(circle var(--n) at 0 0,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 0,#0000 97%,#000),radial-gradient(circle var(--n) at 0 100%,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 100%,#0000 97%,#000),radial-gradient(circle var(--side) at 0 var(--perf),#0000 97%,#000),radial-gradient(circle var(--side) at 100% var(--perf),#0000 97%,#000),radial-gradient(circle var(--hole) at calc(100% - 32px) calc(var(--perf)/2),#0000 97%,#000);mask-composite:intersect}.ds-ticket__stub{position:relative;display:grid;grid-template-columns:1fr auto;align-content:center;row-gap:6px;column-gap:14px;height:var(--perf);padding:0 56px 0 24px;background:var(--sepia,#4a2d1b);color:var(--sepia-4,#d8c6b4);font:500 10.5px var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.12em;text-transform:uppercase}.ds-ticket__stub::after{content:\"\";position:absolute;left:13px;right:13px;bottom:-2px;height:4px;background:radial-gradient(circle,var(--paper-2,#fbf9f6) 0 1.5px,transparent 1.9px) 0 0/8px 4px repeat-x}.ds-ticket__code{color:var(--flap,#f3e8d2);font-weight:600}.ds-ticket__route{grid-column:1/-1}.ds-ticket__body{padding:30px 26px 26px}.ds-ticket__name{margin:0;font:600 30px/1 var(--serif, \"Newsreader\", Georgia, serif);letter-spacing:-.015em;color:var(--ink,#111111)}.ds-ticket__price{display:flex;align-items:flex-end;gap:14px;margin:22px 0 0;padding-bottom:20px;border-bottom:1px solid var(--line-strong,rgba(17,17,17,.14))}.ds-ticket__price b{font:600 56px/.9 var(--serif, \"Newsreader\", Georgia, serif);letter-spacing:-.03em;color:var(--ink,#111111);font-variant-numeric:tabular-nums lining-nums}.ds-ticket__price span{font:400 13px/1.35 var(--sans, \"Inter\", system-ui, sans-serif);color:var(--muted,#6b6b6b)}.ds-ticket__list{margin:14px 0 0;padding:0;list-style:none;font:400 14px var(--sans, \"Inter\", system-ui, sans-serif);color:var(--text,#4a4a4a)}.ds-ticket__list li{display:flex;align-items:baseline;gap:8px;padding:8px 0}.ds-ticket__list i{flex:1;height:1px;transform:translateY(-3px);background:radial-gradient(circle,var(--sepia-3,#a3836b) 0 .8px,transparent 1px) 0 0/5px 1px repeat-x}.ds-ticket__list span{font:400 12px var(--mono, \"JetBrains Mono\", ui-monospace, monospace);color:var(--ink-2,#2a2a2a)}.ds-ticket__list .ds-ticket__tick{align-self:center;color:var(--go,#2f7a4f)}"
+      "description": "The signature container: a notched railway ticket with a stub of printed codes, a punched hole, a perforation, a serif fare and a timetable of what it carries, with the comparison's drawn check and dash.",
+      "html": "<div class=\"ds-ticket-wrap\"><article class=\"ds-ticket\"><div class=\"ds-ticket__stub\"><span class=\"ds-ticket__code\">MRD·02·SSN</span><span class=\"ds-ticket__class\">1st class</span><span class=\"ds-ticket__route\">Any station<svg viewBox=\"0 0 16 16\" width=\"13\" height=\"13\" aria-hidden=\"true\"><path d=\"M2.5 8h10.5M9 4l4 4-4 4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span class=\"ds-vh\">to</span>any station</span></div><div class=\"ds-ticket__body\"><h3 class=\"ds-ticket__name\">Season</h3><p class=\"ds-ticket__price\"><b>$12</b><span>per seat, a month</span></p><ul class=\"ds-ticket__list\"><li>Lines<i></i><span>Unlimited</span></li><li>Signal escalation<i></i><span class=\"ds-ticket__tick\"><svg viewBox=\"0 0 16 16\" width=\"15\" height=\"15\" aria-hidden=\"true\"><path d=\"M3 8.5l3.2 3L13 4.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span class=\"ds-vh\">Included</span></span></li><li>Single sign-on<i></i><span class=\"ds-ticket__no\" aria-hidden=\"true\"></span><span class=\"ds-vh\">Not included</span></li></ul></div></article></div>",
+      "css": ".ds-ticket-wrap{display:flex;max-width:320px;padding:16px;background:var(--paper-2,#fbf9f6);filter:drop-shadow(0 0 .7px rgb(var(--sepia-ink-rgb,46 26 14) / .5)) drop-shadow(0 18px 24px rgb(var(--sepia-ink-rgb,46 26 14) / .08))}.ds-ticket{--n:11px;--perf:76px;--side:9px;--hole:6.5px;width:100%;background:var(--paper,#fff);-webkit-mask:radial-gradient(circle var(--n) at 0 0,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 0,#0000 97%,#000),radial-gradient(circle var(--n) at 0 100%,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 100%,#0000 97%,#000),radial-gradient(circle var(--side) at 0 var(--perf),#0000 97%,#000),radial-gradient(circle var(--side) at 100% var(--perf),#0000 97%,#000),radial-gradient(circle var(--hole) at calc(100% - 32px) calc(var(--perf)/2),#0000 97%,#000);-webkit-mask-composite:source-in;mask:radial-gradient(circle var(--n) at 0 0,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 0,#0000 97%,#000),radial-gradient(circle var(--n) at 0 100%,#0000 97%,#000),radial-gradient(circle var(--n) at 100% 100%,#0000 97%,#000),radial-gradient(circle var(--side) at 0 var(--perf),#0000 97%,#000),radial-gradient(circle var(--side) at 100% var(--perf),#0000 97%,#000),radial-gradient(circle var(--hole) at calc(100% - 32px) calc(var(--perf)/2),#0000 97%,#000);mask-composite:intersect}.ds-ticket__stub{position:relative;display:grid;grid-template-columns:1fr auto;align-content:center;row-gap:6px;column-gap:14px;height:var(--perf);padding:0 56px 0 24px;background:var(--sepia,#4a2d1b);color:var(--sepia-4,#d8c6b4);font:400 12px var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.1em;text-transform:uppercase}.ds-ticket__stub::after{content:\"\";position:absolute;left:13px;right:13px;bottom:-2px;height:4px;background:radial-gradient(circle,var(--paper-2,#fbf9f6) 0 1.5px,transparent 1.9px) 0 0/8px 4px repeat-x}.ds-ticket__code{font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--flap,#f3e8d2)}.ds-ticket__route{grid-column:1/-1;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.ds-ticket__body{padding:30px 26px 26px}.ds-ticket__name{margin:0;font:600 30px/1 var(--serif, \"Newsreader\", Georgia, serif);letter-spacing:-.015em;color:var(--ink,#111111)}.ds-ticket__price{display:flex;align-items:flex-end;gap:14px;margin:22px 0 0;padding-bottom:20px;border-bottom:1px solid var(--line-strong,rgba(17,17,17,.14))}.ds-ticket__price b{font:600 56px/.9 var(--serif, \"Newsreader\", Georgia, serif);letter-spacing:-.03em;color:var(--ink,#111111);font-variant-numeric:tabular-nums lining-nums}.ds-ticket__price span{font:400 13px/1.35 var(--sans, \"Inter\", system-ui, sans-serif);color:var(--muted,#6b6b6b)}.ds-ticket__list{margin:14px 0 0;padding:0;list-style:none;font:400 14px var(--sans, \"Inter\", system-ui, sans-serif);color:var(--text,#4a4a4a)}.ds-ticket__list li{display:flex;align-items:baseline;gap:8px;padding:8px 0}.ds-ticket__list i{flex:1;height:1px;transform:translateY(-3px);background:radial-gradient(circle,var(--sepia-3,#a3836b) 0 .8px,transparent 1px) 0 0/5px 1px repeat-x}.ds-ticket__list span{font:500 14px var(--sans, Inter, ui-sans-serif, system-ui, sans-serif);font-variant-numeric:tabular-nums;color:var(--ink-2,#2a2a2a)}.ds-ticket__list .ds-ticket__tick{align-self:center;color:var(--go,#2f7a4f)}.ds-ticket__no{display:block;width:10px;height:2px;border-radius:1px;background:var(--sepia-2,#6e4a33);align-self:center}.ds-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}"
     },
     {
       "name": "Departures Board",
       "kind": "custom",
       "refersTo": "board",
-      "description": "The night palette's one home: a bolted dark board with an italic serif name, mono caps columns and split-flap cells coloured by state.",
-      "html": "<div class=\"ds-board\"><p class=\"ds-board__head\"><span class=\"ds-board__name\">Departures</span><span class=\"ds-board__sub\">Meridian Works · all lines</span></p><p class=\"ds-board__cols\"><span>Time</span><span>Destination</span><span>Remarks</span></p><p class=\"ds-board__row\"><span class=\"ds-flap\">1</span><span class=\"ds-flap\">0</span><span class=\"ds-flap\">:</span><span class=\"ds-flap\">0</span><span class=\"ds-flap\">5</span><span class=\"ds-board__dest\">BILLING V2</span><span class=\"ds-board__ok\">ON TIME</span></p><p class=\"ds-board__row\"><span class=\"ds-flap\">1</span><span class=\"ds-flap\">1</span><span class=\"ds-flap\">:</span><span class=\"ds-flap\">0</span><span class=\"ds-flap\">0</span><span class=\"ds-board__dest\">BRAND REFRESH</span><span class=\"ds-board__late\">DELAYED 2D</span></p></div>",
-      "css": ".ds-board{max-width:520px;padding:22px 28px 18px;border-radius:14px;background:radial-gradient(120% 80% at 50% 0%,rgba(255,220,170,.06),transparent 60%),linear-gradient(var(--board-2,#2a1e17),var(--board,#1b130e));color:var(--flap,#f3e8d2);box-shadow:inset 0 1px 0 rgba(255,240,220,.08),0 2px 4px rgba(46,26,14,.2),0 30px 60px -20px rgba(46,26,14,.45)}.ds-board__head{display:flex;align-items:baseline;gap:14px;margin:0;padding-bottom:14px;border-bottom:1px solid rgba(243,232,210,.1)}.ds-board__name{font:italic 500 26px var(--serif, \"Newsreader\", Georgia, serif);letter-spacing:-.01em}.ds-board__sub,.ds-board__cols{font:500 10.5px var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.14em;text-transform:uppercase;color:var(--flap-dim,#b8a58a)}.ds-board__cols{display:flex;gap:64px;margin:14px 0 8px}.ds-board__row{display:flex;align-items:center;gap:2px;margin:0;padding:4px 0;font:600 15px var(--mono, \"JetBrains Mono\", ui-monospace, monospace)}.ds-flap{position:relative;display:inline-grid;place-items:center;width:17px;height:25px;border-radius:3px;background:linear-gradient(#30251e,#261c16);color:var(--flap,#f3e8d2);box-shadow:0 1px 0 rgba(0,0,0,.35)}.ds-flap::after{content:\"\";position:absolute;left:0;right:0;top:calc(50% - .5px);height:1px;background:rgba(0,0,0,.55)}.ds-board__dest{margin-left:18px;min-width:150px}.ds-board__ok{color:#a9dcb5}.ds-board__late{color:#ff9a82}"
+      "description": "The night palette's one home: a bolted dark board hung from the canopy, with an italic serif name, its Pause, mono caps column heads at 12px and split-flap cells, remarks in words coloured by state.",
+      "html": "<div class=\"ds-board\"><div class=\"ds-board__head\"><span class=\"ds-board__name\">Departures</span><span class=\"ds-board__sub\">Meridian Works · all lines</span><button class=\"ds-board__hold\" type=\"button\"><svg class=\"ds-board__hold-icon\" viewBox=\"0 0 10 10\" width=\"10\" height=\"10\" aria-hidden=\"true\"><path d=\"M2 1.5h2v7H2zM6 1.5h2v7H6z\"/></svg><span>Pause</span></button></div><p class=\"ds-board__cols\"><span>Time</span><span>Destination</span><span>Remarks</span></p><p class=\"ds-board__row\"><span class=\"ds-flap\">1</span><span class=\"ds-flap\">0</span><span class=\"ds-flap\">:</span><span class=\"ds-flap\">0</span><span class=\"ds-flap\">5</span><span class=\"ds-board__dest\">BILLING V2</span><span class=\"ds-board__ok\">ON TIME</span></p><p class=\"ds-board__row\"><span class=\"ds-flap\">1</span><span class=\"ds-flap\">1</span><span class=\"ds-flap\">:</span><span class=\"ds-flap\">0</span><span class=\"ds-flap\">0</span><span class=\"ds-board__dest\">BRAND REFRESH</span><span class=\"ds-board__late\">DELAYED 2D</span></p></div>",
+      "css": ".ds-board{max-width:560px;padding:22px 28px 18px;border-radius:14px;background:radial-gradient(120% 80% at 50% 0%,rgba(255,220,170,.06),transparent 60%),linear-gradient(var(--board-2,#2a1e17),var(--board,#1b130e));color:var(--flap,#f3e8d2);box-shadow:inset 0 1px 0 rgba(255,240,220,.08),inset 0 0 0 1px rgba(255,240,220,.04),0 2px 4px rgb(var(--sepia-ink-rgb,46 26 14) / .2),0 30px 60px -20px rgb(var(--sepia-ink-rgb,46 26 14) / .45),0 40px 64px -32px rgb(var(--sepia-ink-rgb,46 26 14) / .28)}.ds-board__head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0;padding-bottom:16px;border-bottom:1px solid rgb(var(--flap-rgb,243 232 210) / .1)}.ds-board__name{font:italic 500 26px var(--serif, \"Newsreader\", Georgia, serif);letter-spacing:-.01em}.ds-board__sub{font:400 11px var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--flap-dim,#b8a58a)}.ds-board__hold{display:inline-flex;align-items:center;gap:8px;min-height:28px;margin-left:auto;padding:4px 12px;border:0;border-radius:var(--r-pill,999px);background:transparent;font:500 12px/1.4 var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.1em;text-transform:uppercase;color:var(--flap-dim,#b8a58a);box-shadow:inset 0 0 0 1px rgb(var(--flap-rgb,243 232 210) / .16);cursor:pointer;transition:color .32s cubic-bezier(.16,1,.3,1),box-shadow .32s cubic-bezier(.16,1,.3,1)}.ds-board__hold:hover{color:var(--flap,#f3e8d2);box-shadow:inset 0 0 0 1px rgb(var(--flap-rgb,243 232 210) / .42)}.ds-board__hold:focus-visible{outline:2px solid var(--amber,#f0b54a);outline-offset:3px}.ds-board__hold-icon{width:10px;height:10px;fill:currentColor}.ds-board__cols{display:flex;gap:64px;margin:14px 0 8px;font:400 12px/1.2 var(--mono, \"JetBrains Mono\", ui-monospace, monospace);letter-spacing:.1em;text-transform:uppercase;color:var(--flap-dim,#b8a58a)}.ds-board__row{display:flex;align-items:center;gap:2px;margin:0;padding:4px 0;font:600 15px var(--mono, \"JetBrains Mono\", ui-monospace, monospace)}.ds-flap{position:relative;display:inline-grid;place-items:center;width:17px;height:25px;border-radius:3px;background:linear-gradient(#30251e,#261c16);color:var(--flap,#f3e8d2);box-shadow:0 1px 0 rgba(0,0,0,.35)}.ds-flap::after{content:\"\";position:absolute;left:0;right:0;top:calc(50% - .5px);height:1px;background:rgba(0,0,0,.55)}.ds-board__dest{margin-left:18px;min-width:150px}.ds-board__ok{color:var(--go-board,#a9dcb5)}.ds-board__late{color:var(--signal-board,#ff9a82)}"
+    },
+    {
+      "name": "Canopy Nameplate",
+      "kind": "custom",
+      "refersTo": "nameplate",
+      "description": "A white plate bolted across the canopy's lattice: an engraved ruled frame with a bolt in each corner, lettered in Newsreader capitals in Plate Brown-Black.",
+      "html": "<div class=\"ds-girder\"><span class=\"ds-plate\">Now boarding: Meridian 3.0</span></div>",
+      "css": ".ds-girder{display:flex;justify-content:center;padding:14px 16px;color:var(--engrave,#43291a);background:linear-gradient(currentColor,currentColor) 0 4px/100% 1px no-repeat,linear-gradient(currentColor,currentColor) 0 calc(100% - 4px)/100% 1px no-repeat,var(--paper,#fff)}.ds-plate{max-width:100%;padding:8px 22px 10px 20px;border:0 solid;border-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='34' viewBox='0 0 44 34'%3E%3Cpath d='M1.8 31.5h41.7v2h-41.7Z' fill='%2343291a' fill-opacity='0.28'/%3E%3Cpath d='M0.6 0.6h40.7v30.9h-40.7Z' fill='%23fff'/%3E%3Cpath d='M0.6 0.6h40.7v30.9h-40.7Z' fill='none' stroke='%2343291a' stroke-width='1.1'/%3E%3Cpath d='M41.8 2h2.2v30.7h-2.2Z' fill='%2343291a'/%3E%3Cpath d='M4.1 4.1h33.7v23.9h-33.7Z' fill='none' stroke='%2343291a' stroke-opacity='0.75' stroke-width='0.7'/%3E%3Cpath d='M8.6 7A1.6 1.6 0 0 1 5.4 7A1.6 1.6 0 0 1 8.6 7' fill='%23fff'/%3E%3Cpath d='M8.6 7A1.6 1.6 0 0 1 5.4 7A1.6 1.6 0 0 1 8.6 7' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M36.5 7A1.6 1.6 0 0 1 33.3 7A1.6 1.6 0 0 1 36.5 7' fill='%23fff'/%3E%3Cpath d='M36.5 7A1.6 1.6 0 0 1 33.3 7A1.6 1.6 0 0 1 36.5 7' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M8.6 25A1.6 1.6 0 0 1 5.4 25A1.6 1.6 0 0 1 8.6 25' fill='%23fff'/%3E%3Cpath d='M8.6 25A1.6 1.6 0 0 1 5.4 25A1.6 1.6 0 0 1 8.6 25' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M36.5 25A1.6 1.6 0 0 1 33.3 25A1.6 1.6 0 0 1 36.5 25' fill='%23fff'/%3E%3Cpath d='M36.5 25A1.6 1.6 0 0 1 33.3 25A1.6 1.6 0 0 1 36.5 25' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M34.9 25h0M7 25h0M34.9 7h0M7 7h0' fill='none' stroke='%2343291a' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E\") 12 fill / 12px / 0 stretch;font:600 12px/1.25 var(--serif, \"Newsreader\", Georgia, serif);letter-spacing:.14em;text-transform:uppercase;text-align:center;color:var(--sepia-ink,#2e1a0e)}"
     },
     {
       "name": "Rail Link",
@@ -698,13 +815,14 @@
   ],
   "narrative": {
     "northStar": "The Engraved Timetable",
-    "overview": "Meridian is a railway timetable pulled from the same plate as its footer. The footer, a stone viaduct with a steam train crossing it, engraved in code in one sepia ink on white paper under a serif wordmark, is the authority: everything above it is cut from that plate and set by the same compositor. White paper carries the page. One brown-black ink carries the drawings, the accents and the shadows. Near-black serif heads and quiet grey sans copy carry the words. Where an ordinary product page would reach for a generic card, this one reaches for the railway's own printed matter: a departures board on split flaps, fares as punched tickets with stubs and perforations, testimonials on postcards, a booking office's counter slip for sign-up.\n\nDensity is generous between objects and exact inside them. Sections stand on deep fields of paper; the objects within them are as dense as the real thing (small mono codes, dotted leaders, hairline rings, a timetable's columns). Things move the way their counterparts do: flaps clatter into place, a sepia tide rises inside a pressed button, rails lay themselves under a link, an engine runs a rail along the header as you read. Every one of those effects has a resting state that reads complete without scripts and under reduced motion.\n\nThe brief commits the page to sepia ink on white. A dark page, a second accent ink or a neutral grey shadow would break the plate; only the departures board, a lit object in a dark station, is allowed to be night.",
+    "overview": "Meridian is a railway timetable pulled from the same plate as its footer. The footer, a stone viaduct with a steam train crossing it, engraved in code in one sepia ink on white paper under a serif wordmark, is the authority: everything above it is cut from that plate and set by the same compositor. The first screen says so before the scroll: under the headline an iron station canopy runs the full width of the window in the same engraver's hand, and the split-flap departures board hangs from it on two rods. White paper carries the page. One brown-black ink carries the drawings, the accents and the shadows. Near-black serif heads and quiet grey sans copy carry the words. Where an ordinary product page would reach for a generic card, this one reaches for the railway's own printed matter: a departures board on split flaps, fares as punched tickets with stubs and perforations, testimonials on postcards, a booking office's counter slip for sign-up.\n\nDensity is generous between objects and exact inside them. Sections stand on deep fields of paper; the objects within them are as dense as the real thing (small mono codes, dotted leaders, hairline rings, a timetable's columns), and never smaller than the type floor. Headings are set in place and stand at rest; the motion belongs to the railway's objects, and they move the way their counterparts do: flaps clatter into place, a sepia tide rises inside a pressed button, rails lay themselves under a link, an engine runs a rail along the header as you read. A demonstration plays once and then rests; what keeps running (the departures board, the drift of crew names) carries its own Pause. Every effect has a resting state that reads complete without scripts and under reduced motion.\n\nThe brief commits the page to sepia ink on white. A dark page, a second accent ink or a neutral grey shadow would break the plate; only the departures board, a lit object in a dark station, is allowed to be night.",
     "keyCharacteristics": [
       "White paper (and a warmer sheet for alternate sections), one sepia ink, near-black serif heads.",
-      "The railway's printed matter as the component set: boards, tickets, postcards, counter slips, station lines.",
-      "Pictures are engravings drawn in code: paper-filled shapes with inked edges, shaded by hatching.",
+      "The railway's printed matter as the component set: boards, tickets, postcards, counter slips, station lines, a nameplate.",
+      "Pictures are engravings drawn in code: paper-filled shapes with inked edges, shaded by hatching. The hero's canopy is one of them, printed as inline SVG.",
       "Edges are 1px inset rings; shadows are cast in sepia, never in grey.",
-      "Every effect rests: no script, reduced motion or `?reduced` shows the whole page still and complete."
+      "Nothing that does a job is printed under 12px, and nothing decorative under 11px.",
+      "Every effect rests: no script, reduced motion or `?reduced` shows the whole page still and complete, and whatever keeps moving can be paused."
     ],
     "rules": [
       {
@@ -719,22 +837,47 @@
       },
       {
         "name": "The Night Board Rule",
-        "body": "Board Black, Flap Cream and Lamp Amber belong to boards and the printed pass. The page ground never goes dark.",
+        "body": "Board Black, Flap Cream, Lamp Amber, the lit signals and the board furniture belong to boards, the printed pass and the small board objects that carry a lamp onto paper (the Workflows signal head, the lamp key under a narrow departures board), each lamp in a Board Black housing. The page ground never goes dark.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sepia Stamp Rule",
+        "body": "Whatever is stamped or postmarked on paper is printed in the plate's own ink, in one of its three tints (Engraver's Sepia, Tone Sepia, Plate Brown-Black), never in a signal colour, and printed clean, with no speckle, distress mask or worn-ink filter. A stamp that stays on the paper lands at full strength in plain ink (opacity 1, no blend): Most travelled on the Season fare, RECEIVED on the telegram, CHECKED on the crew ticket. A postmark is a cancellation struck across a postage stamp, so it prints at two-thirds in multiply and the stamp's engraving shows through it. A stamp takes a signal colour only when it reports state and says so in a word, as ARRIVED does in Clear Green: a passing stamp on the Platform window's board, struck at 85% over a sheet of the card's own paper and lifted away within three seconds.",
         "section": "colors"
       },
       {
         "name": "The Compositor's Pair Rule",
-        "body": "Every heading and the wordmark are Newsreader at 600 with negative tracking; everything read at length or clicked is Inter; JetBrains Mono appears only where a railway would print it (a time, a code, a count, a column head, a fare). Mono is never a label laid over a heading.",
+        "body": "Every heading and the wordmark are Newsreader at 600 with negative tracking, save the proof line's caption heading in Inter; everything read at length or clicked is Inter, save the journal drawer's entries, set as a book in the serif with one drop cap; JetBrains Mono appears only on what a railway prints in type: the boards, ticket stubs, the telegram form, and times and codes. A word that only names a value (a `dt` term in a fact list, a fact's name, a fare's value in words) is the Inter Label, not mono caps. Mono is never a label laid over a heading. Lettering cast on an object, like a nameplate, is the serif in capitals.",
         "section": "typography"
       },
       {
-        "name": "The One Italic Word Rule",
-        "body": "A serif heading may set one word in italic at 500 in Engraver's Sepia: the plate's ink entering the type. Never two in one heading, never in body copy.",
+        "name": "The Rationed Italic Rule",
+        "body": "A word in italic at 500 in Engraver's Sepia is the plate's ink entering the type, so it is rationed: the hero's \"shipped\", the closing call's \"aboard.\" and one section head (the Platform's \"timetable\"). Every other display head is roman. A slip or a pass may set one italic word in its own title; never two in one heading, never in body copy. The board's italic name is the board's lettering, not this accent.",
         "section": "typography"
+      },
+      {
+        "name": "The Type Floor Rule",
+        "body": "Text that does a job (a field label, a button, a column head, a `dt` term, a status, a count, a route, a stamp that carries meaning) is 12px or larger; purely decorative printed codes are 11px or larger. Nothing is set smaller. Lettering drawn in a plate's own units is cut larger where the plate prints smaller, so it never prints under the floor (the Integrations map steps its lettering up at 1180px and again at 1060px). Lettering that is part of a picture stands outside the floor: the maker's name and place on the closing call's station clock (MERIDIAN, LEEDS · 2021) are dial lettering inside an SVG with `role=\"img\"` and its own title, set at 11 of the dial's units and scaled with it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Caps Tracking Rule",
+        "body": "A mono caps label (a column head, a `dt` term, a status, a code, a route, a control) tracks at +0.1em. Caps that run as a line rather than a label sit closer, at +0.06em to +0.08em (the ticker, the telegram's tape, the pass, the Workflows plate's captions); printed headers, stamps and dial lettering open wider, from +0.12em to +0.4em. A label closes up below +0.1em only as a named exception where the room runs out: the fare ticket's route between 961 and 1023px (+0.02em), between 1024 and 1040px (+0.08em) and at 340px and under (+0.04em), so it stays on one line at least 18px clear of the punched hole; \"2 months free\" at 340px and under (+0.02em), so the billing switch stays in its column; the closing call's board head at 380px and under (+0.04em).",
+        "section": "typography"
+      },
+      {
+        "name": "The One Peak Rule",
+        "body": "Display type stays at or under 6rem (96px), the hero headline included, with one named exception, the page's peak: the closing call's \"All aboard.\" (to 148px). A new surface does not take its size.",
+        "section": "typography"
+      },
+      {
+        "name": "The Still Page Rule",
+        "body": "Whatever a section's script adds to the layout is in place from the page's first measure, before the script starts (each section's script starts only as the section comes near): the Workflows frame takes its pinned layout and its pin, the arrivals boards their flap cards, the Journeys tabs stand over one ticket in its place, and the crew names' Pause keeps its room. A reader who jumps ahead of the scripts (End, PageDown, the scrollbar) never sees the page move under them.",
+        "section": "layout"
       },
       {
         "name": "The Brown Shadow Rule",
-        "body": "Shadows are cast in the engraving's ink (rgba(46, 26, 14, …)), soft and offset downward. No neutral black shadow on paper, no zero-blur offset block.",
+        "body": "Shadows on paper are cast in the engraving's ink (rgba(46, 26, 14, …), written `rgb(var(--sepia-ink-rgb) / …)`), soft and offset downward. No neutral black shadow on paper, no zero-blur offset block. On Board Black the shade is black, since brown would not darken the night ground: the flap cards' drop, seam and pins, the board's foot band, and the slot the pass is printed from.",
         "section": "elevation"
       },
       {
@@ -749,22 +892,29 @@
       }
     ],
     "dos": [
-      "Do keep the footer exactly as drawn: type, columns, the viaduct, the train and its steam at the same pixels. It is the source the rest of the page answers to.",
-      "Do set every heading in Newsreader 600 on Compositor's Black (#111111) with tracking between -0.01em and -0.032em, and let at most one italic sepia word carry the emphasis.",
-      "Do draw edges as 1px inset rings at 8% or 14% ink and cast every shadow in rgba(46, 26, 14, …).",
-      "Do reach for the railway's printed matter (a ticket, a board, a slip, a station line) before a generic card when a new surface needs a container.",
-      "Do draw icons as authored SVG with a 1.5px round-capped stroke in currentColor, like the wheel, arrow, check, engine and the Platform icons.",
-      "Do give every animated piece a resting state that reads complete with no script, under reduced motion and with `?reduced`; ease out on cubic-bezier(0.16, 1, 0.3, 1).",
-      "Do theme the browser's own surfaces from the palette: selection in Engraver's Sepia with white text, a 2px sepia focus ring at 3px offset."
+      "**Do** keep the footer exactly as drawn: type, columns, the viaduct, the train and its steam at the same pixels. It is the source the rest of the page answers to.",
+      "**Do** set every heading in Newsreader 600 on Compositor's Black (#111111) (the proof line's caption heading is the one named exception) with tracking between -0.01em and -0.04em, set it in place (present at rest, never faded in), and keep it roman: the italic sepia word is rationed to the hero, the closing call and the Platform head (see the Rationed Italic Rule).",
+      "**Do** keep text that does a job at 12px or more and decorative printed codes at 11px or more, and track mono caps labels at +0.1em, closing them up only as a named exception where the room runs out.",
+      "**Do** draw edges as 1px inset rings at 8% or 14% ink and cast every shadow in rgba(46, 26, 14, …), written through the ink's channels: `rgb(var(--sepia-ink-rgb) / …)`.",
+      "**Do** reach for the railway's printed matter (a ticket, a board, a slip, a station line, a nameplate) before a generic card when a new surface needs a container.",
+      "**Do** draw icons as authored SVG with a 1.5 to 1.6px round-capped stroke in currentColor, like the wheel, arrow, check, close and engine.",
+      "**Do** print stamps and postmarks in the plate's sepia, in one of its three tints, clean as engraved line.",
+      "**Do** let a demonstration play once and then rest, and give whatever keeps moving a Pause and a rest while it is off screen.",
+      "**Do** give every animated piece a resting state that reads complete with no script, under reduced motion and with `?reduced`; ease out on cubic-bezier(0.16, 1, 0.3, 1); let only small mechanical settles overshoot, on the settle curve cubic-bezier(0.34, 1.56, 0.64, 1) (`--ease-back`: the nav's station ring, station dots and stops, the board's row lamp, a fare pick on the slip, the pass's punch and the crew ticket's punch ring, the semaphore arm's swing), never a reveal or anything the size of a panel; and time a change of state on the three duration steps: 160ms (`--dur-fast`, a stamp's ink as it lands), 320ms (`--dur`, colour, ring and background changes, a stamp's press, the pass's punch) and 900ms (`--dur-slow`, the semaphore arm's swing).",
+      "**Do** give every small control a 44px target on touch without changing how it looks.",
+      "**Do** theme the browser's own surfaces from the palette: selection in Engraver's Sepia with white text, a 2px sepia focus ring at 3px offset, and Lamp Amber for focus on Board Black."
     ],
     "donts": [
-      "Don't put a label, eyebrow or kicker above a heading, in mono or otherwise; the heading carries its own weight.",
-      "Don't number sections or menu entries (01, 02, 03) unless the order itself is information the reader needs.",
-      "Don't add a second accent hue on paper, or use red and green as decoration.",
-      "Don't take the board palette (Board Black, Flap Cream, Lamp Amber) off the board or the pass.",
-      "Don't set Quiet Grey (#767676) on the Warm Sheet, or Pencil Sepia (#a3836b) as text at all.",
-      "Don't use Unicode glyphs (✓, —) as icons; use the SVG symbols the page already draws. Stars lettered on a stamp or postmark are lettering, not icons.",
-      "Don't set new display type above 6rem (96px). The hero's 116px and the closing call's 148px ceilings ship today but are not a precedent."
+      "**Don't** put a label, eyebrow or kicker above a heading, in mono or otherwise; the heading carries its own weight. A station's platform code, a line's particulars and a ticket's issuer line go under the name they belong to, as on a station sign.",
+      "**Don't** number sections, menu entries or index links (01, 02, 03) unless the order itself is information the reader needs.",
+      "**Don't** add a second accent hue on paper, or use red and green as decoration (a postcard's stamp is decoration).",
+      "**Don't** take the board palette (Board Black, Flap Cream, Lamp Amber) off the board or the pass.",
+      "**Don't** set Quiet Grey (#767676) on the Warm Sheet, or Pencil Sepia (#a3836b) as text or as a mark that has to read.",
+      "**Don't** use Unicode glyphs (✓, —, ×, ★) as icons or ornaments; use the SVG symbols the page already draws. A stamp's stars are drawn into its roundel.",
+      "**Don't** set display type above 6rem (96px). The closing call's 148px is the one named peak, not a precedent.",
+      "**Don't** distress a stamp: no speckle, no turbulence filter, no worn-ink mask.",
+      "**Don't** set a label-only word (a `dt` term, a fact's name, a fare's value) in mono caps; mono is for what the railway prints in type.",
+      "**Don't** let an app mock or a cursor tour loop on its own; it plays once, then rests."
     ]
   }
 }

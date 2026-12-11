@@ -1,5 +1,10 @@
 # Meridian — brief for everyone building a part of the page
 
+> Kept from the original (`meridian/`): the brief its sections were built to. Paths and URLs below are the
+> original's; in this copy read `meridian-impeccable/` and http://localhost:4321/meridian-impeccable/. The toolkit,
+> attributes, tokens and classes are listed as this copy has them now. Where this brief and `PRODUCT.md` or
+> `DESIGN.md` differ, those two govern.
+
 Meridian is a (fictional) project-management product: **"The scenic route to shipped work. Plan, track, and deliver
 from station to station."** The page grows out of one footer shot (built: `src/sections/99-footer.html`,
 `src/css/99-footer.css`, `js/footer.js`, `js/engraving.js`): white paper, a wheel mark and a lowercase serif wordmark,
@@ -42,11 +47,12 @@ meridian/
 
 ## The shared toolkit
 
-`js/core.js` (same API as Lansen's): `calm` (reduced motion: no animation at all, everything at rest — ALWAYS
-honour it), `fine` (hover-capable pointer), `gsap`, `ScrollTrigger`, `SplitText` (may be null — guard), `lenis`,
-`scrollTo(target, {offset})`, `loop(fn)`, `loopWhileVisible(el, fn(t, dt), rootMargin)` (**every** continuous
-animation goes through these), `onScreen(el, cb)`, `once(el, fn)`, `pointer`, `split(el, type)`, `countUp(el, to,
-opts)`, `clamp lerp map smooth damp`, `$ $$`, `emit/on` (event bus).
+`js/core.js`: `calm` (reduced motion: no animation at all, everything at rest — ALWAYS honour it), `fine`
+(hover-capable pointer), `gsap` and `ScrollTrigger` (either may be null, and `ScrollTrigger` always is under `calm` —
+guard), `lenis`, `scrollTo(target, {offset})`, `loop(fn)`, `loopWhileVisible(el, fn(t, dt), rootMargin)` (**every**
+continuous animation goes through these), `onScreen(el, cb)`, `once(el, fn)`, `pointer`, `clamp lerp smooth damp`,
+`$ $$`, `emit/on` (event bus). There is no SplitText (it is not in `vendor/`) and no `split()` or `countUp()`:
+headings are set in place and never split or animated, and figures are printed, not counted up.
 
 `js/flap.js`: `new Flap(el, { length, align })` → `set(text, { delay, stagger, speed })` (a split-flap display; dark
 cards by default, `.flap--paper` on the element for light cards; size with `--flap-h`). Under `calm` it lands at once.
@@ -56,29 +62,32 @@ rail, turn, {lw})` (the footer's train, 640u long, `TRAIN` has its geometry), `d
 `class Steam` (`emit(x, y, {vx, vy, size, kind})`, `update(dt)`, `draw(ctx, {lw})`). Draw in u with
 `ctx.setTransform(k,0,0,k,0,0)` where k = scale × dpr. Use these if your section shows the engine or steam.
 
-Page-wide attributes (already wired): `data-reveal` (fades up on entering; `="fade"`), `data-reveal-stagger="0.08"`
-on a parent, `data-split` on a title (lines rise), `data-magnetic` on a button, `data-cursor="Label"` (the cursor
-shows that label), `data-cursor-dark` on dark areas. **Calls to action:** `data-open="ticket"` opens the Get-a-ticket
-(sign-up) dialog — add `data-plan="single|season|charter"` on it or a parent to preselect a plan;
-`data-open="signin"` opens Sign in. There is no other page and no backend.
+Page-wide attributes (already wired): `data-reveal` (fades up on entering; `="fade"`), `data-reveal-stagger="0.08"` on
+a parent, `data-split` on a section title (a marker only: the title is set in place, present at rest and never
+animated, and `core.js` keeps a reader's place on it as one block when the width changes), `data-magnetic` on a
+button, `data-cursor="Label"` (the cursor shows that label), `data-cursor-dark` on dark areas. **Calls to action:**
+`data-open="ticket"` opens the Get-a-ticket (sign-up) dialog — add `data-plan="single|season|charter"` on it or a
+parent to preselect a plan; `data-open="signin"` opens Sign in. There is no other page and no backend.
 
 CSS (`src/css/00-tokens.css`, `01-base.css`): colours `--paper #fff`, `--paper-2` (warm sheet, use `.section--warm`),
 `--paper-3`, `--paper-4`, `--ink #111`, `--ink-2`, `--text`, `--link`, `--muted` (AA), `--quiet`, `--faint`
 (decorative only), `--line`, `--line-strong`, `--hairline`; engraving ink `--sepia #4a2d1b`, `--sepia-ink`,
 `--sepia-2`, `--sepia-3`, `--sepia-4`, `--sepia-wash`, `--sepia-tint`; board `--board`, `--board-2`, `--flap`,
 `--flap-dim`, `--amber`; signals `--signal` (red: live, delayed — the only red), `--signal-soft`, `--go` (green: on
-time, shipped), `--go-soft`. Type `--serif` Newsreader (variable 400–800 + italic; headings 600, italic 500 sepia
-for the one accent word), `--sans` Inter, `--mono` JetBrains Mono (labels, times, codes). Classes: `.container`
-(1058 — the footer's frame), `.container--wide` (1240), `.section` (+ `.section--warm`), `.section-head`
-(+ `--center`, `--split`), `.eyebrow` (mono uppercase with a little rail motif), `.title` (h2), `.title-s`, `.h3`,
-`.lede`, `.body`, `.small`, `.mono`, `.tnum`, `.btn` + `.btn--ink` (main action), `.btn--line`, `.btn--paper`, sizes
-`--lg --sm --block`, `.btn__arrow` (`<svg class="btn__arrow"><use href="#arrow"/></svg>`), `.roll` (label that
-rolls: `<span class="roll"><span>Text</span><span aria-hidden="true">Text</span></span>`), `.link`, `.chip`, `.dot`
-(+`--live`), `.kbd`, `.card`, forms `.field .field__label .input .field__error`, `.visually-hidden`. SVG symbols in
-the page: `#wheel` (the mark), `#arrow`, `#check`, `#engine` (a small side-on engine, 40×20). Radii `--r-xs 4 / --r-sm
-6 / --r 10 / --r-lg 14 / --r-xl 20`; shadows `--shadow-sm/--shadow/--shadow-lg` (warm); `--ease-out`,
-`--ease-in-out`, `--ease-back`; `--dur-fast/--dur/--dur-slow`. Breakpoints: 1100, 860, 720, 560, 380. Flawless from
-**360px to 1920px**, no horizontal overflow at any width.
+time, shipped), `--go-soft`; lit on a board, `--go-board` and `--signal-board`; the ink of every engraving
+`--engrave`; an ink at part strength from its channels, `rgb(var(--sepia-ink-rgb) / 0.2)` (also `--sepia-rgb`,
+`--flap-rgb`, `--signal-rgb`). Type `--serif` Newsreader (variable 400–800 + italic; headings 600, italic 500 sepia
+for the one accent word), `--sans` Inter, `--mono` JetBrains Mono (labels, times, codes). Classes: `.container` (1058
+— the footer's frame), `.container--wide` (1240), `.section` (+ `.section--warm`), `.section-head` (+ `--center`,
+`--split`; no eyebrow or kicker above a heading), `.title` (h2), `.title-s`, `.h3`, `.lede`, `.body`, `.small`,
+`.mono`, `.tnum`, `.btn` + `.btn--ink` (main action), `.btn--line`, sizes `--lg --sm --block`, `.btn__arrow` (`<svg
+class="btn__arrow"><use href="#arrow"/></svg>`), `.roll` (label that rolls: `<span class="roll"><span>Text</span><span
+aria-hidden="true">Text</span></span>`), `.link`, `.chip`, `.dot` (+`--live`), `.hold` (the Pause for anything that
+keeps moving), `.card`, forms `.field .field__label .input .field__error`, `.visually-hidden`. SVG symbols in the
+page: `#wheel` (the mark), `#arrow`, `#check`, `#engine` (a small side-on engine, 40×20). Radii `--r-xs 4 / --r-tag 5
+/ --r-sm 6 / --r 10 / --r-lg 14 / --r-xl 20 / --r-pill 999`; shadows `--shadow-sm/--shadow/--shadow-lg` (warm);
+`--ease-out`, `--ease-in-out`, `--ease-back`; `--dur-fast/--dur/--dur-slow`. Breakpoints: 1100, 860, 720, 560, 380.
+Flawless from **360px to 1920px**, no horizontal overflow at any width.
 
 ## The design language
 

@@ -209,4 +209,32 @@ export default function init(root) {
     }, "0px");
   }
   select(selected, false);
+
+  // ── a phone's index: two columns while every name keeps to one line, one column where one would break ──
+  // (a narrow phone, or text set wider by the reader). Each name is measured as one line would set it, against the
+  // room a two-column row would give it, so the choice holds steady either way.
+  const list = $(".integrations__stations", root);
+  if (list && "ResizeObserver" in window) {
+    const fit = () => {
+      const cs = getComputedStyle(list);
+      if (cs.display !== "grid") return list.classList.remove("is-single");
+      const inner = list.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const half = (inner - (parseFloat(cs.columnGap) || 0)) / 2;
+      let need = 0;
+      for (const b of buttons) {
+        const bs = getComputedStyle(b);
+        const tracks = bs.gridTemplateColumns.split(" ").map(parseFloat);
+        const name = $(".integrations__name", b);
+        if (tracks.length !== 3 || !name) continue;
+        const r = document.createRange();
+        r.selectNodeContents(name);
+        const text = [...r.getClientRects()].reduce((sum, q) => sum + q.width, 0);
+        const rest = tracks[0] + tracks[2] + 2 * (parseFloat(bs.columnGap) || 0) + parseFloat(bs.paddingLeft) + parseFloat(bs.paddingRight);
+        need = Math.max(need, text + rest);
+      }
+      list.classList.toggle("is-single", need > half + 0.5);
+    };
+    new ResizeObserver(fit).observe(list);
+    document.fonts?.ready.then(fit);
+  }
 }

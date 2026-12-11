@@ -35,6 +35,12 @@
 .cta__fine {
   margin-top: -6px;
 }
+/* on a phone the closing call's buttons take the full width, as the hero's do */
+@media (max-width: 560px) {
+  .cta__actions .btn {
+    width: 100%;
+  }
+}
 
 /* the departures board: one row, dark, with flaps */
 .cta__board {
@@ -60,7 +66,7 @@
 .cta__board-head {
   margin-bottom: 10px;
   padding-bottom: 8px;
-  border-bottom: 1px solid rgba(243, 232, 210, 0.12);
+  border-bottom: 1px solid rgb(var(--flap-rgb) / 0.12);
   font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -319,8 +325,27 @@
   }
 }
 /* the board's authored time (10:15, in 07:00) is the rest pose for a page without scripts; with one, it stays unseen
-   until the flaps take over (or, should the script not arrive, until the page gives up waiting for it) */
+   until the flaps take over (or, should the script not arrive, until the page gives up waiting for it). The section's
+   module starts as it comes near (main.js): until then it is [data-waiting] */
 .js:not(.is-ready) .cta__time:not(.flap),
-.js:not(.is-ready) .cta__count:not(.flap) {
+.js:not(.is-ready) .cta__count:not(.flap),
+.js .cta[data-waiting] .cta__time:not(.flap),
+.js .cta[data-waiting] .cta__count:not(.flap) {
   visibility: hidden;
+}
+/* and while it waits, each unseen time already takes the box its five flaps will (12-flap.css: a row of cards
+   var(--flap-h) high on the baseline of a line set solid), so nothing on the page moves when they arrive, not even for
+   a reader who has jumped to the foot of the page before the section started */
+.js .cta[data-waiting] .cta__time:not(.flap),
+.js .cta[data-waiting] .cta__count:not(.flap) {
+  display: inline-block;
+  vertical-align: middle;
+  min-width: calc(var(--flap-h, 30px) * 0.68 * 5 + 8px);
+  line-height: 1;
+}
+.js .cta[data-waiting] .cta__time:not(.flap)::before,
+.js .cta[data-waiting] .cta__count:not(.flap)::before {
+  content: "";
+  display: inline-block;
+  height: var(--flap-h, 30px);
 }

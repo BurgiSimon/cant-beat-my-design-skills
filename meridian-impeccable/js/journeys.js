@@ -8,6 +8,29 @@ import { Flap } from "./flap.js";
 
 const SHAPES = ["round", "diamond", "star"];
 
+// The arrivals board's flaps are built at boot (main.js calls prepare before the page is first measured), not when the
+// module starts as the section comes near: their cards are a little taller than the figures' plain type, and a reader
+// who has jumped past the section meanwhile would see the page move by the difference. Until the board is seen, they
+// stand blank (under reduced motion, at their figures).
+const boards = new WeakMap();
+const flapsOf = (board) => {
+  if (!boards.has(board))
+    boards.set(
+      board,
+      $$("[data-flap]", board).map((el) => {
+        const value = el.textContent.trim();
+        const flap = new Flap(el, { length: value.length });
+        if (!calm) flap.set("", { instant: true });
+        return { value, flap };
+      }),
+    );
+  return boards.get(board);
+};
+export function prepare(root) {
+  const board = $("[data-board]", root);
+  if (board) flapsOf(board);
+}
+
 export default function init(root) {
   const tabs = $$('[role="tab"]', root);
   const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
@@ -179,7 +202,7 @@ export default function init(root) {
         gsap.fromTo(
           stamp,
           { opacity: 0, scale: 1.5, rotation: -4 },
-          { opacity: 0.86, scale: 1, rotation: -12, duration: 0.42, delay: 0.12, ease: "back.out(2.2)", clearProps: "transform,opacity" },
+          { opacity: 1, scale: 1, rotation: -12, duration: 0.42, delay: 0.12, ease: "back.out(2.2)", clearProps: "transform,opacity" },
         );
       }
     });
@@ -188,12 +211,8 @@ export default function init(root) {
   // ── the arrivals board ──
   const board = $("[data-board]", root);
   if (!board) return;
-  const flaps = $$("[data-flap]", board).map((el) => {
-    const value = el.textContent.trim();
-    return { value, flap: new Flap(el, { length: value.length }) };
-  });
+  const flaps = flapsOf(board);
   if (!calm) {
-    flaps.forEach(({ flap }) => flap.set("", { instant: true }));
     once(
       board,
       () => flaps.forEach(({ flap, value }, i) => flap.set(value, { delay: 0.15 + i * 0.22, stagger: 0.05, speed: 0.06, maxSteps: 12 })),

@@ -41,12 +41,14 @@
   box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--ink);
   cursor: pointer;
-  transition: box-shadow var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out), background-color var(--dur);
+  transition: box-shadow var(--dur) var(--ease-out), background-color var(--dur);
 }
 .postcards__nav svg {
   width: 17px;
   height: 17px;
-  transition: transform 0.45s var(--ease-out);
+  transition:
+    transform 0.45s var(--ease-out),
+    opacity var(--dur) var(--ease-out);
 }
 .postcards__nav[data-prev] svg {
   transform: scaleX(-1);
@@ -64,12 +66,14 @@
   outline: 2px solid var(--sepia);
   outline-offset: 2px;
 }
+/* at the end of the row the arrow dims, not the button: a disabled arrow that still takes focus keeps its focus ring
+   at full strength */
 .postcards__nav[aria-disabled="true"] {
-  opacity: 0.4;
   cursor: default;
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .postcards__nav[aria-disabled="true"] svg {
+  opacity: 0.4;
   transform: none;
 }
 .postcards__nav[data-prev][aria-disabled="true"] svg {
@@ -163,11 +167,11 @@
     radial-gradient(90% 70% at 100% 100%, rgba(216, 198, 180, 0.14), transparent 60%),
     #fffcf6;
   box-shadow:
-    inset 0 0 0 1px rgba(74, 45, 27, 0.07),
+    inset 0 0 0 1px rgb(var(--sepia-rgb) / 0.07),
     inset 0 0 36px rgba(216, 198, 180, 0.22),
-    0 1px 1px rgba(46, 26, 14, 0.08),
-    0 12px 24px -14px rgba(46, 26, 14, 0.3),
-    0 36px 60px -36px rgba(46, 26, 14, 0.32);
+    0 1px 1px rgb(var(--sepia-ink-rgb) / 0.08),
+    0 12px 24px -14px rgb(var(--sepia-ink-rgb) / 0.3),
+    0 36px 60px -36px rgb(var(--sepia-ink-rgb) / 0.32);
   translate: 0 0;
   transition: translate 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
 }
@@ -189,7 +193,7 @@
   flex-direction: column;
   gap: 18px;
   padding-right: 26px;
-  border-right: 1px solid rgba(74, 45, 27, 0.2);
+  border-right: 1px solid rgb(var(--sepia-rgb) / 0.2);
 }
 .postcard__kicker {
   display: flex;
@@ -241,7 +245,7 @@
   position: relative;
   align-self: flex-end;
   display: block;
-  filter: drop-shadow(0 0 0.5px rgba(74, 45, 27, 0.45)) drop-shadow(0 1.5px 1.5px rgba(46, 26, 14, 0.18));
+  filter: drop-shadow(0 0 0.5px rgb(var(--sepia-rgb) / 0.45)) drop-shadow(0 1.5px 1.5px rgb(var(--sepia-ink-rgb) / 0.18));
   rotate: 2deg;
 }
 /* sized in whole 7px teeth so the perforation meets itself at the corners */
@@ -286,7 +290,7 @@
 }
 .postcard__address span {
   padding: 8px 0 4px 4px;
-  border-bottom: 1px solid rgba(74, 45, 27, 0.28);
+  border-bottom: 1px solid rgb(var(--sepia-rgb) / 0.28);
 }
 
 /* ── smaller screens: the address side folds away, the stamp stays in its corner ── */

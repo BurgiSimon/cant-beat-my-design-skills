@@ -49,6 +49,18 @@ export default function init(root) {
 
   // ── state for the controls ──
   let shownIndex = -1;
+  // the card the row has come to rest on is said once, politely ("Postcard 3 of 6"): the printed count is hidden
+  // from assistive tech, and a step with Previous or Next would otherwise move the row in silence
+  const status = $("[data-count-status]", root);
+  let said = 0;
+  let sayId = 0;
+  const say = (i) => {
+    clearTimeout(sayId);
+    sayId = setTimeout(() => {
+      if (status && i !== said) status.textContent = `Postcard ${i + 1} of ${items.length}`;
+      said = i;
+    }, 350);
+  };
   function paint() {
     const x = scroller.scrollLeft;
     const m = max();
@@ -56,6 +68,7 @@ export default function init(root) {
     next?.setAttribute("aria-disabled", String(x >= m - 2));
     const i = x >= m - 2 ? items.length - 1 : nearest();
     if (i !== shownIndex && count) count.textContent = String(i + 1).padStart(2, "0");
+    if (i !== shownIndex && shownIndex >= 0) say(i);
     shownIndex = i;
     progress?.style.setProperty("--p", (0.18 + 0.82 * (m > 0 ? x / m : 1)).toFixed(3));
   }
