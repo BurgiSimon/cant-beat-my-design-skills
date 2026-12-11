@@ -705,6 +705,55 @@ TRACES.fieldnote = (() => {
   };
 })();
 
+// Loggia: five rooms deep at the pointer. An enfilade of doorways in the shape of its arch's opening, each one a room
+// further back, smaller and fainter, the far ones lagging behind a move the way far planes do; the floor's two lines
+// run back through them to the last door, where the lights are on. Lit with no pointer on it, the visitor wanders.
+TRACES.loggia = (() => {
+  const at = { x: 0, y: 0, on: false, vx: 0, vy: 0 };
+  const rooms = [];
+  const N = 5;
+  // an arch-topped opening: x the centre, y the floor, w its width, h its height to the crown
+  const door = (x, y, w, h) => {
+    const sp = y - h + w / 2;
+    g.moveTo(x - w / 2, y); g.lineTo(x - w / 2, sp); g.arc(x, sp, w / 2, Math.PI, 0); g.lineTo(x + w / 2, y);
+  };
+  return {
+    reset() { at.on = false; rooms.length = 0; },
+    draw(r, o, on, dt) {
+      if (o < 0.01) return false;
+      const want_ = on && inside(r, ptr) ? ptr : { x: r.left + r.width * (0.5 + 0.26 * Math.sin(clock * 0.31)), y: r.top + r.height * (0.56 + 0.1 * Math.sin(clock * 0.49)) };
+      if (!at.on) { at.x = want_.x; at.y = want_.y; at.on = true; for (let k = 0; k < N; k++) rooms[k] = { x: at.x, y: at.y }; }
+      const ease = 1 - Math.exp(-dt * 7);
+      at.x += (want_.x - at.x) * ease; at.y += (want_.y - at.y) * ease;
+      // each room further back follows more slowly: true parallax, the near door with the hand, the far one behind
+      rooms.forEach((p, k) => { const e = 1 - Math.exp(-dt * (9 - k * 1.5)); p.x += (at.x - p.x) * e; p.y += (at.y - p.y) * e; });
+      within(r);
+      const W0 = Math.min(r.width, r.height) * 0.3; const H0 = W0 * 1.7;
+      const shapes = rooms.map((p, k) => {
+        const s = 0.7 ** k; const cx = r.left + r.width / 2;
+        // the far rooms drift toward the card's middle as well: the vanishing point
+        const x = p.x + (cx - p.x) * k * 0.06; const y = p.y + H0 * 0.42 - (H0 * (1 - s)) * 0.42;
+        return { x, y, w: W0 * s, h: H0 * s, a: (1 - k * 0.16) * o };
+      });
+      // the floor: two lines from the near door's feet back through every door to the last
+      g.beginPath();
+      for (const side of [-1, 1]) shapes.forEach((d, k) => (k ? g.lineTo : g.moveTo).call(g, d.x + (side * d.w) / 2, d.y));
+      g.strokeStyle = `rgb(${INK} / ${(0.22 * o).toFixed(3)})`; g.stroke();
+      // the last room is lit: a soft gesso glow fills its door
+      const last = shapes[N - 1];
+      g.beginPath(); door(last.x, last.y, last.w, last.h); g.closePath();
+      g.fillStyle = `rgb(242 239 232 / ${(0.5 * o).toFixed(3)})`; g.fill();
+      for (let k = N - 1; k >= 0; k--) {
+        const d = shapes[k];
+        g.beginPath(); door(d.x, d.y, d.w, d.h);
+        g.strokeStyle = `rgb(${INK} / ${(0.85 * d.a).toFixed(3)})`; g.stroke();
+      }
+      g.restore();
+      return true;
+    },
+  };
+})();
+
 function within(r) { g.save(); g.beginPath(); g.roundRect(r.left, r.top, r.width, r.height, 14); g.clip(); }
 
 function draw(dt) {

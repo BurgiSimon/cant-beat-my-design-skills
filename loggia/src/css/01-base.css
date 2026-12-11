@@ -1,0 +1,797 @@
+/* Loggia — base: reset, type, layout and the shared components every room uses. A gallery's furniture: square
+   corners, hairlines, labels hung on one eye line. The only curve on the page is the arch's opening; the only circles
+   are the moon and the red dot. Each room paints its own wall (data-room, 00-tokens.css). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 8px);
+  background: var(--klein); /* the first paint is the entrance's blue, before a byte of the painting is in */
+  scrollbar-color: color-mix(in srgb, var(--ink-black) 45%, transparent) var(--gesso);
+  scrollbar-width: thin;
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+body {
+  margin: 0;
+  background: var(--gesso);
+  color: var(--ink);
+  font-family: var(--f-text);
+  font-size: var(--t-body);
+  line-height: 1.55;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+p,
+h1,
+h2,
+h3,
+h4,
+figure,
+blockquote,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+}
+ul[role="list"],
+ol[role="list"] {
+  list-style: none;
+  padding: 0;
+}
+:where(h1, h2, h3, h4) {
+  font-weight: 400;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+::selection {
+  background: var(--ink);
+  color: var(--wall);
+}
+/* the fallback ring; the shell draws four corner marks round the focused control instead where it can (05-chrome) */
+:focus-visible {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 3px;
+}
+:is(main, section, footer, article)[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* ── a room: its own wall and ink; the room's tokens cascade to everything inside it ── */
+[data-room] {
+  background: var(--wall);
+  color: var(--ink);
+}
+.room {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(96px, 12vw, 184px);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip {
+  position: fixed;
+  top: max(12px, var(--safe-t));
+  left: max(12px, var(--safe-l));
+  z-index: 400;
+  padding: 14px 18px;
+  background: var(--gesso);
+  color: var(--ink-black);
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: translateY(-180%);
+  transition: transform var(--dur-ui) var(--ease-ui);
+}
+.skip:focus-visible {
+  transform: none;
+  outline-color: var(--ink-black);
+}
+
+/* ── layout: one 1440 measure, twelve columns ── */
+.wrap {
+  width: 100%;
+  max-width: calc(var(--max) + var(--margin) * 2);
+  margin-inline: auto;
+  padding-inline: max(var(--margin), var(--safe-l) + 12px) max(var(--margin), var(--safe-r) + 12px);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+}
+
+/* a room's head: where it is (eyebrow), what it is called, one line from the curator, and the wall label hung on the
+   right at the same eye line in every room. Sections may lay out their own, but start from this. */
+.room-head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: 24px;
+  align-items: end;
+  margin-bottom: clamp(48px, 6vw, 88px);
+}
+.room-head > .eyebrow {
+  grid-column: 1 / -1;
+}
+.room-head > .room-title {
+  grid-column: 1 / span 8;
+}
+.room-head > .wall-text {
+  grid-column: 1 / span 6;
+}
+.room-head > .label {
+  grid-column: 10 / -1;
+  grid-row: 2 / span 2;
+  justify-self: end;
+  align-self: end;
+}
+@media (max-width: 900px) {
+  .room-head > :is(.room-title, .wall-text, .label) {
+    grid-column: 1 / -1;
+  }
+  .room-head > .label {
+    grid-row: auto;
+    justify-self: start;
+  }
+}
+
+/* ── type ── */
+.hero-title {
+  font-family: var(--f-display);
+  font-weight: 300;
+  font-size: var(--t-hero);
+  line-height: 0.86;
+  letter-spacing: -0.03em;
+  font-feature-settings: "kern", "liga", "dlig";
+}
+.room-title {
+  font-family: var(--f-display);
+  font-weight: 300;
+  font-size: var(--t-room);
+  line-height: 0.92;
+  letter-spacing: -0.022em;
+}
+/* the one italic word a room's title is allowed (never coloured: italic is the emphasis) */
+:is(.hero-title, .room-title, .display-s) em {
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.display-s {
+  font-family: var(--f-display);
+  font-weight: 300;
+  font-size: var(--t-display-s);
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+/* the curator's one line: wry, short, never a lecture */
+.wall-text {
+  font-family: var(--f-text);
+  font-size: var(--t-lede);
+  line-height: 1.42;
+  max-width: 30em;
+  color: var(--ink);
+}
+.wall-text--small {
+  font-size: var(--t-body);
+  line-height: 1.55;
+  max-width: 34em;
+}
+.body {
+  font-size: var(--t-body);
+  line-height: 1.6;
+  max-width: 36em;
+}
+.small {
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.muted {
+  color: var(--muted);
+}
+.mono {
+  font-family: var(--f-mono);
+  font-size: var(--t-mono);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* the eyebrow: where you are. Condensed capitals; a guide number in mono may lead it */
+.eyebrow {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  font: 600 var(--t-label) / 1.3 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.eyebrow .mono,
+.eyebrow__no {
+  font: 500 var(--t-mono) / 1 var(--f-mono);
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+/* a caps label for controls and captions */
+.caps {
+  font: 600 var(--t-label) / 1.3 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ── the wall label (a tombstone): number, title in italic, the facts, a guide number. Hung, not floated: a hairline
+   card a shade off the wall. A red dot sits in its corner once the work has been taken home. ── */
+.label {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  width: min(100%, 300px);
+  padding: 16px 18px 15px;
+  background: color-mix(in srgb, var(--ink) 4%, var(--wall));
+  box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.label__no {
+  font: 500 var(--t-mono) / 1 var(--f-mono);
+  color: var(--muted);
+}
+.label__title {
+  font-family: var(--f-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.05;
+  letter-spacing: -0.005em;
+  margin-block: 2px 4px;
+}
+.label__meta {
+  color: var(--muted);
+}
+.label__guide {
+  margin-top: 6px;
+  font: 500 var(--t-mono) / 1 var(--f-mono);
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.label__guide b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.label > [data-dot] {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+/* ── the red dot: this one has gone home with someone. Hidden until the shell marks it .is-taken (core.take) ── */
+[data-dot] {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red-dot);
+  flex: none;
+  vertical-align: 0.05em;
+  scale: 0;
+  transition: scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+[data-dot].is-taken {
+  scale: 1;
+}
+
+/* a hairline rule */
+.rule {
+  height: 1px;
+  border: 0;
+  margin: 0;
+  background: var(--line);
+}
+
+/* ── buttons: square, hairline, condensed capitals, an arrow; ink wipes in from the left on hover ── */
+.btn {
+  --btn-bg: transparent;
+  --btn-fg: var(--ink);
+  --btn-line: var(--line-strong);
+  --btn-fill: var(--ink);
+  --btn-fill-fg: var(--wall);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 22px;
+  overflow: hidden;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  box-shadow: inset 0 0 0 1px var(--btn-line);
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color var(--dur-ui) var(--ease-ui), box-shadow var(--dur-ui) var(--ease-ui);
+}
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--btn-fill);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.55s var(--ease-text);
+}
+@media (hover: hover) {
+  .btn:hover {
+    color: var(--btn-fill-fg);
+    box-shadow: inset 0 0 0 1px var(--btn-fill);
+  }
+  .btn:hover::before {
+    transform: none;
+  }
+}
+.btn:active {
+  translate: 0 1px;
+}
+.btn--solid {
+  --btn-bg: var(--ink);
+  --btn-fg: var(--wall);
+  --btn-line: var(--ink);
+  --btn-fill: color-mix(in srgb, var(--ink) 80%, var(--wall));
+  --btn-fill-fg: var(--wall);
+}
+.btn--sm {
+  min-height: 36px;
+  padding: 0 14px;
+  gap: 10px;
+}
+.btn--block {
+  width: 100%;
+}
+.btn[disabled],
+.btn[aria-disabled="true"] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.btn .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: transform var(--dur-ui) var(--ease-ui);
+}
+@media (hover: hover) {
+  .btn:hover .icon--arrow {
+    transform: translateX(4px);
+  }
+  .btn:hover .icon--down {
+    transform: translateY(3px);
+  }
+}
+/* a quiet text button: a hairline under it that draws away on hover */
+.link {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size 0.5s var(--ease-text);
+}
+@media (hover: hover) {
+  .link:hover {
+    background-size: 0 1px;
+    background-position: 100% 100%;
+  }
+}
+
+/* two copies of a label: the second rolls in from below on hover */
+.roll {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: top;
+}
+.roll > span {
+  grid-area: 1 / 1;
+  transition: transform 0.55s var(--ease-text);
+}
+.roll > span + span {
+  transform: translateY(105%);
+}
+@media (hover: hover) {
+  :is(a, button):hover .roll > span:first-child {
+    transform: translateY(-105%);
+  }
+  :is(a, button):hover .roll > span + span {
+    transform: none;
+  }
+}
+
+/* icons: inline SVG on a 24 grid, 1.5 stroke, square caps */
+.icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.kbd {
+  display: inline-block;
+  min-width: 1.8em;
+  padding: 3px 6px 2px;
+  box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 -2px 0 var(--line);
+  font: 500 11px/1.3 var(--f-mono);
+  text-align: center;
+}
+
+/* ── a range: a hairline track with ticks, a square thumb; the value prints beside it in mono ── */
+.range {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+}
+.range__label {
+  font: 600 var(--t-label) / 1.2 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.range__value {
+  min-width: 5ch;
+  font: 500 var(--t-mono) / 1 var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.range input[type="range"],
+input[type="range"].range__input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  background: transparent;
+  --fill: 50%;
+}
+.range input[type="range"]::-webkit-slider-runnable-track {
+  height: 1px;
+  background: linear-gradient(var(--ink), var(--ink)) 0 0 / var(--fill) 100% no-repeat, var(--line-strong);
+}
+.range input[type="range"]::-moz-range-track {
+  height: 1px;
+  background: var(--line-strong);
+}
+.range input[type="range"]::-moz-range-progress {
+  height: 1px;
+  background: var(--ink);
+}
+.range input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6.5px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  box-shadow: 0 0 0 4px var(--wall);
+  transition: scale var(--dur-micro) var(--ease-ui);
+}
+.range input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  box-shadow: 0 0 0 4px var(--wall);
+}
+.range input[type="range"]:active::-webkit-slider-thumb {
+  scale: 1.25;
+}
+.range input[type="range"]:focus-visible {
+  outline: none;
+}
+.range input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 4px;
+}
+.range input[type="range"]:focus-visible::-moz-range-thumb {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 4px;
+}
+
+/* ── tabs: a row of names under a hairline; the selected one has a square standby lamp lit in the room's accent ── */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px 0 0;
+  margin-right: 18px;
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color var(--dur-micro) var(--ease-ui);
+}
+.tab::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  box-shadow: inset 0 0 0 1px currentColor;
+  transition: background var(--dur-ui) var(--ease-ui), box-shadow var(--dur-ui) var(--ease-ui);
+}
+.tab::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.5s var(--ease-text);
+}
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--ink);
+  }
+}
+.tab[aria-selected="true"],
+.tab[aria-pressed="true"],
+.tab:has(input:checked) {
+  color: var(--ink);
+}
+.tab[aria-selected="true"]::before,
+.tab[aria-pressed="true"]::before,
+.tab:has(input:checked)::before {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.tab[aria-selected="true"]::after,
+.tab[aria-pressed="true"]::after,
+.tab:has(input:checked)::after {
+  transform: none;
+}
+.tab input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.tab:has(input:focus-visible) {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* ── a switch (role="switch", aria-checked): a square track and a square knob ── */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.switch__track {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  flex: none;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: background var(--dur-ui) var(--ease-ui);
+}
+.switch__track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  background: var(--ink);
+  transition: transform var(--dur-ui) var(--ease-text), background var(--dur-ui) var(--ease-ui);
+}
+.switch[aria-checked="true"] .switch__track {
+  background: var(--ink);
+}
+.switch[aria-checked="true"] .switch__track::after {
+  transform: translateX(16px);
+  background: var(--wall);
+}
+
+/* ── a projected callout: a word pinned to a point on a plane (diorama.project). The JS sets translate; the dot is
+   a square, the leader a hairline. ── */
+.callout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  white-space: nowrap;
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  will-change: translate;
+}
+.callout::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  background: currentColor;
+  flex: none;
+}
+.callout__line {
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+/* a readout: a line of live figures in mono, as on an instrument */
+.readout {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font: 500 var(--t-mono) / 1.4 var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.readout b {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* ── a stage: a painting's canvas. The still (an <img> of the flattened painting) is there first and without scripts;
+   the live canvas fades in over it once it has drawn, and the still stays underneath as the fallback. ── */
+.stage {
+  position: relative;
+  overflow: hidden;
+  background: var(--wall);
+}
+.stage__still,
+.stage__canvas,
+.stage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.stage__still {
+  object-fit: cover;
+}
+.stage__canvas,
+.stage > canvas {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-ui);
+}
+.stage.is-live .stage__canvas,
+.stage.is-live > canvas {
+  opacity: 1;
+}
+.stage.is-live .stage__still {
+  visibility: hidden;
+  transition: visibility 0s 0.6s;
+}
+/* a frame's aspect: the paintings are 2048 × 1143 */
+.stage--frame {
+  aspect-ratio: 2048 / 1143;
+}
+
+/* ── reveals (reveals.js): resting visible without scripts and under reduced motion ── */
+.js:not(.is-calm) [data-reveal]:not(.is-in) {
+  opacity: 0;
+  transform: translateY(24px);
+}
+.js:not(.is-calm) [data-reveal="fade"]:not(.is-in) {
+  transform: none;
+}
+.js:not(.is-calm) [data-reveal] {
+  transition: opacity 1s var(--ease-text) var(--d, 0s), transform var(--dur-text) var(--ease-text) var(--d, 0s);
+}
+.js:not(.is-calm) [data-split]:not(.is-split) {
+  opacity: 0;
+}
+.split-line {
+  overflow: clip;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+.js:not(.is-calm) [data-draw] path:not(.is-drawn) {
+  stroke-dasharray: var(--len, 1000);
+  stroke-dashoffset: var(--len, 1000);
+}
+.js:not(.is-calm) [data-draw] path {
+  transition: stroke-dashoffset var(--draw-dur, 1.8s) var(--ease-in-out) var(--d, 0s);
+}
+.js:not(.is-calm) [data-draw] path.is-drawn {
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

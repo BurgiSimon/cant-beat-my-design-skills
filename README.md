@@ -17,6 +17,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **Lansen**, a calm workspace's hero recreated from one shot, its painted meadow brought to life in WebGL, and grown into a full landing page | [`/lansen/`](https://burgisimon.github.io/cant-beat-my-design-skills/lansen/) |
 | **Meridian**, a footer recreated from three frames (a steam train crossing an engraved viaduct), drawn and set in motion in code, and grown into the landing page it belongs to; then made twice more, after an anti-UI-slop pass and after an Impeccable pass, with one page to view any of the three or slide between two | [`/meridian/versions/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian/versions/) (all three), [`/meridian/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian/), [`/meridian-refined/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-refined/), [`/meridian-impeccable/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-impeccable/) |
 | **Fieldnote**, a print quarterly's site for its issue on weather, built round a live hero: [Lifelike Heroes](https://burgisimon.github.io/lifelike-heroes/)' Meadow, a steel word standing in a WebGL field of grass, is the issue's cover | [`/fieldnote/`](https://burgisimon.github.io/cant-beat-my-design-skills/fieldnote/) |
+| **Loggia**, an online gallery built from a folder of layered wallpapers: five paintings already cut into their planes, hung in depth in raw WebGL2, a room each | [`/loggia/`](https://burgisimon.github.io/cant-beat-my-design-skills/loggia/) |
 
 ## The picker
 
@@ -33,11 +34,13 @@ Vizen has no card: it is left out of the picker, and still published at [`/vizen
   back from the pointer, as the road streams from its car; on Lansen, iris petals in the logo's square pixels lift off
   round the pointer and drift away on the breeze over its checker; on Meridian, a length of track runs under the
   pointer and it chuffs engraved puffs of steam that billow and drift back as it moves; on Fieldnote, the pointer
-  sows grass that springs up in its wake and leans with the wind, a flower now and then, and thistledown blows off it.
+  sows grass that springs up in its wake and leans with the wind, a flower now and then, and thistledown blows off it;
+  on Loggia, an enfilade of doorways in the shape of its arch's opening recedes at the pointer, five rooms deep, the
+  far ones lagging behind a move as far planes do, and the lights are on in the last.
 - **Choose one** and the card grows to fill the screen, its still giving way to the colour that site paints
   first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of UnoRouter,
   OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog, Meridian's white paper,
-  the dark field Fieldnote's cover is first typed on.
+  the dark field Fieldnote's cover is first typed on, the Klein blue of Loggia's threshold sky.
   The site's own entrance then plays from there, so the move from picker to site has no seam.
 - While the cards fit the screen they stand in the middle. With more sites than fit, the line becomes
   endless: it drifts when left alone, and the wheel, a drag or the arrow keys move it.
@@ -288,6 +291,7 @@ meridian/              separate project, published under /meridian/ (its README,
 meridian-refined/      Meridian after an anti-slop pass, published under /meridian-refined/ (README, CONTRACT, src/, tools/ stay behind)
 meridian-impeccable/   Meridian after an Impeccable pass, published under /meridian-impeccable/ (README, PRODUCT, DESIGN, .impeccable/, src/, tools/ stay behind)
 fieldnote/             separate project, published under /fieldnote/ (its README, src/ and tools/ stay behind)
+loggia/                separate project, published under /loggia/ (its README, src/ and tools/ stay behind)
 ```
 
 ## Deploy
@@ -345,10 +349,16 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   [Mona Sans](https://github.com/github/mona-sans) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL
   Open Font License, licences in `fieldnote/assets/fonts/`); [three.js](https://threejs.org) (MIT), cut down to what it
   uses; GSAP with ScrollTrigger and SplitText, and Lenis (MIT), vendored.
+- Loggia: its five paintings come from a folder of layered wallpapers, each already cut into its planes (their painter
+  is unknown; check the source's licence before using them commercially); [Cormorant](https://github.com/CatharsisFonts/Cormorant),
+  [Instrument Sans](https://github.com/Instrument/instrument-sans) and [DM Mono](https://github.com/googlefonts/dm-mono)
+  (SIL Open Font License, licences in `loggia/assets/fonts/`); GSAP with ScrollTrigger and SplitText, and Lenis (MIT),
+  vendored; the planes are drawn by a small WebGL2 engine of its own.
 - Mist, its customers, people, quotes and numbers are fictional, and its footer says so. The hero's backers are
   two of the other fictional sites here, UnoRouter and AsterPay, linked to theirs. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are
   illustrative and simulated. OFFFORM, its products, prices, people and run club are fictional too, and so are OQURO,
   its numbers and its threats. Crestora, its people, customers, apps, prices and numbers are fictional, and so are Lansen, its people,
-  its products and its numbers, Meridian, its crews, people, quotes, prices and numbers, and Fieldnote, its
-  people, issues and prices (the weather, the sky and the science in it are real).
+  its products and its numbers, Meridian, its crews, people, quotes, prices and numbers, Fieldnote, its
+  people, issues and prices (the weather, the sky and the science in it are real), and Loggia, its curator, conservator
+  and edition (the planes, and the share of each never seen from the front, are measured from the files).

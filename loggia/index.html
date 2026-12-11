@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en-GB" class="no-js" data-room="entrance">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Loggia — Five Rooms Deep</title>
+  <meta name="description" content="Loggia is a small gallery that opens on your screen. Its show, Five Rooms Deep, takes five paintings apart into their planes and hangs them in depth: walk into each, look behind it, take one home. Admission free. Always open." />
+  <meta name="theme-color" content="#0a2fb4" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="canonical" href="{{SITE_URL}}/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{{SITE_URL}}/" />
+  <meta property="og:title" content="Loggia — Five Rooms Deep" />
+  <meta property="og:description" content="Five paintings, taken apart and hung in depth. Walk in. Admission free, always open." />
+  <meta property="og:image" content="{{SITE_URL}}/assets/img/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/cormorant-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/instrument-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/dm-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/scenes/arch-still-l.webp" as="image" type="image/webp" media="(min-width: 761px)" />
+  <link rel="preload" href="assets/scenes/arch-still-s.webp" as="image" type="image/webp" media="(max-width: 760px)" />
+  <link rel="stylesheet" href="vendor/lenis.css" />
+  <link rel="stylesheet" href="css/loggia.css?v={{VERSION}}" />
+  <script>
+    // Scripts will run: the page may hide what they are about to animate. A repeat visit in this tab, a deep link and
+    // reduced motion skip the preloader.
+    (function (h) {
+      h.className = h.className.replace("no-js", "js");
+      try { if (sessionStorage.getItem("loggia:seen")) h.classList.add("is-repeat"); } catch (e) {}
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]reduced/.test(location.search)) h.classList.add("is-calm");
+      if (location.hash.length > 1) h.classList.add("is-repeat", "is-deep");
+      // if the scripts never get there, show the page anyway (the entrance cancels this once its preloader is running)
+      window.__loggiaFallback = setTimeout(function () { h.classList.add("is-ready"); }, 7000);
+    })(document.documentElement);
+  </script>
+  <script defer src="vendor/gsap.min.js"></script>
+  <script defer src="vendor/ScrollTrigger.min.js"></script>
+  <script defer src="vendor/SplitText.min.js"></script>
+  <script defer src="vendor/lenis.min.js"></script>
+  <script type="module" src="js/main.js?v={{VERSION}}"></script>
+  <!-- the modules the first screen needs, fetched at once rather than one after another -->
+  <link rel="modulepreload" href="js/core.js" />
+  <link rel="modulepreload" href="js/ui.js" />
+  <link rel="modulepreload" href="js/header.js" />
+  <link rel="modulepreload" href="js/reveals.js" />
+  <link rel="modulepreload" href="js/entrance.js" />
+  <link rel="modulepreload" href="js/diorama.js" />
+  <link rel="modulepreload" href="js/scenes.js" />
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"ExhibitionEvent","name":"Five Rooms Deep","description":"Five paintings, taken apart into their planes and hung in depth.","isAccessibleForFree":true,"eventAttendanceMode":"https://schema.org/OnlineEventAttendanceMode","location":{"@type":"VirtualLocation","name":"Loggia","url":"{{SITE_URL}}/"},"organizer":{"@type":"Organization","name":"Loggia"}}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the rooms</a>
+
+  <!-- SHELL: the header with its mini plan, the Plan overlay, the cursor, the focus marks, the toast. Owned by the shell
+       agent; sections never edit this file. (The preloader belongs to the entrance: sections/20-entrance.html.) -->
+  <header class="header" data-header>
+    <a class="header__brand" href="#entrance" aria-label="Loggia, back to the entrance">Loggia</a>
+    <nav class="header__plan" aria-label="The rooms">
+      <a href="#noon" data-nav="noon">Room I</a>
+      <a href="#above" data-nav="above">Room II</a>
+      <a href="#print" data-nav="print">Room III</a>
+      <a href="#reach" data-nav="reach">Room IV</a>
+    </nav>
+    <a class="header__take" href="#take">Take one home</a>
+  </header>
+
+  <main id="main">
+<!-- Entrance — the threshold (the arch). SHELL agent. Placeholder: the section's agent replaces this file. -->
+<section class="room" id="entrance" data-room="entrance" data-module="entrance" aria-labelledby="entrance-title">
+  <div class="wrap">
+    <h2 class="room-title" id="entrance-title">Entrance</h2>
+  </div>
+</section>
+<!-- The hang — eighteen planes on their wires. Placeholder: the section's agent replaces this file. -->
+<section class="room" id="hang" data-room="hang" data-module="hang" aria-labelledby="hang-title">
+  <div class="wrap">
+    <h2 class="room-title" id="hang-title">The hang</h2>
+  </div>
+</section>
+<!-- Room I — Noon (the valley). Placeholder: the section's agent replaces this file. -->
+<section class="room" id="noon" data-room="noon" data-module="noon" aria-labelledby="noon-title">
+  <div class="wrap">
+    <h2 class="room-title" id="noon-title">Room I</h2>
+  </div>
+</section>
+<!-- Room II — Above (the astronaut). Placeholder: the section's agent replaces this file. -->
+<section class="room" id="above" data-room="above" data-module="above" aria-labelledby="above-title">
+  <div class="wrap">
+    <h2 class="room-title" id="above-title">Room II</h2>
+  </div>
+</section>
+<!-- Room III — Winter Print (Fuji). Placeholder: the section's agent replaces this file. -->
+<section class="room" id="print" data-room="print" data-module="print" aria-labelledby="print-title">
+  <div class="wrap">
+    <h2 class="room-title" id="print-title">Room III</h2>
+  </div>
+</section>
+<!-- Room IV — The Reach (the figure). Placeholder: the section's agent replaces this file. -->
+<section class="room" id="reach" data-room="reach" data-module="reach" aria-labelledby="reach-title">
+  <div class="wrap">
+    <h2 class="room-title" id="reach-title">Room IV</h2>
+  </div>
+</section>
+<!-- Behind the paintings — conservation. Placeholder: the section's agent replaces this file. -->
+<section class="room" id="behind" data-room="behind" data-module="behind" aria-labelledby="behind-title">
+  <div class="wrap">
+    <h2 class="room-title" id="behind-title">Behind the paintings</h2>
+  </div>
+</section>
+<!-- The Print Room — take one home. Placeholder: the section's agent replaces this file. -->
+<section class="room" id="take" data-room="take" data-module="take" aria-labelledby="take-title">
+  <div class="wrap">
+    <h2 class="room-title" id="take-title">The Print Room</h2>
+  </div>
+</section>
+<!-- The edition — acrylic planes in oak. Placeholder: the section's agent replaces this file. -->
+<section class="room" id="edition" data-room="edition" data-module="edition" aria-labelledby="edition-title">
+  <div class="wrap">
+    <h2 class="room-title" id="edition-title">The edition</h2>
+  </div>
+</section>
+  </main>
+<!-- Visit — the footer, the arch at night. Placeholder: the section's agent replaces this file. -->
+<footer class="room" id="visit" data-room="visit" data-module="visit" aria-labelledby="visit-title">
+  <div class="wrap">
+    <h2 class="room-title" id="visit-title">Visit</h2>
+  </div>
+</footer>
+
+  <div class="cursor" aria-hidden="true"></div>
+  <div class="focus-marks" aria-hidden="true"></div>
+  <div class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

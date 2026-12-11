@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en-GB" class="no-js" data-room="entrance">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Loggia — Five Rooms Deep</title>
+  <meta name="description" content="Loggia is a small gallery that opens on your screen. Its show, Five Rooms Deep, takes five paintings apart into their planes and hangs them in depth: walk into each, look behind it, take one home. Admission free. Always open." />
+  <meta name="theme-color" content="#0a2fb4" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="canonical" href="{{SITE_URL}}/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{{SITE_URL}}/" />
+  <meta property="og:title" content="Loggia — Five Rooms Deep" />
+  <meta property="og:description" content="Five paintings, taken apart and hung in depth. Walk in. Admission free, always open." />
+  <meta property="og:image" content="{{SITE_URL}}/assets/img/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/cormorant-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/instrument-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/dm-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/scenes/arch-still-l.webp" as="image" type="image/webp" media="(min-width: 761px)" />
+  <link rel="preload" href="assets/scenes/arch-still-s.webp" as="image" type="image/webp" media="(max-width: 760px)" />
+  <link rel="stylesheet" href="vendor/lenis.css" />
+  <link rel="stylesheet" href="css/loggia.css?v={{VERSION}}" />
+  <script>
+    // Scripts will run: the page may hide what they are about to animate. A repeat visit in this tab, a deep link and
+    // reduced motion skip the preloader.
+    (function (h) {
+      h.className = h.className.replace("no-js", "js");
+      try { if (sessionStorage.getItem("loggia:seen")) h.classList.add("is-repeat"); } catch (e) {}
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]reduced/.test(location.search)) h.classList.add("is-calm");
+      if (location.hash.length > 1) h.classList.add("is-repeat", "is-deep");
+      // if the scripts never get there, show the page anyway (the entrance cancels this once its preloader is running)
+      window.__loggiaFallback = setTimeout(function () { h.classList.add("is-ready"); }, 7000);
+    })(document.documentElement);
+  </script>
+  <script defer src="vendor/gsap.min.js"></script>
+  <script defer src="vendor/ScrollTrigger.min.js"></script>
+  <script defer src="vendor/SplitText.min.js"></script>
+  <script defer src="vendor/lenis.min.js"></script>
+  <script type="module" src="js/main.js?v={{VERSION}}"></script>
+  <!-- the modules the first screen needs, fetched at once rather than one after another -->
+  <link rel="modulepreload" href="js/core.js" />
+  <link rel="modulepreload" href="js/ui.js" />
+  <link rel="modulepreload" href="js/header.js" />
+  <link rel="modulepreload" href="js/reveals.js" />
+  <link rel="modulepreload" href="js/entrance.js" />
+  <link rel="modulepreload" href="js/diorama.js" />
+  <link rel="modulepreload" href="js/scenes.js" />
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"ExhibitionEvent","name":"Five Rooms Deep","description":"Five paintings, taken apart into their planes and hung in depth.","isAccessibleForFree":true,"eventAttendanceMode":"https://schema.org/OnlineEventAttendanceMode","location":{"@type":"VirtualLocation","name":"Loggia","url":"{{SITE_URL}}/"},"organizer":{"@type":"Organization","name":"Loggia"}}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the rooms</a>
+
+  <!-- SHELL: the header with its mini plan, the Plan overlay, the cursor, the focus marks, the toast. Owned by the shell
+       agent; sections never edit this file. (The preloader belongs to the entrance: sections/20-entrance.html.) -->
+  <header class="header" data-header>
+    <a class="header__brand" href="#entrance" aria-label="Loggia, back to the entrance">Loggia</a>
+    <nav class="header__plan" aria-label="The rooms">
+      <a href="#noon" data-nav="noon">Room I</a>
+      <a href="#above" data-nav="above">Room II</a>
+      <a href="#print" data-nav="print">Room III</a>
+      <a href="#reach" data-nav="reach">Room IV</a>
+    </nav>
+    <a class="header__take" href="#take">Take one home</a>
+  </header>
+
+  <main id="main">
+<!-- @include sections/20-entrance.html -->
+<!-- @include sections/25-hang.html -->
+<!-- @include sections/30-noon.html -->
+<!-- @include sections/40-above.html -->
+<!-- @include sections/50-print.html -->
+<!-- @include sections/60-reach.html -->
+<!-- @include sections/70-behind.html -->
+<!-- @include sections/80-take.html -->
+<!-- @include sections/85-edition.html -->
+  </main>
+<!-- @include sections/99-visit.html -->
+
+  <div class="cursor" aria-hidden="true"></div>
+  <div class="focus-marks" aria-hidden="true"></div>
+  <div class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
