@@ -120,6 +120,8 @@
         <div class="cover__scene hero" data-scene data-cursor="Sow">
           <h1 class="visually-hidden">Weather</h1>
         </div>
+        <!-- the picture, in words, for a screen reader: the canvas and the photograph are both hidden from it -->
+        <p class="visually-hidden">The word Weather, cut from weathering steel in capitals 3.4&nbsp;m tall, stands in a hay meadow above the Old Station as a storm clears, the low sun coming in under the cloud and the wind laying the grass over. Photographed at 20:40 on 14&nbsp;July&nbsp;2026 by Signe Haldorsen.</p>
         <picture class="cover__poster" aria-hidden="true">
           <source media="(orientation: portrait)" srcset="assets/img/meadow-tall.jpg" width="900" height="1600" />
           <img src="assets/img/meadow-wide.jpg" alt="" width="1600" height="1000" fetchpriority="high" decoding="async" />
@@ -191,13 +193,13 @@
           </div>
           <div class="contents__fact" data-reveal>
             <dt class="contents__fact-k">Out</dt>
-            <dd class="contents__fact-v tnum">21 <span class="contents__fact-m">December</span></dd>
+            <dd class="contents__fact-v tnum">21&nbsp;<span class="contents__fact-m">December</span></dd>
             <dd class="contents__fact-n">Monday, the winter solstice.</dd>
           </div>
         </dl>
 
         <div class="contents__index">
-          <p class="contents__key"><span>Fourteen pieces, in the order they are printed</span><span class="contents__key-hint" data-hint hidden>Point at a line to see its picture</span></p>
+          <p class="contents__key"><span>Fourteen pieces, in the order they are printed</span><span class="contents__key-hint print-hide" data-hint hidden>Point at a line to see its picture</span></p>
           <!-- the print that comes up over a line (on a phone, each line keeps a small one of its own) -->
           <figure class="contents__plate" data-plate aria-hidden="true">
             <span class="contents__plate-tape"></span>
@@ -396,7 +398,6 @@
           <aside class="letter__aside" aria-labelledby="letter-wx-title">
             <figure class="letter__wx" data-wx>
               <div class="letter__wx-head">
-                <p class="letter__wx-fig"><span class="tape">Fig.&nbsp;1</span></p>
                 <h3 class="letter__wx-title" id="letter-wx-title">The weather at the moment of the cover</h3>
                 <!-- the wind, as a vane would have shown it: it blew from the west-south-west, so the arrow flies toward
                      the east-north-east (67.5° from north) -->
@@ -417,17 +418,21 @@
                 </svg>
               </div>
 
-              <dl class="letter__tape" data-wx-tape>
-                <div class="letter__row"><dt>Date</dt><dd><span data-type>TUE 14 JUL 2026</span></dd></div>
-                <div class="letter__row"><dt>Time</dt><dd><span data-type>20:40&nbsp;BST</span></dd></div>
-                <div class="letter__row"><dt>Sky</dt><dd><span data-type>STORM CLEARING</span></dd></div>
-                <div class="letter__row"><dt>Air</dt><dd><span data-type>17&nbsp;°C</span></dd></div>
-                <div class="letter__row"><dt>Wind</dt><dd><span data-type>WSW, FORCE 4</span></dd></div>
-                <div class="letter__row"><dt>Pressure</dt><dd><span data-type>1006&nbsp;hPa, RISING</span></dd></div>
-                <div class="letter__row"><dt>Steel</dt><dd><span data-type>6&nbsp;mm, CAPITALS 3.4&nbsp;m</span></dd></div>
-                <div class="letter__row"><dt>Lens</dt><dd><span data-type>41&nbsp;mm, f/2.8</span></dd></div>
-              </dl>
-              <figcaption class="letter__wx-cap">Above the Old Station, 26&nbsp;m from the steel. Photographed by Signe&nbsp;Haldorsen.</figcaption>
+              <!-- the plate: the strip of teleprinter paper, taped to the page by its corner (a gust lifts its free end) -->
+              <div class="letter__plate" data-wx-plate>
+                <span class="tape letter__plate-no" aria-hidden="true">Fig.&nbsp;1</span>
+                <dl class="letter__tape" data-wx-tape>
+                  <div class="letter__row"><dt>Date</dt><dd><span data-type>TUE 14 JUL 2026</span></dd></div>
+                  <div class="letter__row"><dt>Time</dt><dd><span data-type>20:40&nbsp;BST</span></dd></div>
+                  <div class="letter__row"><dt>Sky</dt><dd><span data-type>STORM CLEARING</span></dd></div>
+                  <div class="letter__row"><dt>Air</dt><dd><span data-type>17&nbsp;°C</span></dd></div>
+                  <div class="letter__row"><dt>Wind</dt><dd><span data-type>WSW, FORCE 4</span></dd></div>
+                  <div class="letter__row"><dt>Pressure</dt><dd><span data-type>1006&nbsp;hPa, RISING</span></dd></div>
+                  <div class="letter__row"><dt>Steel</dt><dd><span data-type>6&nbsp;mm, CAPITALS 3.4&nbsp;m</span></dd></div>
+                  <div class="letter__row"><dt>Lens</dt><dd><span data-type>41&nbsp;mm, f/2.8</span></dd></div>
+                </dl>
+              </div>
+              <figcaption class="letter__wx-cap"><span class="letter__fig-no">Fig.&nbsp;1</span><span>Above the Old Station, 26&nbsp;m from the steel. Photographed by Signe&nbsp;Haldorsen.</span></figcaption>
             </figure>
           </aside>
 
@@ -444,6 +449,7 @@
          draws Fig. 1 in a canvas, character by character, from the wind blowing through it). The table at the foot is the
          whole scale, and the source of the words the figure shows. ── -->
     <section class="section beaufort" id="beaufort" data-module="beaufort" data-tone="paper" data-folio="014" aria-labelledby="beaufort-title">
+      <div class="sheet-edge" aria-hidden="true"></div>
       <div class="container">
         <header class="runhead"><span>Fieldnote · Issue&nbsp;14</span><span>Wind, force&nbsp;0 to 12</span><span class="folio">p.&nbsp;014</span></header>
 
@@ -476,7 +482,7 @@
           <figure class="beaufort__fig">
             <div class="beaufort__plate" data-beaufort-plate data-cursor="Part the hay">
               <canvas class="beaufort__canvas" data-beaufort-canvas aria-hidden="true"></canvas>
-              <!-- without scripts: the field at force 4, the cover's wind, as the figure draws it (104 × 39 characters) -->
+              <!-- without scripts, and in print: the field at force 4, the cover's wind, as the figure draws it (104 × 39 characters) -->
               <pre class="beaufort__still" aria-hidden="true">
 
                                                <b class="s">.----.                                                   </b>
@@ -522,8 +528,8 @@
             </div>
             <figcaption class="beaufort__cap">
               <span class="beaufort__fig-no">Fig.&nbsp;1</span>
-              <span class="beaufort__fig-t">The field above the Old Station, drawn in type. Wind from the west-south-west, left to right.</span>
-              <span class="beaufort__anemo" aria-hidden="true"><span>Anemometer</span> <b class="tnum" data-beaufort-anemo>13.5</b> kn</span>
+              <span class="beaufort__fig-t">The field above the Old Station, drawn in type. Wind from the west-south-west, left to right.<span class="print-only"> At force&nbsp;4, the cover&rsquo;s wind.</span></span>
+              <span class="beaufort__anemo" aria-hidden="true"><span>Anemometer</span> <b class="tnum" data-beaufort-anemo>13.5</b>&nbsp;kn</span>
             </figcaption>
           </figure>
 
@@ -683,11 +689,14 @@
               <td class="beaufort__tnum" data-kn>64 and over</td>
               <td class="beaufort__tnum" data-kmh>118 and over</td>
               <td class="beaufort__tland" data-land>The land scale has no words for it. <span class="beaufort__sea">(At sea: the air is filled with foam and spray; sea completely white with driving spray.)</span></td>
-              <td class="beaufort__tfield" data-field>Neither do we. The page goes white, as the sea does.</td>
+              <td class="beaufort__tfield" data-field>Neither do we. The page goes white, as the sea does.<span class="end-mark" aria-hidden="true"></span></td>
             </tr>
             </tbody>
           </table>
-          <p class="beaufort__sign"><span>Tomas Brandt</span> is a writer. <span>Juno Achebe</span> is an illustrator; her drawings for this feature are set in type, and redrawn by the wind as you read.</p>
+          <div class="endnote">
+            <p class="endnote__bio"><b>Tomas Brandt</b> is a writer. <b>Juno Achebe</b> is an illustrator; her drawings for this feature are set in type, and redrawn by the wind as you read.</p>
+            <a class="endnote__next" href="#clouds">Next, p.&nbsp;030 · The cloud atlas <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+          </div>
         </div>
       </div>
     </section>
@@ -750,8 +759,8 @@
               <span class="clouds__mark" data-clouds-mark>
                 <span class="clouds__read">
                   <span class="clouds__km"><span class="clouds__reel clouds__reel--tens" data-reel="tens"><span>&nbsp;</span><span>1</span></span><span class="clouds__reel" data-reel="units"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></span><span class="clouds__pt">.</span><span class="clouds__reel" data-reel="tenths"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></span><span class="clouds__unit">km</span></span>
-                  <span class="clouds__isa"><span data-clouds-temp>13.1 &deg;C</span><span data-clouds-hpa>978&nbsp;hPa</span></span>
-                  <span class="clouds__kettle">Kettle boils at <b data-clouds-boil>99 &deg;C</b></span>
+                  <span class="clouds__isa"><span data-clouds-temp>13.1&nbsp;&deg;C</span><span data-clouds-hpa>978&nbsp;hPa</span></span>
+                  <span class="clouds__kettle">Kettle boils at <b data-clouds-boil>99&nbsp;&deg;C</b></span>
                 </span>
               </span>
             </div>
@@ -974,7 +983,7 @@
               </ol>
               <div class="clouds__end">
                 <p class="clouds__end-km tnum">13&nbsp;km</p>
-                <p class="clouds__end-t">The top of the weather. A little below here, at about 11&nbsp;km in the standard atmosphere (lower in winter, higher in summer), the air stops getting colder as you climb: the tropopause. The anvil of a cumulonimbus flattens against it, and the clouds, with rare and beautiful exceptions, stop.</p>
+                <p class="clouds__end-t">The top of the weather. A little below here, at about 11&nbsp;km in the standard atmosphere (lower in winter, higher in summer), the air stops getting colder as you climb: the tropopause. The anvil of a cumulonimbus flattens against it, and the clouds, with rare and beautiful exceptions, stop.<span class="end-mark" aria-hidden="true"></span></p>
               </div>
             </div>
           </div>
@@ -1003,7 +1012,11 @@
           <blockquote><p>Most days you will only need three of them. The other seven are worth the wait.</p></blockquote>
           <figcaption>Dr&nbsp;Amelia Fenwick</figcaption>
         </figure>
-        <p class="clouds__note" data-reveal>Heights are for temperate latitudes, as the WMO gives them; the altitude readings beside the plates are the standard atmosphere&rsquo;s, from 15&nbsp;&deg;C and 1013.25&nbsp;hPa at sea level. The plates are drawn as you watch, lit by a low sun on the left, as on the cover, and the wind takes them left to right.</p>
+        <p class="clouds__note" data-reveal>Heights are for temperate latitudes, as the WMO gives them; the altitude readings beside the plates are the standard atmosphere&rsquo;s, from 15&nbsp;&deg;C and 1013.25&nbsp;hPa at sea level.</p>
+        <div class="endnote clouds__endnote">
+          <p class="endnote__bio"><b>Dr&nbsp;Amelia Fenwick</b> is a meteorologist. The plates are drawn live as you read, lit as the cover is, by a low sun on the left, and the wind takes them left to right.</p>
+          <a class="endnote__next" href="#barograph">Next, p.&nbsp;052 · Barograph <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+        </div>
       </div>
       <p class="visually-hidden" aria-live="polite" data-clouds-status></p>
     </section>
@@ -1014,6 +1027,7 @@
          them. The table at the foot is the week in numbers, and the figure's text. Without scripts, and under reduced
          motion, the dial and the readout stand at the end of the week. ── -->
     <section class="section barograph" id="barograph" data-module="barograph" data-tone="paper" data-folio="052" aria-labelledby="barograph-title">
+      <div class="sheet-edge" aria-hidden="true"></div>
       <div class="container">
         <header class="runhead"><span>Fieldnote · Issue&nbsp;14</span><span>Barograph</span><span class="folio">p.&nbsp;052</span></header>
 
@@ -1043,7 +1057,7 @@
             <p>The week of 9&nbsp;November began like a sermon: 1017.5 hectopascals<sup class="barograph__ref" data-ref="2">2</sup> and slowly falling, the kind of Monday nobody writes down. By Tuesday noon the pen had found a slope. By ten that night there was rain on the window and the line was going downhill like a sledge.</p>
             <aside class="barograph__side" data-side="2" aria-label="Note 2"><span class="barograph__side-n" aria-hidden="true">2</span><span>A hectopascal is a millibar under its newer name. Mean sea-level pressure is 1013.25&nbsp;hPa; all week the line never strayed more than 36 from it.</span></aside>
             <p>I got up at half past three on Wednesday because the house was making the noises houses make in a gale. The pen was shaking. Every gust leans on the building and moves the air inside it by a fraction, and the pen shivers with it, so a storm draws itself in a thick, ragged line, like a signature written on a train. At twenty to four the line bottomed out at 978, and turned.</p>
-            <p>The wind was worse on the way up, as it often is: a strong gale, force&nbsp;9, off the moor before breakfast, and showers behind it all Thursday. Then a long, quiet climb. 1014 on Friday; 1022 and a white frost on Saturday; 1026 on Sunday, with fog lying in the dale at dawn and the trace as flat as a ruler, or nearly.<sup class="barograph__ref" data-ref="3">3</sup> Scroll on, and the pen will draw it all again. It has not got less exciting.</p>
+            <p>The wind was worse on the way up, as it often is: a strong gale, force&nbsp;9, off the moor before breakfast, and showers behind it all Thursday. Then a long, quiet climb. 1014 on Friday; 1022 and a white frost on Saturday; 1026 on Sunday, with fog lying in the dale at dawn and the trace as flat as a ruler, or nearly.<sup class="barograph__ref" data-ref="3">3</sup> On Monday morning I lifted the pen, took the week off the drum and put a clean one on.<span class="end-mark" aria-hidden="true"></span></p>
             <aside class="barograph__side" data-side="3" aria-label="Note 3"><span class="barograph__side-n" aria-hidden="true">3</span><span>The small ripple on a still day is the atmosphere&rsquo;s own tide. The sun heats the air and the pressure rises and falls twice a day, highest near ten in the morning and ten at night.</span></aside>
           </div>
         </div>
@@ -1145,6 +1159,10 @@
               <tr role="row" data-day="6"><th role="rowheader" scope="row"><span class="barograph__td">Sun 15</span></th><td role="cell" class="barograph__tn" data-label="09:00">1026.0</td><td role="cell" class="barograph__tn" data-label="Lowest">1024.5</td><td role="cell" class="barograph__tn" data-label="Highest">1026.6</td><td role="cell" class="barograph__tw">High and still. Fog in the dale at dawn.</td></tr>
             </tbody>
           </table>
+          <div class="endnote barograph__endnote">
+            <p class="endnote__bio"><b>Ruth Abernethy</b> is Fieldnote&rsquo;s deputy editor, and changes the chart on a Monday whenever she gets to the drum first. Fig.&nbsp;1 is that week&rsquo;s chart, off the Old Station&rsquo;s own barograph.</p>
+            <a class="endnote__next" href="#sky">Next, p.&nbsp;170 · Your sky, today <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+          </div>
         </div>
       </div>
     </section>
@@ -1289,8 +1307,8 @@
               <p class="sky__alm-dek" data-reveal>What to go out for between now and the spring equinox, and when. The facts under each are worked out for <span data-r="placeShort">our field</span>.</p>
             </div>
             <div class="sky__count" data-reveal>
-              <p class="sky__count-k">Until the <span data-r="cdWhat">solstice</span></p>
-              <p class="sky__count-n tnum" aria-hidden="true"><span class="sky__cd"><b data-cd="d"></b><i>days</i></span><span class="sky__cd"><b data-cd="h"></b><i>hours</i></span><span class="sky__cd"><b data-cd="m"></b><i>min</i></span></p>
+              <p class="sky__count-k">Until the <span data-r="cdWhat">solstice</span> itself</p>
+              <p class="sky__count-n tnum" aria-hidden="true"><span class="sky__cd"><b data-cd="d"></b><i>d</i></span><span class="sky__cd"><b data-cd="h"></b><i>h</i></span><span class="sky__cd"><b data-cd="m"></b><i>m</i></span></p>
               <p class="visually-hidden" data-cd-sr></p>
               <p class="sky__count-when" data-r="cdWhen">Monday 21&nbsp;December&nbsp;2026, 20:50&nbsp;GMT</p>
             </div>
@@ -1383,7 +1401,11 @@
               <button class="sky__see" type="button" data-see="equinox" aria-label="See the sky for the spring equinox in Fig. 1"><span class="roll"><span>See that sky</span><span aria-hidden="true">See that sky</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg></button>
             </li>
           </ol>
-          <p class="sky__sign">Times are rounded to the minute, as an almanac&rsquo;s always are, and the sums behind them hold to a minute or so. Clear skies are not included. <span>H. P.</span></p>
+          <p class="sky__sign">Times are rounded to the minute, as an almanac&rsquo;s always are, and the sums behind them hold to a minute or so. Clear skies are not included. <span class="sky__sign-by">H. P.</span><span class="end-mark" aria-hidden="true"></span></p>
+          <div class="endnote">
+            <p class="endnote__bio"><b>Hal Pennington</b> keeps the almanac, and in this issue the glossary too, from haar to mizzle (p.&nbsp;132). He does the sums by hand first, and lets the page check his working.</p>
+            <a class="endnote__next" href="#subscribe">Next, p.&nbsp;176 · Subscriptions <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+          </div>
         </div>
       </div>
     </section>
@@ -1392,6 +1414,7 @@
          CSS; and one order slip (a native <dialog>) that every button opens (js/subscribe.js). Nothing is sent anywhere:
          a design study. ── -->
     <section class="section subscribe" id="subscribe" data-module="subscribe" data-tone="paper" data-folio="176" aria-labelledby="subscribe-title">
+      <div class="sheet-edge" aria-hidden="true"></div>
       <svg class="subscribe__defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
         <!-- the light on the words of the back covers: low and warm from the left, as on the cover. A raised word (ice,
              stone, straw, wood, a hedge) is lit on its left edge, shaded on its right and casts a shadow to the right;
@@ -1438,6 +1461,7 @@
           <!-- Centrepiece: the issue, 240 × 300 mm and 176 pages thick, in CSS 3D -->
           <figure class="subscribe__issue" data-issue aria-labelledby="subscribe-cap">
             <div class="subscribe__stage" data-stage data-cursor="Turn">
+              <p class="subscribe__tapes" aria-hidden="true"><span class="tape">Fig.&nbsp;1</span><span class="tape" data-tape>The front · 240&nbsp;×&nbsp;300&nbsp;mm</span></p>
               <span class="subscribe__floor" aria-hidden="true"><i class="subscribe__shadow" data-shadow></i><i class="subscribe__contact" data-contact></i></span>
               <div class="subscribe__book" data-book aria-hidden="true">
                 <div class="subscribe__face subscribe__face--front" data-face="front">
@@ -1511,7 +1535,7 @@
                   <p class="subscribe__offer-meta">Leaves 21&nbsp;December</p>
                 </div>
                 <div class="subscribe__offer-end">
-                  <p class="subscribe__price"><span class="visually-hidden" data-price-text>£16</span><span class="subscribe__price-v" aria-hidden="true"><span class="subscribe__cur">£</span><span class="subscribe__odo" data-odo><span class="subscribe__odo-col" data-col style="--n: 1"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="subscribe__odo-col" data-col style="--n: 6"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span></p>
+                  <p class="subscribe__price"><span class="visually-hidden print-show" data-price-text>£16</span><span class="subscribe__price-v print-hide" aria-hidden="true"><span class="subscribe__cur">£</span><span class="subscribe__odo" data-odo><span class="subscribe__odo-col" data-col style="--n: 1"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="subscribe__odo-col" data-col style="--n: 6"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span></p>
                   <p class="subscribe__per tnum" data-per data-uk="One issue" data-world="One issue, with postage">One issue</p>
                   <button class="btn  subscribe__buy" type="button" data-order="issue" aria-describedby="subscribe-offer-issue"><span class="roll"><span>Pre-order</span><span aria-hidden="true">Pre-order</span></span><svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
                 </div>
@@ -1524,7 +1548,7 @@
                   <p class="subscribe__offer-meta">21 Dec · 20 Mar · 21 Jun · 23 Sep</p>
                 </div>
                 <div class="subscribe__offer-end">
-                  <p class="subscribe__price"><span class="visually-hidden" data-price-text>£56</span><span class="subscribe__price-v" aria-hidden="true"><span class="subscribe__cur">£</span><span class="subscribe__odo" data-odo><span class="subscribe__odo-col" data-col style="--n: 5"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="subscribe__odo-col" data-col style="--n: 6"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span></p>
+                  <p class="subscribe__price"><span class="visually-hidden print-show" data-price-text>£56</span><span class="subscribe__price-v print-hide" aria-hidden="true"><span class="subscribe__cur">£</span><span class="subscribe__odo" data-odo><span class="subscribe__odo-col" data-col style="--n: 5"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="subscribe__odo-col" data-col style="--n: 6"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span></p>
                   <p class="subscribe__per tnum" data-per data-uk="£14 an issue" data-world="£17 an issue">£14 an issue</p>
                   <button class="btn btn--solid subscribe__buy" type="button" data-order="year" aria-describedby="subscribe-offer-year" data-magnetic="0.18"><span class="roll"><span>Subscribe</span><span aria-hidden="true">Subscribe</span></span><svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
                 </div>
@@ -1536,7 +1560,7 @@
                   <p class="subscribe__offer-meta">Eight issues · one print</p>
                 </div>
                 <div class="subscribe__offer-end">
-                  <p class="subscribe__price"><span class="visually-hidden" data-price-text>£104</span><span class="subscribe__price-v" aria-hidden="true"><span class="subscribe__cur">£</span><span class="subscribe__odo" data-odo><span class="subscribe__odo-col" data-col style="--n: 1"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="subscribe__odo-col" data-col style="--n: 0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="subscribe__odo-col" data-col style="--n: 4"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span></p>
+                  <p class="subscribe__price"><span class="visually-hidden print-show" data-price-text>£104</span><span class="subscribe__price-v print-hide" aria-hidden="true"><span class="subscribe__cur">£</span><span class="subscribe__odo" data-odo><span class="subscribe__odo-col" data-col style="--n: 1"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="subscribe__odo-col" data-col style="--n: 0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="subscribe__odo-col" data-col style="--n: 4"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span></p>
                   <p class="subscribe__per tnum" data-per data-uk="£13 an issue" data-world="£16 an issue">£13 an issue</p>
                   <button class="btn  subscribe__buy" type="button" data-order="two" aria-describedby="subscribe-offer-two"><span class="roll"><span>Subscribe</span><span aria-hidden="true">Subscribe</span></span><svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
                 </div>
@@ -1548,7 +1572,7 @@
                   <p class="subscribe__offer-meta">Four issues · one card</p>
                 </div>
                 <div class="subscribe__offer-end">
-                  <p class="subscribe__price"><span class="visually-hidden" data-price-text>£56</span><span class="subscribe__price-v" aria-hidden="true"><span class="subscribe__cur">£</span><span class="subscribe__odo" data-odo><span class="subscribe__odo-col" data-col style="--n: 5"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="subscribe__odo-col" data-col style="--n: 6"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span></p>
+                  <p class="subscribe__price"><span class="visually-hidden print-show" data-price-text>£56</span><span class="subscribe__price-v print-hide" aria-hidden="true"><span class="subscribe__cur">£</span><span class="subscribe__odo" data-odo><span class="subscribe__odo-col" data-col style="--n: 5"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="subscribe__odo-col" data-col style="--n: 6"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span></p>
                   <p class="subscribe__per tnum" data-per data-uk="£14 an issue" data-world="£17 an issue">£14 an issue</p>
                   <button class="btn  subscribe__buy" type="button" data-order="gift" aria-describedby="subscribe-offer-gift"><span class="roll"><span>Give a year</span><span aria-hidden="true">Give a year</span></span><svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
                 </div>
@@ -1828,7 +1852,7 @@
         <p class="subscribe__keys">Arrow keys move along the shelf; Home and End go to either end.</p>
         <div class="subscribe__end">
           <p class="subscribe__next">Issue&nbsp;15 is out on the spring equinox, Saturday 20&nbsp;March&nbsp;2027.</p>
-          <p class="subscribe__fin"><span>End of Issue&nbsp;14</span><i class="subscribe__endmark" aria-hidden="true"></i></p>
+          <p class="subscribe__fin">End of Issue&nbsp;14<span class="end-mark" aria-hidden="true"></span></p>
         </div>
       </div>
 
@@ -1850,7 +1874,7 @@
               </div>
               <dl class="subscribe__bill">
                 <div><dt data-bill-k>Issue&nbsp;14</dt><dd class="tnum" data-bill-price>£16</dd></div>
-                <div data-bill-off hidden><dt>Subscribers&rsquo; 15% off</dt><dd class="tnum" data-bill-off-v>&ndash;£2.40</dd></div>
+                <div data-bill-off hidden><dt>Subscribers&rsquo; 15% off</dt><dd class="tnum" data-bill-off-v>&minus;£2.40</dd></div>
                 <div><dt>Postage</dt><dd class="tnum" data-bill-post>Free</dd></div>
                 <div class="subscribe__bill-total"><dt>Total</dt><dd class="tnum" data-bill-total aria-live="polite">£16</dd></div>
               </dl>
@@ -2005,7 +2029,7 @@
         <h3 class="footer__k" id="colophon-turns">The next four letters</h3>
         <ol class="footer__sched" role="list" aria-labelledby="colophon-turns" data-sched>
           <li class="footer__turn is-next">
-            <p class="footer__turn-tag"><span>Next</span> <span class="footer__turn-in" data-in></span></p>
+            <p class="footer__turn-tag">Next</p>
             <p class="footer__turn-date"><time datetime="2026-12-21"><span class="footer__turn-wd">Monday</span> 21&nbsp;December&nbsp;2026</time></p>
             <p class="footer__turn-what">The winter solstice, with the sky until the spring equinox.</p>
           </li>
@@ -2049,7 +2073,7 @@
 
       <div class="footer__block footer__colo" data-reveal>
         <h2 class="footer__k">Colophon</h2>
-        <p class="footer__colo-text">Set in <span class="footer__face footer__face--serif">Bodoni Moda</span> by Owen Earl, <span class="footer__face footer__face--sans">Mona Sans</span> and <span class="footer__face footer__face--mono">JetBrains Mono</span>. Printed on uncoated 120&nbsp;gsm paper with a 350&nbsp;gsm cover; 240&nbsp;×&nbsp;300&nbsp;mm; 176&nbsp;pages; sewn. Made at the Old Station, 54.40°&nbsp;N, 0.95°&nbsp;W. Published on the solstices and equinoxes since&nbsp;2023.</p>
+        <p class="footer__colo-text">Set in <span class="footer__face footer__face--serif">Bodoni Moda</span> by Owen Earl, <span class="footer__face footer__face--sans">Mona Sans</span> and <span class="footer__face footer__face--mono">JetBrains Mono</span>. Printed on uncoated 120&nbsp;gsm paper with a 350&nbsp;gsm cover; 240&nbsp;×&nbsp;300&nbsp;mm; 176&nbsp;pages; sewn. Made at the Old Station, 54.40°&nbsp;N, 0.95°&nbsp;W. Published on the solstices and equinoxes since&nbsp;2023.<span class="end-mark" aria-hidden="true"></span></p>
         <p class="footer__domain">fieldnote.press</p>
       </div>
 

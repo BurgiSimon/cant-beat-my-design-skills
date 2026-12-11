@@ -170,7 +170,8 @@
   color: var(--fg-muted);
 }
 
-/* ── Fig. 1: the weather at the moment of the cover, on a strip of teleprinter paper ── */
+/* ── Fig. 1: the weather at the moment of the cover, on a strip of teleprinter paper. As every figure in the issue:
+   its number on a strip of tape across the plate's top edge, and again at the head of its caption ── */
 .letter__wx {
   max-width: 440px;
 }
@@ -183,13 +184,9 @@
 .letter__wx-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "fig compass" "title compass";
-  align-items: start;
+  grid-template-areas: "title compass";
+  align-items: end;
   column-gap: 20px;
-  row-gap: 14px;
-}
-.letter__wx-fig {
-  grid-area: fig;
 }
 .letter__wx-title {
   grid-area: title;
@@ -250,10 +247,24 @@
   stroke: none;
 }
 
+/* the plate: the strip, held to the page by its tape (at its upwind corner: a gust lifts the free end) */
+.letter__plate {
+  position: relative;
+  margin-top: 30px;
+  transform-origin: 30px 0;
+}
+.letter__plate-no {
+  position: absolute;
+  top: -11px;
+  left: 0;
+  z-index: 1;
+  font-size: 10px;
+  pointer-events: none;
+}
 /* the paper: a strip of it between two hairlines, sprocket holes down both edges, the readings printed in mono */
 .letter__tape {
   position: relative;
-  margin: 26px 0 0;
+  margin: 0;
   padding: 10px 30px;
   border-block: 1px solid var(--line-strong);
   font: 500 12px/1.25 var(--mono);
@@ -325,11 +336,20 @@
   100% { opacity: 0; }
 }
 .letter__wx-cap {
-  margin-top: 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+  margin-top: 14px;
   max-width: 34em;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--fg-muted);
+}
+.letter__fig-no {
+  font: 500 10.5px/1.75 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
 }
 
 /* ── the close: when it is out (and how long until then, to the minute), and the one way to have it ── */
@@ -451,5 +471,45 @@
 @media (max-width: 400px) {
   .letter__wx-head {
     column-gap: 14px;
+  }
+}
+
+/* ── print: the field prints as paper (01-base.css), and the letter as if it had been read to the end: every word
+   lit, signed, the P.S. shown, Fig. 1 printed and its vane in the wind. The countdown is the screen's: the paper
+   keeps the date ── */
+@media print {
+  .letter__w {
+    --l: 1 !important;
+  }
+  .letter__stroke path {
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+  .letter.is-armed .letter__name,
+  .letter.is-armed .letter__ps {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .letter__rest {
+    visibility: visible !important;
+  }
+  .letter__caret,
+  .letter__left {
+    display: none !important;
+  }
+  .letter__vane {
+    transform: rotate(-22.5deg) !important;
+  }
+  .letter__plate {
+    transform: none !important;
+  }
+  .letter__wx {
+    position: static !important;
+  }
+  .letter__head,
+  .letter__sign,
+  .letter__wx,
+  .letter__end {
+    break-inside: avoid;
   }
 }

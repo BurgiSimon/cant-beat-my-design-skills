@@ -254,10 +254,16 @@ export default function mount(root, options = {}) {
   // there; a small frame (a phone) may have 2. The floor keeps a narrow frame from being drawn too coarse to read.
   const dpr = devicePixelRatio || 1; const r0 = root.getBoundingClientRect();
   const most = Math.min(dpr, r0.width * r0.height * Math.min(dpr, 2) ** 2 < 1.4e6 ? 2 : 1.5);
-  const gov = governor({ min: Math.min(most, clamp(900 / Math.max(1, r0.width), 0.75, 1.5)), max: most, start: opening(r0.width, r0.height, most), onChange: (ratio) => { view.ratio = ratio; layout(); } });
+  const least = Math.min(most, clamp(900 / Math.max(1, r0.width), 0.75, 1.5));
+  const gov = governor({ min: least, max: most, start: opening(r0.width, r0.height, most), onChange: (ratio) => { view.ratio = ratio; layout(); } });
 
+  // Fieldnote: a frame drawn under about 1100 px across at its sharpest (a phone held upright, a small window, the low
+  // tier, which holds the ratio at its least) cannot show what the full sky, steel and litter plates hold: it is sent
+  // them at half size, under a third of the bytes, and looks the same. Anything sharper gets the full plates.
+  const small = r0.width > 0 && r0.width * (quality() === 'low' ? least : most) <= 1100;
+  const HALF = ['sky.jpg', 'plate.jpg', 'thatch.jpg'];
   let arrived = 0;   // textures in, of five: they are most of the wait, so they are most of the count
-  const tex = (file, { srgb = false, repeat = false, aniso = 1 } = {}) => new THREE.TextureLoader().loadAsync(ASSETS + file).then((t) => {
+  const tex = (file, { srgb = false, repeat = false, aniso = 1 } = {}) => new THREE.TextureLoader().loadAsync(ASSETS + (small && HALF.includes(file) ? file.replace('.jpg', '-half.jpg') : file)).then((t) => {
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso;
     if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
@@ -292,7 +298,8 @@ export default function mount(root, options = {}) {
 
   const ro = new ResizeObserver(layout); ro.observe(root);
   off.push(() => ro.disconnect());
-  const seen = new IntersectionObserver(([e]) => { inView = e.isIntersecting; hush(); });
+  // (a frame only touching the screen's edge, as the cover does with the contents landed under it, is off it)
+  const seen = new IntersectionObserver(([e]) => { inView = e.isIntersecting; hush(); }, { rootMargin: '-1px 0px' });
   seen.observe(root); off.push(() => seen.disconnect());
 
   // A lost context takes the picture with it: the headline comes back as text until the context does.

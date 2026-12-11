@@ -2294,6 +2294,7 @@ a.contents__row:focus-visible {
   background: #f7f5ef;
   box-shadow: 0 0 0 1px rgb(21 23 15 / 0.07), 0 10px 20px -12px rgb(10 12 8 / 0.42);
   rotate: var(--tilt, -0.8deg);
+  transform-origin: 50% 0; /* it hangs from its top edge: a gust lifts its foot (js/contents.js) */
   transition: rotate 0.7s var(--ease-out), box-shadow 0.7s var(--ease-out), translate 0.7s var(--ease-out);
 }
 .contents__item:nth-child(even) .contents__thumb {
@@ -2471,6 +2472,60 @@ a.contents__row:focus-visible {
   }
   .contents__name {
     font-size: 23px;
+  }
+}
+
+/* ── print: the contents page as the issue prints it. The title and the figures stand where their reveals would have
+   put them; the prints (live pictures) and the pointer's states stay on the screen; a line, and a part's heading with
+   its first line, are never split over two pages ── */
+@media print {
+  .contents {
+    --row-pad: 15px;
+  }
+  .contents__facts {
+    margin-top: 40px;
+  }
+  .contents__index {
+    margin-top: 48px;
+  }
+  .contents__key {
+    margin-bottom: 32px;
+  }
+  .contents__line > span,
+  .contents__digit,
+  .contents__name {
+    transform: none !important;
+    transition: none !important;
+  }
+  .contents__rise {
+    clip-path: none;
+  }
+  .contents__plate,
+  .contents__thumb,
+  .contents__key-hint,
+  .contents__row::before {
+    display: none !important;
+  }
+  .contents__row .contents__folio,
+  .contents.is-pointing .contents__row .contents__name {
+    color: var(--fg) !important;
+  }
+  .contents__row .contents__folio i {
+    color: var(--fg-faint) !important;
+  }
+  .contents__head,
+  .contents__facts,
+  .contents__item {
+    break-inside: avoid;
+  }
+  .contents__gh {
+    break-after: avoid;
+  }
+}
+/* on paper a phone's line keeps no print of its own: its folio column is the narrow one again */
+@media print and (max-width: 720px) {
+  .contents--touch .contents__row {
+    grid-template-columns: 72px minmax(0, 1fr);
   }
 }
 
@@ -3065,7 +3120,8 @@ a.contents__row:focus-visible {
   color: var(--fg-muted);
 }
 
-/* ── Fig. 1: the weather at the moment of the cover, on a strip of teleprinter paper ── */
+/* ── Fig. 1: the weather at the moment of the cover, on a strip of teleprinter paper. As every figure in the issue:
+   its number on a strip of tape across the plate's top edge, and again at the head of its caption ── */
 .letter__wx {
   max-width: 440px;
 }
@@ -3078,13 +3134,9 @@ a.contents__row:focus-visible {
 .letter__wx-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "fig compass" "title compass";
-  align-items: start;
+  grid-template-areas: "title compass";
+  align-items: end;
   column-gap: 20px;
-  row-gap: 14px;
-}
-.letter__wx-fig {
-  grid-area: fig;
 }
 .letter__wx-title {
   grid-area: title;
@@ -3145,10 +3197,24 @@ a.contents__row:focus-visible {
   stroke: none;
 }
 
+/* the plate: the strip, held to the page by its tape (at its upwind corner: a gust lifts the free end) */
+.letter__plate {
+  position: relative;
+  margin-top: 30px;
+  transform-origin: 30px 0;
+}
+.letter__plate-no {
+  position: absolute;
+  top: -11px;
+  left: 0;
+  z-index: 1;
+  font-size: 10px;
+  pointer-events: none;
+}
 /* the paper: a strip of it between two hairlines, sprocket holes down both edges, the readings printed in mono */
 .letter__tape {
   position: relative;
-  margin: 26px 0 0;
+  margin: 0;
   padding: 10px 30px;
   border-block: 1px solid var(--line-strong);
   font: 500 12px/1.25 var(--mono);
@@ -3220,11 +3286,20 @@ a.contents__row:focus-visible {
   100% { opacity: 0; }
 }
 .letter__wx-cap {
-  margin-top: 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+  margin-top: 14px;
   max-width: 34em;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--fg-muted);
+}
+.letter__fig-no {
+  font: 500 10.5px/1.75 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
 }
 
 /* ── the close: when it is out (and how long until then, to the minute), and the one way to have it ── */
@@ -3349,16 +3424,56 @@ a.contents__row:focus-visible {
   }
 }
 
+/* ── print: the field prints as paper (01-base.css), and the letter as if it had been read to the end: every word
+   lit, signed, the P.S. shown, Fig. 1 printed and its vane in the wind. The countdown is the screen's: the paper
+   keeps the date ── */
+@media print {
+  .letter__w {
+    --l: 1 !important;
+  }
+  .letter__stroke path {
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+  .letter.is-armed .letter__name,
+  .letter.is-armed .letter__ps {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .letter__rest {
+    visibility: visible !important;
+  }
+  .letter__caret,
+  .letter__left {
+    display: none !important;
+  }
+  .letter__vane {
+    transform: rotate(-22.5deg) !important;
+  }
+  .letter__plate {
+    transform: none !important;
+  }
+  .letter__wx {
+    position: static !important;
+  }
+  .letter__head,
+  .letter__sign,
+  .letter__wx,
+  .letter__end {
+    break-inside: avoid;
+  }
+}
+
 /* ── 40-beaufort.css ── */
 /* p. 014 — The Beaufort scale, read in a field. A feature opener (title, dek, byline, standfirst), then Fig. 1: the
    hay meadow drawn in type (a canvas), pinned on a desktop while the scroll carries the wind from force 0 to 12, with
    the force beside it as a Bodoni numeral on a reel, the plotted barb, the words for it, and the scale itself as a
-   range control. Then the whole scale as a printed table. */
+   range control. Then the whole scale as a printed table, the feature's end mark on its last line, and the endnote.
+   A paper page over the dark letter: it arrives with the sheet's deckled edge (.sheet-edge). */
 
 .beaufort {
   --bf-gap: clamp(16px, 2vw, 32px);
   --bf-reel: 0.94; /* one numeral's height on the reel, in em */
-  padding-bottom: clamp(96px, 10vw, 160px);
 }
 
 /* ── the opener ── */
@@ -3700,6 +3815,7 @@ a.contents__row:focus-visible {
   stroke: currentColor;
   stroke-width: 1.5;
   stroke-linecap: square;
+  transform-origin: 86.67% 32.35%; /* the station circle: a gust shakes the barb about it (beaufort.js) */
 }
 .beaufort__barb path,
 .beaufort__barb circle {
@@ -4103,16 +4219,6 @@ th.beaufort__tnum {
 .beaufort__table tr.is-cover .beaufort__tf {
   color: var(--accent);
 }
-.beaufort__sign {
-  max-width: 44em;
-  margin-top: 28px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--fg-muted);
-}
-.beaufort__sign span {
-  color: var(--fg);
-}
 
 /* ── narrower desks ── */
 @media (max-width: 1200px) and (min-width: 1000px) {
@@ -4448,28 +4554,95 @@ th.beaufort__tnum {
   }
 }
 
+/* ── print: the opener; Fig. 1 as the still the page has without scripts (the field at force 4, the cover's wind, in
+   type: the canvas does not print); and the whole scale, complete. What only works on a screen stays there: the
+   readout that the scroll and the scale drive, the scale itself, the hint, how to read it, the live anemometer. ── */
+@media print {
+  .beaufort__how,
+  .beaufort__hint,
+  .beaufort__stamp,
+  .beaufort__anemo,
+  .beaufort__read {
+    display: none !important;
+  }
+  .beaufort__pin {
+    margin-top: 10mm;
+  }
+  .beaufort__pin::after {
+    content: none !important;
+  }
+  .beaufort__stage {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    padding-block: 0 !important;
+  }
+  .beaufort__fig {
+    break-inside: avoid;
+  }
+  .beaufort__plate {
+    flex: none !important;
+    height: auto !important;
+    aspect-ratio: auto !important;
+    container-type: inline-size;
+  }
+  .beaufort .beaufort__still {
+    display: block;
+    height: auto;
+    margin: 0;
+    overflow: hidden;
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: calc(100cqw / 62.4);
+    line-height: 1.2;
+    letter-spacing: 0;
+    white-space: pre;
+    color: var(--ink);
+  }
+  .beaufort__cap {
+    grid-template-columns: auto 1fr;
+  }
+  .beaufort__whole {
+    margin-top: 12mm;
+  }
+  /* the scale runs on over the page, its head repeated; a force is never split */
+  .beaufort__table {
+    break-inside: auto;
+  }
+  .beaufort__whole-head {
+    display: block;
+  }
+  .beaufort__whole-note {
+    max-width: none;
+    margin-top: 4mm;
+  }
+}
+
 /* ── 50-clouds.css ── */
 /* p. 030 — A cloud atlas for the impatient. A feature opener (title, dek, byline, a standfirst in two columns, Howard's
    Latin in the margin), then the ten plates. On a desktop they are pinned and climb past from the ground to 13 km, an
    altitude rail rolling beside them and the slate deepening to a colder blue as you go; on a phone they are a row to
    swipe; under reduced motion (and without scripts on a desktop) they lie on the page as an atlas, two to a row.
-   Each plate is a window onto one WebGL canvas behind the cards; its painted gradient stays if there is none. */
+   Each plate is a window onto one WebGL canvas behind the cards; its painted gradient stays if there is none.
+   The feature ends at 13 km with its end mark; then a word from Dr Fenwick, a note on the heights, and the endnote. */
 
 .clouds {
   --cl-deep: #121c30;           /* the sky at 13 km: the slate gone cold */
+  --cl-deep-2: #17233a;
+  --cl-deep-3: #1b2a40;
   --cl-gap: clamp(16px, 2.2vw, 40px);
   --cl-card: min(82vw, 380px);
   --cl-cell: 34px;
   isolation: isolate;
-  padding-bottom: clamp(88px, 10vw, 160px);
 }
-/* the deeper sky, laid over the slate as you climb (clouds.js sets its opacity) */
+/* the deeper sky, laid over the slate as you climb (clouds.js sets its opacity, from the scroll, and gives the masthead
+   the colour it shows just under the bar) */
 .clouds__sky {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(180deg, var(--cl-deep), #17233a 70%, #1b2a40);
+  background: linear-gradient(180deg, var(--cl-deep), var(--cl-deep-2) 70%, var(--cl-deep-3));
   opacity: 0;
 }
 
@@ -5652,13 +5825,96 @@ th.beaufort__tnum {
   line-height: 1.55;
   color: var(--fg-muted);
 }
+.clouds__endnote {
+  grid-column: 2 / span 7;
+  margin-top: clamp(12px, 2.4vw, 44px);
+}
 @media (max-width: 900px) {
   .clouds__quote,
-  .clouds__note {
+  .clouds__note,
+  .clouds__endnote {
     grid-column: 1 / -1;
   }
   .clouds__note {
     max-width: 34em;
+  }
+}
+
+/* ── print: the ten genera in words, two to a row, each with its level, its height and how to tell it (the plates are
+   drawn on screen and do not print); the end of the climb at 13 km; the close. Nothing that only works on a screen:
+   the bar and its hint, the altitude rail, the index, the deeper sky. Whatever mode the page was in, it lies flat. ── */
+@media print {
+  .clouds__sky,
+  .clouds__bar,
+  .clouds__rail,
+  .clouds__index,
+  .clouds__plate {
+    display: none !important;
+  }
+  .clouds__pin {
+    margin-top: 10mm;
+    height: auto !important;
+  }
+  .clouds__stage {
+    height: auto !important;
+  }
+  .clouds__view {
+    position: static !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+  .clouds__track {
+    position: static !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10mm;
+    row-gap: 8mm;
+    width: 100% !important;
+    max-width: calc(var(--container) + var(--gutter) * 2);
+    margin-inline: auto;
+    padding-inline: max(var(--gutter), var(--safe-l) + 12px) max(var(--gutter), var(--safe-r) + 12px) !important;
+    transform: none !important;
+  }
+  .clouds__card {
+    width: auto !important;
+    height: auto !important;
+    opacity: 1 !important;
+    break-inside: avoid;
+  }
+  .clouds__art {
+    display: block !important;
+  }
+  .clouds__txt {
+    height: auto !important;
+    padding-top: 0 !important;
+  }
+  .clouds__name {
+    font-size: 28px !important;
+  }
+  .clouds__sym {
+    margin-top: 0;
+  }
+  .clouds__end {
+    grid-column: 1 / -1;
+    display: grid !important;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    column-gap: 8mm;
+    width: auto !important;
+    height: auto !important;
+    padding: 4mm 0 0 !important;
+    border-top: 1px solid var(--line-strong) !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .clouds__end-km {
+    padding-top: 0;
+    font-size: 48px;
+  }
+  .clouds__close {
+    margin-top: 10mm;
   }
 }
 
@@ -5674,7 +5930,6 @@ th.beaufort__tnum {
   --baro-grid: 86 104 122;             /* its printed ruling, in the storm's slate */
   --baro-gap: clamp(16px, 2vw, 32px);
   --baro-run: 300svh;                  /* how far the scroll goes while the drum turns a week */
-  padding-bottom: clamp(96px, 10vw, 168px);
 }
 
 /* ── the opener ── */
@@ -5794,16 +6049,6 @@ th.beaufort__tnum {
 .barograph__prose > p {
   orphans: 2;
   widows: 2;
-}
-/* the end of the piece: a small square of the accent, as the printed issue closes a feature */
-.barograph__prose > p:last-of-type::after {
-  content: "";
-  display: inline-block;
-  width: 0.4em;
-  height: 0.4em;
-  margin-left: 0.45em;
-  background: var(--accent);
-  vertical-align: 0.06em;
 }
 .barograph__ref {
   margin-left: 0.08em;
@@ -6835,6 +7080,11 @@ td.barograph__tn {
 .barograph__tw {
   color: var(--fg-soft);
 }
+/* the feature's foot, under the table it closes */
+.barograph__endnote {
+  grid-column: 5 / -1;
+  margin-top: calc(clamp(40px, 5vw, 72px) - 32px); /* the endnote's own space, less the log's row gap */
+}
 @media (hover: hover) {
   .barograph__table tbody tr {
     transition: background-color var(--dur) var(--ease-out);
@@ -6857,7 +7107,8 @@ td.barograph__tn {
     column-gap: var(--baro-gap);
     align-items: end;
   }
-  .barograph__table {
+  .barograph__table,
+  .barograph__endnote {
     grid-column: 1 / -1;
   }
 }
@@ -7020,6 +7271,130 @@ td.barograph__tn {
   }
   td.barograph__tn {
     font-size: 16px;
+  }
+}
+
+/* ── print: the excerpt as a spread in two columns with its notes in them; Fig. 1 as the week all drawn (the still),
+   Ruth's notes listed under it as her log of the week; the dial and the readout beside each other, at rest; nothing
+   that only works on a screen (the strip, the hint, the crosshair, the how-to). The run prints flat: no scroll to
+   turn the drum through. ── */
+@media print {
+  .barograph__how {
+    display: none !important;
+  }
+  .barograph__spread {
+    margin-top: 10mm;
+    padding-top: 6mm;
+    padding-bottom: 0 !important;
+  }
+  .barograph__prose {
+    grid-column: 1 / -1 !important;
+    columns: 2 !important;
+    column-gap: 8mm;
+  }
+  .barograph__side {
+    position: static !important;
+    width: auto !important;
+    margin: 4mm 0 !important;
+  }
+  .barograph__run {
+    height: auto !important;
+    margin-top: 10mm;
+  }
+  .barograph__stage {
+    position: static !important;
+    display: block !important;
+    height: auto !important;
+    padding: 0 !important;
+  }
+  .barograph__fig {
+    height: auto !important;
+  }
+  .barograph__bar-p {
+    display: inline !important;
+  }
+  .barograph__still {
+    display: block !important;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .barograph__still .barograph__labels text,
+  .barograph__still .barograph__labels .l-hpa {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  .barograph__still .barograph__labels .l-unit {
+    transform: none;
+  }
+  .barograph__still-t {
+    font-size: 11px;
+  }
+  /* the live chart goes; its notes come out of it into a list */
+  .barograph__plate {
+    display: contents !important;
+  }
+  .barograph__chart,
+  .barograph__tag,
+  .barograph__hint,
+  .barograph__scrub {
+    display: none !important;
+  }
+  .barograph__pins,
+  .barograph__slot {
+    position: static !important;
+    display: block !important;
+  }
+  .barograph__slot::after {
+    content: none !important;
+  }
+  .barograph .barograph__notes {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4mm 6mm;
+    min-height: 0;
+    margin-top: 4mm;
+    padding-top: 3mm;
+    border-top: 1px solid var(--line);
+  }
+  .barograph .barograph__note {
+    position: static !important;
+    display: block !important;
+    grid-area: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    padding: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    translate: none !important;
+    rotate: none !important;
+    opacity: 1 !important;
+    transition: none !important;
+    break-inside: avoid;
+  }
+  .barograph .barograph__note::before {
+    content: none !important;
+  }
+  .barograph__cap {
+    display: grid !important;
+  }
+  /* the instruments, at rest beside each other */
+  .barograph__inst {
+    display: grid !important;
+    grid-template-columns: 44mm minmax(0, 1fr);
+    align-items: center;
+    column-gap: 8mm;
+    margin-top: 8mm;
+    break-inside: avoid;
+  }
+  .barograph__dial {
+    filter: none;
+  }
+  .barograph__reel-in,
+  .barograph__reel--k {
+    transition: none !important;
+  }
+  .barograph__table tbody tr {
+    break-inside: avoid;
   }
 }
 
@@ -7221,6 +7596,10 @@ td.barograph__tn {
   display: block;
 }
 .no-js .sky__canvas {
+  display: none;
+}
+/* the figure as a line drawing, for the printout only (js keeps it up to date) */
+.sky__print {
   display: none;
 }
 .sky__stamp {
@@ -7894,7 +8273,7 @@ td.barograph__tn {
   line-height: 1.5;
   color: var(--fg-muted);
 }
-.sky__sign span {
+.sky__sign-by {
   margin-left: 6px;
   font-family: var(--serif);
   font-style: italic;
@@ -8042,9 +8421,154 @@ td.barograph__tn {
   }
 }
 
+/* ── print: the issue's paper. Fig. 1 prints as a line drawing of the same sky (the canvas, and its night, would print
+   as a black block); the readouts and the almanac are text already; nothing that only works on a screen (the strip,
+   the buttons, the how-to) ── */
+@media print {
+  .sky__how,
+  .sky__where,
+  .sky__scrub,
+  .sky__see {
+    display: none !important;
+  }
+  .js .sky__plate {
+    aspect-ratio: auto;
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+  }
+  .js .sky__still {
+    display: none;
+  }
+  .sky__stamp {
+    position: static;
+    margin-bottom: 3mm;
+  }
+  .sky__print {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line);
+  }
+  .sky__print .p-rule {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 0.7;
+    stroke-dasharray: 1 3;
+  }
+  .sky__print .p-rule--h {
+    stroke: var(--fg-muted);
+    stroke-dasharray: 3 3;
+  }
+  .sky__print .p-k,
+  .sky__print .p-h {
+    font: 500 8.5px/1 var(--mono);
+    letter-spacing: 0.06em;
+    fill: var(--fg-muted);
+    dominant-baseline: central;
+  }
+  .sky__print .p-h {
+    fill: var(--fg-soft);
+  }
+  .sky__print .p-name {
+    font: italic 400 10.5px/1 var(--serif);
+    fill: var(--fg-muted);
+  }
+  .sky__print .p-moor {
+    fill: rgb(21 23 15 / 0.06);
+    stroke: var(--fg);
+    stroke-width: 0.9;
+    stroke-linejoin: round;
+  }
+  .sky__print .p-thorn {
+    fill: var(--fg);
+  }
+  .sky__print .p-twig {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 0.9;
+  }
+  .sky__print .p-path {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .sky__print .p-under {
+    fill: none;
+    stroke: var(--fg-muted);
+    stroke-width: 1.5;
+    stroke-dasharray: 0 5;
+    stroke-linecap: round;
+  }
+  .sky__print .p-hr {
+    fill: var(--fg);
+  }
+  .sky__print .p-hr--under {
+    fill: var(--fg-muted);
+  }
+  .sky__print .p-tick {
+    stroke: var(--fg-muted);
+    stroke-width: 1;
+  }
+  .sky__print .p-sun {
+    fill: var(--accent);
+  }
+  .sky__print .p-edge {
+    fill: var(--fg);
+  }
+  .sky__print .p-sun-ring {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.3;
+  }
+  .sky__print .p-moon {
+    fill: rgb(21 23 15 / 0.28);
+  }
+  .sky__print .p-moon-lit {
+    fill: #fff;
+  }
+  .sky__print .p-moon-edge {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 0.9;
+  }
+  .sky__print .p-lab {
+    font: 600 8.5px/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    fill: var(--fg);
+    dominant-baseline: central;
+    paint-order: stroke;
+    stroke: #fff;
+    stroke-width: 3px;
+    stroke-linejoin: round;
+  }
+  /* Fig. 2, drawn and at rest */
+  .sky__chart-svg * {
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+  .sky__reel {
+    transition: none !important;
+  }
+  .sky__card,
+  .sky__ev,
+  .sky__count {
+    break-inside: avoid;
+  }
+  .sky__ev.is-next .sky__ev-state {
+    color: #fff;
+  }
+}
+
 /* ── 80-subscribe.css ── */
 /* ── Subscribe (p. 176): the last page. The issue in the hand (CSS 3D), four ways to have it posted, the shelf of
-   back issues (every cover drawn in CSS but this one), and an order slip. Paper stock. ── */
+   back issues (every cover drawn in CSS but this one), and an order slip. Paper stock, laid over the dark page
+   before it with the sheet's deckled edge (.sheet-edge, 01-base.css); it ends on the issue's end mark. ── */
 
 .subscribe {
   --bw: clamp(236px, 27vw, 392px); /* the issue: 240 mm wide … */
@@ -8583,6 +9107,17 @@ td.barograph__tn {
   font-size: 14px;
   line-height: 1.5;
   color: var(--fg-muted);
+}
+/* Fig. 1 taped to the page at the figure's corner, as every figure in the issue is, with the side it shows */
+.subscribe__tapes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  pointer-events: none;
 }
 .subscribe__fig {
   flex: none;
@@ -9124,19 +9659,14 @@ td.barograph__tn {
   color: var(--fg-soft);
 }
 .subscribe__fin {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
   font: 500 11px/1 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--fg-muted);
 }
-/* the end mark: a small square of rust, the way every piece in the issue ends */
-.subscribe__endmark {
-  width: 9px;
-  height: 9px;
-  background: var(--rust);
+/* the issue's end mark (01-base.css), the way every piece in it ends; on a line of capitals it stands as tall as they do */
+.subscribe__fin .end-mark {
+  font-size: 1.6em;
 }
 .subscribe__keys {
   margin-top: 4px;
@@ -10000,6 +10530,11 @@ td.barograph__tn {
     position: relative;
     top: auto;
   }
+  /* a shorter stage over the offers: the tape goes up into the margin above it, clear of the cover's top edge as
+     the issue leans */
+  .subscribe__tapes {
+    top: -16px;
+  }
   .subscribe__offers {
     grid-column: 1 / -1;
     padding-left: 0;
@@ -10186,6 +10721,168 @@ td.barograph__tn {
   animation: none !important;
 }
 
+/* ── print: the last page of the pocket edition. Fig. 1 is the issue lying flat, front up, with its tape across its
+   top edge (a 3D book prints whichever face the printer meets last, and mirrored: the back); the prices are set as
+   text and the region they are for named; the shelf becomes the list of back issues, every one of the fourteen with
+   its cover, its season, whether it is in stock and how its word was made. Nothing that only works on a screen. ── */
+@media print {
+  .subscribe {
+    --bw: 200px;
+    overflow: visible;
+  }
+  .subscribe__head {
+    margin-bottom: 8mm;
+  }
+  .subscribe__grid {
+    display: block;
+  }
+  .subscribe__issue {
+    position: static;
+    margin: 0;
+    break-inside: avoid;
+  }
+  .subscribe__stage {
+    width: var(--bw);
+    height: var(--bh);
+    margin: 11px auto 0;
+    perspective: none;
+    cursor: auto;
+  }
+  .subscribe__stage::before,
+  .subscribe__floor,
+  .subscribe__sheen,
+  .subscribe__views,
+  .subscribe__face::after,
+  .subscribe__face:not(.subscribe__face--front) {
+    display: none !important;
+  }
+  .subscribe__book {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    transform: none !important;
+    transform-style: flat;
+    will-change: auto;
+    box-shadow: var(--shadow-paper);
+  }
+  .subscribe__face--front {
+    transform: none;
+  }
+  /* across the cover's top edge; it lies front up, as its caption says, so the tape need only say which figure */
+  .subscribe__tapes {
+    top: -11px;
+  }
+  .subscribe__tapes .tape + .tape {
+    display: none;
+  }
+  .subscribe__cap {
+    margin-top: 6mm;
+  }
+  .subscribe__offers {
+    margin-top: 9mm;
+    padding-left: 0;
+  }
+  /* the region the prices are for, named; the switch itself is for a screen */
+  .subscribe__post {
+    display: block;
+    padding-bottom: 4mm;
+  }
+  .subscribe__region-l {
+    width: auto;
+    margin: 0 10px 0 0;
+  }
+  .subscribe__seg {
+    display: block;
+    clear: none;
+    box-shadow: none;
+    font: 500 11px/1.2 var(--mono);
+  }
+  .subscribe__seg-mark,
+  .subscribe__seg-o:not(:has(input:checked)) {
+    display: none;
+  }
+  .subscribe__seg-o {
+    display: inline;
+    min-height: 0;
+    padding: 0;
+    color: var(--fg) !important;
+  }
+  .subscribe__postage {
+    margin-top: 6px;
+  }
+  .subscribe__offer {
+    padding: 5mm 0;
+    break-inside: avoid;
+  }
+  .subscribe__buy,
+  .subscribe__add,
+  .subscribe__gone,
+  .subscribe__nav,
+  .subscribe__track,
+  .subscribe__keys,
+  .subscribe__made,
+  .subscribe__noscript {
+    display: none !important;
+  }
+  /* the back issues, as a list in two columns */
+  .subscribe__backs {
+    margin-top: 10mm;
+    break-after: avoid;
+  }
+  .subscribe__backs-head {
+    margin-top: 6mm;
+  }
+  .subscribe__shelf {
+    margin-top: 7mm;
+    overflow: visible;
+  }
+  .subscribe__shelf .subscribe__rail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5mm 8mm;
+    width: auto;
+    padding: 0 max(var(--gutter), var(--safe-r) + 12px) 0 max(var(--gutter), var(--safe-l) + 12px);
+    background: none;
+  }
+  .subscribe__bi {
+    width: auto;
+    break-inside: avoid;
+  }
+  .subscribe__bi-card {
+    display: grid;
+    grid-template-columns: 15mm minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 4mm;
+    align-items: start;
+  }
+  .subscribe__bi-frame {
+    grid-row: 1 / span 3;
+    box-shadow: 0 0 0 0.5px var(--line-strong);
+    transform: none !important;
+  }
+  .subscribe__bi-t {
+    margin-top: 0;
+  }
+  .subscribe__bi-w {
+    font-size: 17px;
+  }
+  .subscribe__bi-s {
+    justify-content: flex-start;
+    gap: 14px;
+    margin-top: 5px;
+    font-size: 9px;
+  }
+  .subscribe__made-c {
+    display: block;
+    margin-top: 5px;
+    font: italic 400 13px/1.35 var(--serif);
+    color: var(--fg-soft);
+  }
+  .subscribe__end {
+    margin-top: 9mm;
+  }
+}
+
 /* ── 99-footer.css ── */
 /* ── The colophon (the page's foot, on the field) ──
    The inside back cover: the almanac letter, the masthead, the colophon and credits, set small and exact; then the
@@ -10198,8 +10895,11 @@ td.barograph__tn {
   padding-top: var(--section-y);
   overflow: clip;
 }
+/* the running head in the page's top margin, just under the masthead, where every page of the issue has it; the
+   opener keeps all its space below it (as main > .section's do, 01-base.css) */
 .footer .runhead {
-  margin-bottom: clamp(56px, 7vw, 112px);
+  margin-top: min(0px, calc(var(--section-head) - var(--section-y)));
+  margin-bottom: calc(clamp(56px, 7vw, 112px) + max(0px, var(--section-y) - var(--section-head)));
 }
 
 /* the small heads of the colophon's parts: mono, tracked, above a hairline */
@@ -10461,20 +11161,10 @@ td.barograph__tn {
   border-top: 0;
 }
 .footer__turn-tag {
-  display: flex;
-  gap: 10px;
   font: 500 11px/1.2 var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
-}
-.footer__turn-in:empty {
-  display: none;
-}
-.footer__turn-in::before {
-  content: "·";
-  content: "·" / ""; /* a mark for the eye only: not read aloud */
-  margin-right: 10px;
 }
 .footer__turn-date {
   margin-top: 14px;
@@ -10637,22 +11327,13 @@ td.barograph__tn {
   color: var(--fg-muted);
 }
 
-/* the colophon proper: each face named in itself, ending on the issue's end mark */
+/* the colophon proper: each face named in itself, ending on the issue's end mark (.end-mark, 01-base.css) */
 .footer__colo-text {
   font-family: var(--serif);
   font-size: clamp(18px, 1.35vw, 20px);
   line-height: 1.6;
   color: var(--fg-soft);
   hanging-punctuation: first;
-}
-.footer__colo-text::after {
-  content: "";
-  display: inline-block;
-  width: 0.46em;
-  height: 0.46em;
-  margin-left: 0.4em;
-  background: var(--accent);
-  vertical-align: 0.02em;
 }
 .footer__face {
   color: var(--fg);
@@ -10989,5 +11670,48 @@ td.barograph__tn {
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--line-strong);
     text-decoration: none;
+  }
+}
+
+/* ── print: the inside back cover on paper. The name set edge to edge of the paper, in ink (the sky in its letters
+   is a background, which a printer may leave out), sized from the ratio js/footer.js measured on screen, against the
+   width of the printed page (container units), so it fits without waiting for a script (the fallback is the ratio
+   of Bodoni Moda's italic, without scripts). No grass, no form, nothing to press or follow. ── */
+@media print {
+  .footer__verge {
+    container-type: inline-size;
+    margin-top: 12mm;
+    padding-bottom: 0;
+    break-inside: avoid;
+  }
+  .footer__mark {
+    margin-left: calc(1.2cqw + var(--mark-l, 0.05) * 1em) !important;
+    font-size: calc(var(--mark-k, 0.2555) * 97.6cqw) !important;
+    line-height: 1.05; /* the whole of its italic inside its line: an overhang past the last line begins a blank page */
+    padding: 0;
+    background: none !important;
+    -webkit-text-fill-color: currentColor !important;
+    color: var(--ink) !important;
+  }
+  /* one block under another, none split across two pages (a grid that breaks round a kept-whole item leaves Chrome
+     a blank page at the end) */
+  .footer__info {
+    display: block;
+  }
+  .footer__block {
+    break-inside: avoid;
+  }
+  .footer__block + .footer__block {
+    margin-top: 10mm;
+  }
+  .footer__post,
+  .footer__cap,
+  .footer__acts,
+  .footer__links,
+  .no-js .footer__verge::after {
+    display: none !important;
+  }
+  .footer__bar {
+    margin-top: 10mm;
   }
 }

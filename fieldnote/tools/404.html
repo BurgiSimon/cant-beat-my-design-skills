@@ -37,6 +37,29 @@
       flex-wrap: wrap;
       gap: 12px;
     }
+    /* the address that was asked for, as a log would note it (only when the site's 404 sent it: ?from=) */
+    .lost__from {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 14px;
+      max-width: 100%;
+      font: 500 12px/1.5 var(--mono);
+      letter-spacing: 0.04em;
+      color: var(--fg);
+    }
+    .lost__from[hidden] {
+      display: none;
+    }
+    .lost__from-k {
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+    }
+    .lost__path {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
     .lost__foot {
       font: 500 11px/1.4 var(--mono);
       letter-spacing: 0.1em;
@@ -52,6 +75,7 @@
     </div>
     <div class="container lost__body">
       <h1 class="display">Nothing out <em>here.</em></h1>
+      <p class="lost__from" data-from hidden><span class="lost__from-k">Looked for</span> <span class="lost__path" data-from-path></span></p>
       <p class="lede">The wind has taken this page. The issue is where you left it.</p>
       <p class="lost__links">
         <a class="btn btn--solid" href="./#top">The cover</a>
@@ -63,5 +87,23 @@
     </div>
   </main>
   <div class="grain" aria-hidden="true"></div>
+  <script>
+    // The site's own 404 sends a lost address under this magazine here as ?from=<the path>. Say which one, as text:
+    // only a path under this site's own folder (the <base>), never anything else.
+    (function () {
+      try {
+        var from = new URLSearchParams(location.search).get("from");
+        var home = new URL(document.baseURI).pathname;
+        if (!from || from.charAt(0) !== "/" || from.charAt(1) === "/" || from.indexOf(home) !== 0 || from.length <= home.length) return;
+        var shown = from;
+        try { shown = decodeURI(from); } catch (e) {}
+        shown = shown.replace(/[\u0000-\u001f\u007f-\u009f]/g, "");
+        if (shown.length > 160) shown = shown.slice(0, 159) + "\u2026";
+        var line = document.querySelector("[data-from]");
+        line.querySelector("[data-from-path]").textContent = shown;
+        line.hidden = false;
+      } catch (e) {}
+    })();
+  </script>
 </body>
 </html>

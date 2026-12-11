@@ -1,5 +1,6 @@
 /* ── Subscribe (p. 176): the last page. The issue in the hand (CSS 3D), four ways to have it posted, the shelf of
-   back issues (every cover drawn in CSS but this one), and an order slip. Paper stock. ── */
+   back issues (every cover drawn in CSS but this one), and an order slip. Paper stock, laid over the dark page
+   before it with the sheet's deckled edge (.sheet-edge, 01-base.css); it ends on the issue's end mark. ── */
 
 .subscribe {
   --bw: clamp(236px, 27vw, 392px); /* the issue: 240 mm wide … */
@@ -538,6 +539,17 @@
   font-size: 14px;
   line-height: 1.5;
   color: var(--fg-muted);
+}
+/* Fig. 1 taped to the page at the figure's corner, as every figure in the issue is, with the side it shows */
+.subscribe__tapes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  pointer-events: none;
 }
 .subscribe__fig {
   flex: none;
@@ -1079,19 +1091,14 @@
   color: var(--fg-soft);
 }
 .subscribe__fin {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
   font: 500 11px/1 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--fg-muted);
 }
-/* the end mark: a small square of rust, the way every piece in the issue ends */
-.subscribe__endmark {
-  width: 9px;
-  height: 9px;
-  background: var(--rust);
+/* the issue's end mark (01-base.css), the way every piece in it ends; on a line of capitals it stands as tall as they do */
+.subscribe__fin .end-mark {
+  font-size: 1.6em;
 }
 .subscribe__keys {
   margin-top: 4px;
@@ -1955,6 +1962,11 @@
     position: relative;
     top: auto;
   }
+  /* a shorter stage over the offers: the tape goes up into the margin above it, clear of the cover's top edge as
+     the issue leans */
+  .subscribe__tapes {
+    top: -16px;
+  }
   .subscribe__offers {
     grid-column: 1 / -1;
     padding-left: 0;
@@ -2139,4 +2151,166 @@
 .is-calm .subscribe *::after {
   transition: none !important;
   animation: none !important;
+}
+
+/* ── print: the last page of the pocket edition. Fig. 1 is the issue lying flat, front up, with its tape across its
+   top edge (a 3D book prints whichever face the printer meets last, and mirrored: the back); the prices are set as
+   text and the region they are for named; the shelf becomes the list of back issues, every one of the fourteen with
+   its cover, its season, whether it is in stock and how its word was made. Nothing that only works on a screen. ── */
+@media print {
+  .subscribe {
+    --bw: 200px;
+    overflow: visible;
+  }
+  .subscribe__head {
+    margin-bottom: 8mm;
+  }
+  .subscribe__grid {
+    display: block;
+  }
+  .subscribe__issue {
+    position: static;
+    margin: 0;
+    break-inside: avoid;
+  }
+  .subscribe__stage {
+    width: var(--bw);
+    height: var(--bh);
+    margin: 11px auto 0;
+    perspective: none;
+    cursor: auto;
+  }
+  .subscribe__stage::before,
+  .subscribe__floor,
+  .subscribe__sheen,
+  .subscribe__views,
+  .subscribe__face::after,
+  .subscribe__face:not(.subscribe__face--front) {
+    display: none !important;
+  }
+  .subscribe__book {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    transform: none !important;
+    transform-style: flat;
+    will-change: auto;
+    box-shadow: var(--shadow-paper);
+  }
+  .subscribe__face--front {
+    transform: none;
+  }
+  /* across the cover's top edge; it lies front up, as its caption says, so the tape need only say which figure */
+  .subscribe__tapes {
+    top: -11px;
+  }
+  .subscribe__tapes .tape + .tape {
+    display: none;
+  }
+  .subscribe__cap {
+    margin-top: 6mm;
+  }
+  .subscribe__offers {
+    margin-top: 9mm;
+    padding-left: 0;
+  }
+  /* the region the prices are for, named; the switch itself is for a screen */
+  .subscribe__post {
+    display: block;
+    padding-bottom: 4mm;
+  }
+  .subscribe__region-l {
+    width: auto;
+    margin: 0 10px 0 0;
+  }
+  .subscribe__seg {
+    display: block;
+    clear: none;
+    box-shadow: none;
+    font: 500 11px/1.2 var(--mono);
+  }
+  .subscribe__seg-mark,
+  .subscribe__seg-o:not(:has(input:checked)) {
+    display: none;
+  }
+  .subscribe__seg-o {
+    display: inline;
+    min-height: 0;
+    padding: 0;
+    color: var(--fg) !important;
+  }
+  .subscribe__postage {
+    margin-top: 6px;
+  }
+  .subscribe__offer {
+    padding: 5mm 0;
+    break-inside: avoid;
+  }
+  .subscribe__buy,
+  .subscribe__add,
+  .subscribe__gone,
+  .subscribe__nav,
+  .subscribe__track,
+  .subscribe__keys,
+  .subscribe__made,
+  .subscribe__noscript {
+    display: none !important;
+  }
+  /* the back issues, as a list in two columns */
+  .subscribe__backs {
+    margin-top: 10mm;
+    break-after: avoid;
+  }
+  .subscribe__backs-head {
+    margin-top: 6mm;
+  }
+  .subscribe__shelf {
+    margin-top: 7mm;
+    overflow: visible;
+  }
+  .subscribe__shelf .subscribe__rail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5mm 8mm;
+    width: auto;
+    padding: 0 max(var(--gutter), var(--safe-r) + 12px) 0 max(var(--gutter), var(--safe-l) + 12px);
+    background: none;
+  }
+  .subscribe__bi {
+    width: auto;
+    break-inside: avoid;
+  }
+  .subscribe__bi-card {
+    display: grid;
+    grid-template-columns: 15mm minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 4mm;
+    align-items: start;
+  }
+  .subscribe__bi-frame {
+    grid-row: 1 / span 3;
+    box-shadow: 0 0 0 0.5px var(--line-strong);
+    transform: none !important;
+  }
+  .subscribe__bi-t {
+    margin-top: 0;
+  }
+  .subscribe__bi-w {
+    font-size: 17px;
+  }
+  .subscribe__bi-s {
+    justify-content: flex-start;
+    gap: 14px;
+    margin-top: 5px;
+    font-size: 9px;
+  }
+  .subscribe__made-c {
+    display: block;
+    margin-top: 5px;
+    font: italic 400 13px/1.35 var(--serif);
+    color: var(--fg-soft);
+  }
+  .subscribe__end {
+    margin-top: 9mm;
+  }
 }

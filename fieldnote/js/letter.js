@@ -6,11 +6,16 @@
 //     the form; the values type in); its vane swings round into the wind and hunts in it a little, as a vane does
 //     in a force 4
 //   · the letter closes on one quiet dateline: when it is out, and how long until then, to the minute
+//   · a gust down the page lifts the free end of Fig. 1's strip off the page, a degree or two, and it drops back
 // Without scripts, and under calm, everything is simply there: lit, printed, signed, final.
-import { $, $$, calm, gsap, ScrollTrigger, clamp, smooth, loop, loopWhileVisible, onScreen, once } from "./core.js";
+import { $, $$, calm, gsap, ScrollTrigger, clamp, smooth, loop, loopWhileVisible, onScreen, once, on, WIND } from "./core.js";
 
 // Issue 14 is out at 09:00 in London on Monday 21 December 2026 (GMT in December, so 09:00 UTC)
 const RELEASE = Date.UTC(2026, 11, 21, 9, 0, 0);
+const NB = "\u00a0"; // between a number and its unit: never split over two lines
+// printing lays the page out again at the paper's width (and counts its pages before scripts can answer): nothing
+// here measures itself again for it
+const printing = matchMedia("print");
 
 export default function init(root) {
   dateline(root); // keeps time under calm too: it changes once a minute, and nothing about it moves
@@ -20,6 +25,7 @@ export default function init(root) {
   sign(root);
   teleprint(root);
   vane(root);
+  gusts(root);
 }
 
 // ── the letter, read word by word ──
@@ -35,6 +41,7 @@ function read(root) {
   let height = 1;
   let soft = 60;
   const measure = () => {
+    if (printing.matches) return; // the print lights every word (30-letter.css); keep the screen's measure
     const box = text.getBoundingClientRect();
     const lh = parseFloat(getComputedStyle(text).lineHeight) || 40;
     height = Math.max(1, box.height);
@@ -279,6 +286,33 @@ function vane(root) {
   );
 }
 
+// ── a gust: Fig. 1's strip is taped to the page by its upwind corner, and a gust down the page gets under the free
+//    end: it lifts a degree or two the way the wind blows and drops back, in under a second, easing out. Only while
+//    the plate is well on screen, and only if no other print on the screen is answering (the contents' print, when
+//    one is up there: one thing a screen) ──
+const LIFT = 0.95; // s
+// 0 at the gust, 1 at its height (0.16 s), and 0 again by LIFT
+const lift = (s) => (s <= 0 || s >= LIFT ? 0 : (s / 0.16) * Math.exp(1 - s / 0.16) * (1 - smooth(clamp((s - 0.55) / (LIFT - 0.55)))));
+function gusts(root) {
+  const plate = $("[data-wx-plate]", root);
+  if (!plate?.animate) return;
+  let near = false;
+  onScreen(plate, (vis) => (near = vis), "0px");
+  on("wind:gust", ({ strength = 0.6 } = {}) => {
+    if (!near || document.hidden || printing.matches) return;
+    const r = plate.getBoundingClientRect();
+    const mid = (r.top + r.bottom) / 2;
+    if (mid < innerHeight * 0.15 || mid > innerHeight * 0.85) return;
+    const up = $(".contents__plate.is-shown");
+    if (up && up.getBoundingClientRect().bottom > 0) return;
+    // the free end rises: a turn against the clock about the tape (the wind runs right, and a little up)
+    const deg = -(1 + clamp(strength)) * (Math.sign(WIND.x) || 1);
+    const frames = [];
+    for (let i = 0; i <= 19; i++) frames.push({ offset: i / 19, transform: `rotate(${(lift((i / 19) * LIFT) * deg).toFixed(3)}deg)` });
+    plate.getAnimations().forEach((a) => a.id === "gust" && a.cancel());
+    plate.animate(frames, { duration: LIFT * 1000, easing: "linear", id: "gust" });
+  });
+}
 
 // ── the dateline that closes the letter: when it is out (printed), and how long until then, to the minute ──
 //    It changes once a minute, only while it is on screen; nothing about it moves, so it is the same under calm.
@@ -287,7 +321,7 @@ function dateline(root) {
   const left = $("[data-left]", root);
   if (!line || !left) return;
   const k = $("[data-date-k]", line);
-  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const plural = (n, w) => `${n}${NB}${w}${n === 1 ? "" : "s"}`;
   const two = (n) => String(n).padStart(2, "0");
   let shown = "";
   let timer = 0;
@@ -314,13 +348,13 @@ function dateline(root) {
       let seen;
       let said;
       if (d > 0) {
-        seen = `${d}<i> d</i> ${two(h)}<i> h</i> ${two(m)}<i> m</i>`;
+        seen = `${d}<i>${NB}d</i> ${two(h)}<i>${NB}h</i> ${two(m)}<i>${NB}m</i>`;
         said = `${plural(d, "day")}, ${plural(h, "hour")} and ${plural(m, "minute")}`;
       } else if (h > 0) {
-        seen = `${h}<i> h</i> ${two(m)}<i> m</i>`;
+        seen = `${h}<i>${NB}h</i> ${two(m)}<i>${NB}m</i>`;
         said = `${plural(h, "hour")} and ${plural(m, "minute")}`;
       } else if (m > 0) {
-        seen = `${m}<i> m</i>`;
+        seen = `${m}<i>${NB}m</i>`;
         said = plural(m, "minute");
       } else {
         seen = said = "under a minute";

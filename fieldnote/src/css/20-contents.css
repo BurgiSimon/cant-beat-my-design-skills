@@ -537,6 +537,7 @@ a.contents__row:focus-visible {
   background: #f7f5ef;
   box-shadow: 0 0 0 1px rgb(21 23 15 / 0.07), 0 10px 20px -12px rgb(10 12 8 / 0.42);
   rotate: var(--tilt, -0.8deg);
+  transform-origin: 50% 0; /* it hangs from its top edge: a gust lifts its foot (js/contents.js) */
   transition: rotate 0.7s var(--ease-out), box-shadow 0.7s var(--ease-out), translate 0.7s var(--ease-out);
 }
 .contents__item:nth-child(even) .contents__thumb {
@@ -714,5 +715,59 @@ a.contents__row:focus-visible {
   }
   .contents__name {
     font-size: 23px;
+  }
+}
+
+/* ── print: the contents page as the issue prints it. The title and the figures stand where their reveals would have
+   put them; the prints (live pictures) and the pointer's states stay on the screen; a line, and a part's heading with
+   its first line, are never split over two pages ── */
+@media print {
+  .contents {
+    --row-pad: 15px;
+  }
+  .contents__facts {
+    margin-top: 40px;
+  }
+  .contents__index {
+    margin-top: 48px;
+  }
+  .contents__key {
+    margin-bottom: 32px;
+  }
+  .contents__line > span,
+  .contents__digit,
+  .contents__name {
+    transform: none !important;
+    transition: none !important;
+  }
+  .contents__rise {
+    clip-path: none;
+  }
+  .contents__plate,
+  .contents__thumb,
+  .contents__key-hint,
+  .contents__row::before {
+    display: none !important;
+  }
+  .contents__row .contents__folio,
+  .contents.is-pointing .contents__row .contents__name {
+    color: var(--fg) !important;
+  }
+  .contents__row .contents__folio i {
+    color: var(--fg-faint) !important;
+  }
+  .contents__head,
+  .contents__facts,
+  .contents__item {
+    break-inside: avoid;
+  }
+  .contents__gh {
+    break-after: avoid;
+  }
+}
+/* on paper a phone's line keeps no print of its own: its folio column is the narrow one again */
+@media print and (max-width: 720px) {
+  .contents--touch .contents__row {
+    grid-template-columns: 72px minmax(0, 1fr);
   }
 }

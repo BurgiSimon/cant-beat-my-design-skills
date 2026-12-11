@@ -1,8 +1,10 @@
 // The colophon: the inside back cover. The almanac letter (a form that names the day the next letter leaves, and
 // the dates of the four after today); the visitor's own time, its figures rolling up as the minute turns; and the
 // verge: the magazine's name, edge to edge, with the cover's sky drifting through its letters, standing in a strip
-// of grass (canvas 2D) that sways in the page's wind, parts round the pointer on a spring, answers the cover's
-// gusts and lets a click sow a flower, as on the cover. Under reduced motion: one still frame, and nothing moves.
+// of grass (canvas 2D) that sways in the page's wind, parts round the pointer on a spring, bends as the page's gusts
+// go through it (wind:gust, the cover's among them) and lets a click sow a flower, as on the cover. Under reduced
+// motion: one still frame, and nothing moves. In print: the name fitted to the paper in CSS, and nothing here
+// measures the page again for the printer's width (the printout is laid out before scripts hear of it).
 import { $, $$, calm, fine, on, onScreen, loopWhileVisible, pointer, clamp, lerp, damp, rnd, WIND } from "./core.js";
 
 export default function init(root) {
@@ -44,14 +46,16 @@ const parts = (iso) => {
   const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   return { y, m, d, wd };
 };
+// a date holds together on its line, as the page's typesetting has it (U+00A0)
 const longDate = (iso) => {
   const p = parts(iso);
-  return `${WEEKDAYS[p.wd]} ${p.d} ${MONTHS[p.m - 1]} ${p.y}`;
+  return `${WEEKDAYS[p.wd]} ${p.d}\u00a0${MONTHS[p.m - 1]}\u00a0${p.y}`;
 };
 const shortDate = (iso, full = false) => {
   const p = parts(iso);
-  return `${p.d} ${full ? MONTHS[p.m - 1] : MONTHS[p.m - 1].slice(0, 3)} ${p.y}`;
+  return `${p.d}\u00a0${full ? MONTHS[p.m - 1] : MONTHS[p.m - 1].slice(0, 3)}\u00a0${p.y}`;
 };
+const printing = () => matchMedia("print").matches;
 
 // Beyond the dates above, the turns are worked out (Meeus, Astronomical Algorithms, ch. 27: the mean instants,
 // good to well under an hour), and dated as the Old Station would date them.
@@ -181,7 +185,8 @@ function letter(root) {
   });
 }
 
-// the next four letters, and how much of the season is gone
+// the next four letters (the next one named, not counted down: the letter at the front of the issue keeps the page's
+// one countdown), and how much of the season is gone
 function schedule(root, s) {
   const list = $("[data-sched]", root);
   if (!list) return;
@@ -189,21 +194,19 @@ function schedule(root, s) {
   if (four.length) {
     const [iso, kind] = four[0];
     const html = [
-      `<li class="footer__turn is-next"><p class="footer__turn-tag"><span>Next</span> <span class="footer__turn-in" data-in></span></p>` +
+      `<li class="footer__turn is-next"><p class="footer__turn-tag">Next</p>` +
         `<p class="footer__turn-date"><time datetime="${iso}"><span class="footer__turn-wd">${WEEKDAYS[parts(iso).wd]}</span> ${shortDate(iso, true)}</time></p>` +
         `<p class="footer__turn-what">The ${KINDS[kind]}, with the sky until ${UNTIL[kind]}.</p></li>`,
       ...four.slice(1).map(([d, k]) => `<li class="footer__turn"><time class="footer__turn-d" datetime="${d}">${shortDate(d)}</time><span class="footer__turn-n">${KINDS[k][0].toUpperCase() + KINDS[k].slice(1)}</span></li>`),
     ];
     list.innerHTML = html.join("");
-    const days = dayNo(iso) - dayNo(s.today);
-    $("[data-in]", list).textContent = days === 1 ? "tomorrow" : `in ${days} days`;
   }
   const box = $("[data-season]", root);
   if (!box || !s.prev || !four.length) return;
   const total = dayNo(four[0][0]) - dayNo(s.prev[0]);
   const gone = dayNo(s.today) - dayNo(s.prev[0]);
   const name = ENDS[four[0][1]];
-  $("[data-season-text]", box).textContent = `${name[0].toUpperCase() + name.slice(1)}: ${gone} of ${total} days gone`;
+  $("[data-season-text]", box).textContent = `${name[0].toUpperCase() + name.slice(1)}: ${gone} of ${total}\u00a0days gone`;
   $(".is-next", list)?.append(box); // it belongs to the next letter: the season that letter closes
   box.hidden = false;
   const fill = $("[data-season-fill]", box);
@@ -291,9 +294,12 @@ function mark(root) {
   if (!el || !verge) return;
 
   // fit the ink of the word to the page's width, a hair in from each edge, centred by eye: the F's foot serif is a
-  // hairline (and stands in the grass), so it hangs into the left margin and the F's stem lines up with the e
+  // hairline (and stands in the grass), so it hangs into the left margin and the F's stem lines up with the e.
+  // The fit is kept as a ratio too (--mark-k: px of type per px of width; --mark-l: the ink's left overhang, em), so
+  // the printout sets the name to the paper's width in CSS, with no script to wait for (99-footer.css, print).
   const HANG = 0.06; // em: how far that serif reaches out past the stem, less a little for the e's round side
   const fit = () => {
+    if (printing()) return;
     const w = verge.clientWidth;
     if (!w) return;
     const c = document.createElement("canvas").getContext("2d");
@@ -306,7 +312,10 @@ function mark(root) {
     const ink = left + (m.actualBoundingBoxRight || m.width);
     if (!ink) return;
     const inset = clamp(w * 0.012, 6, 22);
-    const fs = (size * (w - inset * 2)) / (ink + HANG * size);
+    const k = size / (ink + HANG * size);
+    const fs = k * (w - inset * 2);
+    el.style.setProperty("--mark-k", k.toFixed(5));
+    el.style.setProperty("--mark-l", (left / size).toFixed(4));
     el.style.setProperty("--mark-fs", `${fs.toFixed(2)}px`);
     root.style.setProperty("--mark-fs", `${fs.toFixed(2)}px`);
     el.style.setProperty("--mark-x", `${(inset + left * (fs / size)).toFixed(2)}px`);
@@ -702,12 +711,16 @@ function verge(root) {
     if (say) say.textContent = `${SAY[kind]}, sown at the foot of the page. ${n} ${n === 1 ? "flower" : "flowers"} in the verge.`;
     if (calm) draw();
   }
-  function gust(strength = 1, loud = true) {
+  // a gust: a front that goes through the verge from the left, bending it the stronger it is. The verge's own and a
+  // sent one walk across and hurry the sky in the letters; the page's (wind:gust) is through in under a second, and
+  // only the grass answers it
+  function gust(strength = 1, loud = true, brief = false) {
     if (calm) return;
     gustNo++;
     const w = lerp(120, 190, strength) * clamp(W / 1440, 0.5, 1.2);
-    gusts.push({ x0: -w * 2, t0: time, speed: lerp(260, 620, strength) * clamp(W / 1440, 0.55, 1.3), w, s: lerp(0.25, 0.95, strength) });
-    gustSky?.(strength);
+    const speed = brief ? (W + w * 6) / 0.85 : lerp(260, 620, strength) * clamp(W / 1440, 0.55, 1.3);
+    gusts.push({ x0: -w * 2, t0: time, speed, w, s: lerp(0.25, 0.95, strength) });
+    if (!brief) gustSky?.(strength);
     if (loud && gustBtn) {
       gustBtn.classList.add("is-blowing");
       setTimeout(() => gustBtn.classList.remove("is-blowing"), 1400);
@@ -721,7 +734,6 @@ function verge(root) {
   });
   sowBtn?.addEventListener("click", () => sow(W * lerp(0.1, 0.9, rnd(sown * 13 + 7))));
   gustBtn?.addEventListener("click", () => gust(1));
-  on("hero:gust", () => visible && gust(1, false));
 
   const start = () => {
     if (!size()) return false;
@@ -735,6 +747,7 @@ function verge(root) {
   let ready = start();
   let lastW = W;
   new ResizeObserver(() => {
+    if (printing()) return; // no grass in print, and nothing to measure again for it
     const r = cv.getBoundingClientRect();
     if (Math.abs(r.width - lastW) < 1 && Math.abs(r.height - H) < 1 && ready) return;
     ready = start();
@@ -743,6 +756,9 @@ function verge(root) {
   if (calm) return;
 
   onScreen(wrap, (v) => (visible = v), "0px");
+  // the page's wind: every gust that goes down the page (and every one the cover sends) goes through the verge too,
+  // while it is on screen
+  on("wind:gust", ({ strength = 0.6 } = {}) => visible && gust(strength, false, true));
   loopWhileVisible(wrap, (t, dt) => {
     if (!ready && !(ready = start())) return;
     step(t, dt);

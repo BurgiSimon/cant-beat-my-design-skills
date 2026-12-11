@@ -186,22 +186,125 @@ export function countUp(el, to, { duration = 1.6, decimals = 0, prefix = "", suf
   gsap.to(o, { v: to, duration, ease: "power3.out", onUpdate: () => (el.textContent = fmt(o.v)) });
 }
 
-/** Scramble a short label into place, the way a split-flap or a teleprinter would (keeps spaces). */
-export function scramble(el, text = el.textContent, { duration = 0.9, chars = "·.:;-~=+*/\\|" } = {}) {
-  if (calm) {
-    el.textContent = text;
+/** Turn a short label over into place, the way a split-flap or a teleprinter settles: the figures and letters that
+ *  change turn (a figure as figures, a letter as letters of its case) and come to rest from left to right; the rest
+ *  (spaces, points, commas, °, £) stands still. The label is its final length from the first frame and keeps its
+ *  spans, so nothing reflows: in a monospaced face letters and figures turn, elsewhere only tabular figures (.tnum)
+ *  do and everything else is simply set. A newer call, or anything else that writes the label, wins; the text asked
+ *  for is always the one left. Under reduced motion it is set at once. */
+const scrambling = new WeakMap(); // el → the run turning it over: { text, end }
+const TURN = { d: "0123456789", u: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", l: "abcdefghijklmnopqrstuvwxyz" };
+export function scramble(el, text = el.textContent, { duration = 0.9 } = {}) {
+  if (!el) return;
+  text = String(text);
+  const prev = scrambling.get(el);
+  prev?.end();
+  // the label as text nodes, so its spans and their classes stay; a label of another length becomes one text node
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let nodes = [];
+  for (let n; (n = walker.nextNode()); ) nodes.push(n);
+  const from = prev ? prev.text : nodes.map((n) => n.data).join("");
+  if (nodes.map((n) => n.data).join("").length !== text.length) {
+    if (nodes.length === 1) nodes[0].data = text;
+    else el.textContent = text;
+    nodes = el.firstChild ? [el.firstChild] : [];
+  }
+  const sizes = nodes.map((n) => n.data.length);
+  const write = (s) => {
+    let i = 0;
+    nodes.forEach((n, k) => {
+      const part = s.slice(i, (i += sizes[k]));
+      if (n.data !== part) n.data = part;
+    });
+    return s;
+  };
+  // what may turn where: letters only in a monospaced face, figures where they are all one width
+  const kinds = [];
+  nodes.forEach((n, k) => {
+    const cs = getComputedStyle(n.parentElement || el);
+    const mono = /mono/i.test(cs.fontFamily);
+    const tab = mono || /tabular-nums/.test(cs.fontVariantNumeric);
+    for (let j = 0; j < sizes[k]; j++) kinds.push({ mono, tab });
+  });
+  const same = text === from;
+  const turns = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    const kind = c >= "0" && c <= "9" ? kinds[i].tab && "d" : c >= "A" && c <= "Z" ? kinds[i].mono && "u" : c >= "a" && c <= "z" ? kinds[i].mono && "l" : null;
+    if (kind && (same || c !== from[i])) turns.push([i, TURN[kind]]);
+  }
+  if (calm || !turns.length || duration <= 0) {
+    write(text);
     return;
   }
-  const start = performance.now();
+  const chars = [...text];
   const total = duration * 1000;
-  const stop = loop(() => {
-    const p = Math.min(1, (performance.now() - start) / total);
-    const fixed = Math.floor(p * text.length);
-    let out = "";
-    for (let i = 0; i < text.length; i++) out += i < fixed || text[i] === " " ? text[i] : chars[(Math.random() * chars.length) | 0];
-    el.textContent = out;
-    if (p >= 1) stop();
-  });
+  const start = performance.now();
+  let shown = "";
+  let roll = -1;
+  let stop = null;
+  const run = {
+    text,
+    end() {
+      stop?.();
+      clearTimeout(late);
+      if (scrambling.get(el) === run) scrambling.delete(el);
+    },
+  };
+  const frame = () => {
+    // written over by someone else, or gone: theirs stands
+    if (!el.isConnected || (shown && el.textContent !== shown)) return run.end();
+    const t = performance.now() - start;
+    const p = Math.min(1, t / total);
+    const settled = p >= 1 ? turns.length : Math.floor(p * turns.length);
+    // the unsettled characters turn about twenty times a second: a flutter, not a flicker
+    const r = Math.floor(t / 48);
+    turns.forEach(([i, set], k) => {
+      if (k < settled) chars[i] = text[i];
+      else if (r !== roll) {
+        let c = set[(Math.random() * set.length) | 0];
+        if (c === text[i]) c = set[(set.indexOf(c) + 1 + ((Math.random() * (set.length - 1)) | 0)) % set.length];
+        chars[i] = c;
+      }
+    });
+    roll = r;
+    shown = write(chars.join(""));
+    if (p >= 1) run.end();
+  };
+  // the loop sleeps with a hidden tab; the final text is set on time all the same
+  const late = setTimeout(() => {
+    if (scrambling.get(el) !== run) return;
+    if (el.isConnected && (!shown || el.textContent === shown)) write(text);
+    run.end();
+  }, total + 120);
+  scrambling.set(el, run);
+  frame();
+  if (scrambling.get(el) === run) stop = loop(frame);
+}
+
+/** The moment Issue 14 is out: 09:00 in London (GMT) on Monday 21 December 2026, the winter solstice. Until then the
+ *  page pre-sells it (and says so without scripts); from then on it sells it. */
+export const RELEASE = Date.UTC(2026, 11, 21, 9);
+export const isOut = () => Date.now() >= RELEASE;
+/** Call fn once, when the issue is out: now if it already is, or at that minute if the page is still open then. */
+export function whenOut(fn) {
+  if (isOut()) return void fn();
+  let done = false;
+  let timer = 0;
+  const check = () => {
+    clearTimeout(timer);
+    if (done) return;
+    if (isOut()) {
+      done = true;
+      document.removeEventListener("visibilitychange", check);
+      fn();
+      return;
+    }
+    // a timer is held to about 24 days; a laptop asleep over the moment is caught when the tab is seen again
+    timer = setTimeout(check, Math.min(RELEASE - Date.now() + 250, 2 ** 31 - 1));
+  };
+  document.addEventListener("visibilitychange", check);
+  check();
 }
 
 /** Run a section module safely: one broken module never takes the page down. */

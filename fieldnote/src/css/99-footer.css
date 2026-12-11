@@ -9,8 +9,11 @@
   padding-top: var(--section-y);
   overflow: clip;
 }
+/* the running head in the page's top margin, just under the masthead, where every page of the issue has it; the
+   opener keeps all its space below it (as main > .section's do, 01-base.css) */
 .footer .runhead {
-  margin-bottom: clamp(56px, 7vw, 112px);
+  margin-top: min(0px, calc(var(--section-head) - var(--section-y)));
+  margin-bottom: calc(clamp(56px, 7vw, 112px) + max(0px, var(--section-y) - var(--section-head)));
 }
 
 /* the small heads of the colophon's parts: mono, tracked, above a hairline */
@@ -272,20 +275,10 @@
   border-top: 0;
 }
 .footer__turn-tag {
-  display: flex;
-  gap: 10px;
   font: 500 11px/1.2 var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
-}
-.footer__turn-in:empty {
-  display: none;
-}
-.footer__turn-in::before {
-  content: "·";
-  content: "·" / ""; /* a mark for the eye only: not read aloud */
-  margin-right: 10px;
 }
 .footer__turn-date {
   margin-top: 14px;
@@ -448,22 +441,13 @@
   color: var(--fg-muted);
 }
 
-/* the colophon proper: each face named in itself, ending on the issue's end mark */
+/* the colophon proper: each face named in itself, ending on the issue's end mark (.end-mark, 01-base.css) */
 .footer__colo-text {
   font-family: var(--serif);
   font-size: clamp(18px, 1.35vw, 20px);
   line-height: 1.6;
   color: var(--fg-soft);
   hanging-punctuation: first;
-}
-.footer__colo-text::after {
-  content: "";
-  display: inline-block;
-  width: 0.46em;
-  height: 0.46em;
-  margin-left: 0.4em;
-  background: var(--accent);
-  vertical-align: 0.02em;
 }
 .footer__face {
   color: var(--fg);
@@ -800,5 +784,48 @@
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--line-strong);
     text-decoration: none;
+  }
+}
+
+/* ── print: the inside back cover on paper. The name set edge to edge of the paper, in ink (the sky in its letters
+   is a background, which a printer may leave out), sized from the ratio js/footer.js measured on screen, against the
+   width of the printed page (container units), so it fits without waiting for a script (the fallback is the ratio
+   of Bodoni Moda's italic, without scripts). No grass, no form, nothing to press or follow. ── */
+@media print {
+  .footer__verge {
+    container-type: inline-size;
+    margin-top: 12mm;
+    padding-bottom: 0;
+    break-inside: avoid;
+  }
+  .footer__mark {
+    margin-left: calc(1.2cqw + var(--mark-l, 0.05) * 1em) !important;
+    font-size: calc(var(--mark-k, 0.2555) * 97.6cqw) !important;
+    line-height: 1.05; /* the whole of its italic inside its line: an overhang past the last line begins a blank page */
+    padding: 0;
+    background: none !important;
+    -webkit-text-fill-color: currentColor !important;
+    color: var(--ink) !important;
+  }
+  /* one block under another, none split across two pages (a grid that breaks round a kept-whole item leaves Chrome
+     a blank page at the end) */
+  .footer__info {
+    display: block;
+  }
+  .footer__block {
+    break-inside: avoid;
+  }
+  .footer__block + .footer__block {
+    margin-top: 10mm;
+  }
+  .footer__post,
+  .footer__cap,
+  .footer__acts,
+  .footer__links,
+  .no-js .footer__verge::after {
+    display: none !important;
+  }
+  .footer__bar {
+    margin-top: 10mm;
   }
 }

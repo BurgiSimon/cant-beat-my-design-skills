@@ -6,7 +6,10 @@
 //   < 1000px:  a native scroll-snap row (the canvas rides in the row's own content, so it never lags the scroll)
 //   calm:      every plate drawn once, as a still; no pin, no loop
 //   no WebGL:  the plates keep their painted gradients
-import { $, $$, calm, gsap, ScrollTrigger, loopWhileVisible, clamp, lerp, damp, lenis } from "./core.js";
+//   print:     the ten genera in words, two to a row (CSS); the mode in use is kept while the page prints
+// On the climb the masthead's bar takes the deepening sky just under it. When a gust goes down the page, the plates on
+// screen feel it: the clouds the canvas draws run on with it for a moment; a painted plate lifts its free corner.
+import { $, $$, calm, gsap, ScrollTrigger, loopWhileVisible, onScreen, on, clamp, lerp, damp, lenis } from "./core.js";
 
 // the climb, card by card (km): inside each genus's own band, rising all the way
 const CLIMB = [0.3, 1.1, 1.7, 2.6, 3.4, 4.6, 5.6, 7.8, 9.6, 11.8];
@@ -549,6 +552,10 @@ const stairs = (u) => {
   return clamp(i + k * k * (3 - 2 * k), 0, 9);
 };
 const uAt = (progress) => clamp(progress) * STEPS - LEAD; // the pin's progress, in plates
+const smooth01 = (v) => {
+  const k = clamp(v);
+  return k * k * (3 - 2 * k);
+};
 const progressAt = (i) => (i + LEAD) / STEPS; // where plate i stands still in the middle of its step
 // a plate that has gone by fades out over this much of a step, before the window's soft left edge can cut it
 const GONE = 0.2;
@@ -568,6 +575,15 @@ function isa(km) {
 // where water boils at that pressure (Antoine's equation, good from 1 to 100 °C)
 const boil = (hPa) => 1730.63 / (8.07131 - Math.log10(hPa * 0.750062)) - 233.426;
 const minus = (v, d = 1) => (v < -0.05 ? "\u2212" : "") + Math.abs(v).toFixed(d);
+const hex = (v) => {
+  const m = /#([0-9a-f]{6})/i.exec(v || "");
+  const n = m ? parseInt(m[1], 16) : 0;
+  return [n >> 16, (n >> 8) & 255, n & 255];
+};
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+// a printout is laid out at the paper's width before scripts hear of it: while printing, nothing changes its mode or
+// measures itself again, so the page that was counted is the page that prints
+const printing = matchMedia("print");
 
 export default function init(root) {
   const pin = $("[data-clouds-pin]", root);
@@ -612,9 +628,12 @@ export default function init(root) {
   const geo = { rects: [], pitch: 1, vw: 0, vh: 0, cw: 0, ch: 0, scale: 1, slot: 0, fade: 0, railH: 0, readH: 0, scaleW: 0 };
   const fades = cards.map(() => 1);
   const flash = { next: STILL + 3, at: 0, x: 0.36, y: 0.55 };
+  let drift = 0; // the time a gust has added to the clouds' own (they run on with it)
+  const gust = { at: -9, s: 0 };
 
   // ── measuring: where every plate sits in the canvas (transform-free), and the canvas's own size ──
   function measure() {
+    if (printing.matches) return;
     // the climb: every text block as tall as the tallest, so the plates above them all stand the same height
     root.style.removeProperty("--cl-txt");
     if (mode === "journey") {
@@ -698,7 +717,7 @@ export default function init(root) {
       const Hh = Math.round(r.h * s);
       const Y = Math.round(H - r.y * s - Hh);
       const f = i === 3 ? flashLevel() : 0;
-      G.draw(i, X, Y, W, Hh, clock, f, flash.x, flash.y, fades[i]);
+      G.draw(i, X, Y, W, Hh, clock + drift, f, flash.x, flash.y, fades[i]);
     }
     gl.flush();
     if (!drawn) {
@@ -759,7 +778,6 @@ export default function init(root) {
       const my = clamp(y - 22, 0, Math.max(0, geo.railH - geo.readH));
       ui.mark?.style.setProperty("--my", `${my.toFixed(1)}px`);
       ui.mark?.style.setProperty("--py", `${(y - my).toFixed(1)}px`);
-      if (ui.sky) ui.sky.style.opacity = Math.pow(clamp(alt / 12), 1.15).toFixed(3);
       if (ui.prog) ui.prog.style.transform = `scaleX(${(p / 9).toFixed(4)})`;
     } else {
       ui.scale?.style.setProperty("--mx", `${((alt / TOP) * geo.scaleW).toFixed(1)}px`);
@@ -794,11 +812,37 @@ export default function init(root) {
     }
   }
 
+  // ── the sky on the climb: the slate deepens toward a colder blue with the height you are at, and the masthead's bar
+  // takes the sky just under it, so the two meet without a band. Both follow the scroll itself (read before the
+  // masthead reads its colour, on the same scroll); reset when the climb ends ──
+  const rootCss = getComputedStyle(root);
+  const SLATE = hex(rootCss.getPropertyValue("--storm"));
+  const DEEP = ["--cl-deep", "--cl-deep-2", "--cl-deep-3"].map((k) => hex(rootCss.getPropertyValue(k))); // .clouds__sky's stops: 0, 70%, 100%
+  let near = false;
+  onScreen(root, (v) => (near = v), "200px 0px");
+  function sky() {
+    if (mode !== "journey" || !st || !ui.sky || printing.matches) return;
+    const span = st.end - st.start;
+    const u = uAt(span > 0 ? (window.scrollY - st.start) / span : 0);
+    const o = Math.pow(clamp(altAt(drag?.on ? clamp(u, 0, 9) : stairs(u)) / 12), 1.15);
+    const r = root.getBoundingClientRect();
+    const f = clamp((parseFloat(rootCss.getPropertyValue("--header-h")) - r.top) / Math.max(1, r.height));
+    const deep = f < 0.7 ? mix(DEEP[0], DEEP[1], f / 0.7) : mix(DEEP[1], DEEP[2], (f - 0.7) / 0.3);
+    ui.sky.style.opacity = o.toFixed(3);
+    root.style.setProperty("--header-bg", `rgb(${mix(SLATE, deep, o).map(Math.round).join(" ")})`);
+  }
+  // (capture: on the window, before the masthead's own listener, so it never reads last frame's sky)
+  addEventListener("scroll", () => near && sky(), { capture: true, passive: true });
+
   // ── the loop: only while the plates are on screen ──
   let tick = 0;
   let lastPos = NaN;
   function frame(t, dt) {
     clock += dt;
+    // a gust: the clouds run on with it, easing back to their own drift within the second
+    const g = performance.now() / 1000 - gust.at;
+    const gusting = g >= 0 && g < 0.9;
+    if (gusting) drift += dt * 24 * gust.s * smooth01(g / 0.09) * Math.pow(1 - g / 0.9, 3);
     if (mode === "journey") {
       pos = damp(pos, target, 9, dt);
       if (Math.abs(pos - target) < 0.0004) pos = target;
@@ -822,7 +866,7 @@ export default function init(root) {
     lastPos = pos;
     // the clouds drift slowly: at rest the plates are drawn every other frame; on the move, and in a flash, every one
     scheduleFlash();
-    if ((moving && mode === "journey") || clock - flash.at < 1.3 || !(tick++ & 1)) render();
+    if ((moving && mode === "journey") || gusting || clock - flash.at < 1.3 || !(tick++ & 1)) render();
     // a slow machine: draw the plates a little coarser, rather than stutter
     const now = performance.now();
     if (live && quality > 0.6 && lastNow && now - lastNow < 500) {
@@ -860,7 +904,7 @@ export default function init(root) {
       const top = cards[i].getBoundingClientRect().top + window.scrollY - 96;
       setScroll(top);
     }
-    if (say && ui.status) ui.status.textContent = `${names[i]}, plate ${i + 1} of 10`;
+    if (say && ui.status) ui.status.textContent = `${names[i]}, plate\u00a0${i + 1} of 10`;
   }
   cells.forEach((b, i) => {
     b.addEventListener("click", () => go(i));
@@ -988,13 +1032,16 @@ export default function init(root) {
         invalidateOnRefresh: true,
         onUpdate: (self) => (target = drag?.on ? clamp(uAt(self.progress), 0, 9) : stairs(uAt(self.progress))),
         onRefresh: (self) => {
+          if (printing.matches) return;
           measure();
           target = stairs(uAt(self.progress));
+          sky();
         },
       });
       pos = target = stairs(uAt(st.progress));
     } else pos = target = 0;
     read(pos);
+    sky();
   }
   function leave() {
     stopLoop?.();
@@ -1010,6 +1057,7 @@ export default function init(root) {
     });
     lastNow = 0;
     root.style.removeProperty("--cl-txt");
+    root.style.removeProperty("--header-bg");
     if (ui.sky) ui.sky.style.opacity = "";
     root.classList.remove("is-journey", "is-live", "is-dragging");
     drawn = false;
@@ -1021,6 +1069,7 @@ export default function init(root) {
   const pick = () => (wide.matches ? (!calm && tall.matches && gsap && ScrollTrigger ? "journey" : "grid") : "row");
   enter(pick());
   const repick = () => {
+    if (printing.matches) return;
     const next = pick();
     if (next !== mode) {
       enter(next);
@@ -1029,11 +1078,12 @@ export default function init(root) {
   };
   wide.addEventListener("change", repick);
   tall.addEventListener("change", repick);
+  printing.addEventListener("change", repick); // back from print: the window may have changed size meanwhile
 
   // the row and the atlas measure themselves again when they change size (the pin does so on refresh)
   let rt = 0;
   new ResizeObserver(() => {
-    if (mode === "journey") return;
+    if (mode === "journey" || printing.matches) return;
     clearTimeout(rt);
     rt = setTimeout(() => {
       measure();
@@ -1041,6 +1091,38 @@ export default function init(root) {
       else read(pos);
     }, live ? 60 : 300);
   }).observe(track);
+  // ── a gust down the page, while the plates are on screen (and never under reduced motion): the clouds the canvas draws
+  // run on with it (frame); a plate that is painted, or baked into a still, is a print taped at its top corner, and
+  // lifts its free one, then lies flat again. One plate's worth, under a second ──
+  let viewOn = false;
+  onScreen(view, (v) => (viewOn = v), "0px");
+  on("wind:gust", ({ strength = 0.6 } = {}) => {
+    if (calm || !viewOn || document.hidden) return;
+    const s = clamp(strength, 0.3, 1);
+    if (live && glOk && drawn && stopLoop) {
+      gust.at = performance.now() / 1000;
+      gust.s = s;
+      return;
+    }
+    // the painted plate in front of you (in the atlas laid flat, the one nearest the middle of the screen)
+    let i = cur;
+    if (mode === "grid") {
+      i = -1;
+      let best = Infinity;
+      const top = parseFloat(rootCss.getPropertyValue("--header-h")) || 72;
+      plates.forEach((p, k) => {
+        const r = p.getBoundingClientRect();
+        const d = Math.abs(r.top + r.height / 2 - innerHeight / 2);
+        if (r.top >= top && r.bottom <= innerHeight && d < best) [best, i] = [d, k];
+      });
+    }
+    const plate = plates[i];
+    if (!plate?.animate) return;
+    const a = 2.5 + 3.5 * s; // degrees, about the line through the taped corner
+    const k = (deg, offset) => ({ transform: `perspective(1200px) rotate3d(1, -1, 0, ${deg.toFixed(2)}deg)`, offset });
+    plate.animate([k(0, 0), k(a, 0.24), k(-0.2 * a, 0.58), k(0.06 * a, 0.8), k(0, 1)], { duration: 880, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  });
+
   // the row under reduced motion has no loop: its index follows the scroll by itself
   view.addEventListener(
     "scroll",

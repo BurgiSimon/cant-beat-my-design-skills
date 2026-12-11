@@ -11,7 +11,9 @@
 // The range input under the numerals is always there (on a desktop it scrubs the pinned scroll to its force). With
 // the page's Sound on, a filtered-noise wind rises in level and pitch with the force, and the wire sings from 6.
 // Under reduced motion: one still frame at force 4 (the cover's wind), redrawn when the scale is set; nothing moves.
-// The table at the foot is the source of the words: the readout reads them from it.
+// The table at the foot is the source of the words: the readout reads them from it. When a gust goes down the page,
+// the barbs on screen quiver, each at its own force. In print, Fig. 1 is the still the page has without scripts (the
+// field at force 4, in type), and the whole scale.
 import { $, $$, calm, fine, gsap, ScrollTrigger, loop, loopWhileVisible, onScreen, on, sound, clamp, lerp, smooth, damp, rnd, pointer, lenis } from "./core.js";
 
 const COVER = 4; // the cover was photographed at force 4, the wind west-south-west
@@ -71,8 +73,7 @@ export default function init(root) {
   if (!canvas || !plate || !stage || !input || data.length !== 13 || !canvas.getContext) return;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  root.classList.add("is-live");
-  $(".beaufort__still", root)?.remove(); // the still for pages without scripts: the canvas draws the field here
+  root.classList.add("is-live"); // the canvas draws the field; the still (for pages without scripts) is kept for print
   // under reduced motion the scroll does not move the wind: the first way to read the figure goes, and the others
   // are numbered again
   if (calm) {
@@ -103,6 +104,7 @@ export default function init(root) {
 
   read.set(shown, false);
   input.value = String(Math.round(shown));
+  wind.set(shown, 0.5);
 
   // ── the reader sets the wind ──
   const setForce = (v) => {
@@ -195,6 +197,40 @@ export default function init(root) {
     return;
   }
 
+  // ── a gust down the page: the barbs on screen quiver, each at its own force (a gale's more than a breeze's, calm's
+  // ring not at all), and settle within the second. The plotted barb by Fig. 1 while the figure is up; otherwise the
+  // table's column, from the top down. Only one of them at a time, and only on screen ──
+  let figOn = false;
+  let tableOn = false;
+  onScreen(stage, (v) => (figOn = v), "0px");
+  if (table) onScreen(table, (v) => (tableOn = v), "0px");
+  const plot = $("[data-beaufort-barb]", root);
+  const column = $$("tbody .beaufort__barb", root);
+  const quiver = (svg, f, strength, delay) => {
+    if (!svg?.animate || f <= 0) return;
+    const a = (0.45 + 0.3 * f) * (0.55 + 0.45 * clamp(strength)); // degrees: about 1.2 at force 2, 4 at force 12
+    const k = (deg, offset) => ({ rotate: `${deg.toFixed(2)}deg`, offset, easing: "ease-in-out" });
+    svg.animate([k(0, 0), k(a, 0.14), k(-0.55 * a, 0.34), k(0.28 * a, 0.56), k(-0.1 * a, 0.78), k(0, 1)], {
+      duration: 720,
+      delay,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    });
+  };
+  on("wind:gust", ({ strength = 0.6 } = {}) => {
+    if (document.hidden) return;
+    const svg = plot?.querySelector("svg");
+    if (figOn && svg && svg.getBoundingClientRect().width > 0) {
+      quiver(svg, Math.round(shown), strength, 0);
+      return;
+    }
+    if (!tableOn) return;
+    let n = 0;
+    column.forEach((b, f) => {
+      const r = b.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < innerHeight) quiver(b, f, strength, 18 * n++);
+    });
+  });
+
   // ── the wind runs only while the figure is on screen ──
   let anemoT = 0;
   fig.ready.then(() => {
@@ -214,10 +250,13 @@ export default function init(root) {
     });
   });
 
-  // ── the scroll: a pin on a desktop, a step through on a phone ──
+  // ── the scroll: a pin on a desktop, a step through on a phone. A printout is laid out at the paper's width before
+  // scripts hear of it, so while printing the mode in use stays as it is and nothing measures itself again: the page
+  // that was counted is the page that prints ──
   if (!gsap || !ScrollTrigger || !pin) return;
-  const mm = gsap.matchMedia();
-  mm.add("(min-width: 1000px)", () => {
+  const printing = matchMedia("print");
+  const desk = matchMedia("(min-width: 1000px)");
+  const pinMode = () => {
     mode = "pin";
     root.classList.add("is-pinmode");
     st = ScrollTrigger.create({
@@ -243,6 +282,7 @@ export default function init(root) {
     const plot = $(".beaufort__plot", root);
     const num = $(".beaufort__num", root);
     const fitRead = () => {
+      if (printing.matches) return;
       root.classList.remove("is-tight", "is-tighter", "is-note-up");
       if (box && note && plot && num) {
         const b = box.getBoundingClientRect();
@@ -260,18 +300,20 @@ export default function init(root) {
     return () => {
       ScrollTrigger.removeEventListener("refreshInit", fitRead);
       root.classList.remove("is-tight", "is-tighter", "is-note-up");
+      st?.kill();
       st = null;
       mode = "free";
       root.classList.remove("is-pinned", "is-pinmode");
     };
-  });
-  mm.add("(max-width: 999.98px)", () => {
+  };
+  const stepMode = () => {
     mode = "step";
     // the readout and its words, then the figure, held under the masthead while the wind gets up: the figure takes what
     // the screen has left (square on a phone, 4:3 on a tablet, never less than half as tall as it is wide). A screen
     // too short for that (a phone on its side) lets it all go by in the flow, the wind rising as it passes.
     let held = false;
     const fit = () => {
+      if (printing.matches) return;
       root.classList.add("is-stepmode");
       plate.style.removeProperty("--bf-plate-h");
       const w = plate.clientWidth;
@@ -299,13 +341,29 @@ export default function init(root) {
     step = held ? s : null;
     if (!manual) target = stepAt(s.progress);
     return () => {
+      s.kill();
       step = null;
       ScrollTrigger.removeEventListener("refreshInit", fit);
       root.classList.remove("is-stepmode");
       plate.style.removeProperty("--bf-plate-h");
       mode = "free";
     };
-  });
+  };
+  let leave = null;
+  let kind = "";
+  const pick = () => {
+    if (printing.matches) return false;
+    const next = desk.matches ? "pin" : "step";
+    if (next === kind) return false;
+    leave?.();
+    kind = next;
+    leave = next === "pin" ? pinMode() : stepMode();
+    return true;
+  };
+  pick();
+  const repick = () => pick() && ScrollTrigger.refresh();
+  desk.addEventListener("change", repick);
+  printing.addEventListener("change", repick); // back from print: the window may have changed size meanwhile
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -354,12 +412,13 @@ function readout(root, data, input, held) {
   const kmh = ticker(el.kmh);
   const stamp = ticker(el.stamp);
 
-  const unit = (v, u) => (v.includes(" and over") ? v.replace(" and over", ` ${u} and over`) : `${v} ${u}`);
+  // a figure and its unit never part at the end of a line (11–16 kn, 64 kn and over)
+  const unit = (v, u) => (v.includes(" and over") ? v.replace(" and over", `\u00a0${u} and over`) : `${v}\u00a0${u}`);
   // said aloud: "less than 1 knot", "1 to 3 knots", "64 knots and over"
   const spoken = (v, one, many) => {
-    if (v.startsWith("<")) return `less than ${v.slice(1)} ${one}`;
-    if (v.includes(" and over")) return `${v.replace(" and over", "")} ${many} and over`;
-    return `${v.replace("\u2013", " to ")} ${many}`;
+    if (v.startsWith("<")) return `less than ${v.slice(1)}\u00a0${one}`;
+    if (v.includes(" and over")) return `${v.replace(" and over", "")}\u00a0${many} and over`;
+    return `${v.replace("\u2013", " to ")}\u00a0${many}`;
   };
   const valuetext = (i) => `Force ${i}, ${data[i].name.toLowerCase()}`;
   const show = (i, animate, first) => {
@@ -367,10 +426,10 @@ function readout(root, data, input, held) {
     el.name.textContent = d.name;
     for (const k of ["land", "field", "look"]) words[k].forEach((s, j) => s.classList.toggle("is-now", j === i));
     el.barb.innerHTML = d.barb;
-    if (el.plot) el.plot.textContent = i === 0 ? "Plotted calm" : i === 1 ? "Plotted 1\u20132 kn" : `Plotted ${Math.round(MID[i] / 5) * 5} kn`;
+    if (el.plot) el.plot.textContent = i === 0 ? "Plotted calm" : i === 1 ? "Plotted 1\u20132\u00a0kn" : `Plotted ${Math.round(MID[i] / 5) * 5}\u00a0kn`;
     kn(unit(d.kn, "kn"), animate);
     kmh(unit(d.kmh, "km/h"), animate);
-    stamp(`Force ${i}`, false); // one figure: it simply turns, as the numeral does
+    stamp(`Force\u00a0${i}`, false); // one figure: it simply turns, as the numeral does
     root.classList.toggle("is-cover", i === COVER);
     bars.forEach((b, j) => {
       b.classList.toggle("is-on", j <= i);
@@ -391,7 +450,7 @@ function readout(root, data, input, held) {
     clearTimeout(said);
     if (first) return;
     said = setTimeout(() => {
-      el.status.textContent = `Force ${i}, ${d.name.toLowerCase()}: ${spoken(d.kn, "knot", "knots")}, ${spoken(d.kmh, "kilometre an hour", "kilometres an hour")}. ${d.landText}`;
+      el.status.textContent = `Force\u00a0${i}, ${d.name.toLowerCase()}: ${spoken(d.kn, "knot", "knots")}, ${spoken(d.kmh, "kilometre an hour", "kilometres an hour")}. ${d.landText}`;
     }, 900);
   };
 
@@ -1315,6 +1374,7 @@ function scene(canvas, plate, ctx) {
     if (window.ResizeObserver) {
       let raf = 0;
       new ResizeObserver(() => {
+        if (matchMedia("print").matches) return; // the plate prints as its still: the canvas keeps its size
         cancelAnimationFrame(raf);
         raf = requestAnimationFrame(() => {
           const size = `${plate.clientWidth}x${plate.clientHeight}`;
@@ -1379,7 +1439,8 @@ const KIND = {
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // The wind, heard: pink noise through a band that rises with the force, and from force 6 a narrow band of it for the
-// wire's note. Only while the page's Sound is on and the figure is on screen; it fades in and out. The sound is made
+// wire's note; nothing at all in a calm. Only while the page's Sound is on and the figure is on screen; it fades in
+// and out, and comes back at the force the figure is at now, not the one it was at when it went. The sound is made
 // ready (silent) when the Sound switch is pressed, wherever the reader is, so the wind is there when the figure comes
 // up the page by wheel or trackpad, with no further click.
 function windSound(el) {
@@ -1439,10 +1500,32 @@ function windSound(el) {
     return true;
   };
 
+  // the levels for the force and gust last asked for: eased toward them as the wind changes, or set at once when the
+  // sound comes back (a context that was put away keeps whatever it last had)
+  const levels = (now) => {
+    const f = level;
+    const g = gust;
+    const s = knots(f) / 70;
+    const t = ac.currentTime;
+    const to = (param, v, tc) => {
+      if (now) {
+        param.cancelScheduledValues(t);
+        param.setValueAtTime(v, t);
+      } else param.setTargetAtTime(v, t, tc);
+    };
+    // silent in a calm; from about -50 dBFS in a light air to about -22 at hurricane force, breathing with the gusts
+    to(bed.gain, ss(0.05, 1, f) * db(-50 + 28 * Math.pow(s, 0.55)) * (0.7 + 0.6 * g), 0.15);
+    to(band.frequency, 160 + 900 * Math.pow(s, 0.8) + 260 * g, 0.2);
+    to(low.frequency, 520 + 3600 * s, 0.2);
+    to(wire.gain, ss(5.5, 9, f) * db(-40 + 8 * ss(7, 11, f)) * (0.5 + 0.7 * g), 0.3);
+    to(wireBand.frequency, 920 + 520 * s + 60 * Math.sin(t * 0.7), 0.4);
+  };
+
   const apply = () => {
     if (!ac) return;
     const on = sound.on && visible;
     const now = ac.currentTime;
+    if (on) levels(true);
     if (on && ac.state === "suspended") ac.resume().catch(() => {});
     master.gain.setTargetAtTime(on ? 1 : 0, now, on ? 0.6 : 0.25);
     if (!on) {
@@ -1475,17 +1558,7 @@ function windSound(el) {
       level = f;
       gust = g;
       if (!ac || !sound.on || !visible || ac.state !== "running") return;
-      const s = knots(f) / 70;
-      const now = ac.currentTime;
-      const quiet = f < 0.25 ? 0 : 1;
-      // a bed near -44 dBFS at a light breeze rising to about -22 at hurricane force, breathing with the gusts
-      const lv = quiet * db(-50 + 28 * Math.pow(s, 0.55)) * (0.7 + 0.6 * g);
-      bed.gain.setTargetAtTime(lv, now, 0.15);
-      band.frequency.setTargetAtTime(160 + 900 * Math.pow(s, 0.8) + 260 * g, now, 0.2);
-      low.frequency.setTargetAtTime(520 + 3600 * s, now, 0.2);
-      const wl = ss(5.5, 9, f) * db(-40 + 8 * ss(7, 11, f)) * (0.5 + 0.7 * g);
-      wire.gain.setTargetAtTime(wl, now, 0.3);
-      wireBand.frequency.setTargetAtTime(920 + 520 * s + 60 * Math.sin(now * 0.7), now, 0.4);
+      levels(false);
     },
   };
 }

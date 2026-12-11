@@ -4,7 +4,7 @@
 // way up; the current section marked in the nav; a folio that rolls to the page of the issue you are on, and on
 // through the pages of a long feature; the Sound switch; the menu on a phone. The browser's own chrome (theme-color,
 // the scrollbar) takes the same stock.
-import { $, $$, html, calm, ScrollTrigger, on, emit, sound, stopScroll, resumeScroll, clamp } from "./core.js";
+import { $, $$, html, calm, ScrollTrigger, on, emit, sound, stopScroll, resumeScroll, clamp, whenOut } from "./core.js";
 
 // The last page of each feature in the printed issue (the contents gives the ranges); a section may say its own with
 // data-folio-end.
@@ -165,6 +165,16 @@ export default function init() {
   ScrollTrigger?.addEventListener?.("refresh", soon);
   on("scroll:jump", soon);
 
+  // ── the masthead's one action: "Pre-order" until the issue is out (and without scripts), "Order" from 09:00 in
+  // London on the solstice; a page left open over that minute turns over with it ──
+  const cta = $(".header__cta", header);
+  if (cta) {
+    whenOut(() => {
+      for (const s of $$(".roll > span", cta)) s.textContent = "Order";
+      if (cta.hasAttribute("aria-label")) cta.setAttribute("aria-label", "Order Issue 14, Weather");
+    });
+  }
+
   // ── sound: one switch for the page (the cover's wind, and anything else that makes a sound). Its name is "Sound";
   // aria-pressed says whether it is on, and the word after it (on, off) is for the eye only ──
   for (const b of $$("[data-sound]")) {
@@ -206,7 +216,7 @@ export default function init() {
     };
     menu.inert = true;
     menuBtn.addEventListener("click", () => open(!header.classList.contains("is-menu")));
-    // a link in the menu, or the masthead's own (the cover, Pre-order), closes it on the way
+    // a link in the menu, or the masthead's own (the cover, the order button), closes it on the way
     for (const el of [menu, header]) el.addEventListener("click", (e) => e.target.closest('a[href^="#"]') && open(false));
     addEventListener("keydown", (e) => {
       if (e.key === "Escape" && header.classList.contains("is-menu")) {

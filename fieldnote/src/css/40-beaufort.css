@@ -1,12 +1,12 @@
 /* p. 014 — The Beaufort scale, read in a field. A feature opener (title, dek, byline, standfirst), then Fig. 1: the
    hay meadow drawn in type (a canvas), pinned on a desktop while the scroll carries the wind from force 0 to 12, with
    the force beside it as a Bodoni numeral on a reel, the plotted barb, the words for it, and the scale itself as a
-   range control. Then the whole scale as a printed table. */
+   range control. Then the whole scale as a printed table, the feature's end mark on its last line, and the endnote.
+   A paper page over the dark letter: it arrives with the sheet's deckled edge (.sheet-edge). */
 
 .beaufort {
   --bf-gap: clamp(16px, 2vw, 32px);
   --bf-reel: 0.94; /* one numeral's height on the reel, in em */
-  padding-bottom: clamp(96px, 10vw, 160px);
 }
 
 /* ── the opener ── */
@@ -348,6 +348,7 @@
   stroke: currentColor;
   stroke-width: 1.5;
   stroke-linecap: square;
+  transform-origin: 86.67% 32.35%; /* the station circle: a gust shakes the barb about it (beaufort.js) */
 }
 .beaufort__barb path,
 .beaufort__barb circle {
@@ -751,16 +752,6 @@ th.beaufort__tnum {
 .beaufort__table tr.is-cover .beaufort__tf {
   color: var(--accent);
 }
-.beaufort__sign {
-  max-width: 44em;
-  margin-top: 28px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--fg-muted);
-}
-.beaufort__sign span {
-  color: var(--fg);
-}
 
 /* ── narrower desks ── */
 @media (max-width: 1200px) and (min-width: 1000px) {
@@ -1093,5 +1084,69 @@ th.beaufort__tnum {
   }
   .beaufort__bar b {
     font-size: 9.5px;
+  }
+}
+
+/* ── print: the opener; Fig. 1 as the still the page has without scripts (the field at force 4, the cover's wind, in
+   type: the canvas does not print); and the whole scale, complete. What only works on a screen stays there: the
+   readout that the scroll and the scale drive, the scale itself, the hint, how to read it, the live anemometer. ── */
+@media print {
+  .beaufort__how,
+  .beaufort__hint,
+  .beaufort__stamp,
+  .beaufort__anemo,
+  .beaufort__read {
+    display: none !important;
+  }
+  .beaufort__pin {
+    margin-top: 10mm;
+  }
+  .beaufort__pin::after {
+    content: none !important;
+  }
+  .beaufort__stage {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    padding-block: 0 !important;
+  }
+  .beaufort__fig {
+    break-inside: avoid;
+  }
+  .beaufort__plate {
+    flex: none !important;
+    height: auto !important;
+    aspect-ratio: auto !important;
+    container-type: inline-size;
+  }
+  .beaufort .beaufort__still {
+    display: block;
+    height: auto;
+    margin: 0;
+    overflow: hidden;
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: calc(100cqw / 62.4);
+    line-height: 1.2;
+    letter-spacing: 0;
+    white-space: pre;
+    color: var(--ink);
+  }
+  .beaufort__cap {
+    grid-template-columns: auto 1fr;
+  }
+  .beaufort__whole {
+    margin-top: 12mm;
+  }
+  /* the scale runs on over the page, its head repeated; a force is never split */
+  .beaufort__table {
+    break-inside: auto;
+  }
+  .beaufort__whole-head {
+    display: block;
+  }
+  .beaufort__whole-note {
+    max-width: none;
+    margin-top: 4mm;
   }
 }

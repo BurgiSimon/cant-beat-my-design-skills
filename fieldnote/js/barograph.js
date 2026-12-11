@@ -8,7 +8,7 @@
 // On a tall screen the figure stands still (CSS sticky) while the scroll turns the drum; on a short one the drum turns
 // as the figure goes by. Under reduced motion it is all drawn, the notes are up and the needle is at the week's end.
 // The margin notes of the excerpt are set beside the lines that call them (the spread).
-import { $, $$, calm, fine, gsap, ScrollTrigger, loopWhileVisible, onScreen, on, sound, clamp, lerp, map, damp, rnd, lenis, scramble } from "./core.js";
+import { $, $$, calm, fine, gsap, ScrollTrigger, loop, loopWhileVisible, onScreen, on, sound, clamp, lerp, map, damp, rnd, lenis } from "./core.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const HEADER = 72;
@@ -20,6 +20,10 @@ const DAY_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Satur
 const DATE = [9, 10, 11, 12, 13, 14, 15];
 const SET = 1017.5; // where the set hand was left on Monday morning, when the chart went on
 const MINUS = "−";
+const NB = "\u00a0"; // a figure and its unit, a date and its month, never part at the end of a line
+// The page is being printed: layouts measured for the screen stand as they are (the printout's pages are counted
+// before scripts see its width, so nothing may change height now)
+const printing = matchMedia("print");
 
 // <week>
 const HOURS = 168;
@@ -150,7 +154,7 @@ function tendency(h) {
 function sentence(h) {
   const w = when(h);
   const p = pressure(h);
-  return `${DAY_LONG[w.d]} ${DATE[w.d]} November, ${two(w.hh)}:${two(w.mi)}: ${p.toFixed(1)} hPa, ${tendency(h).word.toLowerCase()}`;
+  return `${DAY_LONG[w.d]} ${DATE[w.d]}${NB}November, ${two(w.hh)}:${two(w.mi)}: ${p.toFixed(1)}${NB}hPa, ${tendency(h).word.toLowerCase()}`;
 }
 
 const svgEl = (name, attrs = {}, parent) => {
@@ -199,6 +203,20 @@ export default function init(root) {
   let dragging = false;
   let lastInt = -1;
 
+  // a gust of the page's wind: the pen shivers with it, as it does when a gust leans on the house (set up below)
+  let gustAt = -1;
+  let gustK = 0;
+  const shiver = (t) => {
+    if (gustAt < 0) return 0;
+    const u = (performance.now() - gustAt) / 900; // over in under a second
+    if (u >= 1) {
+      gustAt = -1;
+      return 0;
+    }
+    const env = Math.min(1, u / 0.05) * Math.pow(1 - u, 2.4); // at once, then easing out
+    return gustK * env * 0.8 * (Math.sin(t * 47) * 0.6 + Math.sin(t * 73 + 1.3) * 0.4);
+  };
+
   const progOf = (h) => map(h, START, HOURS, 0.04, 0.96);
   const hourOf = (p) => clamp(map(p, 0.04, 0.96, START, HOURS), START, HOURS);
 
@@ -207,7 +225,7 @@ export default function init(root) {
     // a gale shakes the pen and the needle even when the drum is still; a calm day leaves them be
     const gust = 0.55 + 0.45 * Math.sin(t * 1.3) * Math.sin(t * 0.71 + 2);
     const shake = calm ? 0 : g * gust * (Math.sin(t * 37) * 0.5 + Math.sin(t * 61 + 1.7) * 0.3 + Math.sin(t * 23 + 0.4) * 0.2) * 0.9;
-    fig.draw(shown, shake);
+    fig.draw(shown, shake + shiver(t));
     const p = pressure(shown);
     read.set(shown, p + shake * 0.35, dt);
     dial.set(p + shake, dt);
@@ -312,7 +330,8 @@ export default function init(root) {
   // ── the drum turns with the scroll ──
   if (gsap && ScrollTrigger) {
     const mm = gsap.matchMedia();
-    mm.add({ tall: "(min-height: 560px)", short: "(max-height: 559.98px)" }, (ctx) => {
+    // (a printout keeps the mode the screen had: it is set flat by the print styles, whatever its height)
+    mm.add({ tall: "(min-height: 560px), print", short: "not print and (max-height: 559.98px)" }, (ctx) => {
       mode = ctx.conditions.tall ? "run" : "pass";
       st = ScrollTrigger.create(
         mode === "run"
@@ -333,6 +352,31 @@ export default function init(root) {
   fig.ready();
   render();
   glass();
+
+  // ── a gust: only while the chart is on screen, never under reduced motion (nothing is sent then) ──
+  let plateOn = false;
+  onScreen(plate, (v) => (plateOn = v), "0px");
+  on("wind:gust", ({ strength = 0.6 } = {}) => {
+    if (!plateOn || document.hidden) return;
+    gustAt = performance.now();
+    gustK = clamp(strength, 0.3, 1);
+  });
+
+  // ── print: the dial and the readout come to rest at the week's end, beside the still of the whole week; the screen
+  //    has them back as they were afterwards ──
+  let onScreenAt = null;
+  addEventListener("beforeprint", () => {
+    if (onScreenAt == null) onScreenAt = shown;
+    shown = HOURS;
+    render(0, 0);
+  });
+  addEventListener("afterprint", () => {
+    if (onScreenAt == null) return;
+    shown = onScreenAt;
+    onScreenAt = null;
+    render(0, 0);
+  });
+
   loopWhileVisible(run, (t, dt) => {
     if (!st && !manual && !ScrollTrigger) {
       // no ScrollTrigger: read the scroll ourselves
@@ -701,7 +745,7 @@ function chart(svg, plate, samples, notes, root) {
     svg.classList.toggle("is-reading", true);
     svg.classList.toggle("is-ahead", !drawn);
     const w = when(h);
-    tag.textContent = `${DAY[w.d]} ${DATE[w.d]} · ${two(w.hh)}:${two(w.mi)} · ${drawn ? p.toFixed(1) + " hPa" : before ? "before the chart went on" : "not drawn yet"}`;
+    tag.textContent = `${DAY[w.d]}${NB}${DATE[w.d]} · ${two(w.hh)}:${two(w.mi)} · ${drawn ? p.toFixed(1) + NB + "hPa" : before ? "before the chart went on" : "not drawn yet"}`;
     const tw = tag.offsetWidth || 160;
     const ax = drawn ? px : x;
     const ay = drawn ? py : y;
@@ -748,6 +792,7 @@ function chart(svg, plate, samples, notes, root) {
 
   let speed = 0;
   const ro = new ResizeObserver(() => {
+    if (printing.matches) return;
     const w = Math.round(plate.clientWidth);
     const h = Math.round(plate.clientHeight);
     if (g && Math.abs(g.w - w) < 1 && Math.abs(g.h - h) < 1) return;
@@ -779,6 +824,8 @@ function readout(root) {
   const num = $("[data-baro-num]", root);
   const time = $("[data-baro-time]", root);
   const day = $("[data-baro-day]", root);
+  let moving = false; // the pen, this frame
+  const dayLine = ticker(day, () => moving);
   const tend = $("[data-baro-tend]", root);
   const delta = $("[data-baro-delta]", root);
   const since = $("[data-baro-since]", root);
@@ -851,7 +898,10 @@ function readout(root) {
   let lastSince = "";
   let lastSparkH = -1;
 
+  let lastH = null;
   function set(h, p, dt) {
+    moving = lastH != null && Math.abs(h - lastH) > 1e-3;
+    lastH = h;
     pd = pd == null || calm || !dt ? p : damp(pd, p, 14, dt);
     // the odometer
     const v = Math.max(0, pd * 10);
@@ -891,9 +941,7 @@ function readout(root) {
     });
     if (time) time.setAttribute("data-t", `${two(w.hh)}:${two(w.mi)}`);
     if (day && w.d !== lastDay) {
-      const text = `${DAY[w.d]} ${DATE[w.d]} Nov`;
-      if (lastDay < 0 || calm) day.textContent = text;
-      else scramble(day, text, { duration: 0.5 });
+      dayLine(`${DAY[w.d]} ${DATE[w.d]}${NB}Nov`, lastDay >= 0 && !!dt);
       lastDay = w.d;
     }
     const td = tendency(h);
@@ -902,7 +950,7 @@ function readout(root) {
       lastWord = td.word;
       tend.dataset.dir = td.word === "Steady" ? "0" : td.d < 0 ? "-1" : "1";
     }
-    const dText = `${signed(td.d)} hPa in 3 h`;
+    const dText = `${signed(td.d)}${NB}hPa in 3${NB}h`;
     if (delta && dText !== lastDelta) {
       delta.textContent = dText;
       lastDelta = dText;
@@ -927,6 +975,46 @@ function readout(root) {
     }
   }
   return { set };
+}
+
+// A short reading that always reads right (the Beaufort readout's way): while the pen is moving it is simply set, the
+// true value every frame; once the pen has come to rest on it, its figures (only the figures, as figures) turn over
+// into place, the way a teleprinter's settle. Letters never turn, so the line never changes length or says nonsense.
+function ticker(el, busy = () => false) {
+  let text = el?.textContent || "";
+  let timer = 0;
+  let stop = null;
+  const settle = () => {
+    if (busy()) {
+      timer = setTimeout(settle, 140);
+      return;
+    }
+    const start = performance.now();
+    const run = loop(() => {
+      const p = Math.min(1, (performance.now() - start) / 360);
+      const fixed = Math.floor(p * text.length);
+      let out = "";
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        out += i < fixed || c < "0" || c > "9" ? c : String((Math.random() * 10) | 0);
+      }
+      el.textContent = out;
+      if (p >= 1) {
+        run();
+        if (stop === run) stop = null;
+      }
+    });
+    stop = run;
+  };
+  return (next, animate) => {
+    if (!el || next === text) return;
+    text = next;
+    stop?.();
+    stop = null;
+    clearTimeout(timer);
+    el.textContent = next;
+    if (animate && !calm && /[0-9]/.test(next)) timer = setTimeout(settle, 280);
+  };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -987,6 +1075,7 @@ function sidenotes(root) {
   const mq = matchMedia("(min-width: 760px)");
   const wide = matchMedia("(min-width: 1200px)");
   const place = () => {
+    if (printing.matches) return;
     if (!mq.matches) {
       spread.classList.remove("is-aligned");
       sides.forEach((s) => (s.style.top = ""));

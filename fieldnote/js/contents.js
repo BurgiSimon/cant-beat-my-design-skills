@@ -6,8 +6,8 @@
 // quickly, and shows that piece's weather, live, drawn in one shared canvas (grass bending in gusts, a cumulus
 // building, a barograph pen on its drum, rain on dry stone...). Where there is no margin, it comes up above or below
 // the line, never over it. On a touch screen every line keeps a small print of its own, and the line in the middle
-// of the screen comes alive.
-import { $, $$, calm, fine, ScrollTrigger, loop, loopWhileVisible, onScreen, once, pointer, clamp, lerp, damp, smooth, rnd, WIND } from "./core.js";
+// of the screen comes alive. When a gust goes down the page, the print that is up lifts its foot a degree or two.
+import { $, $$, calm, fine, ScrollTrigger, loop, loopWhileVisible, onScreen, once, on, pointer, clamp, lerp, damp, smooth, rnd, WIND } from "./core.js";
 
 const TAU = Math.PI * 2;
 
@@ -2081,7 +2081,7 @@ function title(root) {
 function numbers(root) {
   if (calm) return;
   for (const dd of $$(".contents__fact-v", root)) {
-    const said = dd.textContent.replace(/\s+/g, " ").trim();
+    const said = dd.textContent.replace(/[ \t\n\r]+/g, " ").trim(); // keeps the no-break space (21 December)
     const seen = document.createElement("span");
     seen.className = "contents__rise";
     seen.setAttribute("aria-hidden", "true");
@@ -2139,7 +2139,18 @@ function edge(root) {
 }
 
 const dprOf = () => Math.min(2, window.devicePixelRatio || 1);
-const captionOf = (row) => `Fig. ${row.dataset.fig} — p. ${row.dataset.p}, ${row.dataset.cap}`;
+const NB = "\u00a0"; // a "Fig." or a "p." is never left at the end of a line without its number
+const captionOf = (row) => `Fig.${NB}${row.dataset.fig} — p.${NB}${row.dataset.p}, ${row.dataset.cap}`;
+// printing: the page is laid out again at the paper's width, and counted before scripts can answer; nothing here
+// measures or re-places itself for it (the prints are not printed)
+const printing = matchMedia("print");
+
+// a gust, as a print taped by its top edge feels it: its foot lifts and swings a degree or two downwind and drops
+// back, all in under a second, easing out. lift(s) is 0 at the gust, 1 at its height (0.16 s), and 0 again by 0.95 s.
+const LIFT = 0.95;
+const lift = (s) => (s <= 0 || s >= LIFT ? 0 : (s / 0.16) * Math.exp(1 - s / 0.16) * (1 - smooth(clamp((s - 0.55) / (LIFT - 0.55)))));
+/** degrees for a gust of this strength (0.4 to 1): foot downwind (the wind runs right, so a turn to the left) */
+const liftDeg = (strength) => -(1 + clamp(strength)) * (Math.sign(WIND.x) || 1);
 
 // ── a fine pointer: the print follows it over the lines ──
 function float(root, rows) {
@@ -2156,6 +2167,7 @@ function float(root, rows) {
   let pw = 0;
   let ph = 0;
   const measure = () => {
+    if (printing.matches) return;
     pw = plate.offsetWidth;
     ph = plate.offsetHeight;
     const box = canvas.parentElement;
@@ -2265,9 +2277,9 @@ function float(root, rows) {
   });
 
   const P = { x: 0, y: 0, lx: 0, r: -1.2, vr: 0 };
-  const put = () => {
+  const put = (extra = 0) => {
     plate.style.translate = `${P.x.toFixed(1)}px ${P.y.toFixed(1)}px`;
-    plate.style.rotate = `${P.r.toFixed(2)}deg`;
+    plate.style.rotate = `${(P.r + extra).toFixed(2)}deg`;
   };
   // calm: the print comes up where the pointer meets a line, still, and does not follow
   const place = (row) => {
@@ -2319,6 +2331,17 @@ function float(root, rows) {
   let fresh = true;
   let gust = 0; // 0..1: how hard the pointer is moving (a quick move is a gust, and the print leans with the wind)
   const WIND_LEAN = Math.sign(WIND.x) || 1;
+  // a gust down the page reaches the print that is up (only that one: one thing a screen), and lifts its foot
+  let blowAt = -1;
+  let blowDeg = 0;
+  let lifted = false;
+  let onPage = false;
+  onScreen(root, (vis) => (onPage = vis), "0px");
+  on("wind:gust", ({ strength = 0.6 } = {}) => {
+    if (!active || !onPage || document.hidden || printing.matches) return;
+    blowAt = performance.now() / 1000;
+    blowDeg = liftDeg(strength);
+  });
   loopWhileVisible(root, (t, dt) => {
     const moving = performance.now() - pointer.t < 90;
     gust = damp(gust, moving ? clamp((Math.hypot(pointer.vx, pointer.vy) - 0.6) / 1.8) : 0, moving ? 10 : 3, dt);
@@ -2350,7 +2373,13 @@ function float(root, rows) {
     P.vr += (lean - P.r) * 150 * dt;
     P.vr *= Math.exp(-12 * dt);
     P.r += P.vr * dt;
-    put();
+    // the gust: the foot swings downwind and, the paper being light, comes off the page a little (a turn in depth
+    // about the tape, so the downwind corner rises toward you)
+    const b = blowAt < 0 ? 0 : lift(t - blowAt);
+    if (blowAt >= 0 && t - blowAt >= LIFT) blowAt = -1;
+    if (b || lifted) plate.style.transform = b ? `perspective(900px) rotateY(${(b * blowDeg * 3.2).toFixed(2)}deg) rotateX(${(b * Math.abs(blowDeg) * 2.4).toFixed(2)}deg)` : "";
+    lifted = b > 0;
+    put(b * blowDeg);
     fade = active ? 1 : Math.max(0, fade - dt * 2.6);
     if (fade > 0 && press.cur) {
       press.frame(dt);
@@ -2372,7 +2401,7 @@ function sheet(root, rows) {
     const box = document.createElement("span");
     box.className = "contents__thumb";
     box.setAttribute("aria-hidden", "true");
-    box.innerHTML = `<span class="contents__thumb-img"><canvas></canvas></span><span class="contents__thumb-fig">Fig. ${row.dataset.fig}</span>`;
+    box.innerHTML = `<span class="contents__thumb-img"><canvas></canvas></span><span class="contents__thumb-fig">Fig.${NB}${row.dataset.fig}</span>`;
     $(".contents__lead", row)?.appendChild(box);
     const c = $("canvas", box);
     return { row, box, c, g: c.getContext("2d"), id: row.dataset.plateId, drawn: false };
@@ -2380,6 +2409,7 @@ function sheet(root, rows) {
   const press = new Press();
   const k = dprOf();
   const fit = () => {
+    if (printing.matches) return;
     const r = thumbs[0].c.parentElement;
     if (!press.resize(r.clientWidth, r.clientHeight, k)) return;
     for (const t of thumbs) {
@@ -2429,6 +2459,7 @@ function sheet(root, rows) {
   // the line at the middle of the screen
   let active = null;
   const pickMiddle = () => {
+    if (printing.matches) return;
     const mid = innerHeight * 0.5;
     let best = null;
     for (const t of thumbs) {
@@ -2455,6 +2486,21 @@ function sheet(root, rows) {
   addEventListener("resize", pickMiddle, { passive: true });
   pickMiddle();
   if (calm) return;
+  // a gust down the page lifts the foot of the print in the middle of the screen (only that one: one thing a screen)
+  let onPage = false;
+  onScreen(root, (vis) => (onPage = vis), "0px");
+  on("wind:gust", ({ strength = 0.6 } = {}) => {
+    const box = active?.box;
+    if (!box?.animate || !active.drawn || !onPage || document.hidden || printing.matches) return;
+    const deg = liftDeg(strength);
+    const frames = [];
+    for (let i = 0; i <= 19; i++) {
+      const s = (i / 19) * LIFT;
+      frames.push({ offset: i / 19, transform: `rotate(${(lift(s) * deg).toFixed(3)}deg)` });
+    }
+    box.getAnimations?.().forEach((a) => a.id === "gust" && a.cancel());
+    box.animate(frames, { duration: LIFT * 1000, easing: "linear", id: "gust" });
+  });
   loopWhileVisible(root, (t, dt) => {
     if (!active || !active.drawn || !press.w) return;
     press.show(active.id, true);
