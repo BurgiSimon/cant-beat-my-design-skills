@@ -123,6 +123,9 @@
   --muted: #c9cfea; /* 6.5:1 */
   --accent: var(--moon); /* 8.2:1: may be text */
 }
+[data-room="visit"] {
+  --wall: rgb(11 22 71); /* the arch at night: Klein gone to navy (the footer's graded sky), so the header sits in it */
+}
 [data-room="hang"],
 [data-room="take"] {
   --wall: var(--gesso);
@@ -165,4 +168,10 @@
   --ink: #efe6d8;
   --muted: #a99e90; /* 6.8:1 */
   --accent: #c29a5b; /* brass, 6.9:1 */
+}
+/* the hairlines are the room's own ink, thinned: declared on every room (not only at the root), so a line in a pale
+   room is dark and a line in a dark room is pale, whichever room the page as a whole is in */
+[data-room] {
+  --line: color-mix(in srgb, var(--ink) 26%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 55%, transparent);
 }

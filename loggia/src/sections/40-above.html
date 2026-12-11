@@ -1,6 +1,81 @@
-<!-- Room II — Above (the astronaut). Placeholder: the section's agent replaces this file. -->
-<section class="room" id="above" data-room="above" data-module="above" aria-labelledby="above-title">
+<!-- Room II — Above (the astronaut), guide 103, cue Scale. A dolly zoom done with a lens ring: the scroll (pinned, on
+     wide screens), a drag or the keys turn the ring from 18 to 300 mm, and the camera backs away as the lens lengthens,
+     so the lookout keeps his size and place while the planet behind him grows (js/above.js, above-lens.js). Captions are
+     lettered in at four stops of the lens, as in a comic. He can be moved off his mark, a T of spike tape on his rock,
+     and goes back to it; now and then a pebble falls from the rock into the clouds. Without scripts the painting rests
+     as painted (50 mm) and the four captions are listed under it; under calm the ring still works, a frame per turn.
+     The lens comes first in the source (it is the room's control, so it is first in the tab order); the painting is
+     shown above it. -->
+<section class="room above" id="above" data-room="above" data-module="above" aria-labelledby="above-title">
+  <div class="doorway" aria-hidden="true"></div>
+
   <div class="wrap">
-    <h2 class="room-title" id="above-title">Room II</h2>
+    <header class="room-head above__head">
+      <p class="eyebrow"><span class="eyebrow__no">103</span><span>Room II · Scale</span></p>
+      <h2 class="room-title above__title" id="above-title" data-split>The lookout never changes <em>size.</em></h2>
+      <p class="wall-text above__wall-text" data-reveal>A dolly zoom: the camera backs away while the lens gets longer, so what you are looking at stays exactly where it is and everything behind it grows. Film-makers use it to make a floor fall away. Here it only brings a planet closer.</p>
+      <aside class="label above__label" aria-label="Wall label" data-reveal>
+        <p class="label__no">3</p>
+        <p class="label__title">Above</p>
+        <p class="label__meta">Unknown painter · Digital painting in four planes</p>
+        <p class="label__guide">Guide <b>103</b></p>
+        <span data-dot="astronaut" title="Taken home" aria-hidden="true"></span>
+      </aside>
+    </header>
+  </div>
+
+  <!-- the viewfinder: pinned on wide screens while the scroll turns the lens; the painting, then the ring under it -->
+  <div class="above__pin" data-above-pin>
+    <div class="above__frame">
+      <div class="above__lens">
+        <div class="above__ring" role="slider" tabindex="0" data-above-ring
+             aria-label="Lens, focal length" aria-valuemin="18" aria-valuemax="300" aria-valuenow="50"
+             aria-valuetext="50 mm, as painted. Roughly what your eye sees. Planet 1.00 times, lookout 1.00 times."
+             aria-describedby="above-desc">
+          <canvas class="above__scale" aria-hidden="true"></canvas>
+        </div>
+        <div class="above__bar">
+          <p class="readout above__readout" aria-hidden="true">
+            <span>Lens <b data-above-read="lens">50</b> mm</span><span class="above__sep">·</span><span>Planet <b data-above-read="planet">1.00</b>×</span><span class="above__sep">·</span><span>Lookout <b>1.00</b>×, <span class="above__always">always</span></span>
+          </p>
+          <p class="above__hint" data-above-hint id="above-lookout-desc">Turn the lens, and he stays put. Move him if you like: he knows his mark.</p>
+        </div>
+      </div>
+
+      <figure class="above__work" aria-describedby="above-desc">
+        <div class="stage above__stage" data-above-stage>
+          <div class="above__plate" data-above-plate>
+            <img class="stage__still" src="assets/scenes/astronaut-still-l.webp"
+                 srcset="assets/scenes/astronaut-still-s.webp 1280w, assets/scenes/astronaut-still-l.webp 2048w"
+                 sizes="(max-width: 699px) 130vw, min(1872px, 130vw)" width="2048" height="1143"
+                 alt="An astronaut in an orange suit stands on a small floating rock above a sea of clouds, his back to us, looking across at a huge cratered planet with thin rings in a teal sky."
+                 loading="lazy" decoding="async" />
+            <canvas class="stage__canvas" aria-hidden="true"></canvas>
+            <canvas class="above__marks" aria-hidden="true"></canvas>
+            <button class="above__lookout" type="button" data-cursor="Drag" data-above-lookout hidden
+                    aria-label="The lookout: move him off his mark" aria-describedby="above-lookout-desc"
+                    aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"></button>
+          </div>
+        </div>
+        <p class="above__caption" data-above-caption aria-hidden="true"></p>
+        <figcaption class="visually-hidden" id="above-desc">
+          Above, in four planes: a teal sky, a cratered ringed planet, a sea of clouds, and the lookout, an astronaut in
+          an orange suit on a small floating rock, seen from behind. Turning the lens ring from 18 to 300 mm performs a
+          dolly zoom: the camera backs away as the lens lengthens, so the lookout keeps exactly his size and place while
+          the planet behind him grows from 0.80 to 2.29 times its painted size and fills the sky, the stars spread apart
+          and the near clouds flatten. At 50 mm the four planes compose exactly as painted.
+        </figcaption>
+      </figure>
+
+      <!-- what is lettered in at the four stops of the lens (the live caption is made from these); a strip under the
+           painting without scripts and under calm, kept for screen readers otherwise -->
+      <ol class="above__stops" role="list" data-above-stops>
+        <li class="above__stop"><span class="mono">18 mm.</span> A moon, a long way off.</li>
+        <li class="above__stop"><span class="mono">50 mm.</span> Roughly what your eye sees.</li>
+        <li class="above__stop"><span class="mono">135 mm.</span> Something is coming.</li>
+        <li class="above__stop"><span class="mono">300 mm.</span> He hasn't moved an inch.</li>
+      </ol>
+      <p class="visually-hidden" aria-live="polite" data-above-say></p>
+    </div>
   </div>
 </section>

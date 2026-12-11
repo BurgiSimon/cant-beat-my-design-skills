@@ -3,13 +3,26 @@
 //   [data-reveal-stagger]    on a parent: its [data-reveal] children follow each other (step in s, default 0.08)
 //   [data-split]             a title whose words rise out of their lines as it enters (value: a delay in s)
 //   [data-draw]              an SVG whose paths draw themselves as it enters (stroke; --draw-dur, --d per path)
-// Under reduced motion (and without scripts) everything simply shows.
-import { $$, calm, gsap, split, once } from "./core.js";
+// Under reduced motion (and without scripts) everything simply shows. Sections run after this module and may add
+// elements of their own: everything is looked for again once every module has run ("ready").
+import { $$, calm, gsap, split, once, on } from "./core.js";
+
+const bound = new WeakSet();
+const fresh = (els) => els.filter((el) => !bound.has(el) && (bound.add(el), true));
 
 export default function init() {
-  const reveals = $$("[data-reveal]");
-  const titles = $$("[data-split]");
-  const drawings = $$("[data-draw]");
+  scan();
+  on("ready", scan);
+  // focus never waits for a reveal
+  document.addEventListener("focusin", (e) => {
+    for (let el = e.target.closest?.("[data-reveal]"); el; el = el.parentElement?.closest("[data-reveal]")) el.classList.add("is-in");
+  });
+}
+
+function scan() {
+  const reveals = fresh($$("[data-reveal]"));
+  const titles = fresh($$("[data-split]"));
+  const drawings = fresh($$("[data-draw]"));
   if (calm || !gsap) {
     reveals.forEach((el) => el.classList.add("is-in"));
     titles.forEach((el) => el.classList.add("is-split"));
@@ -18,13 +31,9 @@ export default function init() {
   }
   for (const parent of $$("[data-reveal-stagger]")) {
     const step = parseFloat(parent.dataset.revealStagger) || 0.08;
-    $$("[data-reveal]", parent).forEach((el, i) => el.style.setProperty("--d", `${(i * step).toFixed(2)}s`));
+    $$("[data-reveal]", parent).forEach((el, i) => el.style.getPropertyValue("--d") || el.style.setProperty("--d", `${(i * step).toFixed(2)}s`));
   }
   for (const el of reveals) once(el, () => el.classList.add("is-in"));
-  // focus never waits for a reveal
-  document.addEventListener("focusin", (e) => {
-    for (let el = e.target.closest?.("[data-reveal]"); el; el = el.parentElement?.closest("[data-reveal]")) el.classList.add("is-in");
-  });
 
   for (const el of titles) {
     const run = () => {
@@ -41,7 +50,8 @@ export default function init() {
       });
     };
     // fonts first, or the lines break where the fallback font would have broken them
-    document.fonts?.ready.then(() => once(el, run)) ?? once(el, run);
+    if (document.fonts?.ready) document.fonts.ready.then(() => once(el, run));
+    else once(el, run);
   }
 
   for (const svg of drawings) {

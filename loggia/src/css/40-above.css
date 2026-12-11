@@ -1,1 +1,381 @@
-/* Loggia — Room II — Above (the astronaut). */
+/* Loggia — Room II — Above (the astronaut). A viewfinder: the painting framed like a comic panel (its narration boxes
+   are lettered into the top-left corner at the stops of the lens), and under it a zoom ring and an instrument's line
+   of figures. On wide screens the viewfinder is one screen tall and pinned while the scroll turns the ring; it hangs
+   from the wrap's left edge, under the room's head, as wide as the wrap when the screen is tall enough. The suit's
+   orange is used for marks only: the ring's index, the underline of "always", the T of tape on his rock (and, under
+   calm, the lamp of the caption the lens rests at). */
+
+.above {
+  /* everything in the pinned viewfinder that is not the painting: the header, the ring, the line of figures, air */
+  --above-chrome: 184px;
+  --above-gap: max(var(--margin), var(--safe-l) + 12px, var(--safe-r) + 12px);
+  --above-content: min(100% - 2 * var(--above-gap), var(--max)); /* the wrap's content width */
+  --above-ring: 44px;
+  padding-block: clamp(96px, 11vw, 176px) clamp(72px, 8vw, 136px);
+}
+.above__head {
+  margin-bottom: clamp(40px, 5vw, 80px);
+}
+
+/* ── the viewfinder: hung from the wrap's left edge, on its grid; the painting is shown first, the lens under it ── */
+.above__frame {
+  display: flex;
+  flex-direction: column;
+  width: var(--above-content);
+  margin-left: calc((100% - var(--above-content)) / 2);
+  container-type: inline-size;
+}
+.above__work {
+  order: -1;
+  position: relative;
+  margin: 0;
+}
+.above__stage {
+  aspect-ratio: 2048 / 1143;
+  /* clip, not hidden: a clipped box can't be scrolled, so focus moving into it never shifts the painting */
+  overflow: clip;
+  /* the painting's own ground (SCENES.astronaut.bg), never seen while the planes cover it */
+  background: #2d4b62;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* the panel's border: one hairline of ink drawn over everything in it, so the caption box can share its corner */
+.above__stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+/* the plate: the painting's own shape, hung from the panel's foot. The panel is the plate, or (on short wide screens)
+   the plate with a strip of sky taken off the top. The still, the live canvas, the marks and his handle all hang on it. */
+.above__plate {
+  position: absolute;
+  inset: auto 0 0;
+  aspect-ratio: 2048 / 1143;
+}
+/* the live painting is drawn with the middle 77% of the painting in view (the room the dolly zoom needs at its edges);
+   the still hangs the same way, so the two are one picture. Without scripts it shows the whole painting. */
+.js .above:not(.above--paper) .above__plate .stage__still {
+  scale: 1.3;
+}
+
+/* the mark and the pebble, drawn over the live painting */
+.above__marks {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-ui);
+}
+.above__stage.is-live .above__marks {
+  opacity: 1;
+}
+
+/* the lookout: a handle the size of his plane's painted part (as much of it as the panel shows), laid over him and
+   moved only by translate as he moves */
+.above__lookout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+.above__lookout:active,
+.above.is-moving-him .above__lookout {
+  cursor: grabbing;
+}
+.above__lookout:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ── the caption: a comic's narration box, lettered into the panel's top-left corner at a stop of the lens ── */
+.above__caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  max-width: min(25em, 72%);
+  margin: 0;
+  padding: 11px 16px 10px 15px;
+  background: var(--wall);
+  box-shadow: inset -1px -1px 0 var(--ink);
+  color: var(--ink);
+  font: 600 var(--t-label) / 1.35 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  pointer-events: none;
+  visibility: hidden;
+}
+.above__caption .mono {
+  margin-right: 0.3em;
+  font: 500 var(--t-mono) / 1 var(--f-mono);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.above__caption.is-in {
+  visibility: visible;
+  animation: above-letter 0.5s var(--ease-text) both;
+}
+.above__caption.is-out {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity var(--dur-micro) var(--ease-ui), visibility 0s var(--dur-micro);
+}
+/* lettered in, left to right, as a letterer's pen would */
+@keyframes above-letter {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.is-calm .above__caption.is-in {
+  animation: none;
+}
+
+/* ── the lens: the ring under the painting, then the line of figures and a word on how to turn it ── */
+.above__ring {
+  position: relative;
+  height: var(--above-ring);
+  margin-top: 12px;
+  touch-action: pan-y;
+  cursor: ew-resize;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.above__ring:focus-visible {
+  outline-offset: 5px;
+}
+.above__ring[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.5;
+}
+.above__scale {
+  width: 100%;
+  height: 100%;
+}
+.above__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 40px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.above__readout {
+  gap: 4px 10px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+/* the figures that change sit in boxes of their own width, so a change of digit moves nothing round them */
+.above__readout b {
+  display: inline-block;
+  min-width: 2.6ch;
+  text-align: right;
+}
+.above__readout span:first-child b {
+  min-width: 3ch;
+}
+.above__sep {
+  color: var(--muted);
+}
+/* "always": underlined in the suit's orange, the one word that never changes */
+.above__always {
+  text-decoration: underline 1.5px var(--accent);
+  text-underline-offset: 4px;
+}
+.above__hint {
+  max-width: 44em;
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* ── the four stops: with scripts they are lettered into the painting (and kept here for screen readers); without
+   them, and under calm, they are the strip of captions under it ── */
+.above__stops {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.above__stop {
+  position: relative;
+  padding: 14px 16px 13px;
+  font: 600 var(--t-label) / 1.4 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.above__stop + .above__stop {
+  box-shadow: inset 1px 0 0 var(--ink);
+}
+.above__stop .mono {
+  display: block;
+  margin-bottom: 6px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+/* under calm the lens rests at one of them: a small square lamp in the accent, as a selected tab has */
+.above__stop.is-now::after {
+  content: "";
+  position: absolute;
+  top: 17px;
+  right: 16px;
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+}
+.js:not(.is-calm) .above--js .above__stops {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.no-js .above__ring,
+.no-js .above__hint {
+  display: none;
+}
+.no-js .above__bar {
+  margin-top: 16px;
+}
+
+/* ── wide screens: the viewfinder is one screen, pinned while the scroll turns the lens (js). The painting is as wide
+   as the wrap when the screen is tall enough; on a short screen it keeps its height to the screen and gives up a
+   strip of sky at the top rather than width (to 1.9 : 1 at most: wider would take the planet's crown), then it
+   narrows, still hung from the wrap's left edge ── */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .js:not(.is-calm) .above__pin {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100vh;
+    height: 100lvh;
+    padding: calc(var(--header-h) + 16px) 0 16px;
+  }
+  .js:not(.is-calm) .above:not(.above--paper) .above__frame {
+    width: min(var(--above-content), (100vh - var(--above-chrome)) * 1.9);
+  }
+  .js:not(.is-calm) .above:not(.above--paper) .above__stage {
+    aspect-ratio: auto;
+    height: min(100cqw * 1143 / 2048, 100vh - var(--above-chrome));
+  }
+  /* without the planes hung apart the painting simply fits the screen, as painted */
+  .js:not(.is-calm) .above--paper .above__frame {
+    width: min(var(--above-content), (100vh - var(--above-chrome)) * 2048 / 1143);
+  }
+}
+/* below ~670px of height the viewfinder is narrower than the figures and the hint side by side (about 920px), so the
+   hint takes a line of its own under the figures: the chrome is a line taller */
+@media (min-width: 1000px) and (min-height: 600px) and (max-height: 670px) {
+  .above {
+    --above-chrome: 210px;
+  }
+  .js:not(.is-calm) .above .above__bar {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .js:not(.is-calm) .above .above__hint {
+    text-align: left;
+  }
+}
+
+/* ── narrower: the ring and its figures under the painting, the hint under the figures ── */
+@media (max-width: 999px) {
+  .above__bar {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .above__hint {
+    text-align: left;
+  }
+}
+
+/* ── phones: the painting edge to edge (its own shape: a narrower panel would lose the planet or the lookout); the
+   caption is lettered under it rather than over the sky, and the lens under that, in the margins ── */
+@media (max-width: 699px) {
+  .above {
+    --above-ring: 44px;
+  }
+  .above__frame {
+    width: 100%;
+    margin-left: 0;
+  }
+  .above__lens,
+  .above__stops {
+    margin-inline: var(--above-gap);
+  }
+  .above__stage::after {
+    box-shadow: inset 0 1px 0 var(--ink), inset 0 -1px 0 var(--ink);
+  }
+  /* the caption hangs from the painting's lower hairline, in the margin; its line is kept even while it is empty */
+  .js .above__caption {
+    position: relative;
+    max-width: calc(100% - 2 * var(--above-gap));
+    width: fit-content;
+    min-height: 31px;
+    margin: -1px var(--above-gap) 0;
+    padding: 8px 11px 7px 10px;
+    box-shadow: inset 0 0 0 1px var(--ink);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  .js .above__caption:empty {
+    box-shadow: none;
+  }
+  .above__caption .mono {
+    font-size: 10.5px;
+  }
+  .above__ring {
+    margin-top: 6px;
+  }
+  .above__readout {
+    font-size: 11.5px;
+    gap: 2px 8px;
+  }
+  .above__stops {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .above__stop:nth-child(3) {
+    box-shadow: inset 0 1px 0 var(--ink);
+  }
+  .above__stop:nth-child(4) {
+    box-shadow: inset 1px 0 0 var(--ink), inset 0 1px 0 var(--ink);
+  }
+}
+/* the figures in two lines, broken at the second dot rather than leaving it hanging: lens and planet, then him */
+@media (max-width: 519px) {
+  .above__readout > .above__sep:nth-child(4) {
+    display: none;
+  }
+  .above__readout > span:last-child {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 380px) {
+  .above__readout {
+    font-size: 11px;
+    gap: 2px 6px;
+  }
+}

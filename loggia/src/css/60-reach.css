@@ -1,1 +1,223 @@
-/* Loggia — Room IV — The Reach (the figure). */
+/* Loggia — Room IV — The Reach (the figure). The shortest, quietest room: one painting, very large, in the dark, and
+   a row of controls under it like the switches by a gallery door. The head keeps the site's measure, so the title and
+   the wall label hang on the same eye line as in every other room. The painting and its light share one width: the
+   full measure, unless the screen is too short to show the painting and its lamps together; then they narrow by whole
+   columns of the grid and hang from its left edge, under the title. */
+
+.reach {
+  /* the row of lamps under the painting (its padding, the legend and the 44 px tabs), kept on screen with it */
+  --reach-bar: 80px;
+  --reach-fit: max(560px, (100svh - var(--header-h) - var(--reach-bar)) * 1344 / 756);
+  padding-block: clamp(96px, 11vw, 176px) clamp(80px, 9vw, 152px);
+}
+.reach__head {
+  margin-bottom: clamp(40px, 4.6vw, 72px);
+}
+.reach__hang {
+  width: min(100%, var(--reach-fit));
+}
+@supports (width: round(down, 100%, 1px)) {
+  .reach__hang {
+    /* whole columns: n × (column + gutter) − gutter, the widest n that fits */
+    width: min(100%, round(down, var(--reach-fit) + var(--gutter), (100% + var(--gutter)) / 12) - var(--gutter));
+  }
+}
+
+/* ── the painting ── */
+.reach__stage {
+  aspect-ratio: 1344 / 756;
+  /* the painting's own ground (SCENES.figure.bg), a shade off the room's wall: a picture hung in the dark */
+  background: #22211f;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent);
+  /* a vertical swipe still scrolls the page; a sideways drag picks up the candle (then it may go anywhere) */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.reach__stage:focus-visible {
+  outline-offset: 6px;
+}
+
+/* the lamp: only where the painting can't be lit in WebGL (no WebGL2): a candle's warmth and the dark round it, laid
+   over the still. Never over a live canvas. */
+.reach__lamp {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--lx, 31%) var(--ly, 40%),
+    rgb(255 232 200) 0,
+    rgb(214 192 166) 18%,
+    rgb(132 120 108) 46%,
+    rgb(96 88 80) 80%
+  );
+  mix-blend-mode: multiply;
+  transition: opacity 0.9s var(--ease-ui);
+}
+.reach--paper.is-lit .reach__lamp {
+  opacity: 1;
+}
+
+/* ── the light: an instrument of two rows. Names on the first (the legend, then the readout's terms, all on one
+   line), the lamps and the figures on the second, each figure on the line of the lamps' names; under them, the line
+   for the light in use, and the units ── */
+.reach__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "light readout"
+    "note scale";
+  align-items: start;
+  column-gap: var(--gutter);
+  row-gap: 18px;
+  padding-top: 18px;
+}
+.reach__light {
+  grid-area: light;
+  display: grid;
+  justify-items: start;
+}
+.reach__legend,
+.reach__readout dt {
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.reach__tabs {
+  box-shadow: none;
+}
+.reach__tab {
+  cursor: pointer;
+}
+/* the radio fills its tab, so the focus marks frame the whole lamp and its name, not a 13 px box over the lamp */
+.reach__tab input {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+}
+/* the lit lamp is the candle's colour (the room's accent); it glows a little, as a pilot light does in the dark */
+.reach__tab:has(input:checked)::before {
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+/* fixed tracks (the longest value of each, in DM Mono's own character widths): nothing moves when the light
+   changes, and the last column ends on the painting's right edge */
+.reach__readout {
+  grid-area: readout;
+  display: grid;
+  grid-template-columns: calc(29ch + 29 * 0.02em) calc(15ch + 15 * 0.02em) calc(14ch + 14 * 0.02em);
+  column-gap: 32px;
+  margin: 0;
+  font: 400 var(--t-mono) / 1 var(--f-mono);
+}
+.reach__readout > div {
+  display: grid;
+  align-content: start;
+  /* the figures sit on the line of the lamps' names: the legend's line plus the tab's own space above its name */
+  row-gap: 16px;
+}
+.reach__readout dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.reach__readout b {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.reach__note {
+  grid-area: note;
+  max-width: 38em;
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--ink);
+}
+.reach__scale {
+  grid-area: scale;
+  /* as wide as the readout above it and no wider: it never widens the readout's column */
+  width: 0;
+  min-width: 100%;
+}
+
+/* without scripts the light can't be held: the painting rests as painted, and says so */
+.no-js .reach__light,
+.no-js .reach__readout,
+.no-js .reach__scale {
+  display: none;
+}
+.no-js .reach__bar {
+  grid-template-areas: "note note";
+}
+
+/* ── narrower: the readout under the lamps ── */
+@media (max-width: 1099px) {
+  .reach__bar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "light" "readout" "note" "scale";
+    row-gap: 14px;
+  }
+  .reach__readout {
+    justify-self: start;
+    padding-block: 6px 8px;
+  }
+  .reach__readout > div {
+    row-gap: 8px;
+  }
+  .reach__scale {
+    width: auto;
+    min-width: 0;
+    margin-top: -6px;
+  }
+  .no-js .reach__bar {
+    grid-template-areas: "note";
+  }
+}
+
+/* ── phones: the painting edge to edge, cropped to him (the scene's focus), the controls under it ── */
+@media (max-width: 699px) {
+  .reach__hang {
+    width: auto;
+  }
+  .reach__work {
+    margin-inline: calc(-1 * max(var(--margin), var(--safe-l) + 12px)) calc(-1 * max(var(--margin), var(--safe-r) + 12px));
+  }
+  .reach__stage {
+    /* 7:6 keeps the whole of him, the reaching fingertips included, at the focus the engine keeps (x 0.45) */
+    aspect-ratio: 7 / 6;
+    box-shadow: none;
+  }
+  .reach__stage .stage__still {
+    /* the same window the engine's lens shift gives the canvas, so the still and the live painting are one */
+    object-position: 35.45% 50%;
+  }
+  .reach__bar {
+    padding-top: 16px;
+  }
+  .reach__legend {
+    padding-top: 4px;
+  }
+  .reach__tab {
+    padding-right: 12px;
+    margin-right: 14px;
+  }
+  /* the readout as an instrument's three lines: a name, then its value */
+  .reach__readout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding-top: 4px;
+  }
+  .reach__readout > div {
+    grid-template-columns: 5.5em minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0 12px;
+  }
+}

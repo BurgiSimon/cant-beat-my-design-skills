@@ -199,6 +199,9 @@ float gust(vec2 f, float t) { return smoothstep(0.45, 0.85, fbm(vec2(f.x * 1.6 -
 uniform vec2 uPx;            // the size of one screen pixel in crop uv (for hairlines), roughly
 uniform vec4 uPane;          // pane mode: rgb of the hairline, and how present the pane is (0 = draw the layer)
 
+// a section's hook goes here. Besides its own uniforms and the helpers above it may read uTex (this plane's texture:
+// texture, textureLod and textureSize all work), uBox (the plane's crop in the frame), uLayer, uLayers, uTime,
+// uLight, uAspect and uWind. It must not depend on uFx: effect numbers are the engine's own and may change.
 /*HOOK*/
 
 void main() {
@@ -531,12 +534,18 @@ export function pickTier() {
   return px > 1800 && !slow ? "l" : "s";
 }
 
+// asked once: every room asks, and each test context made counts against the browser's few until it is collected
+let SUPPORTED;
 export function supported() {
+  if (SUPPORTED !== undefined) return SUPPORTED;
   try {
-    return !!document.createElement("canvas").getContext("webgl2");
+    const gl = document.createElement("canvas").getContext("webgl2");
+    SUPPORTED = !!gl;
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
   } catch {
-    return false;
+    SUPPORTED = false;
   }
+  return SUPPORTED;
 }
 
 /** Fetch and decode scenes' layers ahead of time (shared with every diorama), reporting each layer as it lands:
@@ -566,7 +575,9 @@ export class Diorama {
    * @param {object} o  base: URL of the layer files (with a trailing slash); tier: "l" | "s"; dpr: cap on the pixel
    *                    ratio (default 1.5); detail: 0..1 shader life (default 1); transparent: keep the canvas clear
    *                    behind the scene (default false: the scene's own colour); overscan: how much bigger than the
-   *                    screen the painting is drawn, so parallax never shows an edge (default 1.08)
+   *                    screen the painting is drawn, so parallax never shows an edge (default 1.08); particles:
+   *                    false leaves a scene's particles (petals, snow, motes) out of this view only (default true);
+   *                    air: [r, g, b] 0..1, the colour of the air between parted planes (default: the scene's own)
    */
   constructor(canvas, o = {}) {
     this.canvas = canvas;
@@ -574,6 +585,8 @@ export class Diorama {
     this.tier = o.tier ?? pickTier();
     this.dprCap = o.dpr ?? 1.5;
     this.detail = o.detail ?? 1;
+    this.particles = o.particles ?? true;
+    this.air = o.air ?? null;
     this.transparent = !!o.transparent;
     this.overscan = o.overscan ?? 1.08;
     this.fitMode = o.fit ?? "cover";
@@ -1003,7 +1016,9 @@ export class Diorama {
     // of the frame; none where a plane's edges can be seen: exploded, orbited, lifted, or moved off its mark
     const o = this.view.orbit;
     const moved = pose ? Math.abs(pose.x) + Math.abs(pose.y) + Math.abs(pose.z) * 0.2 + (pose.hinge ? Math.abs(pose.angle) : 0) : 0;
-    const e = 0.07 * Math.max(0, 1 - ex * 5) * Math.max(0, 1 - (Math.abs(o[0]) + Math.abs(o[1])) * 8) * Math.max(0, 1 - moved * 25);
+    // (the margin comes back only in the last sliver of a release, when the planes are within a pixel or two of their
+    // marks: a wider ramp let it grow while they were still apart, and the stretched edge pixels smeared for a frame)
+    const e = 0.07 * Math.max(0, 1 - ex * 60) * Math.max(0, 1 - (Math.abs(o[0]) + Math.abs(o[1])) * 60) * Math.max(0, 1 - moved * 25);
     return [L.box[0] < 0.002 ? e / L.box[2] : 0, L.box[1] < 0.002 ? e / L.box[3] : 0, L.box[0] + L.box[2] > 0.998 ? e / L.box[2] : 0, L.box[1] + L.box[3] > 0.998 ? e / L.box[3] : 0];
   }
 
@@ -1025,7 +1040,7 @@ export class Diorama {
     gl.uniform1i(u.uLayers, sc.layers.length);
     this.#setUniforms();
     const n = sc.layers.length;
-    const bg = hex(sc.bg);
+    const bg = this.air ?? hex(sc.bg);
     sc.layers.forEach((L, z) => {
       const t = this.textures.get(this.url(id, z));
       if (!t) return;
@@ -1080,7 +1095,7 @@ export class Diorama {
       gl.drawArrays(gl.TRIANGLES, 0, this.gridCount);
       // particles in the gap behind the next plane
       const P2 = sc.particles;
-      if (P2 && (Array.isArray(P2.after) ? P2.after.includes(z) : P2.after === z) && this.detail > 0.3) this.#drawPoints(sc, cam, z, r * pose.alpha);
+      if (P2 && this.particles && (Array.isArray(P2.after) ? P2.after.includes(z) : P2.after === z) && this.detail > 0.3) this.#drawPoints(sc, cam, z, r * pose.alpha);
       gl.useProgram(this.layer.p);
       // a plane of the section's own (the time, a wordmark) in the gap after this one
       if (this.insert && !out && this.insert.after === z && this.insert.canvas) this.#drawInsert(id, sc, cam, z, r);
@@ -1133,7 +1148,7 @@ export class Diorama {
     gl.uniform3f(u.uRoll, 0, 0, 0);
     gl.uniform1f(u.uReveal, r);
     gl.uniform1f(u.uOpacity, this.view.opacity * (I.alpha ?? 1));
-    const bg = hex(sc.bg);
+    const bg = this.air ?? hex(sc.bg);
     gl.uniform4f(u.uTint, bg[0], bg[1], bg[2], I.air ?? 0.08);
     const nt = z + 1 < sc.layers.length ? this.textures.get(this.url(id, z + 1)) : null;
     gl.activeTexture(gl.TEXTURE1);

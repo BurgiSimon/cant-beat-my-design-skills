@@ -58,6 +58,88 @@ export function onScreen(el, onChange, rootMargin = "120px 0px") {
   io.observe(el);
   return () => io.disconnect();
 }
+// ── live paintings: at most three WebGL contexts at once ──
+// A room hangs its live painting (one WebGL context) when it comes within a screen of view and takes it down once it
+// is more than 1.6 screens away; its still stays up meanwhile. The tall pinned rooms bring four rooms within that reach
+// at some sizes, so the slots are counted: a room that wants one when all three are taken gets the farthest painting's
+// slot if it is nearer than that painting, and otherwise waits; a painting taken down early is hung again as soon as
+// it is among the nearest. Distances are coarse rings (on screen, half a screen, one, 1.6), read by four observers.
+const GL_MAX = 3;
+const RINGS = ["0px", "50%", "100%", "160%"];
+const WANT = 2; // hung within this ring
+const KEEP = 3; // kept within this one
+const lives = [];
+let queued = false;
+function rebalance() {
+  queued = false;
+  const up = (L) => {
+    L.live = true;
+    try {
+      L.build();
+    } catch (err) {
+      console.error("[loggia] a painting would not hang:", err);
+    }
+  };
+  const down = (L) => {
+    L.live = false;
+    try {
+      L.teardown();
+    } catch (err) {
+      console.error("[loggia] a painting would not come down:", err);
+    }
+  };
+  for (const L of lives) if (L.live && L.ring > KEEP) down(L);
+  // nearest first; between equals, the one already hung, then page order
+  const want = lives.filter((L) => L.ring <= WANT).sort((a, b) => a.ring - b.ring || b.live - a.live || a.i - b.i);
+  for (const L of want) {
+    if (L.live) continue;
+    const hung = lives.filter((x) => x.live);
+    if (hung.length >= GL_MAX) {
+      const far = hung.sort((a, b) => b.ring - a.ring || b.i - a.i)[0];
+      if (far.ring <= L.ring) continue; // all three are at least as near: wait for one to go
+      down(far);
+    }
+    up(L);
+  }
+}
+function schedule() {
+  if (queued) return;
+  queued = true;
+  if (document.hidden) setTimeout(rebalance, 0);
+  else requestAnimationFrame(rebalance);
+}
+/** Give el's live painting a slot: build() hangs it (makes its WebGL context), teardown() takes it down (frees the
+ *  context; the still stays). Both may be called more than once and must be safe to repeat. Returns a function that
+ *  gives the slot up for good. */
+export function glLife(el, build, teardown) {
+  const L = { el, build, teardown, ring: RINGS.length, live: false, i: lives.length };
+  const hits = RINGS.map(() => false);
+  const ios = RINGS.map((margin, k) => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        hits[k] = entries[entries.length - 1].isIntersecting;
+        const r = hits.indexOf(true);
+        L.ring = r < 0 ? RINGS.length : r;
+        schedule();
+      },
+      { rootMargin: `${margin} 0px` },
+    );
+    io.observe(el);
+    return io;
+  });
+  lives.push(L);
+  return () => {
+    ios.forEach((io) => io.disconnect());
+    const at = lives.indexOf(L);
+    if (at >= 0) lives.splice(at, 1);
+    if (L.live) {
+      L.live = false;
+      L.teardown();
+    }
+    schedule();
+  };
+}
+
 /** A loop that only runs while el is on screen. */
 export function loopWhileVisible(el, fn, rootMargin) {
   let stop = null;
@@ -132,12 +214,40 @@ export function startScroll() {
   }
   return lenis;
 }
-/** Scroll to an element, a selector or a y position (glides with Lenis, jumps under reduced motion). */
+/** Where an element's top lies in the page's flow (document px). A pinned element is measured by its pin-spacer: its
+ *  own rect tells the truth only from above, since during its pin it is fixed to the screen and after it the pin has
+ *  carried it down to the spacer's foot (walking back to the entrance would land at the end of its walk). */
+export function topOf(el) {
+  const at = el.parentElement?.classList.contains("pin-spacer") ? el.parentElement : el;
+  return at.getBoundingClientRect().top + scrollY;
+}
+const pinned = (el) => el instanceof Element && !!el.parentElement?.classList.contains("pin-spacer");
+/** Scroll to an element, a selector or a y position (glides with Lenis, jumps under reduced motion). A pinned element
+ *  is gone to where its pin begins. */
 export function scrollTo(target, opts = {}) {
-  const el = typeof target === "string" ? document.querySelector(target) : target;
+  let el = typeof target === "string" ? document.querySelector(target) : target;
+  if (pinned(el)) {
+    target = topOf(el) + (opts.offset ?? 0);
+    el = null;
+    opts = { ...opts, offset: 0 };
+  }
   if (lenis) lenis.scrollTo(el ?? target, { offset: opts.offset ?? 0, duration: opts.duration ?? 1.6 });
-  else if (typeof target === "number") window.scrollTo({ top: target, behavior: calm ? "auto" : "smooth" });
+  else if (typeof target === "number") window.scrollTo({ top: target + (opts.offset ?? 0), behavior: calm ? "auto" : "smooth" });
   else el?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+}
+/** Walk to a room (or anything with an id): glide there, say so in the address bar, and take the focus along, so that
+ *  keyboard and screen-reader users arrive where they went. A room's top meets the top of the screen (its doorway is
+ *  open there); anything smaller stops below the header. Returns false if there is no such place. */
+export function walkTo(id, opts = {}) {
+  const target = id && document.getElementById(id);
+  if (!target) return false;
+  const room = target.matches("[data-room], main");
+  const pad = room ? 0 : parseFloat(getComputedStyle(html).scrollPaddingTop) || 0;
+  scrollTo(target, { offset: -pad, ...opts });
+  history.replaceState(null, "", `#${id}`);
+  if (!target.hasAttribute("tabindex") && !target.matches("a[href], button, input, select, textarea")) target.setAttribute("tabindex", "-1");
+  target.focus({ preventScroll: true });
+  return true;
 }
 export const stopScroll = () => lenis?.stop();
 export const resumeScroll = () => lenis?.start();
@@ -270,6 +380,30 @@ export function addStage(d, { hold = false, label = true } = {}) {
     emit("stages", s);
   };
 }
+
+// ── the rooms, in the order of the walk: what the shell calls each [data-room] (tab titles, the plan, the citation on
+// copy, the guide). guide/key/scene only for the five works. ──
+export const ROOMS = {
+  entrance: { name: "Entrance", title: "The Threshold", guide: 101, key: "1", scene: "arch", cue: "Perspective" },
+  hang: { name: "Introduction", title: "The scenery dock" },
+  noon: { name: "Room I", title: "Noon", guide: 102, key: "2", scene: "valley", cue: "Air" },
+  above: { name: "Room II", title: "Above", guide: 103, key: "3", scene: "astronaut", cue: "Scale" },
+  print: { name: "Room III", title: "Winter Print", guide: 104, key: "4", scene: "fuji", cue: "Order" },
+  reach: { name: "Room IV", title: "The Reach", guide: 105, key: "5", scene: "figure", cue: "Light" },
+  behind: { name: "Conservation", title: "Behind the planes" },
+  take: { name: "The Print Room", title: "Take one home" },
+  edition: { name: "The edition", title: "Acrylic and oak" },
+  visit: { name: "Visit", title: "Out the same door" },
+};
+/** The room a guide number (101–105) belongs to, or null. */
+export const roomOfGuide = (n) => Object.keys(ROOMS).find((id) => ROOMS[id].guide === Number(n)) ?? null;
+
+/** Late opening: from 22:00 until the small hours, local time (?late pretends it is). */
+export const isLate = (d = new Date()) => /[?&]late\b/.test(location.search) || d.getHours() >= 22 || d.getHours() < 5;
+
+/** A quiet note at the foot of the screen (polite to screen readers), gone after a few seconds. (Typographic
+ *  apostrophes and quotes, please: it is set as wall text.) */
+export const toast = (text, { duration = 4 } = {}) => emit("toast", { text, duration });
 
 // ── works taken home (downloaded): the gallery's red dot appears beside them everywhere, and stays for the next visit ──
 export const taken = new Set();

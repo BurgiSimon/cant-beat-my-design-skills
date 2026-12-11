@@ -1,6 +1,206 @@
-<!-- The hang — eighteen planes on their wires. Placeholder: the section's agent replaces this file. -->
-<section class="room" id="hang" data-room="hang" data-module="hang" aria-labelledby="hang-title">
+<!-- Introduction — the scenery dock. Before the rooms, the five works stand side by side in the dock, each as a stack of
+     its planes: one <img> per plane, cut to its own box, at the depth Teodor measured for it (CSS 3D, no WebGL). Seen
+     from the front, each stack is its painting; the scroll turns the dock to a three-quarter view and the planes stand
+     apart. Pointing at a stack (or focusing it) draws it out of the rack, turns it and names its planes; pressing walks
+     into its room. Without scripts, and under calm, the dock rests turned, as a stagehand sees it.
+     The stacks' numbers (--z, --lean: each plane's depth and lean in stack widths, normalised across the show) are
+     generated from SCENES (js/scenes.js); js/hang.js reads them back from here. Owner: the hang agent
+     (src/css/25-hang.css, js/hang.js). -->
+<section class="room hang" id="hang" data-room="hang" data-module="hang" aria-labelledby="hang-title">
   <div class="wrap">
-    <h2 class="room-title" id="hang-title">The hang</h2>
+    <header class="room-head hang__head">
+      <p class="eyebrow" data-reveal>Introduction</p>
+      <h2 class="room-title hang__title" id="hang-title" data-split>Every painting is <em>flat.</em></h2>
+      <p class="wall-text hang__text" data-reveal>These five are only better at pretending. They arrived as a folder
+        called layered-wallpapers, each already cut into planes by a hand nobody can name: a sky at the back, a hill or
+        a branch in front, everything between on a sheet of its own. Teodor Vass, our conservator, measured every plane,
+        down to the paint nobody was meant to see. We hung them the only way that made sense: apart. Each room that
+        follows shows one way a flat thing pretends to be deep, and leaves the trick out on the bench to be worked by
+        hand. First, the dock, where they stand as a stagehand sees them.</p>
+      <div class="hang__figures" data-reveal>
+        <p class="hang__figs">
+          <span class="hang__fig"><b class="hang__n" data-count="18">18</b> <span class="hang__unit">planes</span></span><span class="visually-hidden">, </span>
+          <span class="hang__fig"><b class="hang__n" data-count="5">5</b> <span class="hang__unit">works</span></span><span class="visually-hidden">, </span>
+          <span class="hang__fig"><b class="hang__n" data-count="2.4" data-decimals="1">2.4</b> <span class="hang__unit"><abbr title="megabytes">MB</abbr></span></span>
+        </p>
+        <p class="hang__note">2,482 kB as painted, at 2048 px; the dock hangs the 1280 px planes, 1,207 kB.</p>
+      </div>
+    </header>
   </div>
+
+  <!-- the dock: pinned on wide screens while the scroll turns it; a sideways row on narrower ones -->
+  <div class="hang__dock" data-hang-dock>
+    <div class="hang__rack">
+      <ol class="hang__stacks" id="hang-stacks" role="list" aria-label="The five works, each a stack of its planes">
+      <li class="hang__item" style="--i: 0">
+        <a class="hang__stack" href="#entrance" data-scene="arch" data-cursor="Entrance"
+           aria-label="101 The Threshold, Entrance: four planes" aria-describedby="hang-planes-arch">
+          <div class="hang__frame" style="--aspect: 2048 / 1143; --zb: -0.4882; --zf: 0.4882">
+            <div class="hang__floor"></div>
+            <div class="hang__pane hang__pane--foot" style="--k: 0; --z: -0.4882; --lean: 0; --bx: 0; --by: 0; --bw: 1; --bh: 1; --ground: #0430b4">
+              <img class="hang__plane" src="assets/scenes/arch-z0-s.webp" width="1280" height="714" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane" style="--k: 1; --z: 0.0412; --lean: 0; --bx: 0.77295; --by: 0.01137; --bw: 0.19824; --bh: 0.3867">
+              <img class="hang__plane" src="assets/scenes/arch-z1-s.webp" width="254" height="276" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 2; --z: 0.0608; --lean: 1.1497; --bx: 0.19189; --by: 0.37358; --bw: 0.64062; --bh: 0.62642">
+              <img class="hang__plane" src="assets/scenes/arch-z2-s.webp" width="820" height="448" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 3; --z: 0.0569; --lean: 1.1624; --bx: 0; --by: 0.33508; --bw: 1; --bh: 0.66492">
+              <img class="hang__plane" src="assets/scenes/arch-z3-s.webp" width="1280" height="475" alt="" loading="lazy" decoding="async" />
+            </div>
+          </div>
+          <p class="hang__cap">
+            <span class="hang__no">101</span>
+            <span class="hang__name">The Threshold</span>
+            <span class="hang__where">Entrance · Perspective</span>
+            <span data-dot="arch" title="Taken home" aria-hidden="true"></span>
+          </p>
+          <span class="visually-hidden" id="hang-planes-arch">Back to front: Sky and moon, 42.4% never seen from the front; Arch and cypress, 1.0%; Stair, 99.9%; Hillside, 0%.</span>
+        </a>
+      </li>
+      <li class="hang__item" style="--i: 1">
+        <a class="hang__stack" href="#noon" data-scene="valley" data-cursor="Room I"
+           aria-label="102 Noon, Room I: four planes" aria-describedby="hang-planes-valley">
+          <div class="hang__frame" style="--aspect: 2048 / 1143; --zb: -0.4951; --zf: 0.4951">
+            <div class="hang__floor"></div>
+            <div class="hang__pane hang__pane--foot" style="--k: 0; --z: -0.4951; --lean: 0.7027; --bx: 0; --by: 0; --bw: 1; --bh: 1; --ground: #5f93b5">
+              <img class="hang__plane" src="assets/scenes/valley-z0-s.webp" width="1280" height="714" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane" style="--k: 1; --z: -0.0833; --lean: 1.3074; --bx: 0.1333; --by: 0.5818; --bw: 0.7749; --bh: 0.3762">
+              <img class="hang__plane" src="assets/scenes/valley-z1-s.webp" width="992" height="269" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 2; --z: 0.0735; --lean: 1.0166; --bx: 0; --by: 0.51619; --bw: 1; --bh: 0.48381">
+              <img class="hang__plane" src="assets/scenes/valley-z2-s.webp" width="1280" height="346" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 3; --z: 0.4951; --lean: 0; --bx: 0; --by: 0.25284; --bw: 0.61523; --bh: 0.74716">
+              <img class="hang__plane" src="assets/scenes/valley-z3-s.webp" width="788" height="534" alt="" loading="lazy" decoding="async" />
+            </div>
+          </div>
+          <p class="hang__cap">
+            <span class="hang__no">102</span>
+            <span class="hang__name">Noon</span>
+            <span class="hang__where">Room I · Air</span>
+            <span data-dot="valley" title="Taken home" aria-hidden="true"></span>
+          </p>
+          <span class="visually-hidden" id="hang-planes-valley">Back to front: Sky and ridges, 39.2% never seen from the front; Valley floor, 30.1%; Pines, 9.1%; Branch, 0%.</span>
+        </a>
+      </li>
+      <li class="hang__item" style="--i: 2">
+        <a class="hang__stack" href="#above" data-scene="astronaut" data-cursor="Room II"
+           aria-label="103 Above, Room II: four planes" aria-describedby="hang-planes-astronaut">
+          <div class="hang__frame" style="--aspect: 2048 / 1143; --zb: -0.4461; --zf: 0.4461">
+            <div class="hang__floor"></div>
+            <div class="hang__pane hang__pane--foot" style="--k: 0; --z: -0.4461; --lean: 0; --bx: 0; --by: 0; --bw: 1; --bh: 1; --ground: #2d4b62">
+              <img class="hang__plane" src="assets/scenes/astronaut-z0-s.webp" width="1280" height="714" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane" style="--k: 1; --z: -0.1716; --lean: 0; --bx: 0.33545; --by: 0; --bw: 0.66455; --bh: 0.58968">
+              <img class="hang__plane" src="assets/scenes/astronaut-z1-s.webp" width="851" height="421" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 2; --z: -0.1324; --lean: 2.5865; --bx: 0; --by: 0.5993; --bw: 1; --bh: 0.4007">
+              <img class="hang__plane" src="assets/scenes/astronaut-z2-s.webp" width="1280" height="286" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane" style="--k: 3; --z: 0.362; --lean: 0; --bx: 0.12744; --by: 0.53106; --bw: 0.16699; --bh: 0.39983">
+              <img class="hang__plane" src="assets/scenes/astronaut-z3-s.webp" width="214" height="286" alt="" loading="lazy" decoding="async" />
+            </div>
+          </div>
+          <p class="hang__cap">
+            <span class="hang__no">103</span>
+            <span class="hang__name">Above</span>
+            <span class="hang__where">Room II · Scale</span>
+            <span data-dot="astronaut" title="Taken home" aria-hidden="true"></span>
+          </p>
+          <span class="visually-hidden" id="hang-planes-astronaut">Back to front: Sky, 47.7% never seen from the front; Planet, 0%; Cloud sea, 6.3%; Lookout, 0%.</span>
+        </a>
+      </li>
+      <li class="hang__item" style="--i: 3">
+        <a class="hang__stack" href="#print" data-scene="fuji" data-cursor="Room III"
+           aria-label="104 Winter Print, Room III: four planes" aria-describedby="hang-planes-fuji">
+          <div class="hang__frame" style="--aspect: 2048 / 1143; --zb: -0.4902; --zf: 0.4902">
+            <div class="hang__floor"></div>
+            <div class="hang__pane hang__pane--foot" style="--k: 0; --z: -0.4902; --lean: 0; --bx: 0; --by: 0; --bw: 1; --bh: 1; --ground: #2f587b">
+              <img class="hang__plane" src="assets/scenes/fuji-z0-s.webp" width="1280" height="714" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane" style="--k: 1; --z: -0.1765; --lean: 0; --bx: 0; --by: 0.54506; --bw: 0.77539; --bh: 0.36658">
+              <img class="hang__plane" src="assets/scenes/fuji-z1-s.webp" width="992" height="262" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane" style="--k: 2; --z: 0.098; --lean: 0; --bx: 0.3916; --by: 0.58005; --bw: 0.40234; --bh: 0.14961">
+              <img class="hang__plane" src="assets/scenes/fuji-z2-s.webp" width="515" height="107" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 3; --z: 0.2157; --lean: 0.9577; --bx: 0; --by: 0.48644; --bw: 1; --bh: 0.51356">
+              <img class="hang__plane" src="assets/scenes/fuji-z3-s.webp" width="1280" height="367" alt="" loading="lazy" decoding="async" />
+            </div>
+          </div>
+          <p class="hang__cap">
+            <span class="hang__no">104</span>
+            <span class="hang__name">Winter Print</span>
+            <span class="hang__where">Room III · Order</span>
+            <span data-dot="fuji" title="Taken home" aria-hidden="true"></span>
+          </p>
+          <span class="visually-hidden" id="hang-planes-fuji">Back to front: Seigaiha sky, 26.5% never seen from the front; Fuji, 14.7%; Cranes, 0%; Pines, 0%.</span>
+        </a>
+      </li>
+      <li class="hang__item" style="--i: 4">
+        <a class="hang__stack" href="#reach" data-scene="figure" data-cursor="Room IV"
+           aria-label="105 The Reach, Room IV: two planes" aria-describedby="hang-planes-figure">
+          <div class="hang__frame" style="--aspect: 1344 / 756; --zb: -0.2549; --zf: 0.2549">
+            <div class="hang__floor"></div>
+            <div class="hang__pane hang__pane--foot" style="--k: 0; --z: -0.2549; --lean: 0; --bx: 0; --by: 0; --bw: 1; --bh: 1; --ground: #22211f">
+              <img class="hang__plane" src="assets/scenes/figure-z0-s.webp" width="1280" height="720" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 1; --z: 0.2549; --lean: 0; --bx: 0.22991; --by: 0.17593; --bw: 0.50521; --bh: 0.82407">
+              <img class="hang__plane" src="assets/scenes/figure-z1-s.webp" width="647" height="593" alt="" loading="lazy" decoding="async" />
+            </div>
+          </div>
+          <p class="hang__cap">
+            <span class="hang__no">105</span>
+            <span class="hang__name">The Reach</span>
+            <span class="hang__where">Room IV · Light</span>
+            <span data-dot="figure" title="Taken home" aria-hidden="true"></span>
+          </p>
+          <span class="visually-hidden" id="hang-planes-figure">Back to front: Wall, 22.0% never seen from the front; Figure, 0%.</span>
+        </a>
+      </li>
+      </ol>
+      <!-- the planes' names, pinned to the stack you point at (drawn by js/hang.js from SCENES) -->
+      <div class="hang__tags" aria-hidden="true"></div>
+    </div>
+
+    <!-- narrower screens: the row's place and a step either way (a mouse wheel can't scroll it sideways) -->
+    <div class="hang__nav" hidden>
+      <button class="btn hang__step hang__step--prev" type="button" aria-controls="hang-stacks" data-hang-step="-1">
+        <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+        <span class="visually-hidden">Previous work</span>
+      </button>
+      <p class="hang__count" aria-live="polite"><span class="visually-hidden">Work </span><span data-hang-at>1</span><span aria-hidden="true"> / </span><span class="visually-hidden"> of </span>5</p>
+      <button class="btn hang__step hang__step--next" type="button" aria-controls="hang-stacks" data-hang-step="1">
+        <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+        <span class="visually-hidden">Next work</span>
+      </button>
+    </div>
+
+    <div class="hang__bar">
+      <p class="hang__view">
+        <span class="hang__dockname">The scenery dock</span>
+        <span class="hang__deg" aria-hidden="true"><span data-hang-deg>32</span>°</span>
+        <span class="hang__say">
+          <span class="hang__say-line hang__say-line--front">From the front: five paintings.</span>
+          <span class="hang__say-line hang__say-line--wings">From the wings: eighteen planes.</span>
+        </span>
+      </p>
+      <p class="hang__hint">
+        <span class="hang__hint-line hang__hint-line--point">Point at a stack to part its planes. Press to walk in.</span>
+        <span class="hang__hint-line hang__hint-line--press">Press a stack to walk into its room.</span>
+        <span class="hang__hint-line hang__hint-line--tap">Tap a stack to walk into its room.</span>
+      </p>
+    </div>
+  </div>
+
+  <p class="visually-hidden">
+    The scenery dock: the five works of the show stand side by side, each as a stack of the planes it was cut into,
+    every plane hung at the depth it was measured at. From the front each stack lines up into its painting; turned,
+    the planes stand apart and the ground planes lean toward you, and each painting shows what it is: flat sheets at
+    different depths. Each stack is a link to its room, and lists its planes from back to front with the share of each
+    that nobody sees from the front.
+  </p>
 </section>

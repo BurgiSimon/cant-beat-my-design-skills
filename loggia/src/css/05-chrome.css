@@ -1,1 +1,348 @@
-/* Loggia — Page-wide chrome: cursor, focus marks, toast, preloader. SHELL. */
+/* Loggia — page-wide chrome (SHELL): the cursor, the focus marks, the toast, the doorways between rooms, the
+   hold-to-part affordance. Everything here rests out of the way without scripts and under calm. */
+
+:root {
+  --lights: 0; /* 0..1: how dark Room IV has asked the chrome to be (ui.js sets it on the header and the cursor) */
+}
+/* the dark rooms: the browser's own controls and scrollbars are drawn for a dark wall there (the page is light) */
+[data-room="reach"],
+[data-room="edition"] {
+  color-scheme: dark;
+}
+
+/* without the plan's scripts (or <dialog>), a button that opens it would open nothing: it is not offered. The header's
+   opener is a link to #plan, which is the plan as a page of its own (10-header.css). */
+.no-js [data-plan-open]:not([href]),
+.no-plan [data-plan-open]:not([href]),
+.no-js [data-sound] {
+  display: none !important;
+}
+
+/* ── the cursor: a 6 px square at the pointer, and a crop-corner reticle that eases after it (ui-cursor.js) ──
+   The square and the reticle are white, set in difference, so they read on every wall and every painting; the tag
+   that names a plane is a little wall label of its own, in the room's colours. */
+.cursor {
+  --s: 13px; /* half the reticle's side */
+  display: none;
+}
+.has-cursor .cursor {
+  display: block;
+}
+.cursor__dot,
+.cursor__reticle,
+.cursor__tag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 900;
+  pointer-events: none;
+  will-change: translate;
+  transition: opacity var(--dur-micro) var(--ease-ui);
+}
+.cursor__dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: #fff;
+  mix-blend-mode: difference;
+  transition: opacity var(--dur-micro) var(--ease-ui), scale var(--dur-micro) var(--ease-ui);
+}
+.cursor__reticle {
+  width: 0;
+  height: 0;
+  color: #fff;
+  mix-blend-mode: difference;
+}
+.cursor__corner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border: 0 solid currentColor;
+  transition: translate 0.36s var(--ease-text), opacity var(--dur-micro) var(--ease-ui);
+}
+.cursor__corner:nth-child(1) {
+  border-width: 1.5px 0 0 1.5px;
+  translate: calc(var(--s) * -1) calc(var(--s) * -1);
+}
+.cursor__corner:nth-child(2) {
+  border-width: 1.5px 1.5px 0 0;
+  translate: calc(var(--s) - 7px) calc(var(--s) * -1);
+}
+.cursor__corner:nth-child(3) {
+  border-width: 0 0 1.5px 1.5px;
+  translate: calc(var(--s) * -1) calc(var(--s) - 7px);
+}
+.cursor__corner:nth-child(4) {
+  border-width: 0 1.5px 1.5px 0;
+  translate: calc(var(--s) - 7px) calc(var(--s) - 7px);
+}
+/* the arch's opening: the reticle over a door */
+.cursor__arch {
+  position: absolute;
+  left: -16px;
+  top: -36px;
+  width: 32px;
+  max-width: none;
+  height: 64px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  opacity: 0;
+  scale: 0.55;
+  transform-origin: 50% 56%;
+  transition: opacity var(--dur-ui) var(--ease-ui), scale 0.5s var(--ease-text);
+}
+.cursor__tag {
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+.cursor__text {
+  position: absolute;
+  left: calc(var(--s) + 9px);
+  top: calc(var(--s) - 18px);
+  display: grid;
+  gap: 3px;
+  padding: 5px 8px 4px;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--wall) 94%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font: 600 11px / 1.1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: left 0.36s var(--ease-text), top 0.36s var(--ease-text), translate 0.36s var(--ease-text);
+}
+.cursor__sub {
+  font-weight: 500;
+  color: var(--muted);
+}
+.cursor.is-left .cursor__text {
+  left: calc(var(--s) * -1 - 9px);
+  translate: -100% 0;
+}
+.cursor.has-text .cursor__tag {
+  opacity: 1;
+}
+/* in the dark the tag's words go down to the room's muted colour (6:1 on Room IV's wall), never to a ghost */
+.cursor.is-dim .cursor__text {
+  color: var(--muted);
+}
+
+/* modes: framing a plane, closing round a control, a word, the door */
+.cursor[data-mode="plane"] {
+  --s: 21px;
+}
+.cursor[data-mode="link"],
+.cursor[data-mode="word"] {
+  --s: 16px; /* a 32 px square */
+}
+.cursor[data-mode="door"] {
+  --s: 4px;
+}
+.cursor[data-mode="door"] .cursor__corner {
+  opacity: 0;
+}
+.cursor[data-mode="door"] .cursor__arch {
+  opacity: 1;
+  scale: 1;
+}
+.cursor[data-mode="door"] .cursor__dot {
+  scale: 0.66;
+}
+/* a press: the frame tightens a little and lets go */
+.cursor.is-down {
+  --s: 10px;
+}
+.cursor.is-down[data-mode="plane"] {
+  --s: 17px;
+}
+/* holding a painting: the corners close in while the press counts, then spring wide as the planes part */
+.cursor[data-hold="press"] {
+  --s: 6px;
+}
+.cursor[data-hold="press"] .cursor__corner {
+  transition: translate 0.5s linear;
+}
+.cursor[data-hold="part"] {
+  --s: 34px;
+}
+.cursor[data-hold="part"] .cursor__corner {
+  transition: translate 0.5s var(--ease-text); /* nothing bounces: the corners open as the planes do, and settle */
+}
+/* hidden: off the window, on a touch, over a field you type in (where the system's text cursor is the honest one) */
+.cursor.is-hidden > *,
+.cursor.is-typing > * {
+  opacity: 0 !important;
+}
+/* the dark of Room IV: the square and the reticle dim with the lights (ui.js sets --lights on .cursor alone) */
+.cursor__dot,
+.cursor__reticle {
+  opacity: calc(1 - var(--lights) * 0.5);
+}
+.has-cursor,
+.has-cursor * {
+  cursor: none !important;
+}
+.has-cursor :is(input:not([type="range"], [type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"]), textarea, [contenteditable="true"], [contenteditable=""]) {
+  cursor: text !important;
+}
+
+/* ── focus marks: four corners, like crop marks on a proof, glide to the focused control (ui-focus.js) ── */
+.has-marks :focus-visible:not(.skip),
+.has-marks .tab:has(input:focus-visible) {
+  outline-color: transparent;
+}
+.has-marks .range input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline-color: transparent;
+}
+.has-marks .range input[type="range"]:focus-visible::-moz-range-thumb {
+  outline-color: transparent;
+}
+.focus-marks {
+  --mark: currentColor;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 890;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-micro) var(--ease-ui);
+}
+.focus-marks.is-on {
+  opacity: 1;
+}
+.focus-marks.is-gliding {
+  transition: opacity var(--dur-micro) var(--ease-ui), translate var(--dur-micro) var(--ease-ui), width var(--dur-micro) var(--ease-ui),
+    height var(--dur-micro) var(--ease-ui);
+}
+.focus-marks.is-calm {
+  transition: none;
+}
+.focus-marks > i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: 0 solid var(--mark);
+}
+.focus-marks > i:nth-child(1) {
+  top: 0;
+  left: 0;
+  border-width: 2px 0 0 2px;
+}
+.focus-marks > i:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-width: 2px 2px 0 0;
+}
+.focus-marks > i:nth-child(3) {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 2px 2px;
+}
+.focus-marks > i:nth-child(4) {
+  bottom: 0;
+  right: 0;
+  border-width: 0 2px 2px 0;
+}
+
+/* ── the toast: a note from the attendant, hung low on the left like a small label; polite, a few seconds ── */
+.toast {
+  position: fixed;
+  left: max(var(--margin), var(--safe-l) + 12px);
+  bottom: max(24px, var(--safe-b) + 16px);
+  z-index: 880;
+  max-width: min(360px, calc(100vw - 2 * var(--margin)));
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 12px;
+  transition: opacity var(--dur-ui) var(--ease-ui), translate 0.6s var(--ease-text);
+}
+.toast.is-on {
+  opacity: 1;
+  translate: 0 0;
+}
+.toast__text {
+  position: relative;
+  padding: 13px 16px 12px 30px;
+  background: color-mix(in srgb, var(--ink) 4%, var(--wall));
+  box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
+  color: var(--ink);
+  font-size: var(--t-small);
+  line-height: 1.45;
+  text-wrap: pretty; /* no word left alone on the last line */
+}
+.toast__text:empty {
+  display: none;
+}
+/* a small square lamp in the room's accent: this is a notice, not an alarm */
+.toast__text::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 19px;
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+}
+.is-calm .toast {
+  transition: none;
+}
+
+/* ── the doorway (ui-doorway.js): the previous room's wall carries on over the top of this one, with the arch's
+   opening in it growing as you walk through. Only with scripts, never under calm. ── */
+.doorway {
+  display: none;
+}
+.js:not(.is-calm) .doorway.is-on {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  display: block;
+  height: 100vh;
+  height: 100svh;
+  pointer-events: none;
+  contain: strict;
+}
+.doorway.is-open {
+  visibility: hidden;
+}
+.doorway__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.doorway__wall {
+  fill: var(--door-wall, var(--gesso));
+}
+/* the opening's edge: a hairline, as the plaster turns into the reveal */
+.doorway__jamb {
+  fill: none;
+  stroke: var(--door-line, transparent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+/* the lights: the old room's dark carries on over the new one's top (the same colour: no edge where the two walls
+   meet), and the light rises through it from the floor, a soft line (±18% of the band) at --door-l (ui-doorway.js) */
+.doorway--lights {
+  --door-l: 100%;
+  background: var(--door-wall, var(--gesso));
+  -webkit-mask-image: linear-gradient(#000 calc(var(--door-l) - 18%), transparent calc(var(--door-l) + 18%));
+  mask-image: linear-gradient(#000 calc(var(--door-l) - 18%), transparent calc(var(--door-l) + 18%));
+}
+
+/* ── hold to part: a painting that can be parted keeps its press to itself (no callout, no selection) ── */
+.is-holdable {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

@@ -1,1 +1,607 @@
-/* Loggia — The hang — eighteen planes on their wires. */
+/* Loggia — Introduction: the scenery dock. The five works stand in a row as stacks of their planes: each plane an
+   <img> on its own sheet, cut to its own box, at the depth Teodor measured for it (CSS 3D). From the front a stack is
+   its painting; turned (the scroll, on wide screens) the sheets stand apart and the ground planes lean toward you.
+   Everything here is drawn from two numbers set on the elements, --hang-turn (0 flat … 1 three-quarter view; the ol)
+   and --hang-fan (0 … 1 drawn out of the rack, turned and fanned; each stack), and from each sheet's own --z and
+   --lean (generated from SCENES into the HTML), so the dock rests complete without scripts: turned, as a stagehand sees
+   it. js/hang.js moves the two numbers and pins each plane's name to it with the same geometry; it reads the angles
+   below, so they live only here. Only transforms change while the dock turns. */
+
+@property --hang-turn {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --hang-fan {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.hang {
+  /* the wall's own hairlines (the shared ones are resolved in the colours of whichever room you stand in) */
+  --line: color-mix(in srgb, var(--ink) 26%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 55%, transparent);
+  --hang-edge: max(var(--margin), var(--safe-l) + 12px, var(--safe-r) + 12px);
+  /* the three-quarter view: turned so the right-hand edges come toward you, seen a little from above */
+  --hang-ry: -32deg;
+  --hang-rx: -7deg;
+  /* the show's measured depths (5.1 units, Noon's sky to its branch) as a share of a stack's width: compressed about
+     threefold, as a dock would be, but every stack to the same scale, so The Reach stands half as deep as the rest */
+  --hang-depth: 0.92;
+  --hang-eye: 4; /* how far away you stand, in stack widths */
+  /* a stack you point at: drawn out of the rack toward you, turned a little further, its planes further apart */
+  --hang-fan-ry: -5deg;
+  --hang-fan-rx: -2deg;
+  --hang-fan-depth: 0.3;
+  --hang-pull: 0.16; /* of a stack's width */
+  --hang-lift: 0.1; /* and lifted, so its nearest sheets clear its caption */
+  --hang-rise: 0; /* turned, the stacks are seen from above: the camera tilts down onto them, of a stack's width */
+  --hang-aisle: 0.07; /* a stack drawn out also comes a little toward the middle of the row, of a stack's width */
+  --hang-push: 0; /* the camera's walk toward the dock as it turns, of a stack's width */
+  --hang-shift: 0; /* a turned stack moved sideways onto its own place (phones: its front planes would leave the row) */
+  --hang-top: 0px; /* room above the stacks for the planes' names */
+  overflow-x: clip;
+  padding-bottom: clamp(72px, 9vw, 152px);
+}
+
+/* ── the head: a line from the curator, and the show in three figures, hung where every room hangs its label ── */
+.hang__head {
+  margin-bottom: clamp(56px, 7vw, 120px);
+}
+.hang__figures {
+  grid-column: 9 / -1;
+  grid-row: 2 / span 2;
+  justify-self: end;
+  align-self: end;
+  display: grid;
+  justify-items: end;
+  gap: 18px;
+}
+.hang__figs {
+  display: flex;
+  align-items: flex-end;
+}
+.hang__fig {
+  display: grid;
+  gap: 8px;
+  padding: 0 clamp(16px, 1.8vw, 28px);
+  box-shadow: inset 1px 0 0 var(--line);
+}
+.hang__fig:first-child {
+  padding-left: 0;
+  box-shadow: none;
+}
+.hang__fig:last-of-type {
+  padding-right: 0;
+}
+.hang__n {
+  display: block;
+  font-family: var(--f-display);
+  font-weight: 300;
+  font-size: var(--t-display-s);
+  line-height: 0.9;
+  letter-spacing: -0.015em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.hang__fig:first-child .hang__n {
+  min-width: 1.05em; /* "18" counts up from one digit: nothing beside it moves */
+}
+.hang__unit {
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hang__unit abbr {
+  text-decoration: none;
+}
+.hang__note {
+  max-width: 36ch;
+  text-align: right;
+  text-wrap: balance;
+  font: 400 var(--t-mono) / 1.5 var(--f-mono);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* ── the dock ── */
+.hang__dock {
+  position: relative;
+}
+.hang__rack {
+  position: relative;
+  container-type: inline-size;
+}
+/* (.hang .hang__stacks: the base reset for ol[role="list"] would otherwise take the padding away) */
+.hang .hang__stacks {
+  position: relative;
+  margin: 0;
+  padding: var(--hang-top) 0 0;
+  list-style: none;
+}
+/* each stack is seen from straight in front of its own middle, so all five show the same three-quarters. Where two
+   overlap, it is one stack's back planes behind the next one's front planes: the later stack is in front, as it is in
+   the page's order. A stack drawn out of the rack is in front of both neighbours; one going back is behind the one
+   coming out, so the order follows where the pointer is, not what is still moving */
+.hang__item {
+  position: relative;
+  flex: none;
+  width: var(--hang-w);
+  perspective: calc(var(--hang-w) * var(--hang-eye));
+  perspective-origin: 50% calc(var(--hang-w) * 0.279);
+  transform-style: preserve-3d;
+}
+.hang__item.is-out {
+  z-index: 20;
+}
+.hang__item.is-front {
+  z-index: 21;
+}
+/* the link is the stack's flat footprint (its frame and caption, never transformed): what you point at is always the
+   stack whose caption is under it, however far its neighbours' planes reach across */
+.hang__stack {
+  display: block;
+  transform-style: preserve-3d;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* a stack: a frame of the painting's aspect, standing on the floor; its sheets hang inside it at their depths. A stack
+   drawn out turns at least to three-quarters, however flat the dock still is (--hang-t) */
+.hang__frame {
+  --hang-t: max(var(--hang-turn), var(--hang-fan));
+  --hang-sp: calc(var(--hang-depth) * (var(--hang-t) + var(--hang-fan) * var(--hang-fan-depth))); /* depth, in widths */
+  position: relative;
+  display: block;
+  aspect-ratio: var(--aspect);
+  transform-style: preserve-3d;
+  pointer-events: none;
+  transform:
+    translate3d(
+      calc((var(--hang-t) * var(--hang-shift) + var(--hang-fan) * (2 - var(--i)) * var(--hang-aisle)) * var(--hang-w)),
+      calc((var(--hang-t) * var(--hang-rise) + var(--hang-fan) * var(--hang-lift)) * var(--hang-w) * -1),
+      calc((var(--hang-turn) * var(--hang-push) + var(--hang-fan) * var(--hang-pull)) * var(--hang-w))
+    )
+    rotateX(calc(var(--hang-t) * var(--hang-rx) + var(--hang-fan) * var(--hang-fan-rx)))
+    rotateY(calc(var(--hang-t) * var(--hang-ry) + var(--hang-fan) * var(--hang-fan-ry)));
+}
+/* a sheet: the plane's own box, at its depth (--z: its top edge, from the stack's middle) and, if it is ground that
+   recedes, leaning: a shear, so its bottom edge comes toward you by --lean of its height and, from the front, it still
+   covers exactly its own part of the painting (a hair apart even when flat, so no two fight for the same depth) */
+.hang__pane {
+  position: absolute;
+  left: calc(var(--bx) * 100%);
+  top: calc(var(--by) * 100%);
+  width: calc(var(--bw) * 100%);
+  height: calc(var(--bh) * 100%);
+  transform-origin: 50% 0;
+  transform:
+    translateZ(calc(var(--z) * var(--hang-sp) * var(--hang-w) + var(--k) * 0.5px))
+    matrix3d(1, 0, 0, 0, 0, 1, calc(var(--lean) * var(--hang-sp)), 0, 0, 0, 1, 0, 0, 0, 0, 1);
+  background: var(--ground, transparent); /* the back sheet: the painting's own ground */
+}
+/* its cut edge: a hairline that catches the light inside a darker one. Nothing face on (they would draw the boxes over
+   the painting); they come up as the dock leaves the flat, or as a stack is drawn out */
+.hang__pane::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.42),
+    0 0 0 1px rgb(21 20 15 / 0.2);
+  transition: opacity var(--dur-ui) var(--ease-ui);
+}
+/* where a sheet stands on the floor, a contact shadow along its foot */
+.hang__pane--foot::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 5px;
+  background: linear-gradient(rgb(21 20 15 / 0.26), rgb(21 20 15 / 0.08) 50%, rgb(21 20 15 / 0));
+  transition: opacity var(--dur-ui) var(--ease-ui);
+}
+.hang.is-face .hang__item:not(.is-out) .hang__pane::after,
+.hang.is-face .hang__item:not(.is-out) .hang__pane--foot:not(:nth-child(2))::before {
+  opacity: 0;
+}
+.hang__plane {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+/* the floor under a stack: a soft shadow over the stack's footprint, from the back sheet to the front one, lying flat
+   where the sheets stand (you see it because you look down on the dock a little) */
+.hang__floor {
+  position: absolute;
+  left: 2%;
+  top: 100%;
+  width: 96%;
+  height: var(--hang-w);
+  transform-origin: 50% 0;
+  transform:
+    translateZ(calc((var(--zf) * var(--hang-sp) + 0.05) * var(--hang-w)))
+    rotateX(-90deg)
+    scaleY(calc((var(--zf) - var(--zb)) * var(--hang-sp) + 0.1));
+  background: radial-gradient(closest-side, rgb(21 20 15 / 0.26), rgb(21 20 15 / 0.1) 64%, rgb(21 20 15 / 0));
+}
+
+/* under each stack: its guide number, its title, its room */
+.hang__cap {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 10px;
+  row-gap: 5px;
+  align-items: baseline;
+  margin-top: clamp(26px, 2.6vw, 40px);
+}
+.hang__no {
+  font: 500 var(--t-mono) / 1 var(--f-mono);
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.hang__name {
+  justify-self: start;
+  font-family: var(--f-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(20px, 1.55vw, 28px);
+  line-height: 1.05;
+  letter-spacing: -0.005em;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.55s var(--ease-text);
+}
+.hang__where {
+  grid-column: 2;
+  white-space: nowrap;
+  font: 600 11.5px / 1.2 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hang__cap > [data-dot] {
+  grid-row: 1;
+  grid-column: 3;
+  align-self: center;
+}
+@media (hover: hover) {
+  .hang__stack:hover .hang__name {
+    background-size: 100% 1px;
+  }
+}
+.hang__stack:focus-visible {
+  outline-offset: 10px;
+}
+.hang__stack:focus-visible .hang__name {
+  background-size: 100% 1px;
+}
+/* without scripts a stack still comes out of the rack when you point at it (the names need the scripts) */
+.no-js .hang__stack {
+  transition: --hang-fan 0.8s var(--ease-camera);
+}
+.no-js .hang__stack:is(:hover, :focus-visible) {
+  --hang-fan: 1;
+}
+.no-js .hang__item:is(:hover, :focus-within) {
+  z-index: 21;
+}
+
+/* ── the planes' names, pinned to the stack you point at: a square on the sheet's top edge, a hairline up, the name.
+   Above every stack, whichever is out ── */
+.hang__tags {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+.hang__tagset {
+  position: absolute;
+  inset: 0;
+}
+.hang__tagset[hidden] {
+  display: none;
+}
+.hang__tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: translate;
+}
+/* the square and the hairline carry a rim of the wall's colour, so they read over a dark painting as over the wall */
+.hang__tag-dot {
+  position: absolute;
+  left: -2.5px;
+  top: -2.5px;
+  width: 5px;
+  height: 5px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--wall);
+}
+.hang__tag-line {
+  position: absolute;
+  left: -0.5px;
+  bottom: 0;
+  width: 1px;
+  height: 100px;
+  background: var(--ink);
+  box-shadow:
+    1px 0 0 color-mix(in srgb, var(--wall) 55%, transparent),
+    -1px 0 0 color-mix(in srgb, var(--wall) 55%, transparent);
+  transform-origin: 50% 100%;
+  transform: scaleY(0);
+}
+.hang__tag-text {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 6px;
+  margin-top: -9px;
+  background: var(--wall);
+  white-space: nowrap;
+  font: 600 12px / 14px var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  will-change: transform, opacity;
+}
+.hang__tagset--flip .hang__tag-text {
+  left: auto;
+  right: 8px;
+}
+.hang__tag-pct {
+  font: 500 11px / 14px var(--f-mono);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.hang__tag-pct b {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* ── under the dock: what it is, how far it has turned, and what you are looking at ── */
+.hang__bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px 32px;
+  margin-top: clamp(32px, 4vw, 56px);
+  padding-top: 16px;
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.hang__view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+}
+.hang__dockname {
+  font: 600 var(--t-label) / 1.3 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hang__deg {
+  min-width: 3.4ch;
+  font: 500 var(--t-mono) / 1 var(--f-mono);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.hang__say {
+  display: inline-grid;
+  overflow: clip;
+  padding-bottom: 0.15em;
+  margin-bottom: -0.15em;
+  font-size: var(--t-body);
+}
+.hang__say-line {
+  grid-area: 1 / 1;
+}
+/* without scripts the dock rests turned: the wings' line shows */
+.hang__say-line--front {
+  visibility: hidden;
+}
+.hang.is-flat .hang__say-line--front {
+  visibility: visible;
+}
+.hang.is-flat .hang__say-line--wings {
+  visibility: hidden;
+}
+.js:not(.is-calm) .hang__say-line {
+  transition:
+    translate var(--dur-text) var(--ease-text),
+    visibility 0s;
+}
+.js:not(.is-calm) .hang__say-line--front {
+  translate: 0 110%;
+  transition-delay: 0s, var(--dur-text);
+}
+.js:not(.is-calm) .hang.is-flat .hang__say-line--front {
+  translate: none;
+  transition-delay: 0s;
+}
+.js:not(.is-calm) .hang.is-flat .hang__say-line--wings {
+  translate: 0 -110%;
+  transition-delay: 0s, var(--dur-text);
+}
+.hang__hint {
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--muted);
+}
+/* one line shows: tap on touch; press with a mouse; point-and-press where the stacks fan (wide screens only) */
+.hang__hint-line--point,
+.hang__hint-line--press {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hang__hint-line--press {
+    display: inline;
+  }
+  .hang__hint-line--tap {
+    display: none;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 1000px) {
+  .hang__hint-line--point {
+    display: inline;
+  }
+  .hang__hint-line--press {
+    display: none;
+  }
+}
+/* the row's place and its steps: narrower screens only (shown by the script) */
+.hang__nav {
+  display: none;
+}
+
+/* ── wide screens: the dock as a row across the screen, wider than the text where the screen allows, pinned in the
+   middle of the screen while it turns ── */
+@media (min-width: 1000px) {
+  .hang {
+    --hang-top: 132px;
+    --hang-rx: -11deg; /* the row is long and low: look down on it a little more, so the ground planes show */
+    --hang-eye: 3.2;
+    --hang-rise: 0.09;
+    --hang-push: 0.1;
+    --hang-shift: 0.09; /* turned, a stack reaches further left (its near sheets) than right: a little back to centre */
+  }
+  .hang__dock {
+    width: min(100% - 2 * var(--hang-edge), 1800px);
+    margin-inline: auto;
+  }
+  /* five stacks across the dock when flat, a little in from its ends; turned, each reaches past its place, as flats
+     in a dock overlap, and the end ones into the margins, about as far on either side */
+  .hang .hang__stacks {
+    --hang-w: calc(100cqi / 5.46);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-inline: calc(var(--hang-w) * 0.08);
+  }
+  /* the names rise into the wall above the row: half their room is kept in the dock (so, pinned, the row sits a little
+     below the middle of the screen), half lent by the head's margin */
+  .hang__rack {
+    margin-top: calc(var(--hang-top) * -0.5);
+  }
+  .hang__bar {
+    margin-top: clamp(48px, 5vw, 80px);
+  }
+}
+/* a narrow row: the room's name under the number, so it never wraps */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .hang__where {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ── narrower: the dock as a row you swipe along, already turned (more gently); each stack a link to its room ── */
+@media (max-width: 999px) {
+  .hang {
+    --hang-ry: -24deg;
+    --hang-rx: -4deg;
+    --hang-depth: 0.62;
+    --hang-shift: 0.1;
+    --hang-top: 26px;
+  }
+  .hang .hang__stacks {
+    --hang-w: min(68cqi, 380px);
+    --hang-gap: calc(var(--hang-w) * 0.2);
+    display: flex;
+    gap: var(--hang-gap);
+    padding: var(--hang-top) var(--hang-edge) 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--hang-edge);
+    scrollbar-width: none;
+    /* a scroller can't keep 3D for its children's children: each stack keeps its own (the eye stays put as you swipe) */
+    transform-style: flat;
+  }
+  /* room after the last stack, so it too can come to rest where the others do */
+  .hang .hang__stacks::after {
+    content: "";
+    flex: none;
+    width: max(0px, 100cqi - 2 * var(--hang-edge) - var(--hang-w));
+    margin-left: calc(var(--hang-gap) * -1);
+  }
+  .hang__stacks::-webkit-scrollbar {
+    display: none;
+  }
+  .hang__item {
+    scroll-snap-align: start;
+  }
+  .hang__nav:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    margin: 8px var(--hang-edge) 0;
+  }
+  .hang__step {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .hang__step--prev .icon {
+    rotate: 180deg;
+  }
+  .hang__step[aria-disabled="true"] {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .hang__count {
+    min-width: 6ch;
+    text-align: center;
+    font: 500 var(--t-mono) / 1 var(--f-mono);
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .hang__bar {
+    margin-inline: var(--hang-edge);
+    margin-top: 24px;
+  }
+  /* the dock does not turn here: no angle to read */
+  .hang__deg {
+    display: none;
+  }
+  .hang__figures {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: start;
+    justify-items: start;
+    margin-top: 12px;
+  }
+  .hang__note {
+    text-align: left;
+  }
+}
+/* with a mouse, the row also shows its scrollbar: a hairline */
+@media (max-width: 999px) and (hover: hover) and (pointer: fine) {
+  .hang .hang__stacks {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+@media (max-width: 900px) {
+  .hang__title,
+  .hang__text {
+    grid-column: 1 / -1;
+  }
+}

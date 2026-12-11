@@ -1,27 +1,41 @@
-// Loggia — page-wide small things. SHELL agent owns and extends this: the cursor (a square and a crop-corner
-// reticle that names the plane under it), the focus marks, hold-to-part, wires that swing with the scroll, the
-// favicon and tab title per room, keys 1–5, red dots, the citation on copy, the console arch.
-import { $$, calm, scrollTo, on, taken } from "./core.js";
+// Loggia — page-wide small things (the shell). The frame round every room:
+//   anchors that glide · red dots · .roll labels · keys 1–5 and ? · the tab's icon, title and colour per room ·
+//   the citation on copy · the lights (Room IV dims the chrome) · toasts · the arch in the console
+// and, from their own modules: the cursor (ui-cursor), the focus marks (ui-focus), wires and hold-to-part
+// (ui-stages), the doorways (ui-doorway), the Plan (ui-plan), room tone (ui-tone).
+import { $, $$, html, calm, fine, walkTo, on, emit, taken, ROOMS, setFavicon, clamp } from "./core.js";
+import { cursor } from "./ui-cursor.js";
+import { focusMarks } from "./ui-focus.js";
+import { stagesKit } from "./ui-stages.js";
+import { doorways } from "./ui-doorway.js";
+import { plan } from "./ui-plan.js";
+import { roomTone } from "./ui-tone.js";
 
 export default function init() {
-  anchors();
-  dots();
+  const parts = [anchors, dots, rolls, keys, tab, citation, lights, toasts, topLayer, plan, roomTone, focusMarks, stagesKit, doorways, signature];
+  if (!calm && fine) parts.push(cursor);
+  for (const part of parts) {
+    try {
+      part();
+    } catch (err) {
+      console.error(`[loggia] ui/${part.name}:`, err);
+    }
+  }
 }
 
-// in-page links glide (Lenis) and move focus to their target for keyboard and screen-reader users
+// in-page links glide (Lenis) and move focus to their target for keyboard and screen-reader users (core.walkTo: a
+// pinned room is walked to where its pin begins, so the wordmark and key 1 bring you back to the painting, not to the
+// far side of its door)
 function anchors() {
   document.addEventListener("click", (e) => {
-    const a = e.target.closest('a[href^="#"]');
-    if (!a || e.defaultPrevented) return;
-    const id = a.getAttribute("href").slice(1);
-    if (!id) return;
-    const target = document.getElementById(id);
-    if (!target) return;
-    e.preventDefault();
-    scrollTo(target, { offset: 0 });
-    history.replaceState(null, "", `#${id}`);
-    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-    target.focus({ preventScroll: true });
+    const a = e.target.closest?.('a[href^="#"]');
+    // (the Plan's opener is a link to #plan only for a page without scripts: ui-plan.js opens the dialog instead)
+    if (!a || a.matches("[data-plan-open]") || e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    let id = "";
+    try {
+      id = decodeURIComponent(a.getAttribute("href").slice(1));
+    } catch {}
+    if (id && walkTo(id)) e.preventDefault();
   });
 }
 
@@ -32,5 +46,159 @@ function dots() {
   };
   sync();
   on("taken", sync);
-  void calm;
+  // sections draw their labels late (a table, a tab): mark those too
+  on("ready", sync);
+}
+
+// .roll: a label with one copy of its text rolls to a second copy on hover (01-base.css); give it the second copy
+function rolls() {
+  const make = (el) => {
+    if (el.children.length || !el.textContent.trim()) return;
+    const t = el.textContent.trim();
+    el.textContent = "";
+    const a = document.createElement("span");
+    const b = document.createElement("span");
+    a.textContent = b.textContent = t;
+    b.setAttribute("aria-hidden", "true");
+    el.append(a, b);
+  };
+  $$(".roll").forEach(make);
+  on("ready", () => $$(".roll").forEach(make));
+}
+
+// keys 1–5 walk to the five works; ? opens the plan. Never while typing, never with a modifier, never in a dialog.
+const WORKS = Object.keys(ROOMS).filter((id) => ROOMS[id].key);
+function keys() {
+  addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    const t = e.target;
+    if (t?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="slider"], [role="spinbutton"], [role="textbox"], dialog[open]')) return;
+    if (document.querySelector("dialog[open]")) return;
+    if (e.key === "?") {
+      e.preventDefault();
+      emit("plan");
+      return;
+    }
+    if (e.shiftKey) return;
+    const id = WORKS.find((w) => ROOMS[w].key === e.key);
+    if (!id) return;
+    e.preventDefault();
+    walkTo(id);
+  });
+}
+
+// the tab: its icon is the arch's opening on Klein, filled with the room's wall (the dark room: a black square and one
+// pale point of light); its title says where you are; leave the tab and someone is still in there
+const ICON = (fill) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#0a2fb4"/><path d="M10 28V11a6 6 0 0 1 12 0v17z" fill="${fill}"/></svg>`;
+const DARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#121110"/><rect x="17" y="13" width="3" height="3" fill="#e6dccb"/></svg>`;
+function tab() {
+  const theme = $('meta[name="theme-color"]');
+  let room = html.dataset.room || "entrance";
+  let icon = "";
+  const titleOf = (id) => {
+    const R = ROOMS[id];
+    if (!R || id === "entrance") return "Loggia — Five Rooms Deep";
+    return R.guide ? `${R.name} · ${R.title} — Loggia` : `${R.name} — Loggia`;
+  };
+  const fillOf = (id) => {
+    if (id === "entrance" || id === "hang") return "#f2efe8"; // through the door the lights are on: gesso
+    if (id === "visit") return "#f4e7b8"; // the arch at night, moonlit
+    const el = document.getElementById(id);
+    return (el && getComputedStyle(el).getPropertyValue("--wall").trim()) || "#f2efe8";
+  };
+  const set = () => {
+    document.title = document.hidden ? "Someone is still in Room IV" : titleOf(room);
+    const next = room === "reach" ? DARK : ICON(fillOf(room));
+    if (next !== icon) {
+      icon = next;
+      setFavicon(icon);
+    }
+    // the browser's own chrome (phones) takes the room's wall
+    if (theme) theme.content = getComputedStyle(html).getPropertyValue("--wall").trim() || "#0a2fb4";
+  };
+  on("room", (id) => {
+    room = id;
+    set();
+  });
+  document.addEventListener("visibilitychange", set);
+  set();
+}
+
+// copying from a wall text takes its citation along, as a catalogue would print it
+const SHOW = "Five Rooms Deep";
+function citation() {
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  document.addEventListener("copy", (e) => {
+    const sel = getSelection();
+    if (!sel || sel.isCollapsed || !e.clipboardData) return;
+    const at = (n) => (n?.nodeType === 1 ? n : n?.parentElement)?.closest(".wall-text");
+    const wall = at(sel.anchorNode) || at(sel.focusNode);
+    if (!wall) return;
+    const text = sel.toString().trim();
+    if (!text) return;
+    const room = ROOMS[wall.closest("[data-room]")?.dataset.room]?.name ?? "Loggia";
+    e.clipboardData.setData("text/plain", `${text}\n— Wall text, ${room}, ${SHOW}, Loggia`);
+    e.clipboardData.setData("text/html", `<p>${esc(text)}</p><p>— Wall text, ${esc(room)}, <em>${SHOW}</em>, Loggia</p>`);
+    e.preventDefault();
+  });
+}
+
+// Room IV asks for the dark ({ level } 0..1, every frame while your eyes adjust): the header and the cursor dim with
+// it. Only they are told (--lights on each, not on the page: a property every element inherits would restyle all of
+// them on every frame), and only when the level has moved by a step of 0.05; CSS eases between the steps. Dimmed, the
+// chrome's words turn to the room's muted colour (still 6:1 on the dark wall) and its lines and lamps fade.
+function lights() {
+  const parts = [$("[data-header]"), $(".cursor")].filter(Boolean);
+  let shown = 0;
+  on("lights", (d) => {
+    const level = Math.round(clamp(Number(typeof d === "number" ? d : d?.level) || 0) * 20) / 20;
+    if (level === shown) return;
+    shown = level;
+    for (const el of parts) {
+      el.style.setProperty("--lights", String(level));
+      el.classList.toggle("is-dim", level >= 0.25);
+    }
+  });
+}
+
+// toasts (core.toast): one at a time, polite, gone after a few seconds
+function toasts() {
+  const el = $(".toast");
+  const p = $(".toast__text", el);
+  if (!el || !p) return;
+  let timer = 0;
+  on("toast", ({ text, duration = 4 } = {}) => {
+    if (!text) return;
+    clearTimeout(timer);
+    p.textContent = text;
+    el.classList.add("is-on");
+    timer = setTimeout(() => el.classList.remove("is-on"), duration * 1000);
+  });
+}
+
+// a modal dialog lives in the top layer, above everything: while one is open, the cursor goes in with it
+function topLayer() {
+  const cur = $(".cursor");
+  if (!cur) return;
+  const sync = () => {
+    const open = [...document.querySelectorAll("dialog[open]")].filter((d) => d.matches(":modal")).pop();
+    const home = open ?? document.body;
+    if (cur.parentElement !== home) home.append(cur);
+  };
+  new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+}
+
+// the arch, in the console: the site's only ASCII
+function signature() {
+  // width : height to the springing ≈ 0.7, as everywhere else (a mono cell is about 0.6 as wide as a line is tall)
+  const arch = [
+    "       _.-'''-._",
+    "     .'         '.",
+    "    /             \\",
+    ...Array(10).fill("    |             |"),
+    " ___|_____________|___",
+  ].join("\n");
+  console.log(`%c${arch}`, "font: 12px/1.15 ui-monospace, Menlo, monospace; color: #0a2fb4");
+  console.log("%cThe planes are in /loggia/assets/scenes/. Take them.", "font: 12px ui-monospace, Menlo, monospace; color: #5c584f");
 }

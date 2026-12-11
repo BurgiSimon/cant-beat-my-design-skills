@@ -1,6 +1,89 @@
-<!-- Visit — the footer, the arch at night. Placeholder: the section's agent replaces this file. -->
-<footer class="room" id="visit" data-room="visit" data-module="visit" aria-labelledby="visit-title">
-  <div class="wrap">
-    <h2 class="room-title" id="visit-title">Visit</h2>
+<!-- Visit — the footer: the arch at night, out by the same door. A band the colour of the night sky (hours, the way
+     round, credits) runs straight into the painting: The Threshold after dark (a Diorama with its own night grade,
+     js/visit-shader.js), the lamp on inside the door, and the wordmark cut from board and hung on two wires between
+     the sky and the arch, so the arch and the hill stand in front of it. The moon has waxed 1% for every minute the
+     visitor has spent inside (js/visit.js); the foot shows it again, small. Without scripts or WebGL: the same planes
+     as images with the night laid over them by a filter, the word hung between the first two, the moon as the visitor
+     found it. -->
+<footer class="room visit" id="visit" data-room="visit" data-module="visit" aria-labelledby="visit-title">
+  <div class="visit__band">
+    <div class="wrap">
+      <header class="visit__head">
+        <p class="eyebrow" data-reveal><span>Visit</span></p>
+        <h2 class="room-title visit__title" id="visit-title" data-split>Always <em>open.</em></h2>
+        <p class="wall-text visit__lede" data-reveal>Getting here: you’re here.</p>
+        <dl class="visit__hours" data-reveal-stagger="0.06">
+          <div data-reveal><dt>Hours</dt><dd>Always. Late from 22:00, when the sky is a shade deeper.</dd></div>
+          <div data-reveal><dt>Admission</dt><dd>Free. Nothing to book.</dd></div>
+          <div data-reveal><dt>Access</dt><dd>Every room by keyboard. Reduced motion is honoured: the paintings hold still.</dd></div>
+        </dl>
+      </header>
+
+      <div class="visit__cols">
+        <nav class="visit__nav" aria-label="Footer">
+          <div class="visit__col visit__col--rooms">
+            <h3 class="visit__h" id="visit-rooms">The rooms</h3>
+            <ol class="visit__list visit__list--rooms" role="list" aria-labelledby="visit-rooms">
+              <li><a class="visit__link" href="#entrance"><span class="visit__k">Entrance</span><span class="visit__t"><span class="roll"><span>The Threshold</span><span aria-hidden="true">The Threshold</span></span></span></a></li>
+              <li><a class="visit__link" href="#hang"><span class="visit__k">Introduction</span><span class="visit__t"><span class="roll"><span>The scenery dock</span><span aria-hidden="true">The scenery dock</span></span></span></a></li>
+              <li><a class="visit__link" href="#noon"><span class="visit__k">Room I</span><span class="visit__t"><span class="roll"><span>Noon</span><span aria-hidden="true">Noon</span></span></span></a></li>
+              <li><a class="visit__link" href="#above"><span class="visit__k">Room II</span><span class="visit__t"><span class="roll"><span>Above</span><span aria-hidden="true">Above</span></span></span></a></li>
+              <li><a class="visit__link" href="#print"><span class="visit__k">Room III</span><span class="visit__t"><span class="roll"><span>Winter Print</span><span aria-hidden="true">Winter Print</span></span></span></a></li>
+              <li><a class="visit__link" href="#reach"><span class="visit__k">Room IV</span><span class="visit__t"><span class="roll"><span>The Reach</span><span aria-hidden="true">The Reach</span></span></span></a></li>
+              <li><a class="visit__link" href="#behind"><span class="visit__k">Conservation</span><span class="visit__t"><span class="roll"><span>Behind the planes</span><span aria-hidden="true">Behind the planes</span></span></span></a></li>
+              <li><a class="visit__link" href="#take"><span class="visit__k">The Print Room</span><span class="visit__t"><span class="roll"><span>Take a room home</span><span aria-hidden="true">Take a room home</span></span></span></a></li>
+              <li><a class="visit__link" href="#edition"><span class="visit__k">The edition</span><span class="visit__t"><span class="roll"><span>Acrylic and oak</span><span aria-hidden="true">Acrylic and oak</span></span></span></a></li>
+            </ol>
+          </div>
+          <div class="visit__col visit__col--visit">
+            <h3 class="visit__h" id="visit-visit">Visit</h3>
+            <ul class="visit__list" role="list" aria-labelledby="visit-visit">
+              <li><button class="visit__link visit__link--plain" type="button" data-plan-open aria-haspopup="dialog" aria-controls="plan"><span class="roll"><span>Plan</span><span aria-hidden="true">Plan</span></span><kbd class="kbd visit__kbd" aria-hidden="true">?</kbd></button></li>
+              <li><a class="visit__link visit__link--plain" href="#take"><span class="roll"><span>Take one home</span><span aria-hidden="true">Take one home</span></span></a></li>
+              <li><a class="visit__link visit__link--plain" href="#edition"><span class="roll"><span>The edition</span><span aria-hidden="true">The edition</span></span></a></li>
+            </ul>
+          </div>
+          <div class="visit__col visit__col--else">
+            <h3 class="visit__h" id="visit-else">Elsewhere</h3>
+            <ul class="visit__list" role="list" aria-labelledby="visit-else">
+              <li><a class="visit__link visit__link--plain" href="../"><span class="roll"><span>More sites</span><span aria-hidden="true">More sites</span></span><svg class="icon visit__out" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg></a></li>
+            </ul>
+          </div>
+        </nav>
+        <div class="visit__col visit__col--credits">
+          <h3 class="visit__h">Credits</h3>
+          <p class="visit__credits">Paintings: unknown painter, from a folder called layered-wallpapers. Curated by Noor Halloran; planes by Teodor Vass (both fictional). Type: Cormorant, Instrument Sans, DM Mono (SIL Open Font License). Motion: GSAP, Lenis. Drawn in WebGL2.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <figure class="visit__night" aria-labelledby="visit-night-caption">
+    <div class="visit__stage" data-visit-stage>
+      <!-- the planes as images, the night laid over them by a filter (without scripts or WebGL; under the canvas) -->
+      <div class="visit__frame" data-visit-frame aria-hidden="true">
+        <img class="visit__plane visit__plane--sky" src="assets/scenes/arch-z0-s.webp" srcset="assets/scenes/arch-z0-s.webp 1280w, assets/scenes/arch-z0-l.webp 2048w" sizes="(min-width: 760px) 110vw, 123vw" width="1280" height="714" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0; --w: 1; --h: 1" />
+        <svg class="visit__moon" viewBox="-1 -1 2 2" aria-hidden="true" focusable="false"><circle r="1" /><path transform="rotate(36.87)" d="M0 -1A1 1 0 0 0 0 1A0.520 1 0 0 1 0 -1Z" data-visit-phase /></svg>
+        <span class="visit__word" data-visit-word>Loggia</span>
+        <i class="visit__lamp"></i>
+        <img class="visit__plane" src="assets/scenes/arch-z1-s.webp" srcset="assets/scenes/arch-z1-s.webp 254w, assets/scenes/arch-z1-l.webp 406w" sizes="(min-width: 760px) 22vw, 25vw" width="254" height="276" alt="" loading="lazy" decoding="async" style="--x: 0.77295; --y: 0.01137; --w: 0.19824; --h: 0.3867" />
+        <img class="visit__plane" src="assets/scenes/arch-z2-s.webp" srcset="assets/scenes/arch-z2-s.webp 820w, assets/scenes/arch-z2-l.webp 1312w" sizes="(min-width: 760px) 71vw, 79vw" width="820" height="448" alt="" loading="lazy" decoding="async" style="--x: 0.19189; --y: 0.37358; --w: 0.64062; --h: 0.62642" />
+        <img class="visit__plane" src="assets/scenes/arch-z3-s.webp" srcset="assets/scenes/arch-z3-s.webp 1280w, assets/scenes/arch-z3-l.webp 2048w" sizes="(min-width: 760px) 110vw, 123vw" width="1280" height="475" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0.33508; --w: 1; --h: 0.66492" />
+      </div>
+      <canvas class="visit__canvas" data-visit-canvas aria-hidden="true"></canvas>
+      <p class="callout visit__callout" data-visit-callout aria-hidden="true"><span class="callout__line"></span><span>Moon <span data-visit-pct>24%</span></span></p>
+      <svg class="visit__filters" width="0" height="0" aria-hidden="true" focusable="false">
+        <filter id="visit-night" color-interpolation-filters="sRGB">
+          <feColorMatrix type="matrix" values="0.245 0.142 0.027 0 0  0.086 0.376 0.033 0 0  0.134 0.263 0.385 0 0  0 0 0 1 0" />
+        </filter>
+      </svg>
+    </div>
+    <figcaption class="visually-hidden" id="visit-night-caption">The Threshold at night: the arch and its cypress on the hill, the lamp lit inside the door, and the word Loggia hung in the sky behind them, so the arch and the hill stand in front of it. The moon waxes 1% for every minute you spend inside.</figcaption>
+  </figure>
+
+  <div class="wrap visit__foot">
+    <p class="visit__copy">© {{YEAR}} Loggia</p>
+    <p class="readout visit__readout" data-visit-readout><span class="visit__reading"><svg class="visit__phase" viewBox="-1.08 -1.08 2.16 2.16" aria-hidden="true" focusable="false"><circle r="1" /><path transform="rotate(36.87)" d="M0 -1A1 1 0 0 0 0 1A0.520 1 0 0 1 0 -1Z" data-visit-phase /></svg>Moon <b data-visit-pct>24%</b> lit</span><span data-visit-time>Waxing 1% for every minute you spend inside</span></p>
+    <a class="visit__back visit__link--plain" href="#entrance"><span class="roll"><span>Back to the entrance</span><span aria-hidden="true">Back to the entrance</span></span><svg class="icon visit__up" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20V5M6 11l6-6 6 6" /></svg></a>
   </div>
 </footer>

@@ -11,7 +11,8 @@
  *   --at "#pricing"        scroll so this element's top is at the top of the screen (or --y 2400)
  *   --wait 1500            ms to wait after scrolling (animations, reveals)
  *   --full                 the whole page instead of the screen
- *   --el "#pricing"        only this element
+ *   --el "#pricing"        only this element (scrolled to, waited for 2500 ms unless --wait says otherwise, and
+ *                          shot without the fixed header, cursor and toasts)
  *   --reduced              prefers-reduced-motion (everything resting, nothing animates)
  *   --dpr 1                device scale factor (default 1)
  *   --hover "selector"     hover this before shooting
@@ -91,10 +92,17 @@ if (at || y) {
 }
 if (opt("hover")) await page.hover(opt("hover")).catch((e) => logs.push(`hover: ${e.message}`));
 if (opt("click")) await page.click(opt("click")).catch((e) => logs.push(`click: ${e.message}`));
-await page.waitForTimeout(+opt("wait", 1200));
-
 const el = opt("el");
-if (el) await (await page.$(el))?.screenshot({ path: out });
+// an element shot scrolls it into view itself, past lazy images and stages that wake on arrival: give those longer
+if (el) await page.locator(el).scrollIntoViewIfNeeded().catch(() => {});
+await page.waitForTimeout(+opt("wait", el ? 2500 : 1200));
+
+if (el) {
+  // the fixed chrome is not part of the element: keep it out of the picture
+  await page.addStyleTag({ content: ".header, .skip, .cursor, .focus-marks, .toast { visibility: hidden !important; }" });
+  await page.waitForTimeout(60);
+  await (await page.$(el))?.screenshot({ path: out });
+}
 else await page.screenshot({ path: out, fullPage: flag("full") });
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 if (overflow > 0) logs.push(`horizontal overflow: ${overflow}px`);

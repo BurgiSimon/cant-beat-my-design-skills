@@ -1,1 +1,480 @@
-/* Loggia — Room III — Winter Print (Fuji). */
+/* Loggia — Room III — Winter Print (fuji): pull the print. A sheet of washi hung on the wall, its kentō hugging its
+   bottom edge; the bench beside it, the controls first, then the four blocks, back to front. Without scripts and under
+   calm, the sheet is the finished print and the blocks (or their proofs) are laid out in a row beneath it. */
+
+.print {
+  --sheet: #f1e9d7; /* the washi: the wall's paper, a little warmer */
+  --sheet-side: 3.2cqw; /* the sheet's margins round the image, in its own widths */
+  --sheet-foot: 6cqw;
+  --graphite: #6b675f;
+  /* how far the paper lies off its kentō while a block lands (whole CSS px; print.js nudges it home) */
+  --reg-x: 0px;
+  --reg-y: 0px;
+}
+
+/* ── the press: the sheet, and the bench beside it (under it on narrow screens) ── */
+.print__press {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: clamp(40px, 5vw, 72px);
+  align-items: start;
+}
+.print__work {
+  grid-column: 1 / -1;
+  position: relative;
+  margin: 0;
+  width: 100%;
+}
+.print__bench {
+  grid-column: 1 / -1;
+  display: grid;
+  align-content: start;
+}
+
+/* the sheet: a container, so its margins, seal and pencil scale with it. It is the paper, so it is what lands off its
+   marks: everything on it moves with it */
+.print__sheet {
+  position: relative;
+  container-type: inline-size;
+  background: var(--sheet);
+  box-shadow:
+    0 0 0 0.5px color-mix(in srgb, var(--ink) 12%, transparent),
+    0 1px 1px color-mix(in srgb, var(--ink) 7%, transparent),
+    0 18px 30px -26px color-mix(in srgb, var(--ink) 55%, transparent);
+  translate: var(--reg-x) var(--reg-y);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.print__paper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--dur-ui) var(--ease-ui);
+}
+.print__sheet.has-paper .print__paper {
+  opacity: 1;
+}
+
+/* the image area: where the blocks print (and where the painting will be live) */
+.print__stage.stage {
+  position: relative;
+  margin: var(--sheet-side) var(--sheet-side) var(--sheet-foot);
+  aspect-ratio: 2048 / 1143;
+  background: none;
+  overflow: hidden;
+}
+.print__stage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.print__still {
+  transition: opacity var(--dur-ui) var(--ease-ui);
+}
+/* the impression: always shown (the base .stage hides canvases until they are live; this one is never "live") */
+.print__stage.stage > canvas.print__ink {
+  opacity: 1;
+  transition: none;
+}
+/* the engine draws a shade softer than a 2D canvas (mipmaps): as the live painting comes in over the print, the print
+   softens by as much, so nothing sharpens or blurs at the hand-over */
+.print__stage.stage.is-live > canvas.print__ink {
+  filter: blur(0.55px);
+  transition: filter 1.4s var(--ease-camera);
+}
+/* the sheet's tooth over whatever is printed on it, print or live painting alike: ink sits in the paper, not on it */
+.print__stage.stage > canvas.print__tooth {
+  opacity: 0.85;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+  transition: none;
+}
+/* the block on the bench, seen through the sheet (washi is thin): faint, and stronger where the baren presses. It
+   stays where the block is while the paper lands off its marks, so the two read double until they are in register */
+.print__stage.stage > canvas.print__ghost {
+  opacity: 0;
+  mix-blend-mode: multiply;
+  filter: grayscale(0.45) blur(0.4px);
+  translate: calc(-1 * var(--reg-x)) calc(-1 * var(--reg-y));
+  pointer-events: none;
+  transition: opacity var(--dur-ui) var(--ease-ui);
+}
+.print.is-inked .print__sheet:not(.is-sealed) .print__stage > canvas.print__ghost {
+  opacity: 0.1;
+}
+.print.is-inked.is-landing .print__sheet:not(.is-sealed) .print__stage > canvas.print__ghost:not(.print__ghost--press) {
+  opacity: 0.3;
+  transition: none;
+}
+.print.is-inked .print__sheet:not(.is-sealed) .print__stage > canvas.print__ghost--press {
+  opacity: 0;
+  -webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent);
+  mask-image: radial-gradient(closest-side, #000 25%, transparent);
+  -webkit-mask-size: 15cqw 15cqw;
+  mask-size: 15cqw 15cqw;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: calc(var(--bx, 50%) - 7.5cqw) calc(var(--by, 50%) - 7.5cqw);
+  mask-position: calc(var(--bx, 50%) - 7.5cqw) calc(var(--by, 50%) - 7.5cqw);
+  transition: opacity var(--dur-micro) var(--ease-ui);
+}
+.print.is-inked .print__sheet.is-pressing:not(.is-sealed) .print__stage > canvas.print__ghost--press {
+  opacity: 0.45;
+}
+/* the live painting lifts the impression off: the one fade this room allows */
+.print__stage.stage > canvas.print__live {
+  transition: opacity 1.4s var(--ease-camera);
+}
+.print__stage.stage.is-cut > canvas.print__live {
+  transition: none;
+}
+
+/* with the press running, the sheet starts blank; rubbing the image must not scroll the page or select anything (the
+   margins of the sheet scroll the page as any wall does) */
+.print.is-press .print__still {
+  opacity: 0;
+}
+.print__sheet.is-rubbable .print__stage {
+  touch-action: none;
+}
+
+/* ── the seal: the gallery's arch, cut in a square of seal paste. Stamped once all four blocks are in: the paste
+   takes, a little unevenly, then fully; a seal does not grow or shrink on paper ── */
+.print__seal {
+  position: absolute;
+  left: var(--sheet-side);
+  bottom: calc((var(--sheet-foot) - max(20px, 3.1cqw)) / 2);
+  width: max(20px, 3.1cqw);
+  height: auto;
+  color: var(--accent);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.print.is-press .print__sheet:not(.is-sealed) .print__seal {
+  opacity: 0;
+}
+.print.is-press .print__sheet.is-sealed .print__seal {
+  animation: print-stamp 0.18s var(--ease-ui) both;
+}
+@keyframes print-stamp {
+  0% {
+    opacity: 0;
+    filter: blur(0.5px);
+  }
+  40% {
+    opacity: 0.75;
+    filter: blur(0.25px);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+  }
+}
+/* the impression's number, pencilled in the margin as printers do */
+.print__pencil {
+  position: absolute;
+  right: var(--sheet-side);
+  bottom: calc(var(--sheet-foot) / 2 - 0.5em);
+  font: 400 max(10px, 0.95cqw) / 1 var(--f-mono);
+  letter-spacing: 0.06em;
+  color: var(--graphite);
+  opacity: 0;
+  pointer-events: none;
+}
+.print__sheet.is-sealed .print__pencil {
+  opacity: 0.9;
+  transition: opacity 0.6s var(--ease-ui) 0.5s;
+}
+
+/* ── kentō: cut in the block, so they never move; the paper's corner sits in the L (kagi), its bottom edge against
+   the bar (hikitsuke) ── */
+.print__kento {
+  position: relative;
+  height: 46px;
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
+  transition: color var(--dur-micro) var(--ease-ui);
+}
+.print__kento i {
+  position: absolute;
+  display: block;
+}
+.print__kagi i {
+  right: -1.5px;
+  top: -18px;
+  width: 19.5px;
+  height: 19.5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+}
+.print__hiki i {
+  left: 24%;
+  top: 0;
+  width: 14%;
+  height: 1.5px;
+  background: currentColor;
+}
+.print__kento-name {
+  position: absolute;
+  top: 14px;
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.print__kagi .print__kento-name {
+  right: 0;
+}
+.print__hiki .print__kento-name {
+  left: 24%;
+}
+/* while the paper lands off its marks, the marks are what the eye checks it against */
+.print.is-landing .print__kento {
+  color: var(--ink);
+  transition: none;
+}
+
+/* ── the bench: the controls, then the four blocks, back to front ── */
+.print__controls {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 36px;
+}
+.no-js .print__controls {
+  display: none;
+}
+.print__status {
+  font-size: var(--t-body);
+  line-height: 1.45;
+  color: var(--ink);
+}
+.print__meter {
+  display: none;
+  height: 1px;
+  background: var(--line);
+  overflow: hidden;
+}
+.print.is-press .print__meter {
+  display: block;
+}
+.print__meter i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.2s linear;
+}
+.print__pull[hidden] {
+  display: none;
+}
+.print__pull[aria-disabled="true"] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.print__how:empty {
+  display: none;
+}
+
+.print__bench-title {
+  color: var(--muted);
+  padding-bottom: 14px;
+}
+.print__blocks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.print__block {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: start;
+  align-content: start;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.print__thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2048 / 1143;
+  background: #bfa483;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
+  transition: filter var(--dur-ui) var(--ease-ui), opacity var(--dur-ui) var(--ease-ui);
+}
+.no-js .print__thumb,
+.print:not(.is-press):not(.has-proofs) .print__thumb {
+  display: none;
+}
+.print__block-text {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.print__block-name {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: 600 var(--t-label) / 1.25 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.print__block-no {
+  font: 500 var(--t-mono) / 1 var(--f-mono);
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.print__block-note {
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: var(--muted);
+}
+.print__proof-note,
+.print__block-state {
+  font: 500 var(--t-mono) / 1.3 var(--f-mono);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.print__proof-note,
+.print__block-state:empty {
+  display: none;
+}
+.print.has-proofs .print__proof-note {
+  display: block;
+}
+.print__cut {
+  margin-top: 12px;
+}
+.print:not(.is-press) .print__cut {
+  display: none;
+}
+
+/* on the bench: a square lamp lit in the seal's red, as the tabs do; printed blocks quieten; waiting ones wait */
+.print.is-press .print__block-name::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  align-self: center;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: background var(--dur-ui) var(--ease-ui), box-shadow var(--dur-ui) var(--ease-ui);
+}
+.print.is-press .print__block.is-current .print__block-name::before {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 8px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.print.is-press .print__block.is-done .print__block-name::before {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.print.is-press .print__block:not(.is-current):not(.is-done) .print__thumb {
+  opacity: 0.62;
+  filter: saturate(0.6);
+}
+.print.is-press .print__block.is-current .print__block-state {
+  color: var(--ink);
+}
+
+/* ── wide screens: with the press running, the sheet and the bench side by side. The sheet takes nine columns, or as
+   many whole columns as the screen's height allows (rubbing needs it all in view, with its marks); the bench takes the
+   rest, from the next column line. The status and the button come first, level with the top of the sheet ── */
+@media (min-width: 1000px) {
+  .print.is-press .print__press {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gutter);
+    container-type: inline-size;
+    --pitch: calc((100cqw - 11 * var(--gutter)) / 12 + var(--gutter));
+    --tall: calc((100svh - var(--header-h) - 132px) / 0.6144); /* the sheet is 0.6144 of its width tall */
+  }
+  .print.is-press .print__work {
+    flex: none;
+    width: min(9 * var(--pitch) - var(--gutter), var(--tall));
+    width: clamp(
+      6 * var(--pitch) - var(--gutter),
+      round(down, var(--tall) + var(--gutter), var(--pitch)) - var(--gutter),
+      9 * var(--pitch) - var(--gutter)
+    );
+  }
+  .print.is-press .print__bench {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  /* a bench, not a catalogue: the block on it says what it carries; the others keep their note for screen readers */
+  .print.is-press .print__block {
+    grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+    padding: 12px 0;
+  }
+  .print.is-press .print__block:not(.is-current) .print__block-note {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* calm and no JS: the finished print across the room, the blocks (or proofs) side by side beneath it */
+  .print:not(.is-press) .print__blocks {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    border-top: 0;
+  }
+  .print:not(.is-press) .print__block {
+    grid-template-columns: 1fr;
+    row-gap: 14px;
+    border-bottom: 0;
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+  .print:not(.is-press) .print__controls {
+    max-width: 36em;
+  }
+}
+
+/* ── narrow screens: the sheet full width, the button right under it (within a thumb's reach), then the blocks ── */
+@media (max-width: 999px) {
+  .print__controls {
+    margin-bottom: 28px;
+  }
+  .print__blocks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    border-top: 0;
+  }
+  .print__block {
+    grid-template-columns: 1fr;
+    row-gap: 10px;
+    border-bottom: 0;
+    border-top: 1px solid var(--line);
+    padding: 14px 0 18px;
+  }
+}
+@media (min-width: 640px) and (max-width: 999px) {
+  .print__blocks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .print {
+    --sheet-side: 3.6cqw;
+    --sheet-foot: 8.5cqw;
+  }
+}
+
+/* the room's one art term, defined where it is used: upright (only room titles carry an italic word) */
+.print__head dfn {
+  font-style: normal;
+}

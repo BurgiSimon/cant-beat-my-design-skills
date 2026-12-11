@@ -1,6 +1,65 @@
-<!-- Room IV — The Reach (the figure). Placeholder: the section's agent replaces this file. -->
-<section class="room" id="reach" data-room="reach" data-module="reach" aria-labelledby="reach-title">
+<!-- Room IV — The Reach (the figure), guide 105, cue Light. The shortest, quietest room: one painting in two planes, a
+     wall and a figure, very large and in the dark. The visitor holds the light (js/reach.js). Without scripts and under
+     calm it rests as painted: the window's light, the still, every word. -->
+<section class="room reach" id="reach" data-room="reach" data-module="reach" aria-labelledby="reach-title">
+  <div class="doorway" aria-hidden="true"></div>
+
   <div class="wrap">
-    <h2 class="room-title" id="reach-title">Room IV</h2>
+    <header class="room-head reach__head">
+      <p class="eyebrow"><span class="eyebrow__no">105</span><span>Room IV · Light</span></p>
+      <h2 class="room-title reach__title" id="reach-title" data-split>Two planes. The rest is <em>light.</em></h2>
+      <p class="wall-text reach__wall-text" data-reveal>Tenebrism, from the Italian for murky: a body modelled out of the dark by a single light. There are only two planes here, a wall and a figure. Hold the light and see how much of the depth was ever in the planes.</p>
+      <aside class="label reach__label" aria-label="Wall label" data-reveal>
+        <p class="label__no">5</p>
+        <p class="label__title">The Reach</p>
+        <p class="label__meta">Unknown painter · Digital painting in two planes</p>
+        <p class="label__guide">Guide <b>105</b></p>
+        <span data-dot="figure" title="Taken home" aria-hidden="true"></span>
+      </aside>
+    </header>
+
+    <!-- the painting and its light share one width, hung from the grid's left edge -->
+    <div class="reach__hang">
+      <figure class="reach__work">
+        <div class="stage reach__stage" data-reach-stage>
+          <img class="stage__still" src="assets/scenes/figure-still-l.webp"
+               srcset="assets/scenes/figure-still-s.webp 1280w, assets/scenes/figure-still-l.webp 1344w"
+               sizes="(max-width: 699px) 160vw, min(1440px, 92vw)" width="1344" height="756"
+               alt="A gaunt, chalk-pale figure in a black cloak, his head thrown back and one arm reaching out to the right, against a dark wall crossed by a shaft of light from high on the left."
+               loading="lazy" decoding="async" />
+          <canvas class="stage__canvas" aria-hidden="true"></canvas>
+          <div class="reach__lamp" aria-hidden="true"></div>
+        </div>
+        <figcaption class="visually-hidden" id="reach-desc">
+          The Reach, in two planes: a dark wall, and well in front of it a pale figure in a black cloak, head thrown back,
+          one arm reaching. As painted, one window lights him from high on the left. When you hold the light instead, a
+          candle relights his body from the paint's own light and shade and throws his shadow back onto the wall, larger
+          than he is and sliding as the candle moves, because the wall hangs 2.6 painting-heights behind him. Lit from
+          below, the same paint becomes the face of a ghost story.
+        </figcaption>
+      </figure>
+
+      <div class="reach__bar">
+        <div class="reach__light">
+          <p class="reach__legend" id="reach-legend">Hold the light</p>
+          <div class="tabs reach__tabs" role="radiogroup" aria-labelledby="reach-legend">
+            <label class="tab reach__tab"><input type="radio" name="reach-light" value="window" checked /><span>Window</span></label>
+            <label class="tab reach__tab"><input type="radio" name="reach-light" value="candle" /><span>Candle</span></label>
+            <label class="tab reach__tab"><input type="radio" name="reach-light" value="below" /><span>From below</span></label>
+          </div>
+        </div>
+
+        <!-- the instrument: figures for the eye (a key or a tap that moves the candle is said aloud instead) -->
+        <dl class="reach__readout" aria-hidden="true">
+          <div><dt>Light</dt><dd data-reach-read="light">High left, out of frame</dd></div>
+          <div><dt>Wall</dt><dd data-reach-read="wall"><b>2.60</b> behind him</dd></div>
+          <div><dt>Shadow</dt><dd data-reach-read="shadow">As painted</dd></div>
+        </dl>
+
+        <p class="reach__note" data-reach-note>As painted: one light, high on the left, and it never moves.</p>
+        <p class="small reach__scale">Depths in painting-heights. The camera never moves; only the light does.</p>
+        <p class="visually-hidden" data-reach-say aria-live="polite"></p>
+      </div>
+    </div>
   </div>
 </section>
