@@ -1,6 +1,6 @@
 /* Platform: read the plan like a timetable. A mock of the app (Harbour launch) with three views on a tablist —
-   the project as a line of stations, as a timetable against the calendar, and as platforms of cards — and three
-   points under it. js/platform.js drives the tabs, the stations, the board's cards, Mira's cursor and the clocks. */
+   the project as a line of stations, as a timetable against the calendar, and as platforms of cards — each
+   captioned at the window's foot, and a key to the views on the mount under it. js/platform.js drives the tabs, the stations, the board's cards, Mira's cursor and the clocks. */
 
 .platform {
   --pf-ink: var(--ink);
@@ -1130,45 +1130,90 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   letter-spacing: 0.04em;
 }
 
-/* ── the key under the window: its three views, each hung from the window's foot on a leader that ends on a station,
-   as a plate's key hangs under its figure. The name is the view's own (as the window's bar names it) and, with
-   scripts, opens that view; the station of the view on show is inked. No icons: the window above is the picture. ── */
-.platform__key {
-  --key-drop: clamp(40px, 5vw, 64px);
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 48px;
-  padding-top: var(--key-drop);
+/* ── each view's caption, printed across the window's foot as a plate's caption runs under its figure: the view's
+   name for what it does, run in, in the serif, then one line on what it is for. It belongs to its view, so it shows
+   and hides with it; the views share one cell (above), so whichever is shown, its caption sits on the same strip.
+   Without scripts the views are printed in turn and each ends on its own caption. ── */
+.platform__view {
+  display: flex;
+  flex-direction: column;
 }
-/* the key's own line, one rule under all three, its stations where the leaders meet it */
-.platform__key::before {
-  content: "";
-  position: absolute;
-  top: var(--key-drop);
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--line-strong);
+/* what stands last in a view keeps the caption's strip clear of it: at least 22px of the view's paper between them */
+.pl-detail {
+  margin-bottom: 22px;
+}
+.pv-timetable .tt-scroll,
+.pv-board .bd-scroll {
+  margin-bottom: 16px;
+}
+.platform__caption {
+  margin: auto -24px -24px;
+  /* the strip runs the pane's width; the words keep a reading measure inside it */
+  padding: 13px max(24px, 100% - 616px) 15px 24px;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(var(--paper-2), var(--paper));
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.platform__caption-head {
+  display: inline;
+  margin-right: 0.2em;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.platform__caption p {
+  display: inline;
+}
+
+/* ── the key to the window, printed on its mount: the three views as stations on one short line, each named beside
+   its station. With scripts a name opens its view in the window and follows the window's own tabs, so the inked
+   station is always the view on show; until then the names are inert. Without scripts every view is printed in
+   turn, so there is nothing to key and it is not drawn. ── */
+.platform__key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  row-gap: 8px;
+  margin-top: 20px;
+}
+.no-js .platform__key {
+  display: none;
 }
 .platform__key > li {
+  display: flex;
+  align-items: center;
+}
+/* the line between one station's name and the next station: as long as the room allows, from 12px on a 320px
+   phone to 72px, so the three stay on one line (a reader's own wide text spacing may carry the last to a second) */
+.platform__key > li + li::before {
+  content: "";
+  flex: none;
+  width: clamp(12px, 50vw - 162px, 72px);
+  height: 1px;
+  margin-inline: clamp(8px, 1.2vw, 12px);
+  background: var(--line-strong);
+}
+.platform__key-btn {
   position: relative;
-  padding-top: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sepia);
+  transition: color var(--dur) var(--ease-out);
 }
-.platform__key > li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 100%;
-  width: 1px;
-  height: var(--key-drop);
-  background: var(--sepia-3);
-}
-.platform__key > li::after {
-  content: "";
-  position: absolute;
-  top: -5px;
-  left: -4.5px;
+.platform__key-dot {
+  flex: none;
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -1176,47 +1221,23 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   box-shadow: inset 0 0 0 1.5px var(--sepia);
   transition: background var(--dur) var(--ease-out);
 }
-.platform__key > li:has([aria-pressed="true"])::after {
+.platform__key-btn[aria-pressed="true"] .platform__key-dot {
   background: var(--sepia);
-}
-.platform__key-view {
-  margin-bottom: 10px;
-}
-.platform__key-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--sepia);
-  transition: color var(--dur) var(--ease-out);
-}
-.platform__key-btn svg {
-  width: 13px;
-  height: 13px;
-  rotate: -90deg;
 }
 .platform__key-btn[aria-disabled="true"] {
   cursor: default;
-}
-.platform__key-btn[aria-disabled="true"] svg {
-  display: none;
 }
 .platform__key-btn:not([aria-disabled="true"]):hover,
 .platform__key-btn[aria-pressed="true"]:not([aria-disabled="true"]) {
   color: var(--ink);
 }
+/* on a fingertip each station takes a 44px reach; the lines between them keep the reaches apart */
 @media (pointer: coarse) {
   .platform__key-btn::after {
     content: "";
     position: absolute;
-    inset: -13px -10px;
+    inset: -10px -8px;
   }
-}
-.platform__key .h3 {
-  margin-bottom: 8px;
 }
 
 /* ── smaller screens ── */
@@ -1236,34 +1257,6 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
   .platform__stage::before {
     inset: 32px -12px -16px;
-  }
-  /* one column: the key runs down a line of its own from the window's foot, a station at each view */
-  .platform__key {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
-    max-width: 520px;
-  }
-  .platform__key::before {
-    display: none;
-  }
-  .platform__key > li {
-    padding: 0 0 0 30px;
-  }
-  .platform__key > li::before {
-    top: 7px;
-    bottom: -43px;
-    left: 4.5px;
-    height: auto;
-  }
-  .platform__key > li:first-child::before {
-    top: calc(-1 * var(--key-drop));
-  }
-  .platform__key > li:last-child::before {
-    bottom: calc(100% - 7px);
-  }
-  .platform__key > li::after {
-    top: 7px;
-    left: 0;
   }
 }
 @media (max-width: 720px) {
@@ -1294,6 +1287,10 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
   .platform__view {
     padding: 18px 16px 18px;
+  }
+  .platform__caption {
+    margin: auto -16px -18px;
+    padding: 12px 16px 14px;
   }
   .pl-scroll,
   .tt-scroll,
