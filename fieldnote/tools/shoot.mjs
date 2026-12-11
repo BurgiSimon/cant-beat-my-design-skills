@@ -51,12 +51,19 @@ const ctxOpts = flag("mobile")
       reducedMotion: flag("reduced") ? "reduce" : "no-preference",
     };
 const ctx = await browser.newContext(ctxOpts);
+// the dev server reloads open pages whenever any file changes: block that, so a photograph is not cut short
+await ctx.route("**/__livereload", (r) => r.abort());
 if (!flag("intro")) await ctx.addInitScript(() => sessionStorage.setItem("fieldnote:seen", "1"));
 const page = await ctx.newPage();
 const logs = [];
 page.on("console", (m) => (m.type() === "error" || m.type() === "warning") && !m.text().includes("GL Driver Message") && logs.push(`${m.type()}: ${m.text()}`));
 page.on("pageerror", (e) => logs.push(`pageerror: ${e.message}`));
-await page.goto(url, { waitUntil: "networkidle" });
+// a load that lands while the dev server rebuilds gets a 503: wait and try again
+for (let i = 0; i < 10; i++) {
+  const res = await page.goto(url, { waitUntil: "networkidle" });
+  if (res && res.status() !== 503) break;
+  await page.waitForTimeout(1000);
+}
 await page.waitForFunction(() => document.documentElement.classList.contains("is-ready"), null, { timeout: 15000 }).catch(() => logs.push("note: is-ready never set"));
 await page.waitForTimeout(600);
 
