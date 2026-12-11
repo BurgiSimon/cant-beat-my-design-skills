@@ -268,6 +268,10 @@
       cursor: ew-resize;
       touch-action: none;
     }
+    /* (pushed to the right-hand end, only the handle takes the pointer: the strip either side of the line would cover
+       the scrollbar of the page that fills the stage) */
+    .is-end .divider { pointer-events: none; }
+    .is-end .handle { pointer-events: auto; }
     .divider::before {
       content: "";
       position: absolute;
@@ -542,6 +546,10 @@
     const setX = (v) => {
       x = Math.min(100, Math.max(0, v));
       root.style.setProperty("--x", `${x}%`);
+      // (near the right-hand end the strip either side of the line would cover the page's scrollbar; a phone has none)
+      const w = frames.clientWidth;
+      const bare = document.body.classList.contains("is-phone") && !narrow.matches;
+      root.classList.toggle("is-end", w > 0 && !bare && (x / 100) * w > w - 30);
       const A = VERSIONS[a].name;
       const B = VERSIONS[b].name;
       handle.setAttribute("aria-valuenow", String(Math.round(x)));
@@ -798,7 +806,8 @@
       try {
         const d = frame.contentDocument;
         if (!d?.head || !frame.dataset.v) return;
-        const on = document.body.classList.contains("is-phone");
+        // (only while the phone is shown: where the width is not offered the pages are as they are)
+        const on = document.body.classList.contains("is-phone") && !narrow.matches;
         const s = d.getElementById("versions-phone");
         if (on && !s) d.head.append(Object.assign(d.createElement("style"), { id: "versions-phone", textContent: PHONE_CSS }));
         else if (!on && s) s.remove();
@@ -816,6 +825,7 @@
         document.body.classList.toggle("is-phone", el.dataset.width === "phone");
         phoneStyle(left);
         phoneStyle(right);
+        setX(x);
         if (at) hold(left, at);
         if (mode === "compare" && arrived.has(right)) hold(right);
         // (each page's own script also keeps its place while it settles, which can leave the two apart: the one that
@@ -1043,6 +1053,7 @@
       }, SETTLING);
     };
     addEventListener("resize", () => (lining || (mode === "compare" && sync.checked)) && lineUp());
+    addEventListener("resize", () => setX(x));
     const together = () => {
       if (!narrow.matches || sync.checked) return;
       // (turned on without lining up at once: each page is still keeping its own place, and the follower would only
@@ -1052,6 +1063,7 @@
       lineUp();
     };
     narrow.addEventListener("change", together);
+    narrow.addEventListener("change", () => [one, two].forEach(phoneStyle));
     together();
     // the wheel over the divider or the names (where the pointer rests after a drag) scrolls the page on that side
     frames.addEventListener(
