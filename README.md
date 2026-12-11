@@ -21,13 +21,13 @@ Websites built from a single design, each its own project, behind one picker.
 ## The picker
 
 The front page ([`picker/`](picker/)) is a line of cards, one per site, each with a still of that site's hero.
+Vizen has no card: it is left out of the picker, and still published at [`/vizen/`](https://burgisimon.github.io/cant-beat-my-design-skills/vizen/).
 
 - **Point at a card** and it lights up with a trace in its site's own manner: on Mist, wisps of mist drift
   across the foot and part around the pointer; on Nelson, a hole tears open in the clouds onto a night of
   drifting ASCII, the way its hero tears its paper; on AsterPay, an orbit of light closes round the pointer and a
-  streak sweeps along its horizon, as in its hero; on Vizen, the hero's reticle locks onto the pointer with a streak
-  of brake light through it; on UnoRouter, a halo of cells round the pointer steps through its four colours the way
-  its mark does; on OFFFORM, the hero's two rules cross at the pointer, its ring closes round it with a light running
+  streak sweeps along its horizon, as in its hero; on UnoRouter, a halo of cells round the pointer steps through
+  its four colours the way its mark does; on OFFFORM, the hero's two rules cross at the pointer, its ring closes round it with a light running
   it, and speed lines stream off behind a quick move; on OQURO, the vault dial of its preloader closes round the
   pointer while rings spread through the water under it; on Crestora, a fan of lanes in the road's colours streams
   back from the pointer, as the road streams from its car; on Lansen, iris petals in the logo's square pixels lift off
@@ -35,7 +35,7 @@ The front page ([`picker/`](picker/)) is a line of cards, one per site, each wit
   pointer and it chuffs engraved puffs of steam that billow and drift back as it moves; on Fieldnote, the pointer
   sows grass that springs up in its wake and leans with the wind, a flower now and then, and thistledown blows off it.
 - **Choose one** and the card grows to fill the screen, its still giving way to the colour that site paints
-  first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of Vizen and of UnoRouter,
+  first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of UnoRouter,
   OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog, Meridian's white paper,
   the dark field Fieldnote's cover is first typed on.
   The site's own entrance then plays from there, so the move from picker to site has no seam.
@@ -47,7 +47,7 @@ The front page ([`picker/`](picker/)) is a line of cards, one per site, each wit
 
 To add a site: a link in `picker/index.html` with its own `data-id`, its `--still` and `--arrive` in
 `picker/picker.css`, and its stills from `node picker/tools/stills.mjs` (which renders every still and the
-share image, or only the named sites' stills: `node picker/tools/stills.mjs vizen offform`; it needs Playwright). A
+share image, or only the named sites' stills: `node picker/tools/stills.mjs oquro offform`; it needs Playwright). A
 trace of its own in `picker/picker.js` is optional.
 
 ## Mist

@@ -6,12 +6,11 @@
  *   og.jpg                  1200×630, the picker itself, for link previews
  *
  *   node picker/tools/stills.mjs                    every site's stills, then og.jpg
- *   node picker/tools/stills.mjs vizen unorouter    only the named sites' stills (og.jpg is always rendered)
+ *   node picker/tools/stills.mjs oquro unorouter    only the named sites' stills (og.jpg is always rendered)
  *
  * A still is the site's hero art with no type on it: the card sets its own name over it. Mist's is its own hero,
  * built and photographed with the header and the copy hidden; Nelson's is cut from its hero picture around the eye;
- * AsterPay's is its hero's light, rings and phones, the tall one cut from a wide render around the phones; Vizen's
- * is its rider alone, as its WebGL draws him (software WebGL will do, slowly), the tall one cut round him too;
+ * AsterPay's is its hero's light, rings and phones, the tall one cut from a wide render around the phones;
  * UnoRouter's is its mark of coloured cells on the dot grid, in the shot's own colours; OFFFORM's is its hero's two
  * photographs, rules and ring, the tall one cut from a wide render around the sprinter; OQURO's is its 3D garden (the
  * stone ring, the vault, the mound) on the water, without its giant word, the tall one cut likewise; Crestora's is
@@ -101,20 +100,6 @@ const unorouter = async (page, viewport) => {
   await page.waitForTimeout(500);
 };
 
-// Vizen: its rider alone, the hero's WebGL with the page taken off it. Held upright, cut from a wide render round him.
-const vizen = async (page, viewport) => {
-  const tall = viewport.height > viewport.width;
-  if (tall) await page.setViewportSize({ width: 2560, height: 1600 });
-  await page.goto(`${site}/vizen/`, { waitUntil: "load" });
-  await page.waitForFunction(() => document.documentElement.classList.contains("has-gl"), null, { timeout: 240000 });
-  await page.addStyleTag({ content: ".nav, main, footer, .cursor, .loader { visibility: hidden !important; }" });
-  await page.waitForTimeout(3000);
-  if (!tall) return undefined;
-  const u = Math.min(2560 / 1440, 1600 / 960);
-  const cx = 1280 + (732 - 720) * u + 60;   // a little behind the helmet, so the name sits on the shoulders
-  return { x: Math.round(cx - 450), y: 0, width: 900, height: 1600 };
-};
-
 // OFFFORM: its hero (both photographs, the rules and the ring) with the header and every word taken off. Held
 // upright, the tall still is cut from a wider, larger render around the sprinter.
 const offform = async (page, viewport) => {
@@ -193,7 +178,7 @@ const fieldnote = async (page, viewport) => {
   await page.evaluate(() => new Promise((ok) => { const i = new Image(); i.onload = ok; i.src = getComputedStyle(document.body).backgroundImage.slice(5, -2); }));
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, vizen, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote })) {
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote })) {
   if (only.length && !only.includes(name)) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go);
   await shoot(TALL, `stills/${name}-tall.jpg`, go);
