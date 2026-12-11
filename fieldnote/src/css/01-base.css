@@ -1,0 +1,733 @@
+/* Fieldnote — base: reset, type, layout and the shared components every section uses. A magazine's page: square
+   corners, hairline rules, a running head and a folio, Bodoni for the words that matter, mono on tape for the
+   captions, and a little film grain over all of it (the cover is a photograph). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 8px);
+  background: var(--field);
+  scrollbar-color: rgb(162 83 46 / 0.6) var(--field);
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+body {
+  margin: 0;
+  background: var(--field);
+  color: var(--on-field);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.6;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+p,
+h1,
+h2,
+h3,
+h4,
+figure,
+blockquote,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+}
+ul[role="list"],
+ol[role="list"] {
+  list-style: none;
+  padding: 0;
+}
+:where(h1, h2, h3, h4) {
+  font-weight: 400;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+::selection {
+  background: var(--rust);
+  color: var(--paper);
+}
+:focus-visible {
+  outline: 2px solid var(--accent, var(--rust-hi));
+  outline-offset: 3px;
+}
+/* a section an in-page link moved focus to (ui.js) is a place, not a control: no ring round all of it */
+:is(main, section, footer, article)[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* a printed surface: each tone paints its own ground and type */
+[data-tone] {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip {
+  position: fixed;
+  top: max(12px, var(--safe-t));
+  left: max(12px, var(--safe-l));
+  z-index: 300;
+  padding: 12px 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: translateY(-180%);
+  transition: transform var(--dur) var(--ease-out);
+}
+.skip:focus-visible {
+  transform: none;
+}
+
+/* ── film grain over the whole page: the cover is a photograph, and so is the rest of the magazine ── */
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 250;
+  pointer-events: none;
+  opacity: 0.075;
+  mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 0.9s steps(6) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  17% { transform: translate(-3%, 2%); }
+  33% { transform: translate(2%, -4%); }
+  50% { transform: translate(-4%, -1%); }
+  67% { transform: translate(3%, 3%); }
+  83% { transform: translate(-1%, 4%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ── layout ── */
+.container {
+  width: 100%;
+  max-width: calc(var(--container) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: max(var(--gutter), var(--safe-l) + 12px) max(var(--gutter), var(--safe-r) + 12px);
+}
+.container--text {
+  max-width: calc(var(--container-text) + var(--gutter) * 2);
+}
+.section {
+  position: relative;
+  padding-block: var(--section-y);
+}
+/* a twelve-column page grid, as the printed issue's */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(16px, 2vw, 32px);
+}
+
+/* ── the running head: the top of every page of the issue. Magazine left, section in the middle, folio right ── */
+.runhead {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 16px;
+  padding-bottom: 14px;
+  margin-bottom: clamp(48px, 7vw, 104px);
+  border-bottom: 1px solid var(--line);
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.runhead > :nth-child(2) {
+  text-align: center;
+  color: var(--fg);
+}
+.runhead > :last-child {
+  text-align: right;
+}
+.folio {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+}
+@media (max-width: 560px) {
+  .runhead {
+    grid-template-columns: 1fr auto;
+  }
+  .runhead > :first-child {
+    display: none;
+  }
+  .runhead > :nth-child(2) {
+    text-align: left;
+  }
+}
+
+/* ── type ── */
+.display {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(56px, 11vw, 196px);
+  line-height: 0.88;
+  letter-spacing: -0.035em;
+  color: var(--fg);
+}
+.title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(44px, 7.2vw, 124px);
+  line-height: 0.94;
+  letter-spacing: -0.03em;
+  color: var(--fg);
+}
+.title-s {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(34px, 4.6vw, 72px);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--fg);
+}
+:is(.display, .title, .title-s, .h3) em {
+  font-style: italic;
+  color: var(--accent);
+}
+.h3 {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(24px, 2.4vw, 34px);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--fg);
+}
+.h4 {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.3;
+  font-stretch: 105%;
+  color: var(--fg);
+}
+.lede {
+  font-family: var(--sans);
+  font-size: clamp(19px, 1.7vw, 24px);
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--fg-soft);
+  max-width: 36em;
+}
+.body {
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--fg-soft);
+}
+.body-l {
+  font-size: 19px;
+  line-height: 1.6;
+  color: var(--fg-soft);
+}
+/* long-form: the issue's own text face, for excerpts and letters */
+.prose {
+  font-family: var(--serif);
+  font-size: clamp(19px, 1.5vw, 22px);
+  line-height: 1.55;
+  font-weight: 400;
+  color: var(--fg-soft);
+  hanging-punctuation: first;
+}
+.prose p + p {
+  text-indent: 1.5em;
+}
+.small {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.mono {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+.muted {
+  color: var(--fg-muted);
+}
+/* the first letter of a feature, cut large (Bodoni), sitting down three lines */
+.dropcap::first-letter {
+  float: left;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 4.6em;
+  line-height: 0.8;
+  padding: 0.06em 0.1em 0 0;
+  color: var(--accent);
+}
+
+/* the eyebrow: a label above a title. A short rule, then mono capitals */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.eyebrow::before {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+/* tape: the cover's plate line. A caption on a strip of tape (dark on paper, white on the field) */
+.tape {
+  display: inline-block;
+  padding: 4px 7px 3px;
+  border-radius: var(--r-tag);
+  background: var(--tape-bg);
+  color: var(--tape-fg);
+  font: 500 11px/1.3 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tape--line {
+  background: transparent;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+/* a hairline rule; --double is the masthead's */
+.rule {
+  height: 1px;
+  border: 0;
+  margin: 0;
+  background: var(--line);
+}
+.rule--double {
+  height: 4px;
+  background: linear-gradient(var(--line-strong) 0 1px, transparent 1px 3px, var(--line-strong) 3px 4px);
+}
+
+/* ── buttons: rectangles, mono capitals; the label rolls on hover and a fill wipes in from the wind's side ── */
+.btn {
+  --btn-bg: transparent;
+  --btn-fg: var(--fg);
+  --btn-line: var(--line-strong);
+  --btn-fill: var(--fg);
+  --btn-fill-fg: var(--bg);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 24px;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  box-shadow: inset 0 0 0 1px var(--btn-line);
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--btn-fill);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.6s var(--ease-out);
+}
+@media (hover: hover) {
+  .btn:hover {
+    color: var(--btn-fill-fg);
+    box-shadow: inset 0 0 0 1px var(--btn-fill);
+  }
+  .btn:hover::before {
+    transform: none;
+  }
+}
+.btn--solid {
+  --btn-bg: var(--fg);
+  --btn-fg: var(--bg);
+  --btn-line: var(--fg);
+  --btn-fill: var(--accent);
+  --btn-fill-fg: var(--paper);
+}
+.btn--rust {
+  --btn-bg: var(--rust);
+  --btn-fg: var(--paper);
+  --btn-line: var(--rust);
+  --btn-fill: var(--paper);
+  --btn-fill-fg: var(--ink);
+}
+[data-tone="paper"] .btn--rust {
+  --btn-fill: var(--ink);
+  --btn-fill-fg: var(--paper);
+}
+.btn--sm {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 11px;
+}
+.btn--lg {
+  min-height: 60px;
+  padding: 0 32px;
+}
+.btn--block {
+  width: 100%;
+}
+.btn .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: transform var(--dur) var(--ease-out);
+}
+@media (hover: hover) {
+  .btn:hover .icon--arrow {
+    transform: translateX(4px);
+  }
+}
+.btn[aria-busy="true"] {
+  pointer-events: none;
+  color: transparent;
+}
+.btn[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 1.5px solid var(--btn-fg);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+/* two copies of a label: the second rolls in from below on hover */
+.roll {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: top;
+}
+.roll > span {
+  grid-area: 1 / 1;
+  transition: transform 0.55s var(--ease-out);
+}
+.roll > span + span {
+  transform: translateY(105%);
+}
+@media (hover: hover) {
+  :is(a, button):hover > .roll > span:first-child,
+  :is(a, button):hover .roll > span:first-child {
+    transform: translateY(-105%);
+  }
+  :is(a, button):hover > .roll > span + span,
+  :is(a, button):hover .roll > span + span {
+    transform: none;
+  }
+}
+
+/* a text link: a hairline under it that draws across on hover */
+.link {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size 0.5s var(--ease-out);
+}
+@media (hover: hover) {
+  .link:hover {
+    background-size: 0 1px;
+    background-position: 100% 100%;
+  }
+}
+
+/* icons: inline SVG on a 24 grid, 1.5 stroke, square caps */
+.icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-tag);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 -2px 0 var(--line);
+  font: 500 11px/1.4 var(--mono);
+  text-align: center;
+}
+
+/* ── forms ── */
+.field {
+  display: grid;
+  gap: 8px;
+}
+.field__label {
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--fg);
+  font-size: 16px;
+  transition: box-shadow var(--dur) var(--ease-out);
+}
+.input::placeholder {
+  color: var(--fg-muted);
+  opacity: 0.8;
+}
+.input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--poppy);
+}
+.field__error {
+  font-size: 14px;
+  color: var(--fg);
+}
+.field__error:not(:empty)::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--poppy);
+  vertical-align: 1px;
+}
+
+/* ── reveals (reveals.js): resting visible without scripts and under reduced motion ── */
+.js:not(.is-calm) [data-reveal]:not(.is-in) {
+  opacity: 0;
+  transform: translateY(28px);
+}
+.js:not(.is-calm) [data-reveal="fade"]:not(.is-in) {
+  transform: none;
+}
+.js:not(.is-calm) [data-reveal] {
+  transition: opacity 1.1s var(--ease-out) var(--d, 0s), transform 1.3s var(--ease-out) var(--d, 0s);
+}
+/* a title waiting for its lines to rise (no flash of the unsplit text) */
+.js:not(.is-calm) [data-split]:not(.is-split) {
+  opacity: 0;
+}
+.split-line {
+  overflow: clip;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+/* a drawn line (isobars, rules, a signature): [data-draw] paths draw as they enter */
+.js:not(.is-calm) [data-draw] path:not(.is-drawn) {
+  stroke-dasharray: var(--len, 1000);
+  stroke-dashoffset: var(--len, 1000);
+}
+.js:not(.is-calm) [data-draw] path {
+  transition: stroke-dashoffset var(--draw-dur, 2.2s) var(--ease-in-out) var(--d, 0s);
+}
+.js:not(.is-calm) [data-draw] path.is-drawn {
+  stroke-dashoffset: 0;
+}
+
+/* ── the custom cursor (ui.js): a small weathervane that turns into the way the pointer moves ── */
+.cursor {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 280;
+  pointer-events: none;
+  display: none;
+  color: var(--paper);
+  mix-blend-mode: difference;
+}
+.has-cursor .cursor {
+  display: block;
+}
+.cursor.is-hidden {
+  opacity: 0;
+}
+.cursor__vane,
+.cursor__ring,
+.cursor__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: translate, rotate;
+}
+.cursor__vane {
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  transition: opacity 0.3s var(--ease-out), scale 0.4s var(--ease-out);
+}
+.cursor__vane svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+}
+.cursor__vane .vane-head {
+  fill: currentColor;
+  stroke: none;
+}
+.cursor__ring {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  scale: 0.4;
+  transition: opacity 0.3s var(--ease-out), scale 0.45s var(--ease-out), width 0.45s var(--ease-out), height 0.45s var(--ease-out), margin 0.45s var(--ease-out);
+}
+.cursor__label {
+  margin: 30px 0 0 18px;
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.25s var(--ease-out);
+}
+.cursor.is-link .cursor__ring {
+  opacity: 1;
+  scale: 1;
+}
+.cursor.is-link .cursor__vane {
+  opacity: 0;
+  scale: 0.5;
+}
+.cursor.has-label .cursor__label {
+  opacity: 1;
+}
+.cursor.has-label .cursor__ring {
+  opacity: 1;
+  scale: 1;
+}
+.cursor.has-label .cursor__vane {
+  opacity: 0;
+  scale: 0.5;
+}
+.cursor.is-down .cursor__ring {
+  scale: 0.8;
+}
+.has-cursor,
+.has-cursor * {
+  cursor: none !important;
+}
+.has-cursor :is(input, textarea, select, [contenteditable]) {
+  cursor: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+.is-calm .grain {
+  animation: none;
+}

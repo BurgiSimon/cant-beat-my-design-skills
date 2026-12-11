@@ -1,0 +1,338 @@
+/* The masthead: clear over the cover; once the page moves, a printed bar in the stock of whatever is under it
+   (data-under: field, paper, sky). Tucked while reading down. A folio rolls to the page you are on. */
+
+.header {
+  --h-fg: var(--on-field);
+  --h-muted: rgb(244 242 236 / 0.74);
+  --h-bg: rgb(11 13 12 / 0);
+  --h-line: transparent;
+  position: fixed;
+  z-index: 100;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--header-h) + var(--safe-t));
+  padding: var(--safe-t) max(var(--gutter), var(--safe-r) + 12px) 0 max(var(--gutter), var(--safe-l) + 12px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  color: var(--h-fg);
+  background: var(--h-bg);
+  box-shadow: inset 0 -1px 0 var(--h-line);
+  transition: background-color 0.5s var(--ease-out), color 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out), transform 0.6s var(--ease-out), opacity 0.8s var(--ease-out);
+}
+.header.is-scrolled {
+  --h-bg: rgb(11 13 12 / 0.9);
+  --h-line: var(--field-line);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(12px) saturate(1.1);
+}
+.header.is-scrolled[data-under="paper"] {
+  --h-fg: var(--ink);
+  --h-muted: var(--ink-muted);
+  --h-bg: rgb(244 242 236 / 0.92);
+  --h-line: var(--paper-line);
+}
+.header.is-scrolled[data-under="sky"] {
+  --h-bg: rgb(39 50 61 / 0.9);
+  --h-line: rgb(244 242 236 / 0.14);
+}
+.header.is-tucked {
+  transform: translateY(-101%);
+}
+/* over the cover the masthead's type needs a little shade from the sky */
+.header:not(.is-scrolled) {
+  text-shadow: 0 1px 12px rgb(10 14 18 / 0.45);
+}
+
+/* ── the brand: the masthead word, and the issue number set small beside it ── */
+.header__brand {
+  justify-self: start;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 0;
+}
+.header__word {
+  font: italic 500 27px/1 var(--serif);
+  letter-spacing: -0.02em;
+}
+.header__no {
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.12em;
+  color: var(--h-muted);
+}
+.header__no sup {
+  font-size: 0.8em;
+  vertical-align: 0.4em;
+}
+
+/* ── the nav: the issue's departments ── */
+.header__nav {
+  display: flex;
+  gap: clamp(18px, 2.2vw, 34px);
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.header__nav a {
+  position: relative;
+  padding: 10px 0;
+  color: var(--h-muted);
+  transition: color var(--dur) var(--ease-out);
+}
+.header__nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+  transition: transform 0.6s var(--ease-out);
+}
+.header__nav a[aria-current="true"],
+.header__nav a:hover {
+  color: var(--h-fg);
+}
+.header__nav a[aria-current="true"]::after {
+  transform: none;
+  transform-origin: 0 50%;
+}
+
+.header__end {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.6vw, 22px);
+}
+
+/* ── the folio: p. 014, each digit a column that rolls ── */
+.header__folio {
+  display: inline-flex;
+  align-items: center;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--h-muted);
+  font-variant-numeric: tabular-nums;
+}
+.odo {
+  display: inline-flex;
+  height: 1em;
+  overflow: hidden;
+  color: var(--h-fg);
+}
+.odo__col {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--n, 0) * -1em));
+  transition: transform 0.9s var(--ease-out);
+}
+.odo__col:nth-child(2) { transition-delay: 0.05s; }
+.odo__col:nth-child(3) { transition-delay: 0.1s; }
+.odo__col > span {
+  height: 1em;
+  line-height: 1;
+}
+
+/* ── sound: three lines of wind, which blow while it is on ── */
+.header__sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--h-muted);
+  transition: color var(--dur) var(--ease-out);
+}
+.header__sound:hover,
+.header__sound[aria-pressed="true"] {
+  color: var(--h-fg);
+}
+.header__wave {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.header__wave path {
+  stroke-dasharray: 22 40;
+  stroke-dashoffset: 0;
+}
+.header__sound[aria-pressed="true"] .header__wave path {
+  animation: blow 1.8s linear infinite;
+}
+.header__sound[aria-pressed="true"] .header__wave path:nth-child(2) {
+  animation-duration: 2.3s;
+}
+.header__sound[aria-pressed="true"] .header__wave path:nth-child(3) {
+  animation-duration: 1.4s;
+}
+@keyframes blow {
+  to { stroke-dashoffset: -62; }
+}
+
+.header .btn--solid {
+  --btn-bg: var(--h-fg);
+  --btn-fg: var(--header-btn-fg, var(--field));
+  --btn-line: var(--h-fg);
+  --btn-fill: var(--rust);
+  --btn-fill-fg: var(--paper);
+}
+.header.is-scrolled[data-under="paper"] .btn--solid {
+  --header-btn-fg: var(--paper);
+}
+
+/* the hairline that fills with the page, like a rain gauge */
+.header__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--accent, var(--rust-hi));
+  transform-origin: 0 50%;
+  transform: scaleX(var(--progress, 0));
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out);
+}
+.header.is-scrolled .header__progress {
+  opacity: 1;
+}
+.header[data-under="paper"] .header__progress {
+  background: var(--rust);
+}
+
+/* ── the menu button (narrow windows) ── */
+.header__menu {
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+}
+.header__menu-lines {
+  position: relative;
+  width: 22px;
+  height: 10px;
+}
+.header__menu-lines i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  background: currentColor;
+  transition: transform 0.5s var(--ease-out), top 0.5s var(--ease-out);
+}
+.header__menu-lines i:first-child { top: 0; }
+.header__menu-lines i:last-child { top: 8.5px; }
+.header.is-menu .header__menu-lines i:first-child { top: 4.25px; transform: rotate(45deg); }
+.header.is-menu .header__menu-lines i:last-child { top: 4.25px; transform: rotate(-45deg); }
+
+/* the menu: a contents page that comes down over the issue */
+.menu {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  align-content: space-between;
+  padding: calc(var(--header-h) + var(--safe-t) + 24px) max(var(--gutter), var(--safe-r) + 12px) calc(28px + var(--safe-b)) max(var(--gutter), var(--safe-l) + 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition: clip-path 0.8s var(--ease-out), visibility 0s linear 0.8s;
+}
+.is-menu-open .menu {
+  clip-path: inset(0 0 0 0);
+  visibility: visible;
+  transition: clip-path 0.8s var(--ease-out), visibility 0s;
+}
+.is-menu-open .header {
+  --h-bg: var(--field);
+  --h-fg: var(--on-field);
+  --h-muted: rgb(244 242 236 / 0.74);
+  --h-line: var(--field-line);
+}
+.menu__nav {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+.menu__nav a {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: baseline;
+  padding: 16px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.menu__folio {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--fg-muted);
+}
+.menu__label {
+  font: 400 clamp(30px, 8vw, 44px) / 1 var(--serif);
+  letter-spacing: -0.02em;
+}
+.menu__end {
+  display: grid;
+  gap: 16px;
+  padding-top: 32px;
+}
+.menu__issue {
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.js:not(.is-calm) .menu__nav a {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s var(--ease-out), transform 0.8s var(--ease-out);
+}
+.is-menu-open .menu__nav a {
+  opacity: 1 !important;
+  transform: none !important;
+}
+.is-menu-open .menu__nav a:nth-child(2) { transition-delay: 0.04s; }
+.is-menu-open .menu__nav a:nth-child(3) { transition-delay: 0.08s; }
+.is-menu-open .menu__nav a:nth-child(4) { transition-delay: 0.12s; }
+.is-menu-open .menu__nav a:nth-child(5) { transition-delay: 0.16s; }
+.is-menu-open .menu__nav a:nth-child(6) { transition-delay: 0.2s; }
+
+@media (max-width: 1000px) {
+  .header {
+    grid-template-columns: 1fr auto;
+  }
+  .header__nav,
+  .header__end > .header__sound,
+  .header__folio {
+    display: none;
+  }
+  .header__menu {
+    display: grid;
+  }
+}
+@media (max-width: 420px) {
+  .header__cta {
+    display: none;
+  }
+}
+@media (min-width: 1001px) {
+  .menu {
+    display: none;
+  }
+}
+
+/* entrance: the masthead comes down once the cover is there */
+.js:not(.is-calm):not(.is-ready) .header {
+  opacity: 0;
+  transform: translateY(-16px);
+}
