@@ -1044,11 +1044,15 @@
       clearTimeout(lining);
       lining = setTimeout(() => {
         lining = 0;
+        // (just turned on by a narrowing: as when turned on by hand, the follower keeps with the other from now on,
+        // not at a place it was being kept at)
+        const joining = quiet;
         quiet = false;
-        // (not one being kept at a place, which the other is kept with, nor one whose leader is still on its way)
+        // (otherwise not one being kept at a place, which the other is kept with, nor one whose leader is still on
+        // its way)
         const follower = otherOf(leader ?? left);
         const h = holds.get(follower);
-        if (h?.at && kept(h, follower.contentWindow)) return;
+        if (!joining && h?.at && kept(h, follower.contentWindow)) return;
         if (mode === "compare" && sync.checked && arrived.has(follower) && arrived.has(otherOf(follower))) hold(follower);
       }, SETTLING);
     };
