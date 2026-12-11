@@ -1,4 +1,142 @@
-<!-- placeholder: the colophon — replaced by the footer's own markup -->
+<!-- ── The colophon: the inside back cover. The almanac letter (four short letters a year, on the solstices and the
+     equinoxes), the masthead, the colophon and the credits; then, edge to edge, the magazine's name with the cover's
+     sky drifting in its letters, standing in a verge of grass that the wind moves, the pointer parts and a click sows
+     (js/footer.js). Everything here reads complete without scripts. ── -->
 <footer class="footer" id="colophon" data-module="footer" data-tone="field">
-  <div class="container"><p class="small">Fieldnote · Issue 14 · Weather</p></div>
+  <div class="container">
+    <header class="runhead"><span>Fieldnote · Issue 14</span><span>Colophon</span><span class="folio">Inside back cover</span></header>
+
+    <!-- the almanac letter: a form that sends nothing anywhere (a design study), and the dates it would come on -->
+    <div class="footer__letter">
+      <div class="footer__letter-main">
+        <p class="eyebrow">The almanac letter</p>
+        <h2 class="title-s footer__title" id="colophon-title" data-split>A letter when the season <em>turns.</em></h2>
+        <p class="footer__lede" data-reveal>Four short letters a year from the Old Station, on the solstices and the equinoxes, with the sky for the season: what will be up there, and when to go out and look. Nothing in between.</p>
+
+        <div class="footer__post" data-post>
+          <form class="footer__form" data-letter-form novalidate>
+            <label class="field__label footer__label" for="colophon-email">Your email address</label>
+            <div class="footer__row">
+              <span class="footer__line">
+                <input class="input footer__input" id="colophon-email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required placeholder="you@where-you-are" aria-describedby="colophon-error colophon-note" />
+                <i class="footer__pen" aria-hidden="true"></i>
+              </span>
+              <button class="btn btn--solid footer__send" type="submit" data-send data-magnetic="0.15"><span class="roll"><span data-send-text>Write to me</span><span aria-hidden="true" data-send-text>Write to me</span></span><svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+            </div>
+            <p class="field__error footer__error" id="colophon-error" aria-live="polite"></p>
+            <p class="footer__note" id="colophon-note">Four a year, and never anything else. Leave from the foot of any letter.</p>
+          </form>
+
+          <div class="footer__done" data-letter-done hidden>
+            <!-- the postmark the letter will carry: the Old Station, the day it leaves; the wavy lines are the wind -->
+            <svg class="footer__stamp" viewBox="0 0 220 120" aria-hidden="true" data-stamp>
+              <defs><path id="colophon-arc" d="M24 60a36 36 0 1 1 72 0a36 36 0 1 1-72 0"/></defs>
+              <g class="footer__stamp-mark">
+                <circle cx="60" cy="60" r="47"/>
+                <circle class="footer__stamp-in" cx="60" cy="60" r="28"/>
+                <text class="footer__stamp-ring"><textPath href="#colophon-arc" startOffset="0">The Old Station · 54.40 N · 0.95 W ·</textPath></text>
+                <text class="footer__stamp-day" x="60" y="57" text-anchor="middle" data-stamp-day>21 DEC</text>
+                <text class="footer__stamp-yr" x="60" y="71" text-anchor="middle" data-stamp-yr>2026</text>
+              </g>
+              <g class="footer__stamp-wind">
+                <path d="M112 38c12-5 24 5 36 0s24-5 36 0 18 4 30 0"/>
+                <path d="M110 52c12-5 24 5 36 0s24-5 36 0 18 4 30 0"/>
+                <path d="M110 66c12-5 24 5 36 0s24-5 36 0 18 4 30 0"/>
+                <path d="M110 80c12-5 24 5 36 0s24-5 36 0 18 4 30 0"/>
+                <path d="M112 94c12-5 24 5 36 0s24-5 36 0 18 4 30 0"/>
+              </g>
+            </svg>
+            <div class="footer__done-text">
+              <p class="footer__done-k" tabindex="-1" data-done-focus>Thank you.</p>
+              <p class="footer__done-p">You are on the list. The next letter leaves the Old Station on <strong data-next-long>the winter solstice, Monday 21 December 2026</strong>, with the sky until <span data-next-until>the spring equinox</span>.</p>
+              <p class="footer__done-small">A design study: nothing was sent, and nothing was kept.</p>
+              <button class="footer__again link" type="button" data-again>Use another address</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer__turns" data-turns>
+        <h3 class="footer__k" id="colophon-turns">The next four letters</h3>
+        <ol class="footer__sched" role="list" aria-labelledby="colophon-turns" data-sched>
+          <li class="footer__turn is-next">
+            <p class="footer__turn-tag"><span>Next</span><span class="footer__turn-in" data-in></span></p>
+            <p class="footer__turn-date"><time datetime="2026-12-21"><span class="footer__turn-wd">Monday</span> 21 December 2026</time></p>
+            <p class="footer__turn-what">The winter solstice, with the sky until the spring equinox.</p>
+          </li>
+          <li class="footer__turn"><time class="footer__turn-d" datetime="2027-03-20">20 Mar 2027</time><span class="footer__turn-n">Spring equinox</span></li>
+          <li class="footer__turn"><time class="footer__turn-d" datetime="2027-06-21">21 Jun 2027</time><span class="footer__turn-n">Summer solstice</span></li>
+          <li class="footer__turn"><time class="footer__turn-d" datetime="2027-09-23">23 Sep 2027</time><span class="footer__turn-n">Autumn equinox</span></li>
+        </ol>
+        <!-- how much of the season is gone: drawn once the date is known (scripts) -->
+        <div class="footer__season" data-season hidden>
+          <div class="footer__season-bar" aria-hidden="true"><i data-season-fill></i></div>
+          <p class="footer__season-k" data-season-text></p>
+        </div>
+      </div>
+    </div>
+
+    <hr class="rule rule--double footer__rule" />
+
+    <!-- the masthead, the colophon, the credits -->
+    <div class="footer__info" data-reveal-stagger="0.1">
+      <div class="footer__block footer__mast" data-reveal>
+        <h2 class="footer__k">Masthead</h2>
+        <dl class="footer__staff">
+          <div class="footer__staff-row"><dt>Editor</dt><dd>Ines Calloway</dd></div>
+          <div class="footer__staff-row"><dt>Art director</dt><dd>Pim Okonjo</dd></div>
+          <div class="footer__staff-row"><dt>Deputy editor</dt><dd>Ruth Abernethy</dd></div>
+          <div class="footer__staff-row"><dt>Photographer</dt><dd>Signe Haldorsen</dd></div>
+        </dl>
+        <div class="footer__with">
+          <p class="footer__with-k">with</p>
+          <ul class="footer__with-list" role="list">
+            <li>Dr Amelia Fenwick</li>
+            <li>Tomas Brandt</li>
+            <li>Juno Achebe</li>
+            <li>Odile Marchetti</li>
+            <li>Kofi Mensah-Hale</li>
+            <li>Wyn Price</li>
+            <li>Hal Pennington</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer__block footer__colo" data-reveal>
+        <h2 class="footer__k">Colophon</h2>
+        <p class="footer__colo-text">Set in <span class="footer__face footer__face--serif">Bodoni Moda</span> by Owen Earl, <span class="footer__face footer__face--sans">Mona Sans</span> and <span class="footer__face footer__face--mono">JetBrains Mono</span>. Printed on uncoated 120&nbsp;gsm paper with a 350&nbsp;gsm cover; 240&nbsp;×&nbsp;300&nbsp;mm; 176&nbsp;pages; sewn. Made at the Old Station, 54.40°&nbsp;N, 0.95°&nbsp;W. Published on the solstices and equinoxes since&nbsp;2023.</p>
+        <p class="footer__domain">fieldnote.press</p>
+      </div>
+
+      <div class="footer__block footer__credits" data-reveal>
+        <h2 class="footer__k">Credits</h2>
+        <p>The cover is <a class="link" href="https://burgisimon.github.io/lifelike-heroes/meadow.html" target="_blank" rel="noopener" data-cursor="Visit">Meadow, from Lifelike&nbsp;Heroes<span class="visually-hidden"> (opens in a new tab)</span></a>.</p>
+        <p>Sky, rust and grass textures from Poly Haven (CC0).</p>
+        <p>Fieldnote, its people, issues and prices are fictional. A design study.</p>
+      </div>
+    </div>
+
+    <div class="footer__bar">
+      <p class="footer__time" data-time hidden><span aria-hidden="true">It is <span class="footer__clock tnum" data-clock>00:00</span> where you are<span data-there></span>.</span><span class="visually-hidden" data-time-say></span></p>
+      <ul class="footer__links" role="list">
+        <li><a class="footer__link" href="#top"><span class="roll"><span>Back to the cover</span><span aria-hidden="true">Back to the cover</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg></a></li>
+        <li><a class="footer__link" href="../"><span class="roll"><span>More sites</span><span aria-hidden="true">More sites</span></span><svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- the verge: the name, its letters full of the cover's sky, standing in a strip of grass (canvas, js/footer.js) -->
+  <div class="footer__verge" data-verge>
+    <p class="footer__mark" data-mark aria-hidden="true">Fieldnote</p>
+    <p class="footer__cap"><span class="footer__cap-k">In the letters</span> the sky of the cover: 14 July 2026, 20:40<span class="footer__cap-wind"><span class="visually-hidden">, </span>wind west-south-west, force&nbsp;4</span></p>
+    <canvas class="footer__grass" data-grass data-cursor="Sow" aria-hidden="true"></canvas>
+    <i class="footer__probe" data-probe aria-hidden="true"></i>
+    <p class="visually-hidden">At the foot of the page the magazine&rsquo;s name stands in a strip of grass, moving in the wind. Click the grass, or use the button, to sow a flower in it.</p>
+    <div class="footer__acts" role="group" aria-label="The grass at the foot of the page">
+      <p class="footer__hint" aria-hidden="true"><span class="footer__hint--fine">Click the verge to sow</span><span class="footer__hint--touch">Tap the verge to sow</span></p>
+      <button class="tape-btn footer__act" type="button" data-sow>Sow a flower</button>
+      <button class="tape-btn footer__act" type="button" data-gust>Send a gust</button>
+    </div>
+    <p class="visually-hidden" data-verge-say aria-live="polite"></p>
+  </div>
 </footer>
