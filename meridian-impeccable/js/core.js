@@ -3,7 +3,6 @@
 export const html = document.documentElement;
 export const calm = html.classList.contains("is-calm"); // reduced motion (or ?reduced): no animation, all content shown
 export const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
-export const touch = !fine;
 // the room a classic scrollbar takes (0 for an overlay one), measured on a probe so an open modal cannot hide it: an
 // open modal keeps that room as padding (95-dialogs.css). Zooming changes it, and zooming fires resize.
 const measureBars = () => {
@@ -31,13 +30,52 @@ export const gsap = window.gsap || null;
 // and 250ms timer stop, and it is not handed out, so every section takes its resting path
 if (calm) window.ScrollTrigger?.disable?.();
 export const ScrollTrigger = (!calm && window.ScrollTrigger) || null;
-export const SplitText = window.SplitText || null;
 if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
-if (gsap && SplitText) gsap.registerPlugin(SplitText);
+// ScrollTrigger keeps a requestAnimationFrame of its own going for as long as it is enabled (its _rafBugFix, which
+// keeps scroll events on time for what it pins and scrubs). Parked on a paragraph, that loop only makes the browser
+// build and commit a frame nobody needs, every frame. Its frames are held unless the page has moved in the last moment
+// AND a pinned or scrubbed trigger is within a screen of the window; the first scroll, wheel, touch or key near one
+// lets it run again before that frame. Everything else about ScrollTrigger is untouched.
+if (ScrollTrigger) {
+  const native = window.requestAnimationFrame.bind(window);
+  let held = null;
+  let ranges = []; // each pinned or scrubbed trigger's run, widened by a screen either side
+  let movedAt = performance.now();
+  let y = 0; // the scroll as the last scroll event left it (no read of the layout from inside a frame)
+  const wanted = () => performance.now() - movedAt < 1200 && ranges.some(([a, b]) => y >= a && y <= b);
+  window.requestAnimationFrame = function requestAnimationFrame(cb) {
+    if (cb?.name === "_rafBugFix" && !wanted()) {
+      held = cb;
+      return 0;
+    }
+    return native(cb);
+  };
+  const resume = () => {
+    if (!held || !wanted()) return;
+    const cb = held;
+    held = null;
+    native(cb);
+  };
+  const moved = (e) => {
+    movedAt = performance.now();
+    if (e.type === "scroll" && (e.target === document || e.target === window)) y = scrollY;
+    resume();
+  };
+  for (const type of ["scroll", "wheel", "touchstart", "touchmove", "keydown", "pointerdown"])
+    addEventListener(type, moved, { passive: true, capture: true });
+  ScrollTrigger.addEventListener("refresh", () => {
+    const h = innerHeight;
+    ranges = ScrollTrigger.getAll()
+      .filter((t) => t.vars.pin || t.vars.scrub)
+      .map((t) => [t.start - h, t.end + h]);
+    y = scrollY;
+    movedAt = performance.now(); // a refresh can move pins: let the loop see it through
+    resume();
+  });
+}
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
-export const map = (v, a, b, c = 0, d = 1) => c + ((v - a) / (b - a)) * (d - c);
 export const smooth = (t) => t * t * (3 - 2 * t);
 /** Frame-rate independent easing toward a target: damp(current, target, 8, dt) */
 export const damp = (a, b, lambda, dt) => lerp(a, b, 1 - Math.exp(-lambda * dt));
@@ -159,10 +197,22 @@ export function landingY(el) {
   const max = Math.max(0, html.scrollHeight - innerHeight);
   return clamp(Math.round(el.getBoundingClientRect().top + scrollY - pad - margin), 0, max);
 }
+// Below the first screen, each section's module starts as the section comes near, or when the page is idle (main.js).
+// A jump to a place below a section that has not started waits for every section above it to start: a pin has made
+// its room, a set of tabs has closed up, and the landing is where it should be. upTo(el) is that wait (a promise), or
+// null when there is nothing to wait for.
+let ahead = null;
+export const startsUpTo = (fn) => (ahead = fn);
+export const upTo = (el) => (ahead && el instanceof Element ? ahead(el) : null);
+/** A moment when the page has nothing else to do (or after timeout ms at the latest). */
+export const idle = (timeout = 400) =>
+  new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout }) : setTimeout(r, 16)));
 /** Scroll to an element, a selector or a y position (glides with Lenis, jumps under reduced motion). An element lands
  *  where the browser would put it (landingY); offset moves that. */
 export function scrollTo(target, opts = {}) {
   const el = typeof target === "string" ? document.querySelector(target) : target;
+  const wait = upTo(el);
+  if (wait) return void wait.then(() => scrollTo(el, opts));
   const y = typeof target === "number" ? target : el instanceof Element ? landingY(el) : null;
   if (y == null) return;
   const top = Math.max(0, y + (opts.offset ?? 0));
@@ -187,27 +237,6 @@ export const resumeScroll = (by = "page") => {
   lenis?.start();
   html.classList.remove("is-held");
 };
-
-/** Split an element's text into lines (each wrapped in .split-line) and, optionally, words/chars.
- *  Returns the SplitText instance, or null without GSAP or under reduced motion. */
-export function split(el, type = "lines", opts = {}) {
-  if (!SplitText || calm) return null;
-  const s = new SplitText(el, { type, linesClass: "split-line", wordsClass: "word", charsClass: "char", ...opts });
-  el.classList.add("is-split");
-  return s;
-}
-
-/** Count a number up in an element's text (keeps any prefix/suffix in data attributes). */
-export function countUp(el, to, { duration = 1.6, decimals = 0, prefix = "", suffix = "", format = true } = {}) {
-  const fmt = (v) =>
-    prefix + (format ? v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : v.toFixed(decimals)) + suffix;
-  if (calm || !gsap) {
-    el.textContent = fmt(to);
-    return;
-  }
-  const o = { v: 0 };
-  gsap.to(o, { v: to, duration, ease: "power3.out", onUpdate: () => (el.textContent = fmt(o.v)) });
-}
 
 /** Run a section module safely: one broken module never takes the page down. */
 export async function run(name, root) {
@@ -279,8 +308,8 @@ function remember() {
   if (!hit?.inside) return (mark = null);
   // and inside it, the smallest block across the line: how far through it the line is. Between two blocks (the gap
   // in a list), the nearer one, and how far the line is from its top.
-  // Not into a title's lines: they are put back together once it has come in. The way down is kept too, each block
-  // with how far through it the line is, for when the smallest is gone or hidden at another width.
+  // Not into a title: its words are the smallest block worth keeping. The way down is kept too, each block with how
+  // far through it the line is, for when the smallest is gone or hidden at another width.
   const up = [];
   let el = hit.el;
   let inside = true;

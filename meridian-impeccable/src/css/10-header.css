@@ -97,9 +97,18 @@
 .header__logo .logo__word {
   font-size: 26px;
 }
+/* (the links take a second row before Get a ticket is pushed off the edge or squeezed inside its pill: only a reader's
+   own text spacing between 900 and 1100px needs it; at the page's spacing they fit on one row) */
 .header__nav {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 4px;
+}
+@media (min-width: 901px) {
+  .header__cta {
+    flex-shrink: 0;
+  }
 }
 .header__nav a {
   position: relative;
@@ -143,6 +152,8 @@
 }
 .header__menu {
   display: none;
+  /* (it stays a whole 40px circle, however short of room the bar runs: Get a ticket wraps first) */
+  flex: none;
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -300,15 +311,33 @@
   }
   .no-js .header__signin {
     display: block;
-    white-space: nowrap;
   }
   .header__end {
     gap: 10px;
   }
 }
-@media (max-width: 380px) {
+/* the bar never runs past the page: when its labels need more room than the phone has (a reader's own text spacing,
+   the narrowest phones), Get a ticket and Sign in take a second line in a taller pill instead of pushing the menu
+   button off the edge. Where they fit, which is everywhere at the page's own spacing, nothing changes. */
+@media (max-width: 900px) {
   .header__cta {
-    padding: 0 12px;
+    height: auto;
+    min-height: var(--h);
+    padding-block: 3px;
+  }
+  .header__cta,
+  .no-js .header__signin {
+    white-space: normal;
+    text-align: center;
+  }
+}
+@media (max-width: 380px) {
+  /* (the least room the wordmark keeps from the buttons: with room to spare it changes nothing) */
+  .header__inner {
+    gap: 10px;
+  }
+  .header__cta {
+    padding-inline: 12px;
   }
   .header__logo .logo__word {
     font-size: 23px;
@@ -317,19 +346,20 @@
     gap: 8px;
   }
 }
-/* without scripts the bar also carries Sign in: on the narrowest phones it draws in a little more to fit */
+/* on the narrowest phones the wordmark draws in a little more, so the bar fits on one line at the page's spacing */
 @media (max-width: 340px) {
   .no-js .header__end {
     gap: 6px;
   }
-  .no-js .header__logo .logo__word {
+  .header__logo .logo__word {
     font-size: 21px;
   }
 }
 
 /* on touch, the small controls in the bar take a 44px target without changing how they look: the round menu button
-   gets an invisible pad round it, and Get a ticket (whose ink is clipped to its pill) a clear band above and below
-   its 38px pill */
+   and Sign in get an invisible pad round them, and so does Get a ticket, through the pseudo-element that carries its
+   sepia tide on a mouse (a tide that never rises on touch): it stays clear, 3px past the pill above and below, and
+   the pill keeps its own ink and shadow */
 @media (pointer: coarse) {
   .header__menu {
     position: relative;
@@ -341,9 +371,13 @@
     border-radius: 50%;
   }
   .header__cta {
-    --h: 44px;
-    border-block: 3px solid transparent;
-    background-clip: padding-box;
+    overflow: visible;
+  }
+  .header__cta::before {
+    inset: -3px 0;
+    background: none;
+    transform: none;
+    transition: none;
   }
   .header__signin {
     position: relative;
@@ -352,5 +386,20 @@
     content: "";
     position: absolute;
     inset: -3px -6px;
+  }
+  /* the section links on a touch screen wide enough to show them (a tablet held landscape) */
+  .header__nav a::before {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+  /* the way home is a 26px line of type: its pad reaches 44px, still inside the bar */
+  .header__logo {
+    position: relative;
+  }
+  .header__logo::before {
+    content: "";
+    position: absolute;
+    inset: -9px -6px;
   }
 }

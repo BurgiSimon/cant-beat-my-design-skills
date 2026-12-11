@@ -77,11 +77,11 @@
   padding-left: 14px;
   border-left: 1px dotted var(--line-strong);
 }
+/* the terms in the sans label, the values in the serif: a fact sheet, not a printed code */
 .depot__facts dt {
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
   color: var(--muted);
 }
 .depot__facts dd {
@@ -332,7 +332,7 @@
   flex-wrap: wrap;
   gap: 8px;
   font-size: 12px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -449,12 +449,15 @@
   border-radius: 50%;
   background: var(--paper-2);
   color: var(--ink);
-  font-size: 24px;
-  line-height: 1;
   cursor: pointer;
   transition:
     background-color var(--dur) var(--ease-out),
     rotate 0.5s var(--ease-out);
+}
+/* the slips' drawn X, at the drawer's scale */
+.reader__close svg {
+  width: 20px;
+  height: 20px;
 }
 .reader__close:hover {
   background: var(--paper-3);
@@ -466,7 +469,7 @@
 }
 .reader__meta {
   font-size: 12px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia-2);
 }
@@ -562,6 +565,7 @@
 .telegram {
   position: relative;
   scroll-margin-top: 16px;
+  container: telegram / inline-size;
 }
 .telegram__form,
 .telegram__slip {
@@ -586,13 +590,40 @@
   border-bottom: 3px double var(--sepia-3);
 }
 .telegram__co {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sepia);
 }
-.telegram__co span {
+/* the company and the form are two pieces. Where the form wraps to a line of its own, the dot between them stays out
+   of sight: each piece carries its dot before it, and the row sits 1.6em to the left inside a box that clips, so the
+   dot that starts a line falls outside it (the box clips nothing else). The form never breaks inside; the company
+   breaks only between its words where the head is too narrow for it, never inside "Telegraph Co." (a no-break space),
+   and its second line starts under its first word, not under the dot */
+.telegram__co {
+  overflow: hidden;
+}
+.telegram__segs {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -1.6em;
+}
+.telegram__segs > span {
+  padding-left: 1.6em;
+  text-indent: -1.6em;
+}
+.telegram__segs > span::before {
+  content: "·";
+  display: inline-block;
+  width: 1.6em;
+  text-indent: 0;
+  text-align: center;
+  font-weight: 500;
+  color: var(--sepia-2);
+}
+.telegram__segs > span + span {
+  white-space: nowrap;
   font-weight: 500;
   color: var(--sepia-2);
 }
@@ -640,7 +671,7 @@
   right: 10px;
   top: 0;
   font-size: 12px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -648,11 +679,11 @@
   position: relative;
   min-height: 44px;
   margin: -4px 0 0;
-  padding: 12px 14px 12px 82px;
+  padding: 12px 14px 12px 94px;
   background: var(--paper);
   box-shadow:
     0 1px 0 var(--line),
-    0 4px 10px -6px rgba(46, 26, 14, 0.25);
+    0 4px 10px -6px rgb(var(--sepia-ink-rgb) / 0.25);
   rotate: -0.4deg;
   font-size: 12.5px;
   font-weight: 500;
@@ -680,6 +711,7 @@
   right: -4px;
   rotate: 180deg;
 }
+/* "As sent" sits in the tape's left margin (the preview's 94px), about 20px clear of the message beside it */
 .telegram__preview-label {
   position: absolute;
   left: 14px;
@@ -779,7 +811,7 @@
   background: var(--paper);
   box-shadow:
     0 1px 0 var(--line),
-    0 4px 10px -6px rgba(46, 26, 14, 0.25);
+    0 4px 10px -6px rgb(var(--sepia-ink-rgb) / 0.25);
   rotate: 0.3deg;
   font-size: 13px;
   font-weight: 500;
@@ -839,8 +871,6 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
   rotate: -9deg;
-  opacity: 0.85;
-  filter: url(#stamp-ink);
   pointer-events: none;
 }
 .telegram__stamp-date {
@@ -853,11 +883,11 @@
   scale: 1.8;
 }
 .js:not(.is-calm) .telegram__slip.is-stamped .telegram__stamp {
-  opacity: 0.85;
+  opacity: 1;
   scale: 1;
   transition:
-    scale 0.3s cubic-bezier(0.5, 0, 0.75, 0),
-    opacity 0.16s linear;
+    scale var(--dur) cubic-bezier(0.5, 0, 0.75, 0),
+    opacity var(--dur-fast) linear;
 }
 .telegram__thanks {
   max-width: 40ch;
@@ -867,6 +897,17 @@
 }
 
 /* ── narrower ── */
+/* a narrow slip (the two-column contact between about 861 and 1010px) is too narrow for the thanks beside the stamp:
+   it stacks as a phone's does, the stamp on a row of its own under the taped message */
+@container telegram (max-width: 460px) {
+  .telegram__slip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "meta" "text" "stamp" "thanks" "again";
+  }
+  .telegram__stamp {
+    margin: -6px 6px -8px 0;
+  }
+}
 .depot__facts > div:nth-child(3) {
   padding-left: 0;
   border-left: 0;

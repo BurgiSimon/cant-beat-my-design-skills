@@ -111,7 +111,7 @@ p {
   z-index: 200;
   padding: 10px 16px;
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   border-radius: var(--r-sm);
   font-size: 14px;
   transform: translateY(-160%);
@@ -171,7 +171,8 @@ p {
   font-optical-sizing: auto;
 }
 .display {
-  font-size: clamp(48px, 8.4vw, 116px);
+  /* the display ceiling, 6rem: the headline leaves the first screen to the board it introduces */
+  font-size: clamp(48px, 6.6vw, 96px);
   line-height: 0.96;
   letter-spacing: -0.032em;
 }
@@ -221,40 +222,6 @@ p {
 .tnum {
   font-variant-numeric: tabular-nums;
 }
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--sepia-2);
-}
-/* a pair of rails with sleepers: the eyebrow's motif */
-.eyebrow::before {
-  content: "";
-  width: 22px;
-  height: 7px;
-  flex: none;
-  background:
-    linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
-    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
-    repeating-linear-gradient(90deg, var(--sepia-3) 0 1.25px, transparent 1.25px 5px);
-}
-.section-head--center .eyebrow::after {
-  content: "";
-  width: 22px;
-  height: 7px;
-  flex: none;
-  background: inherit;
-  background:
-    linear-gradient(var(--sepia-2), var(--sepia-2)) top / 100% 1.25px no-repeat,
-    linear-gradient(var(--sepia-2), var(--sepia-2)) bottom / 100% 1.25px no-repeat,
-    repeating-linear-gradient(90deg, var(--sepia-3) 0 1.25px, transparent 1.25px 5px);
-}
-
 /* ── the logo: the wheel and the word ── */
 .logo {
   display: inline-flex;
@@ -292,7 +259,7 @@ p {
   gap: 10px;
   height: var(--h);
   padding: 0 22px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 15px;
   font-weight: 500;
   letter-spacing: -0.005em;
@@ -307,8 +274,8 @@ p {
 }
 .btn--ink {
   background: var(--ink);
-  color: #fff;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 8px 20px -10px rgba(46, 26, 14, 0.6);
+  color: var(--paper);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 8px 20px -10px rgb(var(--sepia-ink-rgb) / 0.6);
 }
 /* a sepia tide rises inside on hover */
 .btn--ink::before {
@@ -331,10 +298,6 @@ p {
 }
 .btn--line:hover {
   box-shadow: inset 0 0 0 1px var(--ink);
-}
-.btn--paper {
-  background: var(--paper);
-  color: var(--ink);
 }
 .btn--lg {
   --h: 54px;
@@ -416,6 +379,61 @@ p {
   background-position: 100% 100%;
 }
 
+/* Pause: the one control that holds a moving part of the page still (the departures board, the crew names) until it
+   is pressed again. Its label says what a press will do (Pause, then Resume) and its name says it whole ("Pause the
+   departures board", "Resume the crew names"), so it carries no pressed state besides. A pill with a 1px ring, in mono
+   caps at 12px; each surface inks it through the --hold-* properties. On touch, a 44px target without changing how it
+   looks. */
+.hold {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hold-ink, var(--muted));
+  box-shadow: inset 0 0 0 1px var(--hold-ring, var(--line-strong));
+  transition:
+    color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+.hold:hover,
+.hold.is-held {
+  color: var(--hold-ink-on, var(--ink));
+  box-shadow: inset 0 0 0 1px var(--hold-ring-on, var(--ink));
+}
+.hold[hidden] {
+  display: none;
+}
+.hold__icon {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  fill: currentColor;
+}
+.hold__play,
+.hold.is-held .hold__pause {
+  display: none;
+}
+.hold.is-held .hold__play {
+  display: inline;
+}
+@media (pointer: coarse) {
+  .hold::before {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+    border-radius: var(--r-pill);
+  }
+}
+
 /* ── small parts ── */
 .chip {
   display: inline-flex;
@@ -423,7 +441,7 @@ p {
   gap: 8px;
   height: 30px;
   padding: 0 12px 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--paper);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   font-size: 13px;
@@ -447,7 +465,7 @@ p {
   position: absolute;
   inset: -8px;
   border-radius: 50%;
-  background: rgba(194, 65, 43, 0.45);
+  background: rgb(var(--signal-rgb) / 0.45);
   opacity: 0;
   pointer-events: none;
   animation: live 2.4s var(--ease-out) infinite;
@@ -476,25 +494,12 @@ p {
 }
 @keyframes live-ring {
   0% {
-    box-shadow: 0 0 0 0 rgba(194, 65, 43, 0.45);
+    box-shadow: 0 0 0 0 rgb(var(--signal-rgb) / 0.45);
   }
   70%,
   100% {
-    box-shadow: 0 0 0 8px rgba(194, 65, 43, 0);
+    box-shadow: 0 0 0 8px rgb(var(--signal-rgb) / 0);
   }
-}
-.kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 5px;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 0 var(--line-strong);
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--ink-2);
 }
 .card {
   background: var(--paper);
@@ -546,7 +551,7 @@ textarea.input {
 }
 /* still in the wrong, but plainly the one with focus: a firmer rule and a halo in the error's red */
 .input[aria-invalid="true"]:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--signal), 0 0 0 4px rgba(194, 65, 43, 0.22);
+  box-shadow: inset 0 0 0 2px var(--signal), 0 0 0 4px rgb(var(--signal-rgb) / 0.22);
 }
 .field__error {
   min-height: 18px;
@@ -569,11 +574,6 @@ textarea.input {
 .js:not(.is-calm) [data-reveal].is-in {
   opacity: 1;
   transform: none;
-}
-.split-line {
-  overflow: hidden;
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
 }
 
 /* ── the cursor (fine pointers only): a dot on the pointer, and where a click does something particular, a label that
@@ -607,9 +607,9 @@ textarea.input {
 .cursor__label {
   margin: 24px 0 0 20px;
   padding: 5px 10px 4px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 500;

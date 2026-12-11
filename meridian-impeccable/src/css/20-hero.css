@@ -4,7 +4,7 @@
 
 .hero {
   position: relative;
-  padding-top: calc(var(--header-h) + clamp(48px, 9vh, 104px));
+  padding-top: calc(var(--header-h) + clamp(24px, 4vh, 64px));
   padding-bottom: clamp(72px, 9vw, 128px);
   overflow: clip;
   isolation: isolate;
@@ -67,31 +67,39 @@
 /* ── the canopy: a full-bleed girder in Engraving Ink, its nameplate lettered with the release ── */
 .hero__canopy {
   position: relative;
-  margin-top: clamp(56px, 8vw, 96px);
-  color: var(--engrave, #43291a);
+  margin-top: clamp(32px, 6vw, 88px);
+  color: var(--engrave);
 }
 .hero__girder {
   width: 100%;
   height: 106px;
 }
-/* lettered on the plate the girder carries (drawn at 272 x 32 in the svg, centred under the headline) */
+/* the nameplate bolted across the girder's lattice (24.5px to 62.5px down the drawing): lettered, not printed, so in
+   the compositor's serif capitals, on a plate sized by its lettering. The plate is engraved like the girder (a ruled
+   frame, a bolt in each corner, its thickness and shade), as a border image whose corners keep their bolts while its
+   edges stretch with the words; a reader's own text spacing may wrap them, and the plate grows round them. */
 .hero__notice {
   position: absolute;
-  left: 50%;
-  top: 27.5px;
-  width: 266px;
-  height: 32px;
-  margin-left: -134px;
-  display: grid;
-  place-items: center;
-  font-family: var(--mono);
+  inset: 24.5px var(--gutter) auto;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hero__plate {
+  max-width: 100%;
+  padding: 8px 22px 10px 20px;
+  border: 0 solid;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='34' viewBox='0 0 44 34'%3E%3Cpath d='M1.8 31.5h41.7v2h-41.7Z' fill='%2343291a' fill-opacity='0.28'/%3E%3Cpath d='M0.6 0.6h40.7v30.9h-40.7Z' fill='%23fff'/%3E%3Cpath d='M0.6 0.6h40.7v30.9h-40.7Z' fill='none' stroke='%2343291a' stroke-width='1.1'/%3E%3Cpath d='M41.8 2h2.2v30.7h-2.2Z' fill='%2343291a'/%3E%3Cpath d='M4.1 4.1h33.7v23.9h-33.7Z' fill='none' stroke='%2343291a' stroke-opacity='0.75' stroke-width='0.7'/%3E%3Cpath d='M8.6 7A1.6 1.6 0 0 1 5.4 7A1.6 1.6 0 0 1 8.6 7' fill='%23fff'/%3E%3Cpath d='M8.6 7A1.6 1.6 0 0 1 5.4 7A1.6 1.6 0 0 1 8.6 7' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M36.5 7A1.6 1.6 0 0 1 33.3 7A1.6 1.6 0 0 1 36.5 7' fill='%23fff'/%3E%3Cpath d='M36.5 7A1.6 1.6 0 0 1 33.3 7A1.6 1.6 0 0 1 36.5 7' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M8.6 25A1.6 1.6 0 0 1 5.4 25A1.6 1.6 0 0 1 8.6 25' fill='%23fff'/%3E%3Cpath d='M8.6 25A1.6 1.6 0 0 1 5.4 25A1.6 1.6 0 0 1 8.6 25' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M36.5 25A1.6 1.6 0 0 1 33.3 25A1.6 1.6 0 0 1 36.5 25' fill='%23fff'/%3E%3Cpath d='M36.5 25A1.6 1.6 0 0 1 33.3 25A1.6 1.6 0 0 1 36.5 25' fill='none' stroke='%2343291a' stroke-width='0.8'/%3E%3Cpath d='M34.9 25h0M7 25h0M34.9 7h0M7 7h0' fill='none' stroke='%2343291a' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") /*PLATE*/ 12 fill / 12px / 0 stretch;
+  font-family: var(--serif);
   font-size: 12px;
   font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.12em;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  text-align: center;
+  text-wrap: balance;
   color: var(--sepia-ink);
-  white-space: nowrap;
 }
 
 /* ── the departures board ── */
@@ -121,7 +129,7 @@
   left: 22px;
   width: 16px;
   height: 78px;
-  color: var(--engrave, #43291a);
+  color: var(--engrave);
   pointer-events: none;
 }
 .board__hanger--r {
@@ -148,7 +156,7 @@
   width: max-content;
   max-width: 100%;
   padding: 22px var(--pad) 0;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background:
     radial-gradient(120% 80% at 50% 0%, rgba(255, 220, 170, 0.06), transparent 60%),
     linear-gradient(var(--board-2), var(--board));
@@ -156,10 +164,10 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 240, 220, 0.08),
     inset 0 0 0 1px rgba(255, 240, 220, 0.04),
-    0 2px 4px rgba(46, 26, 14, 0.2),
-    0 30px 60px -20px rgba(46, 26, 14, 0.45),
+    0 2px 4px rgb(var(--sepia-ink-rgb) / 0.2),
+    0 30px 60px -20px rgb(var(--sepia-ink-rgb) / 0.45),
     /* the long drop ends short of the caption, so it reads on paper rather than in the board's shade */
-    0 40px 64px -32px rgba(46, 26, 14, 0.28);
+    0 40px 64px -32px rgb(var(--sepia-ink-rgb) / 0.28);
   transform-origin: 50% 0;
   transition:
     opacity 1.1s var(--ease-out) 0.35s,
@@ -184,7 +192,7 @@
   justify-content: space-between;
   gap: 10px 24px;
   padding: 0 2px 16px;
-  border-bottom: 1px solid rgba(243, 232, 210, 0.1);
+  border-bottom: 1px solid rgb(var(--flap-rgb) / 0.1);
 }
 .board__title {
   display: flex;
@@ -230,63 +238,22 @@
   visibility: hidden;
 }
 /* Pause: holds the whole board (its rows, the ticker, the flaps and the seconds) until pressed again, for this visit;
-   shown by hero.js, which runs the board (with nothing running there is nothing to hold) */
+   shown by hero.js, which runs the board (with nothing running there is nothing to hold). The control is the page's
+   one Pause (.hold, 01-base.css), inked for the board: flap lettering on a faint ring, and its focus ring in Lamp
+   Amber, as the board's table has it (the page's sepia ring would not show on Board Black). */
 .board__hold {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 26px;
   margin-left: auto;
-  padding: 3px 11px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--flap-dim);
-  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.16);
-  transition:
-    color var(--dur) var(--ease-out),
-    box-shadow var(--dur) var(--ease-out);
-}
-.board__hold:hover,
-.board__hold[aria-pressed="true"] {
-  color: var(--flap);
-  box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.42);
+  --hold-ink: var(--flap-dim);
+  --hold-ring: rgb(var(--flap-rgb) / 0.16);
+  --hold-ink-on: var(--flap);
+  --hold-ring-on: rgb(var(--flap-rgb) / 0.42);
 }
 .board__hold:focus-visible {
-  outline: 2px solid var(--amber);
-  outline-offset: 3px;
-}
-.board__hold[hidden] {
-  display: none;
-}
-.board__hold-icon {
-  width: 10px;
-  height: 10px;
-  fill: currentColor;
-}
-.board__hold-run,
-.board__hold[aria-pressed="true"] .board__hold-pause {
-  display: none;
-}
-.board__hold[aria-pressed="true"] .board__hold-run {
-  display: inline;
-}
-/* on touch, a 44px target round the small pill, without changing how it looks */
-@media (pointer: coarse) {
-  .board__hold::before {
-    content: "";
-    position: absolute;
-    inset: -9px -4px;
-    border-radius: 999px;
-  }
+  outline-color: var(--amber);
 }
 .board__table {
   padding: 14px 0 6px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 .board__table:focus-visible {
   outline: 2px solid var(--amber);
@@ -343,16 +310,16 @@
   --flap-ink: #d9c8ac;
 }
 .board__row[data-status="ontime"] .board__rem {
-  --flap-ink: #a9dcb5;
-  color: #a9dcb5;
+  --flap-ink: var(--go-board);
+  color: var(--go-board);
 }
 .board__row[data-status="boarding"] .board__rem {
   --flap-ink: var(--amber);
   color: var(--amber);
 }
 .board__row[data-status="delayed"] .board__rem {
-  --flap-ink: #ff9a82;
-  color: #ff9a82;
+  --flap-ink: var(--signal-board);
+  color: var(--signal-board);
 }
 /* a shipped row dims, but still reads at 4.5:1 on the lightest part of its cards */
 .board__row[data-status="shipped"] {
@@ -360,8 +327,8 @@
   color: #9d8d78;
 }
 .board__row[data-status="shipped"] .board__rem {
-  --flap-ink: #a9dcb5;
-  color: #a9dcb5;
+  --flap-ink: var(--go-board);
+  color: var(--go-board);
 }
 /* the boarding row's remark breathes (longhands, so the pauses below keep their hold) */
 .js:not(.is-calm) .board__row[data-status="boarding"] .board__rem .flap__row {
@@ -401,7 +368,7 @@
   gap: 14px;
   margin: 8px calc(-1 * var(--pad)) 0;
   padding: 11px var(--pad) 12px;
-  border-top: 1px solid rgba(243, 232, 210, 0.08);
+  border-top: 1px solid rgb(var(--flap-rgb) / 0.08);
   background: rgba(0, 0, 0, 0.18);
   border-radius: 0 0 14px 14px;
 }
@@ -464,6 +431,11 @@
 .hero__caption-hint {
   color: var(--muted);
 }
+/* the lamps' key, under the caption while the board shows lamps for its remarks (a narrow board, below): each lamp in
+   a small housing of Board Black, lit as the board lights it, so the board's palette stays on a piece of the board */
+.hero__key {
+  display: none;
+}
 
 /* the layouts, by the room the stage has: five columns; four (the line goes); then time and destination, with the
    status as a lamp. A column with no room is only visually hidden: it stays in the table. */
@@ -515,7 +487,7 @@
     margin-top: -3.5px;
     opacity: 1;
     scale: 1;
-    box-shadow: inset 0 0 0 1.5px #a9dcb5;
+    box-shadow: inset 0 0 0 1.5px var(--go-board);
     background: none;
     transition: none;
   }
@@ -537,7 +509,7 @@
     margin-top: -1px;
     border-radius: 1px;
     box-shadow: none;
-    background: #ff9a82;
+    background: var(--signal-board);
   }
   .board__row[data-status="shipped"]::before {
     left: 2px;
@@ -564,10 +536,131 @@
   .board__clock {
     --flap-h: 24px;
   }
+  .hero__key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 16px;
+    margin-top: 12px;
+    color: var(--muted);
+    line-height: 20px;
+  }
+  .hero__key-item {
+    position: relative;
+    padding-left: 20px;
+  }
+  .hero__key-item::before,
+  .hero__key-item::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+  }
+  .hero__key-item::before {
+    left: 0;
+    width: 14px;
+    height: 14px;
+    margin-top: -7px;
+    border-radius: 50%;
+    background: var(--board);
+  }
+  .hero__key-item::after {
+    left: 3.5px;
+    width: 7px;
+    height: 7px;
+    margin-top: -3.5px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--go-board);
+  }
+  .hero__key-item[data-status="boarding"]::after {
+    box-shadow: none;
+    background: var(--amber);
+  }
+  .hero__key-item[data-status="delayed"]::after {
+    height: 2px;
+    margin-top: -1px;
+    border-radius: 1px;
+    box-shadow: none;
+    background: var(--signal-board);
+  }
+  .hero__key-item[data-status="shipped"]::after {
+    left: 5.5px;
+    width: 3px;
+    height: 7px;
+    margin-top: -5px;
+    border-radius: 0;
+    box-shadow: none;
+    border: solid #a59682;
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+  }
+}
+/* a laptop's short screen: the rhythm above the board tightens, so the board's head and its first departures are on
+   the first screen with the headline (at 1440x900 four rows show). Below 800px of height the headline steps down with
+   the height too: at 1280x720 a full-size headline would leave no room for the board at all. */
+@media (min-width: 900px) and (max-height: 960px) {
+  .hero {
+    padding-top: calc(var(--header-h) + clamp(16px, 2.4vh, 40px));
+  }
+  .hero__lede {
+    margin-top: 16px;
+  }
+  .hero__actions {
+    margin-top: 22px;
+  }
+  .hero__note {
+    margin-top: 10px;
+  }
+  .hero__canopy {
+    margin-top: clamp(16px, 2.4vh, 48px);
+  }
+}
+@media (min-width: 900px) and (max-height: 800px) {
+  .hero {
+    padding-top: calc(var(--header-h) + clamp(16px, 3.2vh, 64px));
+  }
+  .hero__title {
+    font-size: clamp(48px, min(6.6vw, 10vh), 96px);
+  }
+  .hero__lede {
+    margin-top: 16px;
+  }
+  .hero__actions {
+    margin-top: 22px;
+  }
+  .hero__note {
+    margin-top: 10px;
+  }
+  .hero__canopy {
+    margin-top: clamp(20px, 3.2vh, 56px);
+  }
+}
+@media (min-width: 900px) and (max-height: 740px) {
+  .hero {
+    padding-top: calc(var(--header-h) + clamp(12px, 2.2vh, 64px));
+  }
+  .hero__actions {
+    margin-top: 20px;
+  }
+  .hero__note {
+    margin-top: 8px;
+  }
+  .hero__canopy {
+    margin-top: 16px;
+  }
 }
 @media (max-width: 560px) {
   .hero__title {
     max-width: none;
+  }
+  /* a phone's first screen: the column closes up so the board's head and its first departures show under the note */
+  .hero__lede {
+    margin-top: 18px;
+  }
+  .hero__actions {
+    margin-top: 24px;
+  }
+  .hero__note {
+    margin-top: 12px;
   }
   .hero__actions .btn {
     width: 100%;

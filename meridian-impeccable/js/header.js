@@ -1,6 +1,6 @@
 // Header: paper and a hairline once the page moves, tucked away while reading down (back on the way up), the current
 // section marked in the nav, an engine that runs a rail the length of the page, and the menu under 900px.
-import { $, $$, calm, ScrollTrigger, on, stopScroll, resumeScroll } from "./core.js";
+import { $, $$, calm, on, stopScroll, resumeScroll } from "./core.js";
 
 export default function init() {
   const header = $("[data-header]");
@@ -13,22 +13,47 @@ export default function init() {
   let engaged = false;
   for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => (engaged = true), { once: true, passive: true });
 
+  // one frame per burst of scrolling: everything is read first, then only what changed is written. The page's height
+  // and the header's are kept, not read each frame; a ResizeObserver on the body (the pin's spacer, a late font, an
+  // opened comparison) and a resize keep them true.
   const foot = document.querySelector(".footer");
+  const html = document.documentElement;
+  let max = 0;
+  let headerH = 0;
+  const measure = () => {
+    max = html.scrollHeight - innerHeight;
+    headerH = header.offsetHeight;
+  };
+  measure();
+  const shown = { scrolled: null, tucked: null, aside: null, progress: "" };
+  const write = (key, cls, on) => {
+    if (shown[key] === on) return;
+    shown[key] = on;
+    header.classList.toggle(cls, on);
+  };
   const update = () => {
+    queued = false;
+    // reads
     const y = scrollY;
-    header.classList.toggle("is-scrolled", y > 24);
-    const max = document.documentElement.scrollHeight - innerHeight;
-    header.style.setProperty("--progress", max > 0 ? Math.min(1, y / max).toFixed(4) : "0");
+    const menu = html.classList.contains("has-menu");
+    const focusInside = header.contains(document.activeElement);
+    const footTop = calm && foot ? foot.getBoundingClientRect().top : Infinity;
+    // writes
+    write("scrolled", "is-scrolled", y > 24);
+    const progress = max > 0 ? Math.min(1, y / max).toFixed(4) : "0";
+    if (progress !== shown.progress) {
+      shown.progress = progress;
+      header.style.setProperty("--progress", progress);
+    }
     const dy = y - lastY;
     lastY = y;
-    if (document.documentElement.classList.contains("has-menu")) return;
+    if (menu) return;
     if (calm) {
       // no tucking on the way down, but at the foot the header steps aside: where the footer is taller than the
       // screen under the header, its top row (the wordmark, the column heads) would otherwise sit under it for good
-      const atFoot = !!foot && foot.getBoundingClientRect().top < header.offsetHeight;
-      const aside = atFoot && !header.contains(document.activeElement);
-      header.classList.toggle("is-tucked", aside);
-      header.classList.toggle("is-aside", aside);
+      const aside = footTop < headerH && !focusInside;
+      write("tucked", "is-tucked", aside);
+      write("aside", "is-aside", aside);
       return;
     }
     if (Math.abs(dy) > innerHeight) {
@@ -43,48 +68,62 @@ export default function init() {
       travel += Math.abs(dy);
     }
     if (y < innerHeight * 0.6 || (dir < 0 && travel > 10)) tucked = false;
-    else if (engaged && dir > 0 && travel > 24 && !header.contains(document.activeElement)) tucked = true;
-    header.classList.toggle("is-tucked", tucked);
+    else if (engaged && dir > 0 && travel > 24 && !focusInside) tucked = true;
+    write("tucked", "is-tucked", tucked);
+  };
+  let queued = false;
+  const schedule = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(update);
   };
   update();
-  addEventListener("scroll", update, { passive: true });
-  addEventListener("resize", update);
+  addEventListener("scroll", schedule, { passive: true });
+  addEventListener("resize", () => (measure(), schedule()));
+  if ("ResizeObserver" in window) new ResizeObserver(() => (measure(), schedule())).observe(document.body);
   header.addEventListener("focusin", () => {
     tucked = false;
-    header.classList.remove("is-tucked", "is-aside");
+    write("tucked", "is-tucked", false);
+    write("aside", "is-aside", false);
   });
   // focus leaving the header at the foot (a click on the page, Tab out) lets it step aside again, scroll or no scroll
-  header.addEventListener("focusout", () => requestAnimationFrame(update));
+  header.addEventListener("focusout", schedule);
   on("scroll:jump", () => {
     lastY = scrollY;
     dir = 0;
     travel = 0;
   });
 
-  // the section in view marks its link
+  // the section in view marks its link: the one that crosses a line 35% down the screen, watched by an
+  // IntersectionObserver (no reads on scroll), and the links are touched only when that section changes
   const targets = links.map((a) => document.getElementById(a.dataset.nav)).filter(Boolean);
-  const check = () => {
-    const probe = innerHeight * 0.35;
-    let current = null;
-    for (const s of targets) {
-      const r = s.getBoundingClientRect();
-      if (r.top <= probe && r.bottom > probe) current = s.id;
-    }
+  const crossing = new Set();
+  let current;
+  const mark = () => {
+    let next = null;
+    for (const s of targets) if (crossing.has(s)) next = s.id; // the last in the page's order, as before
+    if (next === current) return;
+    current = next;
     for (const a of links) {
       if (a.dataset.nav === current) a.setAttribute("aria-current", "true");
       else a.removeAttribute("aria-current");
     }
   };
-  check();
-  addEventListener("scroll", check, { passive: true });
-  addEventListener("resize", check);
-  ScrollTrigger?.addEventListener?.("refresh", check);
+  if ("IntersectionObserver" in window && targets.length) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) e.isIntersecting ? crossing.add(e.target) : crossing.delete(e.target);
+        mark();
+      },
+      { rootMargin: "-35% 0px -64% 0px" },
+    );
+    for (const s of targets) io.observe(s);
+  }
 
   // ── the menu ──
   const button = $("[data-menu]", header);
   const panel = $("[data-menu-panel]");
   if (!button || !panel) return;
-  const html = document.documentElement;
   // the page under the open menu is inert, so Tab and a screen reader's cursor stay in the header and the menu
   const behind = () => [...document.body.children].filter((el) => el !== header && el !== panel && !el.matches("dialog, script"));
   const set = (open) => {
