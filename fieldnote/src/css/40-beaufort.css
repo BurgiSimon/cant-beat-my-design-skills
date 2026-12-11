@@ -1,0 +1,974 @@
+/* p. 014 — The Beaufort scale, read in a field. A feature opener (title, dek, byline, standfirst), then Fig. 1: the
+   hay meadow drawn in type (a canvas), pinned on a desktop while the scroll carries the wind from force 0 to 12, with
+   the force beside it as a Bodoni numeral on a reel, the plotted barb, the words for it, and the scale itself as a
+   range control. Then the whole scale as a printed table. */
+
+.beaufort {
+  --bf-gap: clamp(16px, 2vw, 32px);
+  --bf-reel: 0.94; /* one numeral's height on the reel, in em */
+  padding-bottom: clamp(96px, 10vw, 160px);
+}
+
+/* ── the opener ── */
+.beaufort__open {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--bf-gap);
+  row-gap: clamp(36px, 4.4vw, 72px);
+  align-items: start;
+}
+.beaufort__head {
+  grid-column: 1 / -1;
+}
+.beaufort__head .eyebrow {
+  margin-bottom: clamp(20px, 2.4vw, 36px);
+}
+.beaufort__title {
+  max-width: 11.5em;
+}
+.beaufort__dek {
+  grid-column: 1 / span 4;
+  display: grid;
+  gap: 28px;
+}
+.beaufort__dek .lede {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(22px, 2vw, 30px);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.beaufort__by {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 16px;
+  row-gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--fg);
+}
+.beaufort__by span {
+  font: 500 10.5px/1.9 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.beaufort__stand {
+  grid-column: 6 / span 6;
+  grid-row: 2 / span 2;
+  color: var(--fg-soft);
+}
+.beaufort__stand .dropcap::first-letter {
+  font-size: 5.1em;
+  padding-right: 0.08em;
+}
+.beaufort__how {
+  grid-column: 1 / span 4;
+  align-self: end;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.beaufort__how-t {
+  margin-bottom: 12px;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.beaufort__how ol {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.beaufort__how li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+}
+.beaufort__how li span {
+  font: 500 10.5px/1.9 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+/* ── Fig. 1 and its readout ── */
+.beaufort__pin {
+  margin-top: clamp(72px, 9vw, 140px);
+}
+.beaufort__stage {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--bf-gap);
+  background: var(--bg);
+}
+.beaufort__fig {
+  grid-column: 1 / span 8;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+.beaufort__plate {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-top: 1px solid var(--line-strong);
+}
+.beaufort__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.beaufort:not(.is-live) .beaufort__fig,
+.beaufort:not(.is-live) .beaufort__scale {
+  display: none;
+}
+.beaufort__hint {
+  position: absolute;
+  left: 0;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px 4px;
+  background: var(--bg);
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  transition: opacity 0.6s var(--ease-out), translate 0.8s var(--ease-out);
+}
+.beaufort__hint i {
+  position: relative;
+  width: 1px;
+  height: 22px;
+  overflow: hidden;
+  background: var(--line-strong);
+}
+.beaufort__hint i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 45%;
+  background: var(--fg);
+  animation: beaufort-hint 2.4s var(--ease-in-out) infinite;
+}
+@keyframes beaufort-hint {
+  0% { transform: translateY(-100%); }
+  70%, 100% { transform: translateY(240%); }
+}
+.beaufort:not(.is-pinmode) .beaufort__hint,
+.beaufort.is-blowing .beaufort__hint {
+  opacity: 0;
+  translate: 12px 0;
+  pointer-events: none;
+}
+.is-calm .beaufort__hint {
+  display: none;
+}
+
+.beaufort__cap {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  column-gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.beaufort__fig-no {
+  font: 500 10.5px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.beaufort__anemo {
+  font: 500 10.5px/1.4 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg-muted);
+}
+.beaufort__anemo span {
+  margin-right: 4px;
+}
+.beaufort__anemo b {
+  display: inline-block;
+  min-width: 4.2ch;
+  font-weight: 500;
+  text-align: right;
+  color: var(--fg);
+}
+
+/* the readout */
+.beaufort__read {
+  grid-column: 9 / -1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.beaufort__force {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 18px;
+}
+.beaufort__label {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.beaufort__label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.beaufort__num {
+  position: relative;
+  height: calc(var(--bf-reel) * 1em);
+  margin: 0.06em 0 0 -0.06em;
+  overflow: hidden;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(132px, min(21vh, 15.5vw), 252px);
+  line-height: var(--bf-reel);
+  letter-spacing: -0.045em;
+  color: var(--fg);
+  /* the numerals pass a window: fade them at its top and foot as they roll */
+  -webkit-mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent);
+}
+.beaufort__reel {
+  display: block;
+  transform: translate3d(0, calc(var(--f, 0) * var(--bf-reel) * -1em), 0);
+  transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.25, 1);
+  will-change: transform;
+}
+.is-calm .beaufort__reel {
+  transition: none;
+}
+.beaufort__reel > span {
+  display: block;
+  height: calc(var(--bf-reel) * 1em);
+  font-variant-numeric: lining-nums;
+}
+.beaufort__plot {
+  align-self: end;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-bottom: 0.4em;
+  min-width: 0;
+}
+.beaufort__plot-barb {
+  display: block;
+  width: clamp(64px, 6vw, 92px);
+}
+.beaufort__plot-t {
+  margin-top: -2px;
+  font: 500 10px/1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg-muted);
+}
+.beaufort__barb {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+}
+.beaufort__barb path,
+.beaufort__barb circle {
+  vector-effect: non-scaling-stroke;
+}
+.beaufort__barb .beaufort__pen,
+.beaufort__barb .beaufort__stn {
+  fill: currentColor;
+}
+.beaufort__cover {
+  opacity: 0;
+  translate: -8px 0;
+  transition: opacity 0.45s var(--ease-out), translate 0.6s var(--ease-out);
+}
+.beaufort.is-cover .beaufort__cover {
+  opacity: 1;
+  translate: 0 0;
+}
+.beaufort__name {
+  margin-top: clamp(4px, 1vh, 12px);
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(32px, min(4.6vh, 3.2vw), 50px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.beaufort__speeds {
+  margin-top: 12px;
+  font: 500 12.5px/1.3 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+}
+.beaufort__speeds i {
+  margin: 0 10px;
+  font-style: normal;
+  color: var(--fg-muted);
+}
+
+.beaufort__dl {
+  display: grid;
+  gap: clamp(14px, 2.2vh, 24px);
+  margin-top: clamp(18px, 3.4vh, 40px);
+  padding-top: clamp(14px, 2.2vh, 22px);
+  border-top: 1px solid var(--line);
+}
+.beaufort__dl div {
+  display: grid;
+  gap: 6px;
+}
+.beaufort__dl dt {
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.beaufort__dl dt span {
+  margin-left: 8px;
+  color: var(--fg-muted);
+  opacity: 0.85;
+}
+.beaufort__dl dt span::before {
+  content: "· ";
+}
+.beaufort__dl-land dd {
+  font-size: clamp(15px, 1.15vw, 17px);
+  line-height: 1.5;
+  color: var(--fg-soft);
+  text-wrap: pretty;
+}
+.beaufort__dl-field dd {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(18px, 1.45vw, 22px);
+  line-height: 1.38;
+  color: var(--fg);
+  text-wrap: pretty;
+}
+.beaufort__sea {
+  display: block;
+  margin-top: 4px;
+  color: var(--fg-muted);
+}
+.beaufort__look {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 14px;
+  margin-top: clamp(16px, 2.6vh, 28px);
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.beaufort__look > span:first-child {
+  font: 500 10.5px/1.95 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg);
+}
+.beaufort:not(.is-live) .beaufort__look {
+  display: none;
+}
+.beaufort__note {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out);
+}
+.beaufort.is-cover .beaufort__note {
+  opacity: 1;
+}
+.beaufort.is-live:not(.is-cover) .beaufort__note {
+  display: none;
+}
+
+/* the scale: thirteen hairlines, as tall as the top of each force's range; a rust needle rides the wind across them.
+   The range input lies over all of it (invisible), so the whole scale is the control. */
+.beaufort__scale {
+  position: relative;
+  order: 9;
+  margin-top: auto;
+  padding-top: clamp(16px, 2.4vh, 28px);
+}
+.beaufort__scale-l {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.beaufort__scale-l span {
+  color: var(--fg-muted);
+}
+.beaufort__bars {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  align-items: end;
+  height: 84px;
+}
+.beaufort__bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+}
+.beaufort__bar i {
+  width: 1px;
+  height: calc(6px + var(--k) * 52px);
+  background: var(--line-strong);
+  transition: background-color 0.35s var(--ease-out);
+}
+.beaufort__bar b {
+  position: relative;
+  margin-top: 9px;
+  font: 500 10.5px/1 var(--mono);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+  transition: color 0.35s var(--ease-out);
+}
+.beaufort__bar.is-on i {
+  background: var(--fg);
+}
+.beaufort__bar.is-now b {
+  color: var(--fg);
+}
+/* the cover's force wears a small rust mark */
+.beaufort__bar.is-cover b::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--rust);
+}
+.beaufort__marker {
+  position: absolute;
+  top: 6px;
+  bottom: 21px;
+  left: calc((var(--f, 4) + 0.5) / 13 * 100%);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.beaufort__marker::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+}
+.beaufort__input {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 84px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  touch-action: pan-y;
+}
+.beaufort__input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--thumb, 24px);
+  height: 84px;
+}
+.beaufort__input::-moz-range-thumb {
+  width: var(--thumb, 24px);
+  height: 84px;
+  border: 0;
+}
+/* the ring takes in the cover's dot under the 4, rather than cutting through it */
+.beaufort__scale:has(.beaufort__input:focus-visible) .beaufort__bars::after {
+  content: "";
+  position: absolute;
+  inset: -8px -8px -16px;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+/* ── the whole scale: a printed table ── */
+.beaufort__whole {
+  margin-top: clamp(96px, 11vw, 176px);
+}
+.beaufort__whole-head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--bf-gap);
+  align-items: end;
+  padding-bottom: clamp(28px, 3vw, 44px);
+}
+.beaufort__whole-head .title-s {
+  grid-column: 1 / span 5;
+}
+.beaufort__whole-note {
+  grid-column: 7 / -1;
+  max-width: 46em;
+}
+.beaufort__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  border-top: 1px solid var(--fg);
+}
+.beaufort__table thead th {
+  padding: 14px 20px 14px 0;
+  border-bottom: 1px solid var(--line-strong);
+  font: 500 10.5px/1.3 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: left;
+  vertical-align: bottom;
+  color: var(--fg-muted);
+}
+.beaufort__table thead th span {
+  letter-spacing: 0.06em;
+  text-transform: none;
+}
+.beaufort__table thead th:nth-child(1) { width: 150px; }
+.beaufort__table thead th:nth-child(2) { width: 17%; }
+.beaufort__table thead th:nth-child(3) { width: 9%; }
+.beaufort__table thead th:nth-child(4) { width: 9%; }
+.beaufort__table tbody tr {
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(var(--bg-2), var(--bg-2)) 0 0 / 0% 100% no-repeat;
+  transition: background-size 0.7s var(--ease-out);
+}
+@media (hover: hover) {
+  .beaufort__table tbody tr:hover {
+    background-size: 100% 100%;
+  }
+}
+.beaufort__table tbody :is(th, td) {
+  padding: 22px 20px 22px 0;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.beaufort__table tbody th {
+  padding-left: 4px;
+}
+.beaufort__tfw {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.beaufort__tf {
+  min-width: 1.15em;
+  font-family: var(--serif);
+  font-size: 46px;
+  line-height: 0.78;
+  letter-spacing: -0.04em;
+  color: var(--fg);
+}
+button.beaufort__tf {
+  position: relative;
+  text-align: left;
+}
+button.beaufort__tf::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0.12em;
+  bottom: -8px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.5s var(--ease-out);
+}
+@media (hover: hover) {
+  button.beaufort__tf:hover::after {
+    transform: none;
+  }
+}
+.beaufort__table .beaufort__barb {
+  width: 54px;
+  margin-top: 2px;
+  color: var(--fg-soft);
+}
+.beaufort__tname {
+  font-family: var(--serif);
+  font-size: 21px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.beaufort__tcover {
+  display: table;
+  margin-top: 10px;
+}
+td.beaufort__tnum,
+th.beaufort__tnum {
+  font: 500 13px/1.5 var(--mono);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+th.beaufort__tnum {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--fg-muted);
+}
+.beaufort__tland {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--fg-soft);
+}
+.beaufort__tland .beaufort__sea {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.beaufort__tfield {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 17.5px;
+  line-height: 1.42;
+  color: var(--fg);
+}
+.beaufort__table tr.is-cover th .beaufort__tf {
+  color: var(--accent);
+}
+.beaufort__sign {
+  max-width: 44em;
+  margin-top: 28px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.beaufort__sign span {
+  color: var(--fg);
+}
+
+/* ── narrower desks ── */
+@media (max-width: 1200px) and (min-width: 1000px) {
+  .beaufort__table tbody :is(th, td) {
+    padding-right: 14px;
+  }
+  .beaufort__table thead th:nth-child(1) { width: 128px; }
+  .beaufort__table .beaufort__barb { width: 44px; }
+}
+
+/* ── the desktop's pinned figure ── */
+@media (min-width: 1000px) {
+  .beaufort__stage {
+    height: 100vh;
+    height: 100svh;
+    padding-top: calc(var(--header-h) + clamp(14px, 3.4vh, 40px));
+    padding-bottom: clamp(18px, 3.6vh, 40px);
+  }
+}
+/* a short desk (a laptop): the readout tightens so the scale stays on the page */
+@media (min-width: 1000px) and (max-height: 820px) {
+  .beaufort__num {
+    font-size: clamp(112px, 18vh, 200px);
+  }
+  .beaufort__name {
+    font-size: clamp(28px, 4.4vh, 40px);
+  }
+  .beaufort__dl {
+    margin-top: 16px;
+    padding-top: 12px;
+    gap: 12px;
+  }
+  .beaufort__dl-land dd {
+    font-size: 15px;
+    line-height: 1.42;
+  }
+  .beaufort__dl-field dd {
+    font-size: 18px;
+    line-height: 1.32;
+  }
+  .beaufort__look {
+    margin-top: 14px;
+    padding-top: 10px;
+    font-size: 13px;
+  }
+  .beaufort__note {
+    font-size: 12.5px;
+  }
+  .beaufort__bars,
+  .beaufort__input {
+    height: 68px;
+  }
+  .beaufort__bar i {
+    height: calc(5px + var(--k) * 40px);
+  }
+}
+@media (min-width: 1000px) and (max-height: 700px) {
+  .beaufort__look,
+  .beaufort__note {
+    display: none !important;
+  }
+}
+
+/* ── tablets and phones: no pin; the figure in the flow, the readout round it ── */
+@media (max-width: 999.98px) {
+  .beaufort__open {
+    row-gap: 36px;
+  }
+  .beaufort__dek {
+    grid-column: 1 / span 5;
+  }
+  .beaufort__stand {
+    grid-column: 7 / -1;
+  }
+  .beaufort__how {
+    grid-column: 1 / span 5;
+  }
+  .beaufort__stage {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "force name"
+      "force speeds"
+      "fig fig"
+      "scale scale"
+      "dl dl"
+      "look look"
+      "note note";
+    column-gap: 22px;
+    align-items: end;
+  }
+  .beaufort__read,
+  .beaufort__force {
+    display: contents;
+  }
+  .beaufort__label {
+    display: none;
+  }
+  .beaufort__num {
+    grid-area: force;
+    font-size: clamp(112px, 24vw, 180px);
+    margin-bottom: 4px;
+  }
+  .beaufort__plot {
+    display: none;
+  }
+  .beaufort__name {
+    grid-area: name;
+    align-self: end;
+    font-size: clamp(30px, 6vw, 46px);
+  }
+  .beaufort__speeds {
+    grid-area: speeds;
+    align-self: start;
+    margin-top: 10px;
+    margin-bottom: 18px;
+  }
+  .beaufort__fig {
+    grid-area: fig;
+    margin-top: 22px;
+  }
+  .beaufort__plate {
+    flex: none;
+    aspect-ratio: 4 / 3;
+  }
+  .beaufort__scale {
+    grid-area: scale;
+    margin-top: 0;
+    padding-top: 28px;
+  }
+  .beaufort__dl {
+    grid-area: dl;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--bf-gap);
+    margin-top: 28px;
+  }
+  .beaufort__look {
+    grid-area: look;
+  }
+  .beaufort__note {
+    grid-area: note;
+  }
+  .beaufort__table thead th:nth-child(1) { width: 112px; }
+  .beaufort__table .beaufort__barb { width: 38px; }
+  .beaufort__tf { font-size: 38px; }
+  .beaufort__table tbody :is(th, td) { padding-right: 12px; }
+  .beaufort__whole-head .title-s { grid-column: 1 / -1; }
+  .beaufort__whole-note { grid-column: 1 / span 10; margin-top: 16px; }
+}
+
+/* a tablet has room beside the name for the plotted barb (and the cover's tape) */
+@media (min-width: 721px) and (max-width: 999.98px) {
+  .beaufort__stage {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "force name plot"
+      "force speeds plot"
+      "fig fig fig"
+      "scale scale scale"
+      "dl dl dl"
+      "look look look"
+      "note note note";
+  }
+  .beaufort__plot {
+    display: grid;
+    grid-area: plot;
+    justify-items: end;
+    align-self: end;
+    padding-bottom: 22px;
+  }
+  .beaufort__plot-barb {
+    width: 84px;
+  }
+  .beaufort__cover {
+    translate: 8px 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .beaufort__dek,
+  .beaufort__stand,
+  .beaufort__how {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .beaufort__plate {
+    aspect-ratio: 1 / 1;
+  }
+  .beaufort__cap {
+    grid-template-columns: auto 1fr;
+    row-gap: 6px;
+  }
+  .beaufort__anemo {
+    grid-column: 1 / -1;
+  }
+  .beaufort__dl {
+    grid-template-columns: 1fr;
+  }
+  .beaufort__whole-note { grid-column: 1 / -1; }
+
+  /* the table: one block per force, the number in the margin, labels set small */
+  .beaufort__table,
+  .beaufort__table tbody {
+    display: block;
+  }
+  .beaufort__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .beaufort__table tbody tr {
+    display: grid;
+    grid-template-columns: 64px auto auto 1fr;
+    grid-template-areas:
+      "f name name name"
+      "f kn kmh ."
+      "f land land land"
+      "f field field field";
+    column-gap: 0;
+    padding: 22px 0 24px;
+  }
+  .beaufort__table tbody :is(th, td) {
+    display: block;
+    padding: 0;
+  }
+  .beaufort__table tbody th {
+    grid-area: f;
+    padding-left: 0;
+  }
+  .beaufort__tfw {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .beaufort__tf { font-size: 40px; }
+  .beaufort__table .beaufort__barb { width: 40px; }
+  .beaufort__tname { grid-area: name; font-size: 22px; }
+  .beaufort__tcover { display: inline-block; margin: 0 0 0 10px; vertical-align: 3px; }
+  td.beaufort__tnum { margin-top: 12px; }
+  td.beaufort__tnum[data-kn] { grid-area: kn; margin-right: 28px; }
+  td.beaufort__tnum[data-kmh] { grid-area: kmh; }
+  .beaufort__tland::before,
+  .beaufort__tfield::before,
+  td.beaufort__tnum::before {
+    display: block;
+    margin-bottom: 4px;
+    font: normal 500 10px/1.3 var(--mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+  td.beaufort__tnum[data-kn]::before { content: "Knots"; }
+  td.beaufort__tnum[data-kmh]::before { content: "km/h"; text-transform: none; }
+  .beaufort__tland { grid-area: land; margin-top: 14px; }
+  .beaufort__tfield { grid-area: field; margin-top: 10px; }
+  .beaufort__tland::before { content: "On land · Met Office"; }
+  .beaufort__tfield::before { content: "In our field"; }
+}
+
+@media (max-width: 420px) {
+  .beaufort__stage {
+    column-gap: 16px;
+  }
+  .beaufort__num {
+    font-size: 104px;
+  }
+  .beaufort__name {
+    font-size: 28px;
+  }
+  .beaufort__speeds {
+    font-size: 11.5px;
+    letter-spacing: 0.05em;
+  }
+  .beaufort__speeds i {
+    margin: 0 7px;
+  }
+  .beaufort__bar b {
+    font-size: 9.5px;
+  }
+}
