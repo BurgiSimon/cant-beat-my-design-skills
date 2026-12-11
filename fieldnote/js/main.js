@@ -80,6 +80,20 @@ function land() {
   anchor = { at: target };
   goTo(arrival(target));
 }
+// It is taken there unseen (page.html sets is-landing; CSS hides the page under the masthead), and shown on the frame
+// after the first landing, once every pin has made its room; or at once, if the reader moves first. Sections that
+// would start work for a place they are only passing through wait for "page:landed".
+let shown = false;
+function show() {
+  if (shown) return;
+  shown = true;
+  requestAnimationFrame(() => {
+    html.classList.remove("is-landing");
+    emit("page:landed");
+  });
+}
+if (html.classList.contains("is-landing")) for (const type of INPUT) addEventListener(type, show, { once: true, passive: true });
+
 function holdLanding() {
   if (!deepTarget() || !window.ResizeObserver) return;
   const ro = new ResizeObserver(() => land());
@@ -175,6 +189,7 @@ async function boot() {
     addEventListener("load", refresh, { once: true });
   } else land();
   holdLanding();
+  show();
   if (calm) html.classList.add("is-ready");
 }
 

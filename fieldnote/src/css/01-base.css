@@ -169,6 +169,26 @@ p {
 .js:not(.is-repeat):not(.is-calm):not(.is-ready) .grain {
   display: none;
 }
+/* A deep link (#sky): the browser follows it before the pins above have made their room, so the place it reaches
+   first is the wrong one, and the page then passes other sections on its way to the right one. It is laid out and
+   taken there unseen, and comes in where it landed (main.js), the masthead with it (which would otherwise take the
+   tone of every section passed). */
+.is-deep main,
+.is-deep .footer {
+  transition: opacity 0.45s var(--ease-out);
+}
+.is-landing main,
+.is-landing .footer,
+.is-landing .header:not(:focus-within) {
+  opacity: 0;
+}
+@media print {
+  .is-landing main,
+  .is-landing .footer,
+  .is-landing .header {
+    opacity: 1;
+  }
+}
 @keyframes grain {
   0% { transform: translate(0, 0); }
   17% { transform: translate(-3%, 2%); }

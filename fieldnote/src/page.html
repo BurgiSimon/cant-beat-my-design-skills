@@ -30,7 +30,11 @@
       h.className = h.className.replace("no-js", "js");
       try { if (sessionStorage.getItem("fieldnote:seen")) h.classList.add("is-repeat"); } catch (e) {}
       if (matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]reduced/.test(location.search)) h.classList.add("is-calm");
-      if (location.hash.length > 1) h.classList.add("is-repeat", "is-deep");
+      // a deep link: the page is taken to its place unseen (main.js shows it there; here, in case it never does)
+      if (location.hash.length > 1) {
+        h.classList.add("is-repeat", "is-deep", "is-landing");
+        setTimeout(function () { h.classList.remove("is-landing"); }, 3000);
+      }
       // if the scripts never get there, show the page anyway (intro.js cancels this once it is playing: it owns the timing)
       window.__fieldnoteFallback = setTimeout(function () { h.classList.add("is-ready"); }, 7000);
     })(document.documentElement);

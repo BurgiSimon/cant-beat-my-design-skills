@@ -1314,7 +1314,14 @@ export default function init(root) {
       stopLoop = null;
     }
   }
-  const offNear = onScreen(root, (v) => v && want(), "200% 0px");
+  // (a deep link passes the plates on its way to a section below them: only where it lands counts, page:landed. A
+  // notice of being near can come late, after a boot that held the page, so where the plates are is asked again.)
+  const within = () => {
+    const r = root.getBoundingClientRect();
+    return r.bottom > -2 * innerHeight && r.top < 3 * innerHeight;
+  };
+  const offNear = onScreen(root, (v) => v && !html.classList.contains("is-landing") && within() && want(), "200% 0px");
+  on("page:landed", () => within() && want());
   const introOver = new Promise((ok) => {
     if (html.classList.contains("is-ready") && !html.classList.contains("is-intro")) return ok();
     on("intro:done", ok);
