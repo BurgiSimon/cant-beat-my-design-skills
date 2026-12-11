@@ -1,0 +1,785 @@
+/* ── The colophon (the page's foot, on the field) ──
+   The inside back cover: the almanac letter, the masthead, the colophon and credits, set small and exact; then the
+   magazine's name, edge to edge, its letters full of the cover's sky, standing in a verge of grass (js/footer.js). */
+
+.footer {
+  --mark-fs: 25.3vw;                                    /* the name, fitted to the width by the script */
+  --verge-h: clamp(84px, calc(var(--mark-fs) * 0.56), 230px); /* the grass, above the screen's own edge */
+  position: relative;
+  padding-top: var(--section-y);
+  overflow: clip;
+}
+.footer .runhead {
+  margin-bottom: clamp(56px, 7vw, 112px);
+}
+
+/* the small heads of the colophon's parts: mono, tracked, above a hairline */
+.footer__k {
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+/* ── the almanac letter ── */
+.footer__letter {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(16px, 2vw, 32px);
+  row-gap: 64px;
+  align-items: start;
+}
+.footer__letter-main {
+  grid-column: 1 / span 7;
+}
+.footer__title {
+  margin-top: 22px;
+  max-width: 10.5em;
+}
+.footer__lede {
+  margin-top: 26px;
+  max-width: 34em;
+  font-size: clamp(17px, 1.3vw, 19px);
+  line-height: 1.6;
+  color: var(--fg-soft);
+}
+
+/* the form: an address written on a line, in the issue's italic, as on an envelope */
+.footer__post {
+  position: relative;
+  margin-top: clamp(40px, 4vw, 56px);
+  max-width: 660px;
+}
+.footer__form {
+  display: grid;
+  gap: 10px;
+  transition: opacity 0.45s var(--ease-out), translate 0.6s var(--ease-out);
+}
+.footer__form[hidden] {
+  display: none;
+}
+.footer__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+}
+.footer__line {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.footer .footer__input {
+  display: block;
+  min-height: 58px;
+  padding: 0 2px 4px;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--line-strong);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(22px, 2vw, 28px);
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--fg);
+  caret-color: var(--accent);
+  transition: box-shadow var(--dur) var(--ease-out);
+}
+@media (hover: hover) {
+  .footer .footer__input:hover {
+    box-shadow: inset 0 -1px 0 var(--fg-muted);
+  }
+}
+.footer .footer__input::placeholder {
+  color: var(--fg-muted);
+  opacity: 0.55;
+}
+.footer .footer__input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.footer .footer__input[aria-invalid="true"] {
+  box-shadow: inset 0 -2px 0 var(--poppy);
+}
+/* a pen line that runs under the address, the way the wind runs, while it is being written down */
+.footer__pen {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+.footer__post.is-busy .footer__pen {
+  transform: none;
+  transition: transform 1.25s var(--ease-in-out);
+}
+.footer__post.is-busy .footer__input {
+  color: var(--fg-muted);
+}
+.footer__send {
+  flex: none;
+  min-width: 17.4em; /* room for "Writing it down": the line does not jump when the label changes */
+  min-height: 54px;
+}
+.footer__post.is-busy .footer__send {
+  pointer-events: none;
+}
+.footer__error {
+  min-height: 0;
+}
+.footer__error:empty {
+  display: none;
+}
+.footer__note {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+/* the answer: thank you, and the postmark the first letter will carry */
+.footer__done {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 8px 28px;
+}
+.footer__done[hidden] {
+  display: none;
+}
+.footer__stamp {
+  width: clamp(150px, 15vw, 200px);
+  height: auto;
+  overflow: visible;
+  margin: -6px 0 0 -6px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  color: var(--accent);
+}
+.footer__stamp-mark {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  rotate: -9deg;
+}
+.footer__stamp-in {
+  stroke-width: 0.8;
+}
+.footer__stamp text {
+  fill: currentColor;
+  stroke: none;
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.footer__stamp-ring {
+  font-size: 8.6px;
+  letter-spacing: 0.12em !important;
+}
+.footer__stamp-day {
+  font-size: 12px;
+}
+.footer__stamp-yr {
+  font-size: 10px;
+}
+.footer__stamp-wind path {
+  stroke-width: 1.3;
+}
+.footer__done-k {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(30px, 2.8vw, 40px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.footer__done-k:focus {
+  outline: none;
+}
+.footer__done-p {
+  margin-top: 14px;
+  max-width: 30em;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--fg-soft);
+}
+.footer__done-p strong {
+  font-weight: 500;
+  color: var(--fg);
+}
+.footer__done-small {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--fg-muted);
+}
+.footer__again {
+  margin-top: 18px;
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+/* the stamp lands: pressed down, then the wind lines are drawn out of it */
+.js:not(.is-calm) .footer__done.is-in .footer__stamp-mark {
+  animation: footer-stamp 0.9s var(--ease-out) both;
+}
+.js:not(.is-calm) .footer__done.is-in .footer__stamp-wind path {
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  animation: footer-draw 1.4s var(--ease-in-out) both;
+  animation-delay: calc(0.35s + var(--i, 0) * 0.08s);
+}
+.footer__stamp-wind path:nth-child(2) { --i: 1; }
+.footer__stamp-wind path:nth-child(3) { --i: 2; }
+.footer__stamp-wind path:nth-child(4) { --i: 3; }
+.footer__stamp-wind path:nth-child(5) { --i: 4; }
+.js:not(.is-calm) .footer__done.is-in .footer__done-text {
+  animation: footer-rise 1s var(--ease-out) 0.15s both;
+}
+@keyframes footer-stamp {
+  0% { opacity: 0; scale: 1.35; rotate: -2deg; }
+  45% { opacity: 1; }
+  100% { opacity: 1; scale: 1; rotate: -9deg; }
+}
+@keyframes footer-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes footer-rise {
+  from { opacity: 0; translate: 0 14px; }
+  to { opacity: 1; translate: none; }
+}
+
+/* the dates the letters come on: the next one large, the three after it on a ruled list */
+.footer__turns {
+  grid-column: 9 / -1;
+  padding-top: 13px;
+  border-top: 1px solid var(--line-strong);
+}
+.footer__sched {
+  margin-top: 26px;
+}
+.footer__turn {
+  display: grid;
+  grid-template-columns: 7.4em 1fr;
+  align-items: baseline;
+  gap: 12px;
+  padding: 13px 0 12px;
+  border-top: 1px solid var(--line);
+}
+.footer__turn.is-next {
+  display: block;
+  padding: 0 0 26px;
+  border-top: 0;
+}
+.footer__turn-tag {
+  display: flex;
+  gap: 10px;
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.footer__turn-in:empty {
+  display: none;
+}
+.footer__turn-in::before {
+  content: "·";
+  margin-right: 10px;
+}
+.footer__turn-date {
+  margin-top: 14px;
+  font-family: var(--serif);
+  font-size: clamp(28px, 2.5vw, 38px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.footer__turn-wd {
+  display: block;
+  margin-bottom: 6px;
+  font-style: italic;
+  font-size: 0.6em;
+  letter-spacing: -0.01em;
+  color: var(--fg-soft);
+}
+.footer__turn-what {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.footer__turn-d {
+  font: 500 12px/1.2 var(--mono);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.footer__turn-n {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1.2;
+  color: var(--fg-soft);
+}
+.footer__sched > .footer__turn:last-child {
+  border-bottom: 1px solid var(--line);
+}
+/* how much of the season is gone: a hairline, filled from the left (the wind's side) */
+.footer__season {
+  margin-top: 20px;
+  max-width: 400px;
+}
+.footer__season[hidden] {
+  display: none;
+}
+.footer__season-bar {
+  position: relative;
+  height: 1px;
+  background: var(--line-strong);
+}
+.footer__season-bar i {
+  position: absolute;
+  inset: -1px auto -1px 0;
+  width: 100%;
+  background: var(--accent);
+  transform: scaleX(var(--p, 0));
+  transform-origin: 0 50%;
+  transition: transform 2.2s var(--ease-out) 0.2s;
+}
+.footer__season-bar i::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px -3.5px 0 0;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scaleX(calc(1 / max(var(--p, 1), 0.01)));
+}
+.footer__season-k {
+  margin-top: 12px;
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+/* ── the masthead, the colophon, the credits ── */
+.footer__rule {
+  margin-top: clamp(96px, 10vw, 160px);
+}
+.footer__info {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(16px, 2vw, 32px);
+  row-gap: 56px;
+  padding-top: 30px;
+}
+.footer__mast {
+  grid-column: 1 / span 5;
+}
+.footer__colo {
+  grid-column: 6 / span 4;
+}
+.footer__credits {
+  grid-column: 10 / -1;
+}
+.footer__block > .footer__k {
+  margin-bottom: 26px;
+}
+
+/* the masthead, as the printed issue sets it: roles in mono, names in Bodoni */
+.footer__staff {
+  display: grid;
+  gap: 2px;
+}
+.footer__staff-row {
+  display: grid;
+  grid-template-columns: minmax(8.5em, 9.5em) 1fr;
+  align-items: baseline;
+  gap: 16px;
+}
+.footer__staff dt {
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.footer__staff dd {
+  font-family: var(--serif);
+  font-size: clamp(22px, 1.9vw, 27px);
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.footer__with {
+  display: grid;
+  grid-template-columns: minmax(8.5em, 9.5em) 1fr;
+  align-items: baseline;
+  gap: 16px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.footer__with-k {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1;
+  color: var(--fg-muted);
+}
+.footer__with-list {
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--fg-soft);
+}
+.footer__with-list li {
+  display: inline;
+  white-space: nowrap;
+}
+.footer__with-list li:not(:last-child)::after {
+  content: " · ";
+  color: var(--fg-muted);
+}
+
+/* the colophon proper: each face named in itself, ending on the issue's end mark */
+.footer__colo-text {
+  font-family: var(--serif);
+  font-size: clamp(18px, 1.35vw, 20px);
+  line-height: 1.6;
+  color: var(--fg-soft);
+  hanging-punctuation: first;
+}
+.footer__colo-text::after {
+  content: "";
+  display: inline-block;
+  width: 0.46em;
+  height: 0.46em;
+  margin-left: 0.4em;
+  background: var(--accent);
+  vertical-align: 0.02em;
+}
+.footer__face {
+  color: var(--fg);
+}
+.footer__face--serif {
+  font-style: italic;
+}
+.footer__face--sans {
+  font-family: var(--sans);
+  font-size: 0.88em;
+  font-weight: 400;
+  font-stretch: 112%;
+  letter-spacing: -0.005em;
+}
+.footer__face--mono {
+  font-family: var(--mono);
+  font-size: 0.78em;
+  font-weight: 350;
+  letter-spacing: -0.01em;
+}
+.footer__domain {
+  margin-top: 20px;
+  font: 500 12px/1.2 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--fg-muted);
+}
+
+.footer__credits p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}
+.footer__credits p + p {
+  margin-top: 12px;
+}
+.footer__credits a {
+  color: var(--fg);
+}
+
+/* ── the bar above the name: the visitor's own time, and the way back ── */
+.footer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px 40px;
+  margin-top: clamp(88px, 9vw, 140px);
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.footer__time {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(19px, 1.5vw, 22px);
+  line-height: 1.3;
+  color: var(--fg-soft);
+}
+.footer__time[hidden] {
+  display: none;
+}
+.footer__clock {
+  display: inline-flex;
+  font-style: normal;
+  color: var(--fg);
+}
+/* each figure of the clock rolls up to the next, as the minute turns */
+.footer__d {
+  display: inline-grid;
+  overflow: hidden;
+  height: 1.15em;
+  line-height: 1.15;
+  vertical-align: -0.2em;
+}
+.footer__d > span {
+  grid-area: 1 / 1;
+}
+.footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 36px;
+}
+.footer__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.footer__link .icon {
+  width: 15px;
+  height: 15px;
+  transition: transform var(--dur) var(--ease-out);
+}
+@media (hover: hover) {
+  .footer__link:hover .icon {
+    transform: translateY(-3px);
+  }
+  .footer__link:hover .icon--arrow {
+    transform: translateX(3px);
+  }
+}
+
+/* ── the verge: the name, edge to edge, with the cover's sky in its letters, standing in grass ── */
+.footer__verge {
+  position: relative;
+  margin-top: clamp(28px, 4vw, 64px);
+  /* the ground the name stands in, and the screen's own bottom edge under it */
+  padding-bottom: calc(var(--verge-h) * 0.46 + var(--safe-b));
+  isolation: isolate;
+}
+.footer__mark {
+  display: block;
+  margin: 0 0 0 var(--mark-x, 2.45vw);
+  padding: 0.04em 0 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: var(--mark-fs);
+  line-height: 0.86;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  user-select: none;
+  color: var(--on-field-muted);
+}
+/* the sky: the cover's own clouds, their broad light divided out so they can drift (footer-sky.jpg), laid over that
+   light, which stays put: warm and low at the left, as the sun is on the cover. Loaded as the foot comes near. */
+.footer__mark.is-sky,
+.no-js .footer__mark {
+  background:
+    radial-gradient(70% 120% at 6% 100%, rgb(240 181 106 / 0.5), rgb(240 181 106 / 0) 60%),
+    url("../assets/img/footer-sky.jpg") var(--sky-x, 0px) 62% / auto 150% repeat-x,
+    url("../assets/img/footer-sky-light.jpg") 0 0 / 100% 100% no-repeat,
+    var(--storm-2);
+  background-blend-mode: screen, overlay, normal, normal;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+/* a caption, set in the room above the short letters at the right */
+.footer__cap {
+  position: absolute;
+  top: calc(var(--mark-fs) * 0.085); /* level with the top of the F */
+  right: max(var(--gutter), var(--safe-r) + 12px);
+  z-index: 2;
+  max-width: 30em;
+  font: 500 10.5px/1.45 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: right;
+  color: var(--fg-muted);
+}
+.footer__cap-k {
+  display: block;
+  color: var(--fg);
+}
+.footer__cap-wind {
+  display: block;
+}
+/* narrower: two lines, so it clears the t */
+@media (max-width: 1099px) {
+  .footer__cap-wind {
+    display: none;
+  }
+}
+.footer__grass {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+.footer__probe {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--safe-b);
+  height: var(--verge-h);
+  visibility: hidden;
+  pointer-events: none;
+}
+.footer__acts {
+  position: absolute;
+  right: max(var(--gutter), var(--safe-r) + 12px);
+  bottom: calc(var(--safe-b) + clamp(14px, 2vw, 28px));
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.footer__hint {
+  margin-right: 10px;
+  font: 500 10.5px/1.3 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--on-field-soft);
+  text-shadow: 0 1px 8px rgb(9 11 10 / 0.9);
+}
+.footer__hint--touch {
+  display: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .footer__hint--fine {
+    display: none;
+  }
+  .footer__hint--touch {
+    display: inline;
+  }
+}
+.footer__act.is-blowing {
+  background: rgb(244 242 236 / 0.94);
+  color: var(--field);
+}
+/* no grass to move without scripts; under reduced motion the gust has nothing to show */
+.no-js .footer__acts,
+.is-calm .footer__act[data-gust] {
+  display: none;
+}
+
+/* ── narrower pages ── */
+@media (max-width: 1100px) {
+  .footer__letter-main {
+    grid-column: 1 / span 7;
+  }
+  .footer__turns {
+    grid-column: 8 / -1;
+    margin-left: clamp(0px, 3vw, 32px);
+  }
+  .footer__mast {
+    grid-column: 1 / span 6;
+  }
+  .footer__colo {
+    grid-column: 7 / -1;
+  }
+  .footer__credits {
+    grid-column: 7 / -1;
+  }
+}
+@media (max-width: 860px) {
+  .footer__letter-main,
+  .footer__turns {
+    grid-column: 1 / -1;
+    margin-left: 0;
+  }
+  .footer__turns {
+    max-width: 560px;
+  }
+  .footer__mast,
+  .footer__colo,
+  .footer__credits {
+    grid-column: 1 / -1;
+    max-width: 560px;
+  }
+}
+@media (max-width: 560px) {
+  .footer__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .footer__send {
+    width: 100%;
+  }
+  .footer__done {
+    grid-template-columns: 1fr;
+  }
+  .footer__stamp {
+    width: 150px;
+  }
+  .footer__staff-row,
+  .footer__with {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .footer__staff {
+    gap: 14px;
+  }
+  .footer__with {
+    gap: 8px;
+  }
+  .footer__bar {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .footer__links {
+    gap: 0 28px;
+  }
+  .footer__hint {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  .footer__cap {
+    display: none;
+  }
+}
+/* a phone: the two tape buttons stand above the name, not over its letters */
+@media (max-width: 720px) {
+  .footer__verge {
+    display: flex;
+    flex-direction: column;
+  }
+  .footer__acts {
+    position: relative;
+    inset: auto;
+    order: -1;
+    justify-content: flex-start;
+    margin: 0 max(var(--gutter), var(--safe-r) + 12px) 22px max(var(--gutter), var(--safe-l) + 12px);
+  }
+  .footer__act {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    text-decoration: none;
+  }
+}

@@ -1,0 +1,1941 @@
+/* ── Subscribe (p. 176): the last page. The issue in the hand (CSS 3D), four ways to have it posted, the shelf of
+   back issues (every cover drawn in CSS but this one), and an order slip. Paper stock. ── */
+
+.subscribe {
+  --bw: clamp(236px, 27vw, 392px); /* the issue: 240 mm wide … */
+  --bh: calc(var(--bw) * 1.25); /* … 300 mm tall … */
+  --bd: calc(var(--bw) * 0.0458); /* … and 176 pages (about 11 mm) through the spine */
+  --steel: #3f2416;
+  --page: #f1ede3;
+  --page-2: #d9d2c0;
+  overflow-x: clip;
+}
+.subscribe__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* ── the head: title left, a lede and the posting date right ── */
+.subscribe__head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(16px, 2vw, 32px);
+  align-items: end;
+  margin-bottom: clamp(56px, 7vw, 112px);
+}
+.subscribe__eyebrow {
+  grid-column: 1 / -1;
+  margin-bottom: clamp(20px, 2.4vw, 32px);
+}
+.subscribe__title {
+  grid-column: 1 / span 7;
+  max-width: 8.4em;
+}
+.subscribe__intro {
+  grid-column: 9 / -1;
+  padding-bottom: 0.6em;
+}
+.subscribe__lede {
+  font-size: clamp(17px, 1.35vw, 19px);
+  line-height: 1.6;
+  color: var(--fg-soft);
+}
+.subscribe__when {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.subscribe__when .dot {
+  color: var(--rust);
+}
+.js:not(.is-calm) .subscribe__when .dot {
+  animation: subscribe-beat 3.2s var(--ease-in-out) infinite;
+}
+@keyframes subscribe-beat {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* ── the spread: the issue on the left, the offers on the right ── */
+.subscribe__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(16px, 2vw, 32px);
+  align-items: start;
+}
+.subscribe__issue {
+  grid-column: 1 / span 6;
+  position: sticky;
+  top: calc(var(--header-h) + 24px);
+  margin: 0;
+}
+.subscribe__offers {
+  grid-column: 7 / -1;
+  padding-left: clamp(0px, 2vw, 32px);
+}
+
+/* ── Fig. 1: the issue, in three dimensions ── */
+.subscribe__stage {
+  position: relative;
+  height: calc(var(--bh) + clamp(104px, 10vw, 156px));
+  perspective: 2000px;
+  perspective-origin: 50% 38%;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+}
+.subscribe__stage.is-dragging {
+  cursor: grabbing;
+}
+/* a faint drawing-board ground: two hairlines and a measure, the way a figure is set in the issue */
+.subscribe__stage::before {
+  content: "";
+  position: absolute;
+  inset: 6% 4% 8%;
+  background: radial-gradient(closest-side, rgb(240 181 106 / 0.14), transparent) 18% 34% / 64% 64% no-repeat;
+  pointer-events: none;
+  opacity: 0.9;
+}
+.subscribe__book {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 22px);
+  width: var(--bw);
+  height: var(--bh);
+  margin: calc(var(--bh) / -2) 0 0 calc(var(--bw) / -2);
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  will-change: transform;
+}
+.subscribe__face {
+  position: absolute;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* light: the low sun is on the left; each face darkens as it turns away from it (js/subscribe.js sets --s) */
+.subscribe__face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #0b0d0c;
+  opacity: min(var(--s, 0), var(--s-max, 1));
+  pointer-events: none;
+}
+.subscribe__face--front,
+.subscribe__face--back {
+  inset: 0;
+}
+.subscribe__face--front {
+  transform: translateZ(calc(var(--bd) / 2));
+  background: #222;
+}
+.subscribe__face--back {
+  transform: rotateY(180deg) translateZ(calc(var(--bd) / 2));
+  background: var(--paper);
+  container-type: inline-size;
+}
+.subscribe__face--spine,
+.subscribe__face--fore {
+  top: 0;
+  left: calc(50% - var(--bd) / 2);
+  width: var(--bd);
+  height: 100%;
+}
+.subscribe__face--spine {
+  transform: rotateY(-90deg) translateZ(calc(var(--bw) / 2));
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.08), transparent 18%, transparent 82%, rgb(0 0 0 / 0.25)),
+    #141711;
+  color: var(--on-field);
+}
+.subscribe__face--fore {
+  --s-max: 0.42;
+  transform: rotateY(90deg) translateZ(calc(var(--bw) / 2));
+  /* the fore-edge: 88 leaves of uncoated paper between two covers */
+  background:
+    linear-gradient(90deg, #5d5f50 0 2px, transparent 2px calc(100% - 2px), #d2ccbc calc(100% - 2px)),
+    linear-gradient(180deg, rgb(0 0 0 / 0.05), transparent 12%, transparent 88%, rgb(0 0 0 / 0.08)),
+    repeating-linear-gradient(90deg, var(--page) 0 1.4px, #e2dccd 1.4px 2px);
+}
+.subscribe__face--head,
+.subscribe__face--foot {
+  --s-max: 0.42;
+  left: 0;
+  top: calc(50% - var(--bd) / 2);
+  width: 100%;
+  height: var(--bd);
+  background:
+    linear-gradient(180deg, #5d5f50 0 2px, transparent 2px calc(100% - 2px), #d2ccbc calc(100% - 2px)),
+    linear-gradient(90deg, #141711 0 3px, transparent 3px),
+    repeating-linear-gradient(180deg, var(--page) 0 1.4px, #e2dccd 1.4px 2px);
+}
+.subscribe__face--head {
+  transform: rotateX(90deg) translateZ(calc(var(--bh) / 2));
+}
+.subscribe__face--foot {
+  transform: rotateX(-90deg) translateZ(calc(var(--bh) / 2));
+}
+.subscribe__spine {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font: 600 calc(var(--bd) * 0.4) / 1 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.subscribe__spine b {
+  color: var(--rust-hi);
+  font-weight: 700;
+}
+/* the sheen: light running across a 350 gsm cover as it moves (js/subscribe.js sets --sx, --sa) */
+.subscribe__sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 0 38%, rgb(255 246 228 / 0.55) 47%, rgb(255 246 228 / 0.12) 52%, transparent 60%) calc(var(--sx, 0.5) * 100%) 0 / 320% 100% no-repeat;
+  opacity: var(--sa, 0);
+  mix-blend-mode: soft-light;
+}
+
+/* the floor: a soft paper shadow, and a darker one where the issue nearly touches */
+.subscribe__floor {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 22px + var(--bh) / 2 + 16px);
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.subscribe__shadow,
+.subscribe__contact {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+.subscribe__shadow {
+  width: calc(var(--bw) * 1.3);
+  height: 56px;
+  margin: -28px 0 0 calc(var(--bw) * -0.65);
+  background: radial-gradient(closest-side, rgb(21 23 15 / 0.3), rgb(21 23 15 / 0.12) 55%, transparent);
+}
+.subscribe__contact {
+  width: calc(var(--bw) * 0.98);
+  height: 12px;
+  margin: -10px 0 0 calc(var(--bw) * -0.49);
+  background: radial-gradient(closest-side, rgb(21 23 15 / 0.45), transparent);
+}
+
+/* ── a cover: one container, measured in its own width (cqw), so it is the same cover at any size ── */
+.subscribe__cv {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  container-type: inline-size;
+  color: var(--on-field);
+  background: var(--field-3);
+}
+.subscribe__cv-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 42%;
+}
+/* the steel word in the meadow: Bodoni 600 (the cover's own cut), back-lit, a lit edge on the sun's side */
+.subscribe__cv-steel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 38.6%;
+  text-align: center;
+  font: 600 20.5cqw/1 "Bodoni Moda", var(--serif);
+  letter-spacing: -0.028em;
+  color: var(--steel);
+  text-shadow: -0.012em 0 0 rgb(201 106 59 / 0.55), 0.01em 0.01em 0 rgb(18 10 6 / 0.5);
+  white-space: nowrap;
+}
+/* the field again, in front of the word's foot: it stands in the hay */
+.subscribe__cv-grass {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0 51.2%, #000 53.6%);
+  mask-image: linear-gradient(180deg, transparent 0 51.2%, #000 53.6%);
+}
+.subscribe__cv--weather::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgb(11 13 12 / 0.55), transparent 32%), linear-gradient(180deg, rgb(11 13 12 / 0.3), transparent 26%);
+  pointer-events: none;
+}
+.subscribe__cv-mast,
+.subscribe__cv-meta,
+.subscribe__cv-lines,
+.subscribe__cv-word,
+.subscribe__code {
+  position: absolute;
+  z-index: 1;
+}
+.subscribe__cv-mast {
+  left: 6cqw;
+  top: 4.4cqw;
+  font: italic 500 11cqw/1 var(--serif);
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+.subscribe__cv-meta {
+  left: 6cqw;
+  right: 6cqw;
+  bottom: 5cqw;
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqw;
+  font: 500 3.6cqw/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.subscribe__cv-word {
+  left: 0;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  text-align: center;
+  font: 600 var(--cv-size, 27cqw) / 1 "Bodoni Moda", var(--serif);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+/* the big front cover: masthead across the sky, a line of facts, two cover lines, the barcode */
+.subscribe__cv--front .subscribe__cv-mast {
+  left: 0;
+  right: 0;
+  top: 7.5cqw;
+  text-align: center;
+  font-size: 21.5cqw;
+  letter-spacing: -0.035em;
+  line-height: 0.9;
+  text-shadow: 0 0.02em 0.12em rgb(11 13 12 / 0.15);
+}
+.subscribe__cv--front .subscribe__cv-meta {
+  top: 4cqw;
+  bottom: auto;
+  left: 6cqw;
+  right: 6cqw;
+  font-size: 2.3cqw;
+  letter-spacing: 0.14em;
+  opacity: 0.92;
+}
+.subscribe__cv-tag {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 29.5cqw;
+  text-align: center;
+  font: italic 400 3.3cqw/1 var(--serif);
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 0.8em rgb(39 50 61 / 0.6);
+}
+.subscribe__cv--front .subscribe__cv-meta b {
+  font-weight: 600;
+}
+.subscribe__cv-lines {
+  left: 6cqw;
+  bottom: 7cqw;
+  display: grid;
+  gap: 1.4cqw;
+  max-width: 64cqw;
+  font: 400 3.9cqw/1.12 var(--serif);
+  letter-spacing: -0.005em;
+  text-shadow: 0 0 0.6em rgb(11 13 12 / 0.4);
+}
+.subscribe__cv-lines i {
+  font-style: italic;
+}
+.subscribe__cv-lines > span::before {
+  content: "";
+  display: block;
+  width: 5cqw;
+  height: 1px;
+  margin-bottom: 1.2cqw;
+  background: currentColor;
+  opacity: 0.7;
+}
+.subscribe__cv-lines > span + span::before {
+  display: none;
+}
+.subscribe__code {
+  right: 5.5cqw;
+  bottom: 6cqw;
+  width: 23cqw;
+  padding: 1.6cqw 1.8cqw 1.2cqw;
+  background: #fbfaf6;
+  color: #15170f;
+  line-height: 1;
+}
+.subscribe__code-p {
+  display: block;
+  margin-bottom: 1cqw;
+  font: 600 2.6cqw/1 var(--mono);
+  letter-spacing: 0.04em;
+}
+.subscribe__code svg {
+  width: 100%;
+  height: auto;
+  fill: currentColor;
+}
+
+/* the back: the back page, "Last light" */
+.subscribe__bk {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 7cqw 7cqw 6cqw;
+  background: var(--paper);
+  color: var(--ink);
+}
+.subscribe__bk-head,
+.subscribe__bk-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 3cqw;
+  font: 500 2.4cqw/1.35 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.subscribe__bk-head {
+  padding-bottom: 2cqw;
+  border-bottom: 1px solid var(--paper-line-strong);
+}
+.subscribe__bk-title {
+  margin: 7cqw 0 5cqw;
+  font: 400 12.5cqw/0.9 var(--serif);
+  letter-spacing: -0.035em;
+}
+.subscribe__bk-title i {
+  color: var(--rust-ink);
+}
+.subscribe__bk-photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--storm);
+}
+.subscribe__bk-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 0% 36%;
+  filter: saturate(0.85) brightness(0.86);
+}
+.subscribe__bk-line {
+  margin-top: 4.5cqw;
+  max-width: 74cqw;
+  font: italic 400 3.9cqw/1.35 var(--serif);
+  color: var(--ink-soft);
+}
+.subscribe__bk-foot {
+  margin-top: auto;
+  flex-direction: column;
+  gap: 0.6cqw;
+  max-width: 56cqw;
+  font-size: 2cqw;
+}
+.subscribe__bk .subscribe__code {
+  right: 7cqw;
+  bottom: 6cqw;
+  width: 21cqw;
+  box-shadow: inset 0 0 0 1px var(--paper-line);
+}
+
+/* ── the views: Front / Spine / Back ── */
+.subscribe__views {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: -6px;
+}
+.subscribe__view {
+  position: relative;
+  min-height: 40px;
+  padding: 0 16px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  transition: color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+.subscribe__view[aria-pressed="true"] {
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+@media (hover: hover) {
+  .subscribe__view:not([aria-pressed="true"]):hover {
+    color: var(--fg);
+    box-shadow: inset 0 0 0 1px var(--fg);
+  }
+}
+.subscribe__hint {
+  margin-left: 12px;
+  font: italic 400 15px/1 var(--serif);
+  color: var(--fg-muted);
+  transition: opacity 0.8s var(--ease-out);
+}
+.subscribe__hint.is-gone {
+  opacity: 0;
+}
+.no-js .subscribe__hint,
+.is-calm .subscribe__hint {
+  display: none;
+}
+.subscribe__cap {
+  display: flex;
+  gap: 14px;
+  max-width: 30em;
+  margin: 22px auto 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.subscribe__fig {
+  flex: none;
+  font: 500 11px/1.9 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+
+/* ── the offers ── */
+.subscribe__post {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  column-gap: 24px;
+  padding-bottom: 26px;
+}
+.subscribe__region {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.subscribe__region-l {
+  float: left;
+  margin: 0 0 10px;
+  padding: 0;
+  width: 100%;
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.subscribe__seg {
+  clear: both;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.subscribe__seg-o {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 clamp(12px, 1.6vw, 22px);
+  cursor: pointer;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg-muted);
+  transition: color 0.5s var(--ease-out);
+}
+.subscribe__seg-o input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.subscribe__seg-o:has(input:checked) {
+  color: var(--bg);
+}
+.subscribe__seg-o:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.subscribe__seg-mark {
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: var(--fg);
+  transition: transform 0.7s var(--ease-out);
+}
+.subscribe__seg:has(input[value="world"]:checked) .subscribe__seg-mark {
+  transform: translateX(100%);
+}
+.subscribe__postage {
+  grid-column: 1;
+  margin-top: 12px;
+  font: italic 400 16px/1.3 var(--serif);
+  color: var(--fg-soft);
+}
+/* the postmark: the Old Station's, on the day the issue leaves; the wavy lines drift the way the wind does */
+.subscribe__postmark {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: end;
+  align-self: center;
+  margin: -12px -4px 0 0;
+  width: 176px;
+  max-width: none;
+  height: auto;
+  rotate: -7deg;
+  fill: none;
+  stroke: var(--rust);
+  stroke-width: 1.4;
+  opacity: 0.7;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.subscribe__postmark text {
+  fill: var(--rust);
+  stroke: none;
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.subscribe__pm-ring {
+  font-size: 8.6px;
+  letter-spacing: 0.12em;
+}
+.subscribe__pm-day {
+  font-size: 15px;
+}
+.subscribe__pm-yr {
+  font-size: 10px;
+}
+
+.subscribe__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line-strong);
+}
+.subscribe__offer {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: clamp(20px, 3vw, 48px);
+  padding: clamp(26px, 2.6vw, 36px) 0;
+  border-top: 1px solid var(--line-strong);
+}
+.subscribe__offer-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: start;
+  column-gap: 22px;
+  row-gap: 10px;
+  min-width: 0;
+}
+.subscribe__offer-name {
+  font: 500 clamp(26px, 2.3vw, 34px) / 1.05 var(--serif);
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.subscribe__offer-dek {
+  flex-basis: 100%;
+  max-width: 27em;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--fg-soft);
+}
+.subscribe__offer-dek i {
+  font-family: var(--serif);
+  font-size: 1.08em;
+}
+.subscribe__offer-meta {
+  flex-basis: 100%;
+  font: 500 11px/1.3 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.subscribe__offer-end {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 8px;
+  text-align: right;
+}
+.subscribe__price {
+  font: 400 clamp(46px, 4.4vw, 66px) / 1 var(--serif);
+  letter-spacing: -0.03em;
+  color: var(--fg);
+}
+.subscribe__price-v {
+  display: inline-flex;
+  align-items: flex-start;
+}
+.subscribe__cur {
+  margin: 0.1em 0.04em 0 0;
+  font-size: 0.5em;
+  line-height: 1;
+}
+.subscribe__odo {
+  display: inline-flex;
+  height: 1.04em;
+  overflow: hidden;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.subscribe__odo-col {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--n, 0) * -1.04em));
+  transition: transform 1.1s var(--ease-out) var(--d, 0s);
+}
+.subscribe__odo-col.is-blank {
+  width: 0;
+}
+.subscribe__odo-col > span {
+  height: 1.04em;
+  line-height: 1.04;
+}
+.subscribe__per {
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.subscribe__buy {
+  margin-top: 12px;
+  min-width: 188px;
+}
+/* the editors' choice: a ring in an editor's pencil, and a note in the margin */
+.subscribe__ring-wrap {
+  position: relative;
+  display: inline-block;
+}
+.subscribe__ring {
+  position: absolute;
+  max-width: none;
+  left: -22px;
+  top: 50%;
+  width: calc(100% + 46px);
+  height: auto;
+  translate: 0 -52%;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  overflow: visible;
+  pointer-events: none;
+}
+.subscribe__choice {
+  font: italic 400 17px/1 var(--serif);
+  color: var(--accent);
+  rotate: -3deg;
+  translate: 4px -4px;
+}
+
+.subscribe__fine {
+  margin-top: 22px;
+  max-width: 40em;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}
+
+/* ── back issues ── */
+.subscribe__backs {
+  margin-top: clamp(96px, 11vw, 176px);
+  padding-top: 18px;
+  border-top: 1px solid var(--line-strong);
+}
+.subscribe__backs-head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(16px, 2vw, 32px);
+  align-items: end;
+  margin-top: clamp(32px, 4vw, 56px);
+}
+.subscribe__backs-title {
+  grid-column: 1 / span 5;
+}
+.subscribe__backs-lede {
+  grid-column: 6 / span 4;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--fg-soft);
+  max-width: 26em;
+}
+.subscribe__nav {
+  grid-column: 10 / -1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.subscribe__count {
+  margin-right: 10px;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+.subscribe__arrow {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--fg);
+  transition: box-shadow var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), opacity var(--dur);
+}
+.subscribe__arrow .icon {
+  width: 18px;
+  height: 18px;
+}
+@media (hover: hover) {
+  .subscribe__arrow:not(:disabled):hover {
+    background: var(--fg);
+    color: var(--bg);
+  }
+}
+.subscribe__arrow:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.subscribe__shelf {
+  --cw: clamp(188px, 16vw, 240px);
+  --gap: clamp(22px, 2.4vw, 40px);
+  position: relative;
+  margin-top: clamp(28px, 3vw, 44px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-padding-inline: max(var(--gutter), calc((100% - var(--container)) / 2));
+  outline: none;
+}
+.subscribe__shelf::-webkit-scrollbar {
+  display: none;
+}
+.subscribe__shelf.is-dragging {
+  cursor: grabbing;
+}
+.subscribe__shelf.is-dragging * {
+  pointer-events: none;
+}
+.subscribe__shelf .subscribe__rail {
+  display: flex;
+  gap: var(--gap);
+  width: max-content;
+  margin: 0;
+  padding: 30px max(var(--gutter), calc((100vw - var(--container)) / 2)) 16px;
+  padding-inline-start: max(var(--gutter), var(--safe-l) + 12px, calc((100vw - var(--container)) / 2));
+  list-style: none;
+  /* the shelf itself: one rule the covers stand on, from the first to the last */
+  background: linear-gradient(var(--line-strong), var(--line-strong)) 0 calc(var(--cw) * 1.25) / 100% 1px no-repeat content-box;
+}
+.subscribe__bi {
+  flex: none;
+  width: var(--cw);
+}
+.subscribe__bi-card {
+  display: block;
+  outline: none;
+}
+.subscribe__bi-frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  box-shadow: 0 1px 0 rgb(21 23 15 / 0.06), 0 14px 26px -18px rgb(21 23 15 / 0.45);
+  transition: transform 0.7s var(--ease-out), box-shadow 0.7s var(--ease-out);
+}
+/* a cover's own edge: the 350 gsm board catching the light */
+.subscribe__bi-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.2), inset -1px 0 0 rgb(0 0 0 / 0.12);
+  pointer-events: none;
+}
+.subscribe__bi-card:focus-visible .subscribe__bi-frame {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+@media (hover: hover) {
+  .subscribe__bi-card:hover .subscribe__bi-frame {
+    transform: translateY(-14px) rotate(-0.6deg);
+    box-shadow: 0 1px 0 rgb(21 23 15 / 0.06), 0 34px 44px -26px rgb(21 23 15 / 0.55);
+  }
+}
+.subscribe__bi-card:focus-visible .subscribe__bi-frame,
+.subscribe__bi-card:focus-within .subscribe__bi-frame {
+  transform: translateY(-14px) rotate(-0.6deg);
+  box-shadow: 0 1px 0 rgb(21 23 15 / 0.06), 0 34px 44px -26px rgb(21 23 15 / 0.55);
+}
+/* how the word was made: a slip that rises from the foot of the cover as it lifts */
+.subscribe__made {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  display: block;
+  padding: 12px 14px 14px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 -1px 0 var(--paper-line);
+  transform: translateY(101%);
+  transition: transform 0.7s var(--ease-out);
+}
+.subscribe__made-k {
+  display: block;
+  margin-bottom: 6px;
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.subscribe__made-t {
+  display: block;
+  font: italic 400 16px/1.3 var(--serif);
+}
+@media (hover: hover) {
+  .subscribe__bi-card:hover .subscribe__made {
+    transform: none;
+  }
+}
+.subscribe__bi-card:focus-visible .subscribe__made,
+.subscribe__bi-card:focus-within .subscribe__made {
+  transform: none;
+}
+.subscribe__bi-t {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 22px;
+}
+.subscribe__bi-n {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--fg-muted);
+}
+.subscribe__bi-w {
+  font: 500 24px/1 var(--serif);
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.subscribe__bi-s {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  font: 500 11px/1.3 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.subscribe__bi-st {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--fg);
+}
+.subscribe__bi-st::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--grass);
+}
+.subscribe__bi--out .subscribe__bi-st {
+  color: var(--fg-muted);
+}
+.subscribe__bi--out .subscribe__bi-st::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.subscribe__bi--few .subscribe__bi-st,
+.subscribe__bi--pre .subscribe__bi-st {
+  color: var(--accent);
+}
+.subscribe__bi--few .subscribe__bi-st::before,
+.subscribe__bi--pre .subscribe__bi-st::before {
+  background: var(--rust);
+}
+.subscribe__add {
+  margin-top: 14px;
+  width: 100%;
+  justify-content: space-between;
+}
+.subscribe__gone {
+  display: flex;
+  align-items: center;
+  margin-top: 14px;
+  min-height: 40px;
+  font: italic 400 15px/1.3 var(--serif);
+  color: var(--fg-muted);
+}
+
+/* the track: where on the shelf you are, and the years */
+.subscribe__track {
+  position: relative;
+  margin-top: 26px;
+  padding-bottom: 22px;
+}
+.subscribe__track-line {
+  position: relative;
+  display: block;
+  height: 1px;
+  background: var(--line-strong);
+}
+.subscribe__track-line i {
+  position: absolute;
+  left: var(--l, 0%);
+  top: -1px;
+  width: var(--w, 30%);
+  height: 3px;
+  background: var(--fg);
+}
+.subscribe__years {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  height: 14px;
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.12em;
+  color: var(--fg-muted);
+}
+.subscribe__years > span {
+  position: absolute;
+  left: calc(var(--a) / 14 * 100%);
+  padding-left: 7px;
+  border-left: 1px solid var(--line-strong);
+}
+.subscribe__end {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: clamp(64px, 8vw, 120px);
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.subscribe__next {
+  font: italic 400 clamp(18px, 1.6vw, 22px) / 1.4 var(--serif);
+  color: var(--fg-soft);
+}
+.subscribe__fin {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+/* the end mark: a small square of rust, the way every piece in the issue ends */
+.subscribe__endmark {
+  width: 9px;
+  height: 9px;
+  background: var(--rust);
+}
+.subscribe__keys {
+  margin-top: 4px;
+  font: italic 400 15px/1.4 var(--serif);
+  color: var(--fg-muted);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-out);
+}
+.subscribe:has(.subscribe__bi-card:focus-visible) .subscribe__keys {
+  opacity: 1;
+}
+@media (hover: none) {
+  .subscribe__keys {
+    display: none;
+  }
+}
+
+/* ── the covers of the back issues, each drawn in CSS: how its word was made ── */
+.subscribe__cv-bg {
+  position: absolute;
+  inset: 0;
+}
+.subscribe__cv:not(.subscribe__cv--weather) .subscribe__cv-mast {
+  font-size: 10.5cqw;
+}
+/* 1 · Tide: pressed into wet sand at low water */
+.subscribe__cv--tide .subscribe__cv-bg {
+  background:
+    repeating-linear-gradient(174deg, transparent 0 3.4cqw, rgb(255 250 235 / 0.08) 3.4cqw 3.8cqw, rgb(78 60 38 / 0.07) 3.8cqw 4.4cqw),
+    radial-gradient(120% 40% at 50% 31%, rgb(230 232 226 / 0.5), transparent 60%),
+    linear-gradient(180deg, #7d8987 0%, #9ba4a1 27%, #dcd8cc 29.5%, #bba887 32%, #a99168 60%, #95794f 100%);
+}
+.subscribe__cv--tide .subscribe__cv-word {
+  top: 63%;
+  color: #8b7350;
+  text-shadow: 0 0.018em 0 rgb(255 245 225 / 0.42), 0 -0.016em 0 rgb(66 46 24 / 0.5);
+}
+.subscribe__cv--tide .subscribe__cv-meta {
+  color: #2f2616;
+}
+/* 2 · Frost: cut from the ice of a frozen tarn */
+.subscribe__cv--frost {
+  color: #22404d;
+}
+.subscribe__cv--frost .subscribe__cv-bg {
+  background:
+    linear-gradient(115deg, transparent 0 46%, rgb(255 255 255 / 0.5) 46.3%, transparent 46.8%),
+    linear-gradient(62deg, transparent 0 63%, rgb(255 255 255 / 0.45) 63.2%, transparent 63.6%),
+    linear-gradient(150deg, transparent 0 28%, rgb(255 255 255 / 0.4) 28.2%, transparent 28.6%),
+    radial-gradient(120% 80% at 30% 20%, #f2f7f8, transparent 60%),
+    linear-gradient(170deg, #e6eff2, #c4d8e0 55%, #a3c0cb);
+}
+.subscribe__cv--frost .subscribe__cv-word {
+  color: rgb(255 255 255 / 0.9);
+  text-shadow: 0 0 0.03em rgb(120 160 176 / 0.9), 0.02em 0.03em 0.05em rgb(60 100 118 / 0.35);
+}
+/* 3 · Bloom: planted in tulips, a field of them, from the air */
+.subscribe__cv--bloom .subscribe__cv-bg {
+  background:
+    repeating-linear-gradient(97deg, transparent 0 1.5cqw, rgb(46 70 30 / 0.55) 1.5cqw 2cqw),
+    linear-gradient(97deg, #c3302a 0 31%, #d9607a 31% 47%, #c3302a 47% 71%, #e2803a 71% 84%, #c3302a 84%);
+}
+.subscribe__cv--bloom .subscribe__cv-word {
+  color: #f3d36f;
+  text-shadow: 0 0.02em 0.05em rgb(70 20 12 / 0.45);
+}
+/* 4 · Dusk: lanterns along a barley field */
+.subscribe__cv--dusk .subscribe__cv-bg {
+  background:
+    radial-gradient(4cqw 1.2cqw at 20% 70.5%, rgb(255 214 140 / 0.9), transparent),
+    radial-gradient(4cqw 1.2cqw at 42% 70.5%, rgb(255 214 140 / 0.8), transparent),
+    radial-gradient(4cqw 1.2cqw at 64% 70.5%, rgb(255 214 140 / 0.85), transparent),
+    radial-gradient(4cqw 1.2cqw at 84% 70.5%, rgb(255 214 140 / 0.75), transparent),
+    linear-gradient(180deg, #2f2a55 0%, #574274 38%, #9a6a77 62%, #d7a35a 70%, #c49a49 72%, #8e6b2f 100%);
+}
+.subscribe__cv--dusk .subscribe__cv-word {
+  top: 46%;
+  color: #ffdc94;
+  text-shadow: 0 0 0.05em rgb(255 190 90 / 0.9), 0 0 0.22em rgb(255 150 60 / 0.55);
+}
+/* 5 · Fog: clipped into a yew hedge, on a morning of fog */
+.subscribe__cv--fog {
+  color: #3a403a;
+}
+.subscribe__cv--fog .subscribe__cv-bg {
+  background:
+    linear-gradient(180deg, rgb(236 236 232 / 0.85), rgb(220 221 216 / 0.2) 50%, rgb(230 230 226 / 0.7)),
+    linear-gradient(180deg, #cfd1cc, #b8bbb5 70%, #a6aaa3);
+}
+.subscribe__cv--fog .subscribe__cv-word {
+  --cv-size: 31cqw;
+  color: rgb(56 72 56 / 0.62);
+  filter: blur(0.5cqw);
+}
+/* 6 · Ember: forged at a smithy, still glowing */
+.subscribe__cv--ember .subscribe__cv-bg {
+  background:
+    radial-gradient(0.8cqw 0.8cqw at 72% 30%, #ffb45c, transparent),
+    radial-gradient(0.6cqw 0.6cqw at 30% 34%, #ff9a3c, transparent),
+    radial-gradient(0.5cqw 0.5cqw at 60% 22%, #ffc078, transparent),
+    radial-gradient(70% 40% at 50% 54%, rgb(255 98 20 / 0.22), transparent 70%),
+    #0d0a08;
+}
+.subscribe__cv--ember .subscribe__cv-word {
+  color: #ff8a2a;
+  text-shadow: 0 0 0.03em #ffd08a, 0 0 0.12em rgb(255 96 10 / 0.8), 0 0 0.4em rgb(255 70 0 / 0.4);
+}
+.subscribe__cv--ember .subscribe__cv-mast,
+.subscribe__cv--ember .subscribe__cv-meta {
+  color: rgb(244 242 236 / 0.82);
+}
+/* 7 · Moss: grown in moss on a dry-stone wall */
+.subscribe__cv--moss .subscribe__cv-bg {
+  /* two noises: cushions of moss, and the dark seams between the stones of the wall */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 300' preserveAspectRatio='none'%3E%3Cfilter id='m' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.06' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .54 0 0 0 0 .2 1.9 0 0 0 -.86'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .05' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .09 0 0 0 0 .04 0 -9 0 0 4.7'/%3E%3C/filter%3E%3Crect width='240' height='300' filter='url(%23s)' opacity='.55'/%3E%3Crect width='240' height='300' filter='url(%23m)' opacity='.7'/%3E%3C/svg%3E") 0 0 / 100% 100%,
+    radial-gradient(ellipse 70% 50% at 50% 48%, rgb(132 170 66 / 0.28), transparent 70%),
+    linear-gradient(180deg, #2c4521, #1b3016);
+}
+.subscribe__cv--moss .subscribe__cv-word {
+  color: #b4d066;
+  text-shadow: 0 0 0.03em rgb(180 208 102 / 0.6), 0.012em 0.024em 0 #14240e, 0 0 0.3em rgb(12 24 8 / 0.55);
+}
+/* 8 · Salt: raked into a salt pan, white on white */
+.subscribe__cv--salt {
+  color: #6e6d66;
+}
+.subscribe__cv--salt .subscribe__cv-bg {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 2.2cqw, rgb(150 146 132 / 0.13) 2.2cqw 2.5cqw),
+    linear-gradient(180deg, #f7f6f2, #ecebe5);
+}
+.subscribe__cv--salt .subscribe__cv-word {
+  color: #fdfdfb;
+  text-shadow: 0 0.015em 0 rgb(120 116 104 / 0.35), 0 -0.012em 0 #fff, 0.02em 0.04em 0.06em rgb(120 116 104 / 0.22);
+}
+/* 9 · Night: painted in light over a sleeping valley */
+.subscribe__cv--night .subscribe__cv-bg {
+  background:
+    radial-gradient(0.45cqw 0.45cqw at 14% 18%, #fff, transparent),
+    radial-gradient(0.35cqw 0.35cqw at 36% 12%, #fff, transparent),
+    radial-gradient(0.5cqw 0.5cqw at 66% 20%, #fff, transparent),
+    radial-gradient(0.35cqw 0.35cqw at 84% 32%, #fff, transparent),
+    radial-gradient(0.3cqw 0.3cqw at 52% 30%, #fff, transparent),
+    radial-gradient(0.35cqw 0.35cqw at 22% 36%, #e9f0ff, transparent),
+    radial-gradient(0.6cqw 0.6cqw at 30% 80%, #ffd88f, transparent),
+    radial-gradient(0.5cqw 0.5cqw at 62% 84%, #ffd88f, transparent),
+    radial-gradient(0.45cqw 0.45cqw at 76% 78%, #ffd88f, transparent),
+    linear-gradient(180deg, #161a45 0%, #1f2457 60%, #0f1128 74%, #0b0c1c);
+}
+.subscribe__cv--night .subscribe__cv-word {
+  color: #f8eccd;
+  font-style: italic;
+  text-shadow: 0 0 0.04em #fff3d6, 0 0 0.18em rgb(255 226 160 / 0.55);
+}
+/* 10 · Stone: built by a dry-stone waller */
+.subscribe__cv--stone {
+  color: #34322b;
+}
+.subscribe__cv--stone .subscribe__cv-bg {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 9cqw, rgb(70 66 56 / 0.2) 9cqw 9.4cqw),
+    linear-gradient(90deg, rgb(255 255 255 / 0.1), transparent 30%, rgb(0 0 0 / 0.05) 70%, transparent),
+    linear-gradient(180deg, #c3beb1, #aea89a);
+}
+.subscribe__cv--stone .subscribe__cv-word {
+  color: #5a554a;
+  text-shadow: 0 0.016em 0 rgb(255 255 255 / 0.35);
+}
+/* 11 · Fern: laid in pressed bracken */
+.subscribe__cv--fern .subscribe__cv-bg {
+  background:
+    repeating-linear-gradient(62deg, transparent 0 4cqw, rgb(40 46 18 / 0.2) 4cqw 4.4cqw),
+    linear-gradient(170deg, #6f5c2c, #56592b 60%, #44502a);
+}
+.subscribe__cv--fern .subscribe__cv-word {
+  color: #d1924a;
+  text-shadow: 0.01em 0.02em 0 rgb(40 30 10 / 0.5);
+}
+/* 12 · Drift: driftwood, gathered for a month */
+.subscribe__cv--drift .subscribe__cv-bg {
+  background:
+    repeating-linear-gradient(178deg, transparent 0 1.6cqw, rgb(60 50 36 / 0.12) 1.6cqw 1.8cqw, transparent 1.8cqw 3.4cqw, rgb(255 255 255 / 0.06) 3.4cqw 3.7cqw),
+    linear-gradient(180deg, #9a8e7a, #85786a 70%, #776a5b);
+}
+.subscribe__cv--drift .subscribe__cv-word {
+  color: #ece6d8;
+  text-shadow: 0.01em 0.02em 0.02em rgb(50 40 28 / 0.45);
+}
+/* 13 · Harvest: stacked in straw bales */
+.subscribe__cv--harvest {
+  color: #3d2c0b;
+}
+.subscribe__cv--harvest .subscribe__cv-bg {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 15cqw, rgb(110 76 20 / 0.18) 15cqw 15.6cqw),
+    repeating-linear-gradient(180deg, transparent 0 11cqw, rgb(110 76 20 / 0.22) 11cqw 11.6cqw),
+    repeating-linear-gradient(80deg, transparent 0 0.7cqw, rgb(255 236 170 / 0.12) 0.7cqw 0.9cqw),
+    linear-gradient(180deg, #dcb764, #c89c43);
+}
+.subscribe__cv--harvest .subscribe__cv-word {
+  --cv-size: 22cqw;
+  color: #7a581c;
+  text-shadow: 0 0.016em 0 rgb(255 240 190 / 0.4);
+}
+/* 14 · Weather, on the shelf: the photograph, small */
+.subscribe__bi .subscribe__cv--weather .subscribe__cv-steel {
+  top: 39.5%;
+}
+
+/* sold out: a rubber stamp, rust ink, a little uneven */
+.subscribe__stamp {
+  position: absolute;
+  left: 50%;
+  top: 78%;
+  z-index: 2;
+  translate: -50% -50%;
+  rotate: -9deg;
+  padding: 2.2cqw;
+  box-shadow: inset 0 0 0 0.7cqw rgb(143 70 38 / 0.85);
+  color: rgb(143 70 38 / 0.9);
+  mix-blend-mode: multiply;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 2.1'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 2.1'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.subscribe__stamp > span {
+  display: block;
+  padding: 1.6cqw 3cqw 1.3cqw;
+  box-shadow: inset 0 0 0 0.35cqw currentColor;
+  font: 700 6.6cqw/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.subscribe__cv--ember .subscribe__stamp,
+.subscribe__cv--night .subscribe__stamp {
+  mix-blend-mode: normal;
+}
+.subscribe__cv--night .subscribe__stamp {
+  color: rgb(214 120 76 / 0.95);
+  box-shadow: inset 0 0 0 0.7cqw rgb(214 120 76 / 0.9);
+}
+
+/* ── the order slip (a native <dialog>) ── */
+.subscribe__dialog {
+  width: min(980px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 2px 0 rgb(21 23 15 / 0.08), 0 50px 120px -40px rgb(0 0 0 / 0.7);
+  scrollbar-width: thin;
+}
+.subscribe__dialog::backdrop {
+  background: rgb(11 13 12 / 0.66);
+}
+.subscribe__dialog[open] {
+  animation: subscribe-slip-in 0.75s var(--ease-out) both;
+}
+.subscribe__dialog[open]::backdrop {
+  animation: subscribe-fade 0.5s var(--ease-out) both;
+}
+.subscribe__dialog.is-closing {
+  animation: subscribe-slip-out 0.32s var(--ease-in-out) both;
+}
+.subscribe__dialog.is-closing::backdrop {
+  animation: subscribe-fade 0.32s var(--ease-in-out) reverse both;
+}
+@keyframes subscribe-slip-in {
+  from { opacity: 0; transform: translateY(40px) rotate(0.6deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes subscribe-slip-out {
+  to { opacity: 0; transform: translateY(24px); }
+}
+@keyframes subscribe-fade {
+  from { opacity: 0; }
+}
+.is-calm .subscribe__dialog,
+.is-calm .subscribe__dialog::backdrop {
+  animation: none !important;
+}
+.subscribe__slip-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 0 8px 0 clamp(20px, 3vw, 36px);
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.subscribe__slip-k {
+  font: 500 11px/1.3 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.subscribe__close {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--fg);
+  transition: rotate 0.6s var(--ease-out);
+}
+@media (hover: hover) {
+  .subscribe__close:hover {
+    rotate: 90deg;
+  }
+}
+.subscribe__slip-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+}
+.subscribe__slip-body[hidden] {
+  display: none;
+}
+.subscribe__sum {
+  position: relative;
+  padding: clamp(24px, 3vw, 40px);
+  background: var(--paper-2);
+}
+/* the counterfoil stays in view while the slip is filled in */
+.subscribe__sum-in {
+  position: sticky;
+  top: 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+/* the perforation between the counterfoil and the slip */
+.subscribe__sum::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -1px;
+  width: 2px;
+  background: radial-gradient(circle, var(--paper) 0 1px, transparent 1.5px) 0 0 / 2px 8px repeat-y;
+}
+.subscribe__sum-cover {
+  position: relative;
+  display: block;
+  width: min(150px, 46%);
+  aspect-ratio: 4 / 5;
+  box-shadow: var(--shadow-paper);
+  rotate: -2deg;
+}
+.subscribe__sum-cover .subscribe__cv {
+  position: absolute;
+}
+.subscribe__sum-cover .subscribe__made,
+.subscribe__sum-cover .subscribe__stamp {
+  display: none;
+}
+.subscribe__sum-k {
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.subscribe__sum-t {
+  margin-top: 8px;
+  font: 500 clamp(28px, 3vw, 38px) / 1.05 var(--serif);
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.subscribe__sum-d {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--fg-soft);
+}
+.subscribe__bill {
+  margin: 0;
+  border-top: 1px solid var(--line-strong);
+}
+.subscribe__bill > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.subscribe__bill > div[hidden] {
+  display: none;
+}
+.subscribe__bill dt {
+  color: var(--fg-muted);
+}
+.subscribe__bill dd {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--fg);
+}
+.subscribe__bill .subscribe__bill-total {
+  border-bottom: 0;
+  padding-top: 14px;
+  align-items: baseline;
+}
+.subscribe__bill-total dt {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.subscribe__bill-total dd {
+  font: 400 40px/1 var(--serif);
+  letter-spacing: -0.02em;
+}
+.subscribe__sum-note {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.subscribe__form {
+  display: grid;
+  gap: 26px;
+  padding: clamp(24px, 3vw, 40px);
+  align-content: start;
+}
+.subscribe__fs {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.subscribe__fs[hidden] {
+  display: none;
+}
+.subscribe__fs-l {
+  margin-bottom: 14px;
+  padding: 0;
+  font: italic 400 22px/1.1 var(--serif);
+  color: var(--fg);
+}
+.subscribe__form .input {
+  min-height: 48px;
+  background: rgb(255 255 255 / 0.4);
+}
+.subscribe__area {
+  padding: 12px 16px;
+  min-height: 90px;
+  resize: vertical;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.subscribe__opt {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  color: var(--fg-muted);
+}
+.subscribe__pair {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  align-items: start;
+  gap: 14px;
+}
+.subscribe__count-c,
+.subscribe__country-n {
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+}
+.subscribe__form .field__error:empty {
+  display: none;
+}
+.subscribe__errors {
+  padding: 14px 16px;
+  box-shadow: inset 3px 0 0 var(--poppy), inset 0 0 0 1px var(--line);
+  font-size: 15px;
+  line-height: 1.5;
+  outline: none;
+}
+.subscribe__errors ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.subscribe__errors a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.subscribe__check {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--fg-soft);
+}
+.subscribe__check[hidden] {
+  display: none;
+}
+.subscribe__check input {
+  position: absolute;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.subscribe__check-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: background-color var(--dur) var(--ease-out);
+}
+.subscribe__check-box .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--paper);
+  opacity: 0;
+}
+.subscribe__check input:checked + .subscribe__check-box {
+  background: var(--fg);
+}
+.subscribe__check input:checked + .subscribe__check-box .icon {
+  opacity: 1;
+}
+.subscribe__check input:focus-visible + .subscribe__check-box {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.subscribe__submit .btn {
+  justify-content: space-between;
+}
+.subscribe__submit-t {
+  font: 400 22px/1 var(--serif);
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+.subscribe__busy {
+  min-height: 1.4em;
+  margin-top: 10px;
+  font: italic 400 15px/1.4 var(--serif);
+  color: var(--fg-muted);
+}
+
+/* the done state: a rubber stamp, and the date it leaves */
+.subscribe__done {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+  padding: clamp(32px, 5vw, 72px) clamp(24px, 5vw, 72px) clamp(36px, 5vw, 64px);
+  outline: none;
+}
+.subscribe__done-text {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+/* your copy, with the Old Station's postmark across it */
+.subscribe__done-cover {
+  position: relative;
+  display: block;
+  width: clamp(150px, 20vw, 220px);
+  aspect-ratio: 4 / 5;
+  rotate: 3deg;
+  box-shadow: var(--shadow-paper);
+}
+.subscribe__done-cover .subscribe__made,
+.subscribe__done-cover .subscribe__stamp {
+  display: none;
+}
+.subscribe__done-cover::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  left: -18%;
+  top: 8%;
+  width: 92%;
+  aspect-ratio: 220 / 124;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 124' fill='none' stroke='%23f4f2ec' stroke-width='2.2'%3E%3Cpath d='M62 18a44 44 0 1 1-0.1 0'/%3E%3Cpath d='M62 32a30 30 0 1 1-0.1 0'/%3E%3Cpath d='M112 38c12-6 22-6 34 0s22 6 34 0 22-6 34 0M112 52c12-6 22-6 34 0s22 6 34 0 22-6 34 0M112 66c12-6 22-6 34 0s22 6 34 0 22-6 34 0M112 80c12-6 22-6 34 0s22 6 34 0 22-6 34 0'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  opacity: 0.75;
+  rotate: -8deg;
+}
+.subscribe__done[hidden] {
+  display: none;
+}
+.subscribe__done-stamp {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px 18px 10px;
+  box-shadow: inset 0 0 0 2px var(--rust), inset 0 0 0 5px var(--paper), inset 0 0 0 6px var(--rust);
+  color: var(--rust);
+  rotate: -6deg;
+  font: 700 22px/1 var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  mix-blend-mode: multiply;
+}
+.subscribe__done-stamp small {
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.14em;
+}
+.js:not(.is-calm) .subscribe__done:not([hidden]) .subscribe__done-stamp {
+  animation: subscribe-stamp 0.5s var(--ease-out) 0.15s both;
+}
+@keyframes subscribe-stamp {
+  0% { opacity: 0; scale: 1.5; }
+  60% { opacity: 1; }
+  100% { opacity: 1; scale: 1; }
+}
+.subscribe__done-t {
+  margin-top: 10px;
+  font: 400 clamp(44px, 6vw, 80px) / 0.95 var(--serif);
+  letter-spacing: -0.03em;
+  color: var(--fg);
+}
+.subscribe__done-p {
+  max-width: 24em;
+  font: 400 clamp(20px, 2vw, 26px) / 1.35 var(--serif);
+  color: var(--fg-soft);
+}
+.subscribe__done-n {
+  max-width: 34em;
+  font-size: 15px;
+  color: var(--fg-muted);
+}
+.subscribe__done .btn {
+  margin-top: 12px;
+}
+
+/* ── narrower pages ── */
+@media (max-width: 1200px) {
+  .subscribe__postmark {
+    width: 136px;
+  }
+}
+/* the offers column is too narrow here for the switch and the postmark side by side:
+   the postmark drops below the switch and lands across the rule, as a real one would */
+@media (max-width: 1180px) and (min-width: 1001px) {
+  .subscribe__postmark {
+    position: absolute;
+    right: -4px;
+    bottom: -18px;
+    width: 112px;
+    margin: 0;
+  }
+}
+@media (max-width: 1100px) {
+  .subscribe__title {
+    grid-column: 1 / -1;
+  }
+  .subscribe__intro {
+    grid-column: 1 / span 8;
+    margin-top: 32px;
+  }
+  .subscribe__backs-title {
+    grid-column: 1 / span 6;
+  }
+  .subscribe__backs-lede {
+    grid-column: 1 / span 7;
+    grid-row: 2;
+    margin-top: 16px;
+  }
+  .subscribe__nav {
+    grid-column: 8 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 1000px) {
+  .subscribe {
+    --bw: clamp(232px, 44vw, 360px);
+  }
+  .subscribe__issue {
+    grid-column: 1 / -1;
+    position: relative;
+    top: auto;
+  }
+  .subscribe__offers {
+    grid-column: 1 / -1;
+    padding-left: 0;
+    margin-top: clamp(56px, 8vw, 88px);
+  }
+}
+@media (max-width: 720px) {
+  .subscribe__done {
+    grid-template-columns: 1fr;
+  }
+  .subscribe__done-cover {
+    display: none;
+  }
+  .subscribe__intro {
+    grid-column: 1 / -1;
+  }
+  .subscribe__postmark {
+    display: none;
+  }
+  .subscribe__slip-body {
+    grid-template-columns: 1fr;
+  }
+  .subscribe__sum-in {
+    position: static;
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    column-gap: 20px;
+    row-gap: 18px;
+    align-items: start;
+  }
+  .subscribe__sum::after {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    width: auto;
+    height: 2px;
+    background: radial-gradient(circle, var(--paper) 0 1px, transparent 1.5px) 0 0 / 8px 2px repeat-x;
+  }
+  .subscribe__sum-cover {
+    width: 96px;
+  }
+  .subscribe__bill,
+  .subscribe__sum-note {
+    grid-column: 1 / -1;
+  }
+  .subscribe__sum-note {
+    margin-top: 0;
+  }
+  .subscribe__backs-title,
+  .subscribe__backs-lede {
+    grid-column: 1 / -1;
+  }
+  .subscribe__nav {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: space-between;
+    margin-top: 24px;
+  }
+  .subscribe__count {
+    margin-right: auto;
+  }
+}
+@media (max-width: 560px) {
+  .subscribe {
+    --bw: min(64vw, 280px);
+  }
+  .subscribe__stage {
+    height: calc(var(--bh) + 84px);
+  }
+  .subscribe__hint {
+    display: none;
+  }
+  .subscribe__offer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    row-gap: 0;
+  }
+  .subscribe__offer-main,
+  .subscribe__offer-end {
+    display: contents;
+  }
+  .subscribe__offer-name {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+  .subscribe__ring {
+    left: -12px;
+    width: calc(100% + 28px);
+  }
+  .subscribe__price {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 48px;
+  }
+  .subscribe__choice {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+    margin-top: 6px;
+  }
+  .subscribe__per {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 6px;
+  }
+  .subscribe__offer-dek {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: 16px;
+  }
+  .subscribe__offer-meta {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    margin-top: 10px;
+  }
+  .subscribe__buy {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    margin-top: 20px;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .subscribe__dialog {
+    width: 100vw;
+    max-height: 94dvh;
+    margin: auto 0 0;
+  }
+  .subscribe__pair {
+    grid-template-columns: 1fr;
+  }
+  .subscribe__shelf {
+    --cw: 58vw;
+  }
+}
+@media (hover: none) {
+  .subscribe__shelf {
+    scroll-snap-type: x mandatory;
+  }
+  .subscribe__bi {
+    scroll-snap-align: start;
+  }
+  /* no hover on a phone: how each word was made is printed under its cover instead */
+  .subscribe__made {
+    display: none;
+  }
+}
+.subscribe__made-c {
+  display: none;
+}
+@media (hover: none) {
+  .subscribe__made-c {
+    display: block;
+    margin-top: 12px;
+    font: italic 400 16px/1.35 var(--serif);
+    color: var(--fg-soft);
+  }
+}
+
+/* reduced motion: everything rests where it ends; nothing rolls, lifts or slides */
+.is-calm .subscribe *,
+.is-calm .subscribe *::before,
+.is-calm .subscribe *::after {
+  transition: none !important;
+  animation: none !important;
+}
