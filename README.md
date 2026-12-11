@@ -63,7 +63,7 @@ until the picker took that place; its old addresses (`/signup.html` and so on) n
 | `index.html` | Hero · customer logos · platform mockup with live run log · how it works · features bento · use-case tabs · impact numbers · testimonials · pricing with billing toggle and comparison table · FAQ · final CTA |
 | `signin.html`, `signup.html` | Split-screen auth with SSO disclosure, password reveal, reset flow, plan-aware sign-up (`?plan=starter\|team\|enterprise`) and a password strength meter |
 | `privacy.html`, `terms.html` | Long-form legal pages with a sticky, scroll-aware table of contents |
-| `404.html` | "Lost in the fog" — works at any URL depth on GitHub Pages |
+| `404.html` | "Lost in the fog" — works at any URL depth on GitHub Pages, and answers for the whole site (a lost address under `/fieldnote/` goes on to Fieldnote's own) |
 
 All forms validate on the client and show success states; there is no backend.
 
