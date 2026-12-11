@@ -685,6 +685,75 @@ TRACES.meridian = (() => {
   };
 })();
 
+// Fieldnote: the pointer sows its cover's meadow. Blades of grass spring up in its wake and lean with the wind (from
+// the left, as on the cover), bending away from the pointer as it passes; now and then one flowers in the issue's own
+// colours (poppy, marigold, scabious, cornflower), and seed heads let go of their down, which blows off to the right.
+// Lit with no pointer on it, the sower walks the field.
+TRACES.fieldnote = (() => {
+  const at = { x: 0, y: 0, on: false };
+  const FLOWERS = ['201 58 32', '227 155 45', '140 107 168', '76 116 198'];
+  const blades = []; const down = [];
+  let seed = 0; let tick = 0;
+  return {
+    reset() { at.on = false; blades.length = 0; down.length = 0; },
+    draw(r, o, on, dt) {
+      if (o < 0.01 && !blades.length && !down.length) return false;
+      tick++;
+      const want_ = on && inside(r, ptr) ? ptr : { x: r.left + r.width * (0.5 + 0.3 * Math.sin(clock * 0.29)), y: r.top + r.height * (0.7 + 0.08 * Math.sin(clock * 0.53)) };
+      if (!at.on) { at.x = want_.x; at.y = want_.y; at.on = true; }
+      const fx = at.x; const fy = at.y;
+      const ease = 1 - Math.exp(-dt * 7);
+      at.x += (want_.x - at.x) * ease; at.y += (want_.y - at.y) * ease;
+      // a row is sown along the way it came: more as it moves, a few always
+      let n = o * (Math.hypot(at.x - fx, at.y - fy) * 0.3 + dt * 8);
+      while (n > 0 && blades.length < 180) {
+        if (n < 1 && rnd(tick * 13 + 5) > n) break;
+        seed++;
+        const t = rnd(seed * 3 + 1);
+        const flower = rnd(seed * 5 + 2) < 0.1;
+        blades.push({ x: fx + (at.x - fx) * t + (rnd(seed * 7 + 3) - 0.5) * 22, y: fy + (at.y - fy) * t + 8 + (rnd(seed * 11 + 4) - 0.5) * 10,
+          h: (flower ? 18 : 9) + 16 * rnd(seed * 13 + 5), lean: 0.18 + 0.3 * rnd(seed * 17 + 6), ph: rnd(seed * 19 + 7) * 6.2832,
+          c: flower ? FLOWERS[Math.floor(rnd(seed * 23 + 8) * FLOWERS.length)] : null, shed: !flower && rnd(seed * 29 + 9) < 0.16,
+          life: 0, max: 1.8 + 1.4 * rnd(seed * 31 + 10) });
+        n -= 1;
+      }
+      within(r);
+      for (let k = blades.length - 1; k >= 0; k--) {
+        const b = blades[k];
+        b.life += dt;
+        if (b.life > b.max) { blades.splice(k, 1); continue; }
+        const grow = 1 - (1 - Math.min(1, b.life * 3.2)) ** 3;   // it springs up, then stands
+        const f = b.life / b.max; const a = (1 - f) ** 1.2 * Math.max(o, 0.25);
+        // the wind leans it right and the gusts sway it; close by, the pointer pushes it away
+        const near = Math.max(0, 1 - Math.hypot(b.x - at.x, b.y - at.y) / 60);
+        const ang = b.lean + 0.14 * Math.sin(clock * 2.3 + b.ph + b.x * 0.02) + near * 0.5 * Math.sign(b.x - at.x || 1);
+        const h = b.h * grow; const tx = b.x + Math.sin(ang) * h; const ty = b.y - Math.cos(ang) * h;
+        g.beginPath(); g.moveTo(b.x, b.y); g.quadraticCurveTo(b.x + Math.sin(ang * 0.4) * h * 0.5, b.y - h * 0.55, tx, ty);
+        g.strokeStyle = `rgb(${INK} / ${(0.75 * a).toFixed(3)})`; g.stroke();
+        if (b.c && grow > 0.6) { g.fillStyle = `rgb(${b.c} / ${(0.95 * a).toFixed(3)})`; g.beginPath(); g.arc(tx, ty, 2.6 * grow, 0, 6.2832); g.fill(); }
+        if (b.shed && f > 0.35 && down.length < 50) {   // a seed head lets go of its down, once
+          b.shed = false; seed++;
+          down.push({ x: tx, y: ty, vx: 22 + 26 * rnd(seed * 37 + 11), vy: -10 - 14 * rnd(seed * 41 + 12), ph: rnd(seed * 43 + 13) * 6.2832, life: 0, max: 1.8 + 1.4 * rnd(seed * 47 + 14) });
+        }
+      }
+      // thistledown: a speck with its fine hairs, carried right and up on the wind with a flutter
+      for (let k = down.length - 1; k >= 0; k--) {
+        const p = down[k];
+        p.life += dt;
+        if (p.life > p.max) { down.splice(k, 1); continue; }
+        p.vx += (34 - p.vx) * dt * 0.7; p.vy += (-6 - p.vy) * dt * 0.5;
+        p.x += (p.vx + Math.sin(clock * 2.6 + p.ph) * 8) * dt; p.y += (p.vy + Math.cos(clock * 3.1 + p.ph) * 6) * dt;
+        const a = Math.min(1, p.life * 5) * (1 - p.life / p.max) ** 1.3 * Math.max(o, 0.25);
+        g.strokeStyle = `rgb(${INK} / ${(0.6 * a).toFixed(3)})`; g.beginPath();
+        for (let i = 0; i < 6; i++) { const q = i * 1.0472 + p.life * 1.5 + p.ph; g.moveTo(p.x, p.y); g.lineTo(p.x + Math.cos(q) * 3.2, p.y + Math.sin(q) * 3.2); }
+        g.stroke();
+      }
+      g.restore();
+      return true;
+    },
+  };
+})();
+
 function within(r) { g.save(); g.beginPath(); g.roundRect(r.left, r.top, r.width, r.height, 14); g.clip(); }
 
 function draw(dt) {

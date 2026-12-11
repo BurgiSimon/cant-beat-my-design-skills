@@ -24,6 +24,8 @@
  *                 into /meridian/versions/)
  *   meridian-impeccable/ → /meridian-impeccable/  Meridian after an Impeccable pass, started again from meridian/, the same
  *                 way (its compare/ redirects likewise)
+ *   fieldnote/   →  /fieldnote/   Fieldnote, the magazine behind Lifelike Heroes' Meadow cover, the same way (its src/ is
+ *                 what fieldnote/tools/assemble.mjs assembles)
  * Mist used to live at the root, so each of its old page URLs gets a small redirect into /mist/.
  *
  * Mist pages live in src/pages/*.html and may include partials from src/partials with
@@ -35,7 +37,8 @@
  *   {{SITE_URL}}  absolute URL of the page's own site, without trailing slash (env SITE_URL, + /mist for Mist,
  *                 + /asterpay for AsterPay, + /vizen for Vizen, + /unorouter for UnoRouter, + /offform for OFFFORM,
  *                 + /oquro for OQURO, + /crestora for Crestora, + /lansen for Lansen, + /meridian for Meridian,
- *                 + /meridian-refined for the refined Meridian, + /meridian-impeccable for the Impeccable Meridian)
+ *                 + /meridian-refined for the refined Meridian, + /meridian-impeccable for the Impeccable Meridian,
+ *                 + /fieldnote for Fieldnote)
  *   {{BASE}}      URL path that site is served under, with trailing slash (env BASE_PATH, + mist/ for Mist)
  *   {{VERSION}}   content hash of that site's CSS + JS, for cache-busting
  *   {{YEAR}}      current year
@@ -73,6 +76,8 @@ const MERIDIAN_REFINED = path.join(ROOT, "meridian-refined");
 const MERIDIAN_REFINED_PRIVATE = new Set(["README.md", "CONTRACT.md", "tools", "src"]); // kept in the repo, not published
 const MERIDIAN_IMPECCABLE = path.join(ROOT, "meridian-impeccable");
 const MERIDIAN_IMPECCABLE_PRIVATE = new Set(["README.md", "PRODUCT.md", "DESIGN.md", ".impeccable", "tools", "src"]); // kept in the repo, not published
+const FIELDNOTE = path.join(ROOT, "fieldnote");
+const FIELDNOTE_PRIVATE = new Set(["README.md", "tools", "src"]); // kept in the repo, not published (src is what tools/assemble.mjs assembles)
 // Sites with no build step, published as written under /<name>/ (their README and tools stay behind).
 const PLAIN_SITES = [
   { dir: ASTERPAY, name: "asterpay", private: ASTERPAY_PRIVATE },
@@ -85,6 +90,7 @@ const PLAIN_SITES = [
   { dir: MERIDIAN, name: "meridian", private: MERIDIAN_PRIVATE },
   { dir: MERIDIAN_REFINED, name: "meridian-refined", private: MERIDIAN_REFINED_PRIVATE },
   { dir: MERIDIAN_IMPECCABLE, name: "meridian-impeccable", private: MERIDIAN_IMPECCABLE_PRIVATE },
+  { dir: FIELDNOTE, name: "fieldnote", private: FIELDNOTE_PRIVATE },
 ];
 
 const argv = process.argv.slice(2);
@@ -272,7 +278,7 @@ async function build() {
     }
   }
 
-  // ── AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen and Meridian, each under /<name>/ ──
+  // ── AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian and Fieldnote, each under /<name>/ ──
   // Plain files, published as they are; their pages get the tokens, with a version hash of their own CSS and JS.
   for (const site of PLAIN_SITES) {
     const files = (await listFiles(site.dir)).filter((f) => !site.private.has(path.relative(site.dir, f).split(path.sep)[0]));
@@ -315,6 +321,7 @@ async function build() {
     `${SITE_URL}/meridian/versions/`,
     `${SITE_URL}/meridian-refined/`,
     `${SITE_URL}/meridian-impeccable/`,
+    `${SITE_URL}/fieldnote/`,
   ];
   const sitemap =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
@@ -325,7 +332,7 @@ async function build() {
   await fs.writeFile(path.join(OUT, ".nojekyll"), "");
 
   for (const w of warnings) console.warn(`  ⚠ ${w}`);
-  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian and the Impeccable Meridian → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
+  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian, the Impeccable Meridian and Fieldnote → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
 }
 
 const MIME = {
