@@ -1,17 +1,17 @@
 // Fieldnote — entry. The page-wide modules run first; then each [data-module="name"] gets js/<name>.js (default export
 // init(root)), in page order, one task each. The intro starts right after the hero (it plays what the hero has set up)
 // while the sections set themselves up behind it.
-import { $$, load, run, startScroll, ScrollTrigger, calm, html, lenis, emit, landing } from "./core.js";
+import { $$, load, run, startScroll, ScrollTrigger, calm, html, lenis, emit, arrival } from "./core.js";
 
 const GLOBAL = ["ui", "header", "reveals"];
 
 // ── where the reader is, kept ──
 // One rule for landing anywhere on the page (a link, a deep link, Back): the section's top at the top of the screen,
-// its own opening margin clearing the masthead (core.js landing()). The pins change the page's length whenever it is
-// measured again (fonts, late images, a resize, a phone turned on its side, a pin that comes or goes with a
-// breakpoint), and the same scrollY then points somewhere else. So the reader's place is kept as a place in the page:
-// the progress through the pin they are in, or the share of the section they are reading; after every measure the
-// page is put back there.
+// its own opening margin clearing the masthead (core.js landing()); a section that pins its content says where its
+// own targets are shown (core.js places, arrival()). The pins change the page's length whenever it is measured again
+// (fonts, late images, a resize, a phone turned on its side, a pin that comes or goes with a breakpoint), and the same
+// scrollY then points somewhere else. So the reader's place is kept as a place in the page: the progress through the
+// pin they are in, or the share of the section they are reading; after every measure the page is put back there.
 const INPUT = ["wheel", "touchstart", "keydown", "pointerdown"];
 let touched = false;
 for (const type of INPUT) addEventListener(type, () => (touched = true), { once: true, passive: true });
@@ -37,6 +37,7 @@ function mark() {
   }
 }
 function placeOf(a) {
+  if (a.at) return arrival(a.at); // a deep link's target, until the reader moves: wherever it is shown now
   if (a.pin) {
     const st = ScrollTrigger?.getAll().find((t) => t.pin === a.pin && t.end > t.start);
     if (st) return st.start + a.p * (st.end - st.start);
@@ -76,8 +77,8 @@ function deepTarget() {
 function land() {
   const target = deepTarget();
   if (!target) return;
-  anchor = { el: target, f: 0 };
-  goTo(landing(target));
+  anchor = { at: target };
+  goTo(arrival(target));
 }
 function holdLanding() {
   if (!deepTarget() || !window.ResizeObserver) return;

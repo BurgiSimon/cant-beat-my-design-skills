@@ -14,7 +14,7 @@
 // The table at the foot is the source of the words: the readout reads them from it. When a gust goes down the page,
 // the barbs on screen quiver, each at its own force. In print, Fig. 1 is the still the page has without scripts (the
 // field at force 4, in type), and the whole scale.
-import { $, $$, calm, fine, gsap, ScrollTrigger, loop, loopWhileVisible, onScreen, on, sound, clamp, lerp, smooth, damp, rnd, pointer, lenis } from "./core.js";
+import { $, $$, calm, fine, gsap, ScrollTrigger, loop, loopWhileVisible, onScreen, on, emit, sound, clamp, lerp, smooth, damp, rnd, pointer, lenis } from "./core.js";
 
 const COVER = 4; // the cover was photographed at force 4, the wind west-south-west
 // where to look in Fig. 1 at each force
@@ -84,8 +84,10 @@ export default function init(root) {
   let hold = -1; // a value the reader has just set: the scroll does not argue with it until the wind gets there
   let holdUntil = 0;
   // the wind is still on its way while the force shown is easing towards the one it is going to, or while that one is
-  // still moving (the scroll carrying it): the speeds' figures settle only once it rests
+  // still moving, or the page is (the scroll carrying it, even across a force's plateau): the speeds' figures settle
+  // only once it all rests
   let stirred = 0;
+  addEventListener("scroll", () => (stirred = performance.now()), { passive: true });
   const moving = () => Math.abs(shown - target) > 0.02 || performance.now() - stirred < 250;
   const read = readout(root, data, input, () => hold, moving);
   const fig = scene(canvas, plate, ctx);
@@ -100,8 +102,10 @@ export default function init(root) {
   let step = null; // a phone's held figure: its scroll trigger, while the figure is held (sticky)
   // where in a phone's held figure the scroll shows force v (the middle of its step)
   const stepY = (v) => step.start + ((v + 0.3) / 12.6) * (step.end - step.start);
+  // (the scale, the keys or a number in the table move the page for the reader: the masthead stays as it is on the way)
   const goStep = (v, smooth) => {
     const y = stepY(v);
+    emit("scroll:jump");
     if (lenis) lenis.scrollTo(y, { immediate: !smooth, duration: 1.2 });
     else window.scrollTo({ top: y, behavior: smooth ? "smooth" : "instant" });
   };
@@ -126,6 +130,7 @@ export default function init(root) {
     if (mode === "pin" && st) {
       const y = st.start + (v / 12) * (st.end - st.start);
       const far = Math.abs(target - v);
+      emit("scroll:jump");
       if (lenis) lenis.scrollTo(y, { duration: clamp(0.6 + far * 0.12, 0.6, 1.8) });
       else window.scrollTo({ top: y, behavior: "instant" });
     } else if (step && scrollY > step.start - 2 && scrollY < step.end + 2) {
@@ -188,6 +193,7 @@ export default function init(root) {
       } else setForce(f);
       if (!(mode === "pin" && st) && !(step && !calm)) {
         const top = stage.getBoundingClientRect().top + scrollY - 72 - 8;
+        emit("scroll:jump");
         if (lenis) lenis.scrollTo(top, { duration: 1.4 });
         else window.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
       }
@@ -493,17 +499,29 @@ function readout(root, data, input, held, moving) {
 // A short reading that settles like a teleprinter's, but only once the wind has: while the scroll is still carrying
 // the force (busy), the line is simply set, the true value; when the wind has rested a moment its figures turn over
 // into place. Only the digits turn (as digits), so the line never changes its length or reflows.
-function ticker(el, busy = () => false) {
+function ticker(el, busy) {
   let text = el?.textContent || "";
   let t = 0;
   let stop = null;
+  // the wind on the move again while the figures turn (the reader scrolled on): the true value, at once, and they
+  // settle again once it rests. Heard on the scroll itself, before the frame it moves is drawn, and on every frame
+  const halt = () => {
+    if (!stop) return;
+    stop();
+    stop = null;
+    el.textContent = text;
+    clearTimeout(t);
+    t = setTimeout(settle, 140);
+  };
+  if (busy) addEventListener("scroll", () => stop && busy() && halt(), { passive: true });
   const settle = () => {
-    if (busy()) {
+    if (busy?.()) {
       t = setTimeout(settle, 140);
       return;
     }
     const start = performance.now();
     const run = loop(() => {
+      if (busy?.()) return halt();
       const p = Math.min(1, (performance.now() - start) / 360);
       const fixed = Math.floor(p * text.length);
       let out = "";

@@ -332,16 +332,30 @@ p {
   transform: none;
 }
 
-/* ── film grain over the whole page: the cover is a photograph, and so is the rest of the magazine ── */
+/* ── film grain over the whole page: the cover is a photograph, and so is the rest of the magazine ──
+   One layer the size of the screen and a little over (8% each way): the frames below shift it by at most 4% of its
+   own size (4.64% of the screen), so no edge ever shows. It is not there while the intro plays, nor on a first visit
+   before the intro has begun (the intro's sheet is opaque: there is nothing under it to grain), and it comes in with
+   the cover as the intro's gust clears it. */
 .grain {
   position: fixed;
-  inset: -50%;
+  inset: -8%;
   z-index: 250;
   pointer-events: none;
   opacity: 0.075;
   mix-blend-mode: overlay;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: grain 0.9s steps(6) infinite;
+  transition: opacity 0.9s var(--ease-out);
+}
+@starting-style {
+  .grain {
+    opacity: 0;
+  }
+}
+.is-intro .grain,
+.js:not(.is-repeat):not(.is-calm):not(.is-ready) .grain {
+  display: none;
 }
 @keyframes grain {
   0% { transform: translate(0, 0); }
@@ -954,6 +968,7 @@ textarea {
 }
 .is-calm .grain {
   animation: none;
+  transition: none;
 }
 
 /* ── the top of a sheet: a paper page laid over a dark one shows its deckled edge and casts a soft shadow up onto the
@@ -2981,6 +2996,15 @@ a.contents__row:focus-visible {
   .cover__inside-line i {
     animation: none;
     transform: none;
+  }
+}
+
+@media print {
+  /* the word is printed once, from the scene's own heading (see the print rules in 01-base.css): the photograph's copy
+     of it, which stands on screen until the field is drawn (no WebGL, no scripts, or a deep link that left the field
+     unbuilt), stays off the paper */
+  .cover__word {
+    display: none !important;
   }
 }
 
@@ -7264,7 +7288,8 @@ td.barograph__tn {
     font-size: 9.5px;
     letter-spacing: 0.1em;
   }
-  .barograph__labels text {
+  .barograph__labels text,
+  .barograph__labels .l-in {
     font-size: 9px;
   }
   /* the table, a row to a card: the day and its line, three readings under it, then the weather */
@@ -7853,11 +7878,13 @@ td.barograph__tn {
   text-transform: uppercase;
   color: var(--fg);
 }
-/* without scripts there is nothing to drag, press or locate, so nothing to say how (as on paper) */
+/* without scripts there is nothing to drag, press or locate, so nothing to say how (as on paper); the lede's own
+   word on it goes too */
 .no-js .sky__how,
 .no-js .sky__scrub,
 .no-js .sky__where,
-.no-js .sky__see {
+.no-js .sky__see,
+.no-js .sky__live {
   display: none;
 }
 
@@ -8496,7 +8523,8 @@ td.barograph__tn {
   .sky__how,
   .sky__where,
   .sky__scrub,
-  .sky__see {
+  .sky__see,
+  .sky__live {
     display: none !important;
   }
   .js .sky__plate {

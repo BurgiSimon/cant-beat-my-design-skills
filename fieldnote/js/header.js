@@ -24,13 +24,15 @@ export default function init() {
   for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => (engaged = true), { once: true, passive: true });
   // A jump or a glide the page makes (a link, a deep link, Back, the place kept after a measure) is not reading: the
   // masthead does not tuck away on the way, and an arrival brings it back, so the nav, the folio and the menu are
-  // there where you land. Only the reader moving the page again (a wheel, a touch, a scrolling key) lets it go.
+  // there where you land. Only the reader moving the page again (a wheel, a touch, a scrolling key) lets it go. A key
+  // that a control has already taken for itself (an index's Home or End, a scale's Page Down) does not scroll the page:
+  // the glide the control starts with it says scroll:jump before this listener (on the window, last) hears the key.
   let held = false;
   const READ_KEYS = new Set([" ", "Spacebar", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "End", "Home"]);
   const reading = () => (held = false);
   addEventListener("wheel", reading, { passive: true });
   addEventListener("touchstart", reading, { passive: true });
-  addEventListener("keydown", (e) => READ_KEYS.has(e.key) && reading(), { passive: true });
+  addEventListener("keydown", (e) => !e.defaultPrevented && READ_KEYS.has(e.key) && reading(), { passive: true });
 
   const update = () => {
     const y = scrollY;

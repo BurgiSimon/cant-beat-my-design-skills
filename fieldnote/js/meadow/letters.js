@@ -95,8 +95,15 @@ export function createLetters(renderer, shared, textures) {
   const flatMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
   const scene = new THREE.Scene(); scene.add(new THREE.Mesh(flat, flatMat));
   // Drawn once, and again if the GL context was lost: a render target does not come back with its picture.
+  // Fieldnote: not drawn here. The scene bakes it after compile() is in, just before its first frame, so the main
+  // thread never waits on this program while the driver is still building it.
   const bake = () => { renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); };
-  bake();
+  // Its program, built off the main thread where the driver can (as the post chain's are; see post.compile).
+  const compile = () => {
+    if (!renderer.extensions.has('KHR_parallel_shader_compile')) return Promise.resolve();
+    renderer.setRenderTarget(rt); const done = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null);
+    return done;
+  };
   shared.uMask.value = rt.texture; shared.uMaskRect.value.set(rect.x0, rect.y0, 1 / rect.w, 1 / rect.h); shared.uWordZ.value = -D;
 
   const mat = new THREE.ShaderMaterial({
@@ -104,5 +111,5 @@ export function createLetters(renderer, shared, textures) {
     uniforms: { ...shared, uEnv: { value: textures.env }, uPlate: { value: textures.plate }, uRough: { value: textures.rough }, uBaseY: { value: box.baseY }, uEnvMax: { value: 24 } },
   });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 0;
-  return { mesh, bake, dispose() { geo.dispose(); mat.dispose(); rt.dispose(); flat.dispose(); flatMat.dispose(); } };
+  return { mesh, bake, compile, dispose() { geo.dispose(); mat.dispose(); rt.dispose(); flat.dispose(); flatMat.dispose(); } };
 }

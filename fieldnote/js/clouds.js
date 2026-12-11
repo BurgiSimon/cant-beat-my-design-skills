@@ -7,13 +7,14 @@
 //   calm:      every plate drawn once, as a still; no pin, no loop
 //   no WebGL:  the plates keep their painted gradients
 //   print:     the ten genera in words, two to a row (CSS); the mode in use is kept while the page prints
-// Nothing is compiled while the page loads: the shaders are built when the plates come within two screens, or once the
-// cover is live, the intro is over and the page is idle, whichever is first; the plate the reader meets first comes
-// first, compiled off the main thread where the browser can (KHR_parallel_shader_compile), else one to an idle moment.
+// Nothing is compiled while the page loads: the shaders are built when the plates come within two screens, or (for
+// plates drawn live) once the cover is live, the intro is over and the page is idle, whichever is first; stills wait
+// for the plates to come near. The plate the reader meets first comes first, compiled off the main thread where the
+// browser can (KHR_parallel_shader_compile), else one to an idle moment.
 // Until its program is ready a plate shows its painting; then the drawn plate fades in over it.
 // On the climb the masthead's bar takes the deepening sky just under it. When a gust goes down the page, the plates on
 // screen feel it: the clouds the canvas draws run on with it for a moment; a painted plate lifts its free corner.
-import { $, $$, html, calm, gsap, ScrollTrigger, loopWhileVisible, onScreen, on, clamp, lerp, damp, lenis } from "./core.js";
+import { $, $$, html, calm, gsap, ScrollTrigger, loopWhileVisible, onScreen, on, emit, places, clamp, lerp, damp, lenis } from "./core.js";
 
 // the climb, card by card (km): inside each genus's own band, rising all the way
 const CLIMB = [0.3, 1.1, 1.7, 2.6, 3.4, 4.6, 5.6, 7.8, 9.6, 11.8];
@@ -664,6 +665,8 @@ export default function init(root) {
   let G = null;
   let canGL = !!window.WebGL2RenderingContext; // false too once a context could not be had
   let glOk = canGL; // ...and while the context is lost
+  let stale = false; // a context came back while every plate was a still: its programs are built again when needed
+  let quiet = false; // the page has had its quiet moment after the intro: a mode that draws live may build now
   let mode = ""; // "journey" (pinned climb) | "row" (swipe) | "grid" (an atlas at rest)
   let live = false; // plates drawn every frame (journey, row) rather than once as stills
   let st = null; // the pin
@@ -810,19 +813,42 @@ export default function init(root) {
     root.classList.add("is-gl");
   }
   // stills: each plate drawn once at the composed moment, kept as a picture (reduced motion; the atlas at rest). A plate
-  // whose program is not ready yet keeps its painting, and is baked when it is (ready(), below)
-  const toBake = new Set();
+  // whose program is not ready yet keeps its painting, and is baked when it is (ready(), below). One plate a frame; the
+  // picture is encoded by the browser in its own time (toBlob), not in the frame that drew it
+  const owed = new Set(); // plates whose still is wanted (missing, or out of date) and not yet baked
+  const stills = []; // per plate: the object URL of its still
   let baking = false;
+  function setStill(i, url) {
+    const style = plates[i].style;
+    if (url) {
+      style.backgroundImage = `url(${url})`;
+      style.backgroundSize = "cover";
+      style.backgroundRepeat = "no-repeat";
+    } else style.backgroundImage = style.backgroundSize = style.backgroundRepeat = "";
+    if (stills[i] && stills[i] !== url) URL.revokeObjectURL(stills[i]);
+    stills[i] = url || null;
+  }
+  const encode = () => new Promise((ok) => (canvas.toBlob ? canvas.toBlob(ok, "image/jpeg", 0.9) : ok(null)));
+  const plateSize = () => `${plates[0].offsetWidth}x${plates[0].offsetHeight}`;
+  let bakedSize = ""; // the plates' size when all of them were last asked for
   async function bake(only) {
-    if (!G || !glOk || live) return;
-    if (only == null) for (let i = 0; i < 10; i++) toBake.add(i);
-    else toBake.add(only);
+    if (only == null) bakedSize = plateSize();
+    if (!G || live) return;
+    if (only == null) for (let i = 0; i < 10; i++) owed.add(i);
+    else owed.add(only);
+    if (!glOk) return; // when the context is back
+    // the context came back while every plate kept its still: its programs are built now, and each plate is baked
+    // again as its own is ready
+    if (stale) {
+      stale = false;
+      G.restore();
+    }
     if (baking) return;
     baking = true;
-    while (toBake.size && G && glOk && !live) {
-      const [i] = toBake;
-      toBake.delete(i);
-      if (!G.ready(i)) continue;
+    while (G && glOk && !live) {
+      const i = [...owed].find((k) => G.ready(k));
+      if (i == null) break;
+      owed.delete(i);
       const r = plates[i].getBoundingClientRect();
       if (r.width < 2 || r.height < 2) continue;
       const s = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -832,13 +858,25 @@ export default function init(root) {
       canvas.height = h;
       G.clear();
       G.draw(i, 0, 0, w, h, STILL, 0, 0.36, 0.55, 1);
-      try {
-        const still = plates[i].style;
-        still.backgroundImage = `url(${canvas.toDataURL("image/jpeg", 0.9)})`;
-        still.backgroundSize = "cover";
-        still.backgroundRepeat = "no-repeat";
-        show(i, true);
-      } catch {}
+      await G.settled();
+      let blob = null;
+      // (the plates went live meanwhile, or the context went, or the canvas was sized anew: drawn again later)
+      if (G && glOk && !live && canvas.width === w && canvas.height === h) {
+        try {
+          blob = await encode();
+        } catch {}
+      }
+      if (blob && G && glOk && !live) {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.src = url;
+        await img.decode().catch(() => {}); // decoded before it is shown: the still changes over in one frame
+        if (G && glOk && !live) {
+          setStill(i, url);
+          show(i, true);
+        } else URL.revokeObjectURL(url);
+      }
+      if (!glOk && !live) owed.add(i); // lost on the way: baked when the context is back
       await new Promise((ok) => requestAnimationFrame(ok));
     }
     baking = false;
@@ -929,6 +967,16 @@ export default function init(root) {
   // ── the loop: only while the plates are on screen ──
   let tick = 0;
   let lastPos = NaN;
+  let lastTarget = 0; // where the climb was going at the last frame
+  // The page jumped (a deep link landing, the place kept after a measure: main.js says scroll:jump once it has moved;
+  // a glide says it before it sets off, from where it still is). A jump of more than a plate or so is not swept
+  // through on the climb: the plate it lands on is simply there.
+  on("scroll:jump", () => {
+    if (mode !== "journey" || !st || drag?.on || st.end <= st.start) return;
+    const now = lenis ? lenis.scroll : window.scrollY;
+    const to = stairs(uAt((now - st.start) / (st.end - st.start)));
+    if (Math.abs(to - lastTarget) > 1.5) pos = target = lastTarget = to;
+  });
   function frame(t, dt) {
     clock += dt;
     // a gust: the clouds run on with it, easing back to their own drift within the second
@@ -936,6 +984,7 @@ export default function init(root) {
     const gusting = g >= 0 && g < 0.9;
     if (gusting) drift += dt * 24 * gust.s * smooth01(g / 0.09) * Math.pow(1 - g / 0.9, 3);
     if (mode === "journey") {
+      lastTarget = target;
       pos = damp(pos, target, 9, dt);
       if (Math.abs(pos - target) < 0.0004) pos = target;
       x = -pos * geo.pitch;
@@ -985,11 +1034,21 @@ export default function init(root) {
     if (lenis) lenis.scrollTo(y, { immediate: !!opts.immediate, force: true, duration: opts.duration ?? 1.2 });
     else window.scrollTo({ top: y, behavior: opts.immediate || calm ? "auto" : "smooth" });
   }
-  function go(i, { say = true, duration } = {}) {
+  // where on the climb plate i stands in front of you (the middle of its step), document y
+  const climbY = (i) => st.start + progressAt(i) * (st.end - st.start);
+  // a link to a card (a deep link, a new tab, an in-page link) arrives where that card stands in front on the climb, not
+  // where its box lies in the track; laid flat, or in a row, the page's own rule (core.js arrival())
+  places.set(root, (el) => {
+    const i = cards.indexOf(el.closest(".clouds__card"));
+    return i >= 0 && mode === "journey" && st && st.end > st.start ? climbY(i) : null;
+  });
+  // (arrive: the index, on its way to the plate the reader picked, brings the masthead along; anything else that glides
+  // the page here, a key or a click on a plate or the end of a drag, only keeps it from tucking away on the way)
+  function go(i, { say = true, duration, arrive = false } = {}) {
     i = clamp(Math.round(i), 0, 9);
     if (mode === "journey" && st) {
-      const y = st.start + progressAt(i) * (st.end - st.start);
-      setScroll(y, { duration: duration ?? clamp(0.7 + Math.abs(i - pos) * 0.14, 0.7, 2) });
+      emit("scroll:jump", arrive ? { arrive } : undefined);
+      setScroll(climbY(i), { duration: duration ?? clamp(0.7 + Math.abs(i - pos) * 0.14, 0.7, 2) });
     } else if (mode === "row") {
       const r = geo.rects[i];
       const pad = parseFloat(getComputedStyle(view).scrollPaddingLeft) || 0;
@@ -997,6 +1056,7 @@ export default function init(root) {
       if (calm) setCurrent(i);
     } else {
       const top = cards[i].getBoundingClientRect().top + window.scrollY - 96;
+      emit("scroll:jump", arrive ? { arrive } : undefined);
       setScroll(top);
     }
     if (say && ui.status) ui.status.textContent = `${names[i]}, plate\u00a0${i + 1} of 10`;
@@ -1006,12 +1066,12 @@ export default function init(root) {
     b.addEventListener("click", (e) => {
       if (e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      go(i);
+      go(i, { arrive: true });
     });
     b.addEventListener("keydown", (e) => {
       if (e.key === " ") {
         e.preventDefault();
-        go(i);
+        go(i, { arrive: true });
         return;
       }
       const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: 9 }[e.key];
@@ -1020,7 +1080,7 @@ export default function init(root) {
       const n = clamp(k, 0, 9);
       cells.forEach((c, j) => (c.tabIndex = j === n ? 0 : -1));
       cells[n].focus();
-      go(n);
+      go(n, { arrive: true });
     });
   });
   view.addEventListener("keydown", (e) => {
@@ -1089,15 +1149,15 @@ export default function init(root) {
   // ── WebGL can go away (a lost context): the dead canvas is put away and each plate shows what it had before the
   // canvas drew there (its still, if it was baked; else its painted gradient); when the context comes back, the
   // programs are built again as they were the first time (lazily, off the main thread where it can), and each plate
-  // fades back in as its own is ready ──
+  // fades back in as its own is ready. At rest, with every plate's still kept and none owed, nothing needs the canvas:
+  // the programs wait until something does (a new size or mode bakes again, or the plates go live) ──
   canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
     glOk = false;
-    G?.lose();
-    toBake.clear(); // a bake in progress stops
+    G?.lose(); // (a bake in progress stops; what it still owed is baked when the context is back)
     cards.forEach((c, i) => {
       seen[i] = false;
-      if (!plates[i].style.backgroundImage) unshow(i);
+      if (!stills[i]) unshow(i);
     });
     root.classList.remove("is-gl");
     root.classList.add("is-lost");
@@ -1107,6 +1167,11 @@ export default function init(root) {
     glOk = true;
     root.classList.remove("is-lost");
     lastPos = NaN;
+    if (!live && !owed.size && stills.filter(Boolean).length === 10) {
+      stale = true;
+      return;
+    }
+    stale = false;
     if (live) sizeCanvas();
     G.restore();
   });
@@ -1125,14 +1190,20 @@ export default function init(root) {
     lastPos = NaN;
     measure();
     if (live) {
+      owed.clear();
       plates.forEach((p, i) => {
-        p.style.backgroundImage = p.style.backgroundSize = p.style.backgroundRepeat = "";
+        setStill(i, null);
         unshow(i); // until the canvas draws it again (the next frame, for a plate whose program is ready)
       });
       sizeCanvas();
       dirty = true;
+      if (stale && G && glOk) {
+        stale = false;
+        G.restore();
+      }
+      if (quiet) want(); // (after the page's quiet moment, a mode that draws live does not wait to be near)
     } else {
-      plates.forEach((p, i) => !p.style.backgroundImage && unshow(i));
+      plates.forEach((p, i) => !stills[i] && unshow(i));
       bake();
     }
     // the climb always runs (it moves the plates, drawn or painted); a row only when it has plates to draw
@@ -1156,6 +1227,7 @@ export default function init(root) {
       });
       pos = target = stairs(uAt(st.progress));
     } else pos = target = 0;
+    lastTarget = target;
     read(pos);
     sky();
   }
@@ -1201,13 +1273,15 @@ export default function init(root) {
     clearTimeout(rt);
     rt = setTimeout(() => {
       measure();
-      if (!live) bake();
-      else read(pos);
+      if (live) read(pos);
+      else if (plateSize() !== bakedSize) bake(); // (stills only again when the plates are a new size)
     }, live ? 60 : 300);
   }).observe(track);
   // ── the shaders are built only when the plates are wanted, never while the page loads (the cover compiles its own
   // then, and the intro plays): when the section comes within two screens (a deep link, or a page restored inside it,
-  // is there at once), or once the cover is live, the intro is over and the page has a quiet moment; whichever is first ──
+  // is there at once), or, for plates drawn live, once the cover is live, the intro is over and the page has a quiet
+  // moment; whichever is first. Stills (reduced motion, the atlas at rest) wait for the plates to come near: each is a
+  // picture read back from the GPU, and none is wanted by a reader still at the cover ──
   let wanted = false;
   function want() {
     if (wanted) return;
@@ -1227,7 +1301,7 @@ export default function init(root) {
   // a plate's program is ready: drawn on the next frame, and the plate fades over to it; at rest, its still is baked
   function ready(i) {
     if (live) dirty = true;
-    else bake(i);
+    else if (owed.has(i) || !stills[i]) bake(i);
   }
   // no WebGL after all (no context to be had): the plates keep their paintings
   function noGL() {
@@ -1250,7 +1324,16 @@ export default function init(root) {
   });
   // (the cover's module is loaded already; if it could not be, there is no cover to wait for)
   const coverLive = $('[data-module~="hero"] [data-scene]') ? import("./hero.js").then((m) => m.hero.ready, () => null) : Promise.resolve();
-  Promise.all([coverLive, introOver]).then(() => idle(want, 2000, 1000));
+  Promise.all([coverLive, introOver]).then(() =>
+    idle(
+      () => {
+        quiet = true;
+        if (live) want();
+      },
+      2000,
+      1000,
+    ),
+  );
 
   // the plate nearest the middle of the screen (whole: only one wholly in view, below the masthead)
   function middle(whole) {
@@ -1441,6 +1524,26 @@ function makeGL(canvas, hooks) {
     },
     restore() {
       pump();
+    },
+    // once the GPU has done what it has been given (a fence, asked after once a frame), so that a readback after it
+    // does not stand and wait for the drawing (a still: the plate is drawn, then read)
+    settled() {
+      const sync = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      if (!sync) return Promise.resolve();
+      return new Promise((ok) => {
+        let n = 0;
+        const check = () => {
+          const lost = gl.isContextLost();
+          if (lost || n++ >= 90 || gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.SIGNALED) {
+            if (!lost) gl.deleteSync(sync);
+            ok();
+          } else if (document.hidden) setTimeout(check, 50);
+          else requestAnimationFrame(check);
+        };
+        if (document.hidden) setTimeout(check, 50);
+        else requestAnimationFrame(check);
+      });
     },
     clear() {
       gl.disable(gl.SCISSOR_TEST);

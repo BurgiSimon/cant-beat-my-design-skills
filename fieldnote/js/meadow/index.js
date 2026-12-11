@@ -31,6 +31,47 @@ export const actions = [{ id: 'sow', label: 'Sow a flower' }, { id: 'gust', labe
 // Textures sit in the site's assets/meadow/, two folders up from this module wherever the site is served.
 const ASSETS = new URL('../../assets/meadow/', import.meta.url).href;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// Fieldnote: the plates are fetched and decoded off the main thread (createImageBitmap) and handed to three already
+// decoded. Given an <img>, Chrome decodes the JPEG on the main thread as it is uploaded: the full sky alone held it
+// for over 100 ms. WebGL does not turn a bitmap over as it turns an image (UNPACK_FLIP_Y is ignored for one), so the
+// bitmap is made upside down and the texture told not to flip: the texels are the same. The plates carry no colour
+// profile and no alpha, so the other two options only keep the browser from touching them. Where createImageBitmap
+// or its options are missing, or do not do as asked (tried once, on a picture two pixels tall), or anything fails,
+// three's own loader takes the picture as before, from the bytes already fetched.
+const BITMAP = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+const PROBE = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAACCAIAAAAW4yFwAAAADUlEQVR42mP4zwAC/wEIAAH/Bs6pJQAAAABJRU5ErkJggg==';   // 1 × 2 px, red over blue
+// (the cut-down three exports no bare Texture, only its kinds: CanvasTexture's parent class is it)
+const Texture = THREE.Texture || Object.getPrototypeOf(THREE.CanvasTexture);
+let bitmaps = null;
+const bitmapsWork = () => (bitmaps ||= (async () => {
+  if (typeof createImageBitmap !== 'function' || typeof fetch !== 'function') return false;
+  const bytes = Uint8Array.from(atob(PROBE), (ch) => ch.charCodeAt(0));
+  const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }), BITMAP);
+  const c = document.createElement('canvas'); c.width = 1; c.height = 2;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0); bmp.close();
+  const [r0, , b0, , r1, , b1] = x.getImageData(0, 0, 1, 2).data;
+  return b0 > 160 && r0 < 96 && r1 > 160 && b1 < 96;   // turned over: the blue on top
+})().catch(() => false));
+const picture = async (url) => {
+  const ok = bitmapsWork();
+  let blob = null;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${res.status}`);
+    blob = await res.blob();
+    if (await ok) {
+      const t = new Texture(await createImageBitmap(blob, BITMAP));
+      t.flipY = false; t.needsUpdate = true;
+      return t;
+    }
+  } catch { /* the plain loader, below */ }
+  const src = blob ? URL.createObjectURL(blob) : url;
+  try { return await new THREE.TextureLoader().loadAsync(src); } finally { if (blob) URL.revokeObjectURL(src); }
+};
+// three lets go of the GL texture; a bitmap's pixels are let go of here (it is kept until then: a context restored
+// uploads it again)
+const drop = (t) => { t.dispose(); t.image?.close?.(); };
 const CLEAR = 64;   // px the steel capitals keep below the top of a short frame: a phone page's menu button and some air
 const num = (v, d) => (Number.isFinite(+v) ? +v : d);
 const tidy = (c) => ({
@@ -102,6 +143,9 @@ export default function mount(root, options = {}) {
   const post = createPost(renderer, { low });
   const snd = createSound((kit) => voices(kit, cfg.wind), { room: 1.6 }); snd.set(cfg.sound);
   let parts = null; let dead = false; let lost = false; let stop = null; let regrow = 0;
+  // Fieldnote: nothing is drawn until every program the first frame needs is built (post.compile). A frame asked for
+  // sooner would make the main thread wait on the driver for the whole compile, which is what compileAsync spares it.
+  let warm = false;
   let frameNo = 0; let wt = 0; let now = 0;           // frames drawn, the wind's clock, the hero's clock (s)
   let drift = CLOUDS.start;                           // how far the clouds have gone downwind, m
   let burst = null; let settled = false;
@@ -209,7 +253,7 @@ export default function mount(root, options = {}) {
   };
 
   const render = () => {
-    if (!parts || dead || lost) return;
+    if (!parts || dead || lost || !warm) return;
     shared.uTime.value = wt; shared.uWind.value = still ? 0 : cfg.wind; parts.flowers.uNow.value = now;
     shared.uCloud.value.set(WIND.dir[0] * drift, WIND.dir[1] * drift, (drift - CLOUDS.start) * CLOUDS.turn);
     const sunny = (cloudSun(0, 0, shared.uCloud.value.x, shared.uCloud.value.y) - 0.3) / 0.7;
@@ -221,7 +265,7 @@ export default function mount(root, options = {}) {
 
   // Without a loop (reduced motion, or before it starts) changes ask for one frame; several in a row share it.
   let queued = 0;
-  const redraw = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; render(); }); };
+  const redraw = () => { if (warm && !queued) queued = requestAnimationFrame(() => { queued = 0; render(); }); };
 
   const tick = (dt) => {
     gov.tick(dt);
@@ -247,7 +291,7 @@ export default function mount(root, options = {}) {
   // while the cover is off screen: the loop stops with it, and the gains would otherwise hold their last values.
   let paused = false; let inView = true;
   const hush = () => snd.hold(paused || !inView);
-  const start = () => { if (!stop && !still && !lost && !dead && parts && !paused) stop = loop(root, tick); };
+  const start = () => { if (!stop && !still && !lost && !dead && parts && warm && !paused) stop = loop(root, tick); };
   const halt = () => { stop?.(); stop = null; };
 
   // The scene is multisampled and an integrated GPU cannot fill 2× of a large frame at 60 Hz, so 1.5 is the ceiling
@@ -263,7 +307,7 @@ export default function mount(root, options = {}) {
   const small = r0.width > 0 && r0.width * (quality() === 'low' ? least : most) <= 1100;
   const HALF = ['sky.jpg', 'plate.jpg', 'thatch.jpg'];
   let arrived = 0;   // textures in, of five: they are most of the wait, so they are most of the count
-  const tex = (file, { srgb = false, repeat = false, aniso = 1 } = {}) => new THREE.TextureLoader().loadAsync(ASSETS + (small && HALF.includes(file) ? file.replace('.jpg', '-half.jpg') : file)).then((t) => {
+  const tex = (file, { srgb = false, repeat = false, aniso = 1 } = {}) => picture(ASSETS + (small && HALF.includes(file) ? file.replace('.jpg', '-half.jpg') : file)).then((t) => {
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso;
     if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
@@ -273,7 +317,7 @@ export default function mount(root, options = {}) {
   const fallBack = () => { halt(); root.classList.remove('is-live'); root.classList.add('is-static'); progress(1, 'static'); };
   progress(0.04, 'start');
   Promise.all([tex('sky.jpg', { aniso: 2 }), tex('env.jpg'), tex('plate.jpg', { srgb: true, repeat: true, aniso: 8 }), tex('plate-rough.jpg', { repeat: true, aniso: 4 }), tex('thatch.jpg', { srgb: true, repeat: true, aniso: 8 })]).then(async ([sky, env, plate, rough, thatch]) => {
-    if (dead) { [sky, env, plate, rough, thatch].forEach((t) => t.dispose()); return; }
+    if (dead) { [sky, env, plate, rough, thatch].forEach(drop); return; }
     env.wrapS = THREE.RepeatWrapping;
     const letters = createLetters(renderer, shared, { env, plate, rough });
     const room = { count: Math.round((low ? 30000 : 80000) * 1.5), fore: Math.round((low ? 110 : 200) * 1.5) };
@@ -285,10 +329,13 @@ export default function mount(root, options = {}) {
     for (const [u, p] of START) plant(u, p, -1e3, true);
     if (!still && cfg.wind > 0) parts.seeds.prime(view);
     progress(0.78, 'compile');
-    await post.compile(world, fore, camera);
+    cancelAnimationFrame(queued); queued = 0;   // (none is asked for while cold; and none may run during the compile)
+    await Promise.all([post.compile(world, fore, camera), letters.compile()]);
     if (dead) return;
+    // The word's silhouette, then the first frame: both with every program built.
+    letters.bake();
+    warm = true;
     render();
-    cancelAnimationFrame(queued); queued = 0;
     // A context that died on the first frame, or a program the driver refused, leaves nothing to show: fall back.
     if (lost || gl.isContextLost() || renderer.info.programs.some((p) => p.diagnostics && p.diagnostics.runnable === false)) { fallBack(); return; }
     root.classList.add('is-live');
@@ -386,7 +433,7 @@ export default function mount(root, options = {}) {
     },
     destroy() {
       dead = true; halt(); cancelAnimationFrame(queued); clearTimeout(regrow); off.forEach((f) => f()); snd.destroy();
-      if (parts) { for (const k of ['letters', 'sky', 'ground', 'grass', 'flowers', 'seeds', 'field']) parts[k].dispose(); parts.textures.forEach((t) => t.dispose()); }
+      if (parts) { for (const k of ['letters', 'sky', 'ground', 'grass', 'flowers', 'seeds', 'field']) parts[k].dispose(); parts.textures.forEach(drop); }
       post.dispose(); renderer.dispose();
       if (!gl.isContextLost()) renderer.forceContextLoss();   // or mounts pile up contexts until the browser drops the oldest
       destroyDom();

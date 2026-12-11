@@ -8,7 +8,7 @@
 // On a tall screen the figure stands still (CSS sticky) while the scroll turns the drum; on a short one the drum turns
 // as the figure goes by. Under reduced motion it is all drawn, the notes are up and the needle is at the week's end.
 // The margin notes of the excerpt are set beside the lines that call them (the spread).
-import { $, $$, calm, fine, gsap, ScrollTrigger, loop, loopWhileVisible, onScreen, on, sound, clamp, lerp, map, damp, rnd, lenis } from "./core.js";
+import { $, $$, calm, fine, gsap, ScrollTrigger, loop, loopWhileVisible, onScreen, on, emit, sound, clamp, lerp, map, damp, rnd, lenis } from "./core.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const HEADER = 72;
@@ -260,6 +260,7 @@ export default function init(root) {
       hold = h;
       holdUntil = performance.now() + 1400;
       const y = st.start + progOf(h) * (st.end - st.start);
+      emit("scroll:jump"); // the strip moves the page for the reader: the masthead stays as it is on the way
       if (lenis) lenis.scrollTo(y, { duration: clamp(0.5 + Math.abs(shown - h) / 60, 0.5, 1.4) });
       else window.scrollTo({ top: y, behavior: "instant" });
     } else {
@@ -527,6 +528,25 @@ function chart(svg, plate, samples, notes, root) {
       }
       svgEl("path", { class: "g-in", d: ticks }, lab);
       const ui = svgEl("text", { x: f1(g.xOf(HOURS) + g.bow(g.y0) + 9), y: f1(g.y0 - 12), class: "l-in l-unit-in" }, lab);
+      ui.textContent = "in";
+    } else {
+      // a narrow chart keeps the inches too, as the caption says, in the margin it has: the two whole inches, in one
+      // column just clear of the week's last hour (inside the chart's own width), and the unit over it
+      const ins = [29, 30].map((inch) => {
+        const y = g.yOf(inch * INHG);
+        return { inch, y, x: g.xOf(HOURS) + g.bow(y) };
+      });
+      const t = ins.map(({ inch, y }) => {
+        const el = svgEl("text", { y: f1(y), class: "l-in" }, lab);
+        el.textContent = inch.toFixed(1);
+        return el;
+      });
+      const wide = Math.max(...t.map((el) => el.getComputedTextLength()));
+      const edge = Math.max(...ins.map((i) => i.x));
+      const col = Math.max(edge + 4, Math.min(edge + 7, g.w - 2 - wide));
+      t.forEach((el) => el.setAttribute("x", f1(col)));
+      svgEl("path", { class: "g-in", d: ins.map(({ x, y }) => `M${f1(x)} ${f1(y)}h${f1(Math.min(4, col - x - 2))}`).join("") }, lab);
+      const ui = svgEl("text", { x: f1(col), y: f1(ins[1].y - 14), class: "l-in l-unit-in" }, lab);
       ui.textContent = "in";
     }
 

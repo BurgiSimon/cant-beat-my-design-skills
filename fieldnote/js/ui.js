@@ -17,8 +17,11 @@ export default function init() {
   );
 }
 
-// in-page links glide (Lenis) and move focus to their target for keyboard and screen-reader users. Each is a step in
-// the history (Back returns to where you were); the cover's own link just tidies the address.
+// in-page links glide (Lenis) and move focus to their target for keyboard and screen-reader users. A target arrives
+// where its section shows it (core.js scrollTo goes by arrival(): a card in the clouds' climb at its plate, as a deep
+// link does), and one in a row that scrolls sideways (the clouds on a phone) is brought along the row too, as the
+// browser's own jump would. Each is a step in the history (Back returns to where you were); the cover's own link
+// tidies the address.
 function anchors() {
   document.addEventListener("click", (e) => {
     const a = e.target.closest('a[href^="#"]');
@@ -31,12 +34,24 @@ function anchors() {
     if (document.documentElement.classList.contains("is-intro")) return;
     emit("scroll:jump", { arrive: true }); // the masthead comes along (header.js)
     scrollTo(id === "top" ? 0 : target, { offset: 0 });
+    alongRow(target);
     const url = id === "top" ? location.pathname + location.search : `#${id}`;
     if (id === "top" || location.hash === `#${id}`) history.replaceState(null, "", url);
     else history.pushState(null, "", url);
     if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
     target.focus({ preventScroll: true });
   });
+}
+
+function alongRow(target) {
+  for (let el = target.parentElement; el && el !== document.body; el = el.parentElement) {
+    const cs = getComputedStyle(el);
+    if (!/auto|scroll/.test(cs.overflowX) || el.scrollWidth <= el.clientWidth + 1) continue;
+    const pad = parseFloat(cs.scrollPaddingLeft) || 0;
+    const left = el.scrollLeft + target.getBoundingClientRect().left - el.getBoundingClientRect().left - pad;
+    el.scrollTo({ left: Math.max(0, Math.round(left)), behavior: calm ? "auto" : "smooth" });
+    return;
+  }
 }
 
 // the shortest way round from a to b (radians)

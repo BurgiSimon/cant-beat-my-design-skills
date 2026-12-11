@@ -6,7 +6,7 @@
 // left, the word blowing away like seed, and the photograph is there under it.
 // Repeat visits, deep links and reduced motion skip it (the inline script in page.html decides; CSS hides it).
 import { $, html, calm, fine, loop, emit, stopScroll, resumeScroll, rnd, clamp, damp, lerp, smooth, WIND } from "./core.js";
-import { hero, onProgress } from "./hero.js";
+import { hero, onProgress, hold } from "./hero.js";
 import { D, CAP, SUN_SEEN, START, PETALS, CURVE } from "./meadow/config.js";
 import { META } from "./meadow/glyphs.js";
 
@@ -15,6 +15,7 @@ const under = () => [...document.querySelectorAll(".skip, [data-header], main, b
 const release = () => under().forEach((el) => (el.inert = false));
 const done = () => {
   release();
+  hold("intro", false);
   html.classList.remove("is-intro");
   html.classList.add("is-ready");
   try {
@@ -198,6 +199,9 @@ async function play(el) {
   const off = onProgress((p, what) => {
     target = p;
     if (what) stage_ = what;
+    // The field is built and its first frame drawn, under the sheet, where nobody sees it: it waits there, still,
+    // until the gust (and leaves the machine to the count and the type meanwhile).
+    if (what === "live" && !el.classList.contains("is-leaving")) hold("intro");
   });
   const born = performance.now();
   let leaving = null; // the moment the gust began
@@ -233,6 +237,7 @@ async function play(el) {
       if (lt >= 0 && !el.classList.contains("is-leaving")) {
         el.classList.add("is-leaving");
         el.style.background = "transparent";
+        hold("intro", false);
         if (hero.state === "live") hero.scene?.action("gust");
         // the masthead and the cover's furniture arrive as the front clears the screen
         setTimeout(() => {

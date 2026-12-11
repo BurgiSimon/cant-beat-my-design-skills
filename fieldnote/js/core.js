@@ -143,14 +143,32 @@ export function landing(el) {
   const pad = (parseFloat(cs.scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
   return Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - pad));
 }
-/** Scroll to an element, a selector or a y position (glides with Lenis, jumps under reduced motion). An element is
- *  looked for again when the glide ends: a page that changed length on the way (a late image, a pin measured again)
- *  is put right with a short second glide. The page saying "scroll:jump" first keeps the masthead from taking the
- *  glide for reading down. */
+/** A section that pins its content shows what is inside it at scroll positions of its own: a card in the clouds' climb
+ *  is in front of you at a point in the pin, not where its box happens to lie. Such a section says where, for its own
+ *  targets: places.set(root, (target) => y), root its [data-module] element, y the document y at which that target is
+ *  shown, or null for the page's one rule (landing()). A deep link, the place kept for it, and an in-page link all
+ *  ask here (arrival()). */
+export const places = new Map();
+/** Where a link to el arrives: its section's own place for it, or landing(). Document y, px. */
+export function arrival(el) {
+  const place = places.get(el.closest("[data-module]"));
+  let y = null;
+  try {
+    y = place?.(el);
+  } catch (err) {
+    console.error("[fieldnote] place:", err);
+  }
+  return Number.isFinite(y) ? Math.max(0, Math.round(y)) : landing(el);
+}
+/** Scroll to an element, a selector or a y position (glides with Lenis, jumps under reduced motion); an element
+ *  arrives where its section shows it (arrival()). This is the way to glide: a section that moves the page itself
+ *  goes through here, or says "scroll:jump" before it does (below). An element is looked for again when the glide
+ *  ends: a page that changed length on the way (a late image, a pin measured again) is put right with a short second
+ *  glide. The page saying "scroll:jump" first keeps the masthead from taking the glide for reading down. */
 export function scrollTo(target, opts = {}) {
   const el = typeof target === "string" ? document.querySelector(target) : typeof target === "number" ? null : target;
   const offset = opts.offset ?? 0;
-  const y = () => (el ? landing(el) - offset : target);
+  const y = () => (el ? arrival(el) - offset : target);
   emit("scroll:jump");
   if (lenis) {
     lenis.resize(); // its limit is measured on a debounced observer, and may be short of a page that just grew
@@ -327,7 +345,9 @@ export async function run(name, root) {
 }
 
 /** Event bus between modules ("intro:done", "hero:gust", "hero:sow", "sound", "wind:gust", and "scroll:jump": the page
- *  moved itself, { arrive: true } when an in-page link is on its way to its target). */
+ *  is moving itself, said just before it does (scrollTo says it; a section that glides or drags the page on its own
+ *  says it too): the masthead does not tuck on the way. { arrive: true } when the move is on its way to something the
+ *  reader asked for (an in-page link, an index): the masthead comes back as well). */
 const bus = new EventTarget();
 export const emit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));
 export const on = (type, fn) => bus.addEventListener(type, (e) => fn(e.detail));

@@ -5,7 +5,7 @@
 // go through it (wind:gust, the cover's among them) and lets a click sow a flower, as on the cover. Under reduced
 // motion: one still frame, and nothing moves. In print: the name fitted to the paper in CSS, and nothing here
 // measures the page again for the printer's width (the printout is laid out before scripts hear of it).
-import { $, $$, calm, fine, on, onScreen, loopWhileVisible, pointer, clamp, lerp, damp, rnd, WIND } from "./core.js";
+import { $, $$, calm, fine, on, onScreen, loopWhileVisible, pointer, clamp, lerp, damp, rnd, WIND, RELEASE, isOut, whenOut } from "./core.js";
 
 export default function init(root) {
   const parts = [letter, clock, mark, verge];
@@ -91,12 +91,17 @@ function localToday() {
   const d = new Date();
   return ymd(d.getFullYear(), d.getMonth() + 1, d.getDate());
 }
-/** The letters still to come after today, and the turn just gone. */
+// the letter this issue goes out with (21 December 2026): it leaves at 09:00 in London, not at midnight, as the rest of
+// the page has it (core.js RELEASE)
+const ISSUE_DAY = new Date(RELEASE).toISOString().slice(0, 10);
+/** The letters still to come after today, and the turn just gone. The issue's own letter is still to come until it is
+ *  out (core.js isOut()), whatever the day says; every other is to come after today. */
 function season() {
   const today = localToday();
   const list = calendar(today);
-  const next = list.filter(([d]) => d > today);
-  const gone = list.filter(([d]) => d <= today);
+  const coming = ([d]) => (d === ISSUE_DAY ? !isOut() : d > today);
+  const next = list.filter(coming);
+  const gone = list.filter((t) => !coming(t));
   return { today, next, prev: gone[gone.length - 1] || null };
 }
 
@@ -110,20 +115,27 @@ function letter(root) {
   const send = $("[data-send]", form);
   const sendText = $$("[data-send-text]", form);
   const done = $("[data-letter-done]", root);
-  const s = season();
-  const [nextIso, nextKind] = s.next[0] || [];
 
-  // the dates, from today
-  schedule(root, s);
+  const render = () => {
+    const s = season();
+    const [nextIso, nextKind] = s.next[0] || [];
 
-  // what the answer will say, and the day on the postmark
-  if (nextIso) {
-    const p = parts(nextIso);
-    $("[data-next-long]", root).textContent = `the ${KINDS[nextKind]}, ${longDate(nextIso)}`;
-    $("[data-next-until]", root).textContent = UNTIL[nextKind];
-    $("[data-stamp-day]", root).textContent = `${p.d}\u00a0${MONTHS[p.m - 1].slice(0, 3).toUpperCase()}`;
-    $("[data-stamp-yr]", root).textContent = String(p.y);
-  }
+    // the dates, from today
+    schedule(root, s);
+
+    // what the answer will say, and the day on the postmark
+    if (nextIso) {
+      const p = parts(nextIso);
+      $("[data-next-long]", root).textContent = `the ${KINDS[nextKind]}, ${longDate(nextIso)}`;
+      $("[data-next-until]", root).textContent = UNTIL[nextKind];
+      $("[data-stamp-day]", root).textContent = `${p.d}\u00a0${MONTHS[p.m - 1].slice(0, 3).toUpperCase()}`;
+      $("[data-stamp-yr]", root).textContent = String(p.y);
+    }
+  };
+  render();
+  // a page left open over 09:00 on the solstice: the issue's letter has gone, and the next is the spring's (as the
+  // masthead, the letter and the order turn over at that minute)
+  if (!isOut()) whenOut(render);
 
   const valid = (v) => /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(v) && !/\.\./.test(v);
   let tried = false;
@@ -187,9 +199,12 @@ function letter(root) {
 
 // the next four letters (the next one named, not counted down: the letter at the front of the issue keeps the page's
 // one countdown), and how much of the season is gone
+const bars = new WeakMap(); // the season's bar: its length, and whether it has been seen to fill
 function schedule(root, s) {
   const list = $("[data-sched]", root);
   if (!list) return;
+  const box = $("[data-season]", root);
+  if (box && list.contains(box)) list.after(box); // (set out again: it goes with the next letter, below)
   const four = s.next.slice(0, 4);
   if (four.length) {
     const [iso, kind] = four[0];
@@ -201,24 +216,27 @@ function schedule(root, s) {
     ];
     list.innerHTML = html.join("");
   }
-  const box = $("[data-season]", root);
   if (!box || !s.prev || !four.length) return;
   const total = dayNo(four[0][0]) - dayNo(s.prev[0]);
-  const gone = dayNo(s.today) - dayNo(s.prev[0]);
+  const gone = clamp(dayNo(s.today) - dayNo(s.prev[0]), 0, total); // (far enough west, the release comes on the day before)
   const name = ENDS[four[0][1]];
   $("[data-season-text]", box).textContent = `${name[0].toUpperCase() + name.slice(1)}: ${gone} of ${total}\u00a0days gone`;
   $(".is-next", list)?.append(box); // it belongs to the next letter: the season that letter closes
   box.hidden = false;
   const fill = $("[data-season-fill]", box);
-  const p = clamp(gone / total).toFixed(4);
-  if (calm) fill.style.setProperty("--p", p);
-  else {
-    const io = new IntersectionObserver((entries) => {
+  // the bar fills as it comes into view; set again later (the issue's letter gone), it simply goes to its new length
+  let bar = bars.get(fill);
+  if (!bar) bars.set(fill, (bar = { p: "0", seen: calm }));
+  bar.p = clamp(gone / total).toFixed(4);
+  if (bar.seen) fill.style.setProperty("--p", bar.p);
+  else if (!bar.io) {
+    bar.io = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
-      io.disconnect();
-      fill.style.setProperty("--p", p);
+      bar.io.disconnect();
+      bar.seen = true;
+      fill.style.setProperty("--p", bar.p);
     });
-    io.observe(box);
+    bar.io.observe(box);
   }
 }
 
