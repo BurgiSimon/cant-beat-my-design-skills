@@ -5,7 +5,7 @@
 // rests by her avatar. A link that names a view (data-view, as the hero's "See the timetable") opens that view, and so
 // does a name in the key under the window (data-key-view).
 // Nothing here loops: the clocks keep the time while the window is on screen, and that is all.
-import { calm, gsap, $, $$, onScreen, once } from "./core.js";
+import { calm, gsap, $, $$, onScreen, once, scrollTo } from "./core.js";
 
 const STATIONS = [
   {
@@ -98,6 +98,8 @@ export default function init(root) {
   // the key under the window: each view's name opens that view here, and the key marks the one on show. Authored out
   // of the Tab order (without this script they would do nothing); now they do something, they rejoin it.
   const keys = $$("[data-key-view]", root);
+  const key = $(".platform__key", root);
+  const viewsEl = $(".platform__views", app);
   const syncKeys = () => keys.forEach((k) => k.setAttribute("aria-pressed", String(`pv-${k.dataset.keyView}` === panels[current].id)));
   keys.forEach((k) => {
     k.removeAttribute("tabindex");
@@ -105,9 +107,27 @@ export default function init(root) {
     k.addEventListener("click", () => {
       const i = panels.findIndex((p) => p.id === `pv-${k.dataset.keyView}`);
       if (i >= 0) select(i);
+      inSight();
     });
   });
   syncKeys();
+  // a name pressed while the window has scrolled away (the key under the header, say) brings the window back, so the
+  // view it opened is seen: where window and key fit the screen together, the window lands under the header as a
+  // link that names a view lands it; where they do not, the key comes to the foot of the screen with as much of the
+  // window above it as fits, so the name just pressed (and its focus) stays in sight. While half the views' room (or
+  // half the screen, on a short one) is already in sight, the page stays where it is. Glides with the page's own
+  // scroll, and jumps under reduced motion (core.js scrollTo).
+  function inSight() {
+    const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const v = viewsEl.getBoundingClientRect();
+    const seen = Math.min(v.bottom, innerHeight) - Math.max(v.top, pad);
+    if (seen >= Math.min(v.height, innerHeight - pad) / 2) return;
+    const a = app.getBoundingClientRect();
+    const k = key.getBoundingClientRect();
+    const margin = parseFloat(getComputedStyle(app).scrollMarginTop) || 0;
+    if (k.bottom - a.top + margin <= innerHeight - pad - 16) scrollTo(app);
+    else scrollTo(Math.round(scrollY + k.bottom - innerHeight + 16));
+  }
 
   // the rows and cards that follow a view in
   const bitsOf = (p) => $$(".tt tbody tr, .bd__col, .pl-stations li", p);
