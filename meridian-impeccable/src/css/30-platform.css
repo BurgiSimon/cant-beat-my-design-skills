@@ -1,6 +1,7 @@
 /* Platform: read the plan like a timetable. A mock of the app (Harbour launch) with three views on a tablist —
    the project as a line of stations, as a timetable against the calendar, and as platforms of cards — each
-   captioned at the window's foot, and a key to the views on the mount under it. js/platform.js drives the tabs, the stations, the board's cards, Mira's cursor and the clocks. */
+   captioned at the window's foot, with a key to the views on the mount under it. js/platform.js drives the tabs,
+   the stations, the board's cards, Mira's cursor and the clocks. */
 
 .platform {
   --pf-ink: var(--ink);
@@ -305,6 +306,11 @@
   border-top: 1px dashed var(--line-strong);
   font-size: 12.5px;
   color: var(--muted);
+}
+/* the sidebar's foot and the view's caption strip share one rule height: the caption's strip is 75px tall at its
+   two lines (wherever the sidebar shows), so the signal's block takes 75px less the sidebar's own 16px foot */
+.platform__signal {
+  min-height: 59px;
 }
 .platform__lamp {
   width: 9px;
