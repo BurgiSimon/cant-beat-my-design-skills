@@ -16,6 +16,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **Crestora**, a footer recreated from one shot and set in motion (a car drifting down a road of light), grown into the whole 30-page website it belongs to | [`/crestora/`](https://burgisimon.github.io/cant-beat-my-design-skills/crestora/) |
 | **Lansen**, a calm workspace's hero recreated from one shot, its painted meadow brought to life in WebGL, and grown into a full landing page | [`/lansen/`](https://burgisimon.github.io/cant-beat-my-design-skills/lansen/) |
 | **Meridian**, a footer recreated from three frames (a steam train crossing an engraved viaduct), drawn and set in motion in code, and grown into the landing page it belongs to; then made twice more, after an anti-UI-slop pass and after an Impeccable pass, with one page to view any of the three or slide between two | [`/meridian/versions/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian/versions/) (all three), [`/meridian/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian/), [`/meridian-refined/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-refined/), [`/meridian-impeccable/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-impeccable/) |
+| **Fieldnote**, a print quarterly's site for its issue on weather, built round a live hero: [Lifelike Heroes](https://burgisimon.github.io/lifelike-heroes/)' Meadow, a steel word standing in a WebGL field of grass, is the issue's cover | [`/fieldnote/`](https://burgisimon.github.io/cant-beat-my-design-skills/fieldnote/) |
 
 ## The picker
 
@@ -31,10 +32,12 @@ The front page ([`picker/`](picker/)) is a line of cards, one per site, each wit
   pointer while rings spread through the water under it; on Crestora, a fan of lanes in the road's colours streams
   back from the pointer, as the road streams from its car; on Lansen, iris petals in the logo's square pixels lift off
   round the pointer and drift away on the breeze over its checker; on Meridian, a length of track runs under the
-  pointer and it chuffs engraved puffs of steam that billow and drift back as it moves.
+  pointer and it chuffs engraved puffs of steam that billow and drift back as it moves; on Fieldnote, the pointer
+  sows grass that springs up in its wake and leans with the wind, a flower now and then, and thistledown blows off it.
 - **Choose one** and the card grows to fill the screen, its still giving way to the colour that site paints
   first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of Vizen and of UnoRouter,
-  OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog, Meridian's white paper.
+  OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog, Meridian's white paper,
+  the dark field Fieldnote's cover is first typed on.
   The site's own entrance then plays from there, so the move from picker to site has no seam.
 - While the cards fit the screen they stand in the middle. With more sites than fit, the line becomes
   endless: it drifts when left alone, and the wheel, a drag or the arrow keys move it.
@@ -223,6 +226,25 @@ the ticket printing once), on one sepia accent and one radius scale. The footer 
 lays the two pages one over the other with a slider between them, scrolling together. See
 [`meridian-refined/README.md`](meridian-refined/README.md).
 
+## Fieldnote
+
+An eleventh project lives in [`fieldnote/`](fieldnote/): the site of **Fieldnote**, a (fictional) independent print
+quarterly "for people who go outside and look", for its fourteenth issue, *Weather*. Its cover is a hero taken whole
+from [Lifelike Heroes](https://github.com/BurgiSimon/lifelike-heroes) (`src/meadow`): the word *Weather* in steel
+Bodoni capitals, standing in a WebGL meadow of up to 80,000 blades under an evening sky, lit by a low sun, blown by
+the wind; click to sow a flower, drag to sow a row, and the cover's buttons send a gust. Everything else on the page is
+built round it, as the inside of that issue.
+
+| Part | What it is |
+| --- | --- |
+| The cover | The Meadow (three.js, vendored and cut down to what it uses), mounted as it is; it reports its loading, is pinned while the contents slide over it, and its wind and its sound are the page's own |
+| The intro | First visit in a tab: the cover typed in characters (a sky of wind streaks, a field of grass, the word in rust exactly where the steel one will stand) while the real field is planted beneath, counting the blades; then a gust carries the type away and the same gust goes through the real grass |
+| Inside | The issue's pages, each a section with its folio: the contents, the editor's letter, the Beaufort scale read in a field, ten clouds from the ground up, a week of a barograph's trace, the sky over the reader that night, and the subscriptions, back issues and colophon |
+| Motion | Lenis smooth scroll, GSAP ScrollTrigger and SplitText, a header whose folio rolls to the page you are on, a weathervane cursor that heads into the wind of the pointer, the page's own WebAudio wind; all of it resting under reduced motion and readable without scripts |
+
+No build step to publish: plain HTML, CSS and ES modules, copied into `dist/fieldnote/` by `build.mjs`; its page is
+assembled from `fieldnote/src/` by `fieldnote/tools/assemble.mjs`. See [`fieldnote/README.md`](fieldnote/README.md).
+
 ## Develop
 
 Requires Node 20+. No dependencies to install.
@@ -265,6 +287,7 @@ meridian/              separate project, published under /meridian/ (its README,
   versions/            the three Meridians: view one, or compare two with a slider
 meridian-refined/      Meridian after an anti-slop pass, published under /meridian-refined/ (README, CONTRACT, src/, tools/ stay behind)
 meridian-impeccable/   Meridian after an Impeccable pass, published under /meridian-impeccable/ (README, PRODUCT, DESIGN, .impeccable/, src/, tools/ stay behind)
+fieldnote/             separate project, published under /fieldnote/ (its README, src/ and tools/ stay behind)
 ```
 
 ## Deploy
@@ -317,9 +340,15 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   [Newsreader](https://github.com/productiontype/Newsreader), [Inter](https://github.com/rsms/inter) and
   [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL Open Font License, licences in
   `meridian/assets/fonts/`); GSAP with ScrollTrigger and SplitText, and Lenis (MIT), vendored.
+- Fieldnote: its cover is the Meadow from [Lifelike Heroes](https://github.com/BurgiSimon/lifelike-heroes), with its
+  textures from [Poly Haven](https://polyhaven.com) (CC0); [Bodoni Moda](https://github.com/indestructible-type/Bodoni),
+  [Mona Sans](https://github.com/github/mona-sans) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL
+  Open Font License, licences in `fieldnote/assets/fonts/`); [three.js](https://threejs.org) (MIT), cut down to what it
+  uses; GSAP with ScrollTrigger and SplitText, and Lenis (MIT), vendored.
 - Mist, its customers, people, quotes and numbers are fictional, and its footer says so. The hero's backers are
   two of the other fictional sites here, UnoRouter and AsterPay, linked to theirs. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are
   illustrative and simulated. OFFFORM, its products, prices, people and run club are fictional too, and so are OQURO,
   its numbers and its threats. Crestora, its people, customers, apps, prices and numbers are fictional, and so are Lansen, its people,
-  its products and its numbers, and Meridian, its crews, people, quotes, prices and numbers.
+  its products and its numbers, Meridian, its crews, people, quotes, prices and numbers, and Fieldnote, its
+  people, issues and prices (the weather, the sky and the science in it are real).

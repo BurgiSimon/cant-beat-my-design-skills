@@ -18,7 +18,8 @@
  * its night (the road of light, the car, its dust) with the type taken off, the tall one cut from a wider render
  * round the car; Lansen's is its painted meadow with the type painted out; Meridian's is its footer's engraved
  * viaduct, train and steam as they rest, without the type, cut from wider renders round the engine (its one card
- * opens all three versions of the page).
+ * opens all three versions of the page); Fieldnote's is its cover's meadow without the steel word, the poster its
+ * cover shows until the WebGL field is drawn.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
 import { promises as fs } from "node:fs";
@@ -183,7 +184,16 @@ const meridian = async (page, viewport) => {
   return tall ? { x: W / 2 + 447, y: 0, width: 900, height: 1600 } : { x: W / 2 - 680, y: 0, width: 1600, height: 1000 };
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, vizen, unorouter, offform, oquro, crestora, lansen, meridian })) {
+// Fieldnote: its cover's meadow without the steel word: the posters the cover shows until its WebGL field is drawn,
+// the sun to the left of the wide one and the flowers in the foot of the tall one.
+const fieldnote = async (page, viewport) => {
+  const tall = viewport.height > viewport.width;
+  const still = `data:image/jpeg;base64,${(await fs.readFile(path.join(ROOT, "fieldnote", "assets", "img", tall ? "meadow-tall.jpg" : "meadow-wide.jpg"))).toString("base64")}`;
+  await page.setContent(`<body style="margin:0;height:100vh;background:url(${still}) 50% 50% / cover no-repeat"></body>`);
+  await page.evaluate(() => new Promise((ok) => { const i = new Image(); i.onload = ok; i.src = getComputedStyle(document.body).backgroundImage.slice(5, -2); }));
+};
+
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, vizen, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote })) {
   if (only.length && !only.includes(name)) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go);
   await shoot(TALL, `stills/${name}-tall.jpg`, go);
