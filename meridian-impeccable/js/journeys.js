@@ -202,7 +202,7 @@ export default function init(root) {
         gsap.fromTo(
           stamp,
           { opacity: 0, scale: 1.5, rotation: -4 },
-          { opacity: 0.86, scale: 1, rotation: -12, duration: 0.42, delay: 0.12, ease: "back.out(2.2)", clearProps: "transform,opacity" },
+          { opacity: 1, scale: 1, rotation: -12, duration: 0.42, delay: 0.12, ease: "back.out(2.2)", clearProps: "transform,opacity" },
         );
       }
     });
