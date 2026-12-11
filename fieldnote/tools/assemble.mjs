@@ -62,10 +62,13 @@ async function include(html, stack = []) {
 // ── typesetting: a number is never left at the end of a line without its unit, nor a "Fig." or a "p." without its
 // number. Runs over the text between tags (never inside <script>, <style>, <textarea>, <pre>, nor in attributes). ──
 const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December";
-const UNITS = `hPa|mb|km|kn|knots|mph|mm|cm|m|°C|°F|°|gsm|degrees|days|hours|minutes|seconds|am|pm|GMT|BST|UTC|${MONTHS}`;
+// and shortened, as the almanac, the tables and the readouts set them (May has no short form). A short month or a
+// unit is tied only as a whole word after a figure: "Mar" in "March" or "Marsh", or an "s" that begins a word, is not.
+const MON = "Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec";
+const UNITS = `hPa|mb|km|kn|knots|mph|mm|cm|m|h|s|°C|°F|°|gsm|degrees|days|hours|minutes|seconds|am|pm|GMT|BST|UTC|${MONTHS}|${MON}`;
 const TIES = [
-  [new RegExp(`(\\d)[ \\t\\n]+(${UNITS})(?![\\w])`, "g"), "$1&nbsp;$2"], // 1013.25 hPa, 10 knots, 21 December
-  [new RegExp(`\\b(${MONTHS})[ \\t\\n]+(\\d{4})\\b`, "g"), "$1&nbsp;$2"], // December 2026
+  [new RegExp(`(\\d)[ \\t\\n]+(${UNITS})(?![\\w])`, "g"), "$1&nbsp;$2"], // 1013.25 hPa, 10 knots, 7 h 18 m, 21 Dec
+  [new RegExp(`\\b(${MONTHS}|${MON})[ \\t\\n]+(\\d{4})\\b`, "g"), "$1&nbsp;$2"], // December 2026, Mar 2027
   [/\b(Fig\.|Figs\.|p\.|pp\.|No\.|Issue|Issues|Force|force|Plate|plate)[ \t\n]+(?=\d)/g, "$1&nbsp;"], // Fig. 3, p. 014, Force 4
   [/\b(Dr|Mr|Mrs|Ms)[ \t\n]+(?=[A-Z])/g, "$1&nbsp;"], // Dr Amelia Fenwick
   [/[ \t\n]+(×|&times;)[ \t\n]+/g, "&nbsp;$1&nbsp;"], // 240 × 300 mm

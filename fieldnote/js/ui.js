@@ -1,7 +1,7 @@
 // Page-wide small things: a cursor that is a weathervane (it swings round into the way the pointer moves, and back
 // into the page's wind when it rests; over anything that does something it becomes a ring, with a word for what a
 // click does), magnetic buttons, anchors that glide, a tab title that waits for you, a note in the console.
-import { $, $$, calm, fine, gsap, loop, damp, pointer, scrollTo, on, WIND } from "./core.js";
+import { $, $$, calm, fine, gsap, loop, damp, pointer, scrollTo, on, emit, WIND } from "./core.js";
 
 export default function init() {
   anchors();
@@ -29,6 +29,7 @@ function anchors() {
     if (!target) return;
     e.preventDefault();
     if (document.documentElement.classList.contains("is-intro")) return;
+    emit("scroll:jump", { arrive: true }); // the masthead comes along (header.js)
     scrollTo(id === "top" ? 0 : target, { offset: 0 });
     const url = id === "top" ? location.pathname + location.search : `#${id}`;
     if (id === "top" || location.hash === `#${id}`) history.replaceState(null, "", url);
@@ -58,7 +59,7 @@ function cursor() {
 
   const pos = { rx: pointer.x, ry: pointer.y, a: WIND.angle, spin: 0, vx: 0, vy: 0, kick: 0 };
   // The vane's loop sleeps once the pointer has stopped and the vane has settled into the wind (its hunting about the
-  // wind is then a CSS animation, .is-resting); any move, or a gust down the page, wakes it.
+  // wind is then a CSS animation, .is-resting); any move, or the cover's gust, wakes it.
   let stop = null;
   const wake = () => {
     el.classList.remove("is-resting");
@@ -140,9 +141,10 @@ function cursor() {
     show();
     sleep();
   });
-  // a gust down the page swings the vane off the wind for a moment
-  on("wind:gust", ({ strength = 0.6 } = {}) => {
-    if (!seen || !inside) return;
+  // the cover's own gust (sent from its foot, while the cover is all there is on screen) swings the vane off the wind
+  // for a moment; the page's other gusts are answered by what is on screen, one thing a screen, and leave it be
+  on("wind:gust", ({ strength = 0.6, from } = {}) => {
+    if (from !== "cover" || !seen || !inside) return;
     pos.kick = (0.9 + 1.4 * strength) * (Math.random() < 0.5 ? -1 : 1);
     wake();
   });

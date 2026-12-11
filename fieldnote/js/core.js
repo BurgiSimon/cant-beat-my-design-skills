@@ -145,11 +145,13 @@ export function landing(el) {
 }
 /** Scroll to an element, a selector or a y position (glides with Lenis, jumps under reduced motion). An element is
  *  looked for again when the glide ends: a page that changed length on the way (a late image, a pin measured again)
- *  is put right with a short second glide. */
+ *  is put right with a short second glide. The page saying "scroll:jump" first keeps the masthead from taking the
+ *  glide for reading down. */
 export function scrollTo(target, opts = {}) {
   const el = typeof target === "string" ? document.querySelector(target) : typeof target === "number" ? null : target;
   const offset = opts.offset ?? 0;
   const y = () => (el ? landing(el) - offset : target);
+  emit("scroll:jump");
   if (lenis) {
     lenis.resize(); // its limit is measured on a debounced observer, and may be short of a page that just grew
     let checked = false;
@@ -307,17 +309,25 @@ export function whenOut(fn) {
   check();
 }
 
+/** A module of the page, fetched and evaluated once. The boot asks for every one at the start; asking again gets the
+ *  same promise, already settled (a second import() would walk the module's graph again, a task at every step). */
+const modules = new Map();
+export function load(name) {
+  if (!modules.has(name)) modules.set(name, import(`./${name}.js`));
+  return modules.get(name);
+}
 /** Run a section module safely: one broken module never takes the page down. */
 export async function run(name, root) {
   try {
-    const mod = await import(`./${name}.js`);
+    const mod = await load(name);
     await mod.default?.(root);
   } catch (err) {
     console.error(`[fieldnote] ${name}:`, err);
   }
 }
 
-/** Event bus between modules ("intro:done", "hero:gust", "hero:sow", "sound", "scroll:jump", "wind:gust"). */
+/** Event bus between modules ("intro:done", "hero:gust", "hero:sow", "sound", "wind:gust", and "scroll:jump": the page
+ *  moved itself, { arrive: true } when an in-page link is on its way to its target). */
 const bus = new EventTarget();
 export const emit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));
 export const on = (type, fn) => bus.addEventListener(type, (e) => fn(e.detail));

@@ -1007,10 +1007,10 @@ textarea {
 
 /* ── the end of a feature, the same way every time: a hairline; the feature's last line closed with the rust end mark
    (<span class="end-mark" aria-hidden="true"></span>); one line on who made it; and where to turn next.
-   <footer class="endnote">
+   <div class="endnote">
      <p class="endnote__bio"><b>Tomas Brandt</b> is a writer …</p>
      <a class="endnote__next" href="#clouds">Next, p. 030 · The cloud atlas <svg class="icon icon--arrow" …></svg></a>
-   </footer> ── */
+   </div> ── */
 .end-mark {
   display: inline-block;
   width: 0.46em;
@@ -1137,8 +1137,12 @@ textarea {
   [data-draw] path {
     stroke-dashoffset: 0 !important;
   }
-  /* a pinned page lies flat on paper */
+  /* a pinned page lies flat on paper. A pin-spacer carries no margin or padding of its own: ScrollTrigger copies the
+     pinned element's margin onto it, and measures again (its own "(orientation: portrait)" query) after Chrome has
+     counted the pages from a landscape window, so a margin there would move the pages under the count. A section
+     that wants space above its pin sets it on its own spacer (".beaufort .pin-spacer" outranks this). */
   .pin-spacer {
+    margin: 0 !important;
     padding: 0 !important;
     height: auto !important;
     width: auto !important;
@@ -1168,12 +1172,16 @@ textarea {
     break-after: avoid;
   }
   figure,
-  table,
   tr,
   img,
   svg,
   blockquote,
   .runhead {
+    break-inside: avoid;
+  }
+  /* a short table stays on one page; a long one (nine rows or more) runs on over the page, a row at a time, rather
+     than leave the page before it nearly empty */
+  table:not(:has(tr:nth-child(9))) {
     break-inside: avoid;
   }
   a {
@@ -1220,9 +1228,33 @@ textarea {
     color: var(--rust) !important;
     -webkit-text-stroke: 0.6pt rgb(40 18 8);
   }
+  /* the issue on its tapes, and the cover lines in the sky over the storm side, above the word (on screen they hide
+     below 1100px, which an A4 page is; hero.js may have faded both as the page turned over the cover) */
+  .cover__foot,
+  .cover__lines {
+    opacity: 1 !important;
+    transform: none !important;
+    translate: none !important;
+  }
+  .cover__lines {
+    display: grid !important;
+    top: 5% !important;
+    right: 3.5% !important;
+    gap: 2px;
+    max-width: 48%;
+  }
+  .cover__lines a {
+    gap: 8px;
+    font-size: 10.5pt;
+    line-height: 1.3;
+    text-shadow: 0 0.5pt 1.5pt rgb(0 0 0 / 0.7);
+  }
   .cover__lines a,
   .cover__pg {
     color: #fff !important;
+  }
+  .cover__pg {
+    font-size: 6.5pt;
   }
 }
 
@@ -2928,6 +2960,11 @@ a.contents__row:focus-visible {
 .cover.is-still .cover__acts {
   display: none;
 }
+/* under reduced motion the wind stays as it is, so there is no gust to send (as at the foot of the page); a flower can
+   still be sown */
+.is-calm .tape-btn[data-hero-gust] {
+  display: none;
+}
 .cover__lines [data-cover-item]:nth-child(1) { --d: 0.35s; }
 .cover__lines [data-cover-item]:nth-child(2) { --d: 0.45s; }
 .cover__lines [data-cover-item]:nth-child(3) { --d: 0.55s; }
@@ -3208,7 +3245,6 @@ a.contents__row:focus-visible {
   top: -11px;
   left: 0;
   z-index: 1;
-  font-size: 10px;
   pointer-events: none;
 }
 /* the paper: a strip of it between two hairlines, sprocket holes down both edges, the readings printed in mono */
@@ -3443,8 +3479,10 @@ a.contents__row:focus-visible {
   .letter__rest {
     visibility: visible !important;
   }
+  /* on paper the close is the dateline alone: the countdown and the Pre-order button are for a screen */
   .letter__caret,
-  .letter__left {
+  .letter__left,
+  .letter__cta {
     display: none !important;
   }
   .letter__vane {
@@ -4565,8 +4603,18 @@ th.beaufort__tnum {
   .beaufort__read {
     display: none !important;
   }
+  /* the room above Fig. 1. Pinned (a desktop), it is the pin-spacer's, and fixed here: ScrollTrigger copies the pin's
+     margin onto its spacer, and measures again (its own orientation query) after Chrome has counted the pages from a
+     landscape window, so a margin it copied would change under the count and leave a blank last page. Unpinned (a
+     phone, without scripts), it is the figure's own. */
   .beaufort__pin {
     margin-top: 10mm;
+  }
+  .beaufort .pin-spacer {
+    margin: 10mm 0 0 !important;
+  }
+  .beaufort .pin-spacer > .beaufort__pin {
+    margin-top: 0 !important;
   }
   .beaufort__pin::after {
     content: none !important;
@@ -4890,12 +4938,23 @@ th.beaufort__tnum {
   aspect-ratio: 5 / 4;
   overflow: hidden;
   container-type: size;
-  background: var(--pl, linear-gradient(180deg, #4a5560, #8a8a86 78%, #1a1d18 78.5%, #0d0f0c));
   box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.08);
 }
-/* the canvas draws here: the painted plate steps aside (it comes back if WebGL is lost) */
-.clouds.is-gl .clouds__plate {
-  background: transparent;
+/* the plate's painting: what it shows without WebGL, and until its own shader is built. Then the canvas (or a still
+   baked from it) has drawn the plate, and the painting steps aside: the first time with a short crossfade (clouds.js
+   adds .is-fading; never under reduced motion), else at once. It comes back if WebGL is lost */
+.clouds__plate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--pl, linear-gradient(180deg, #4a5560, #8a8a86 78%, #1a1d18 78.5%, #0d0f0c));
+  box-shadow: inherit;
+}
+.clouds__card.is-drawn .clouds__plate::before {
+  opacity: 0;
+}
+.clouds__card.is-fading .clouds__plate::before {
+  transition: opacity 0.7s cubic-bezier(0.33, 0, 0.2, 1);
 }
 /* each plate's own painting, for when there is no WebGL: the same sky, in a few stops */
 .clouds__card[data-genus="0"] { --pl: linear-gradient(180deg, #4f565c 0%, #6f7579 55%, #8b8c89 61%, #5a605f 72%, #121510 80%); }
@@ -6207,7 +6266,8 @@ th.beaufort__tnum {
     font-size: 17px;
     letter-spacing: 0.04em;
   }
-  .barograph__still .barograph__labels .l-hpa {
+  .barograph__still .barograph__labels .l-hpa,
+  .barograph__still .barograph__labels .l-in {
     font-size: 16px;
   }
   .barograph__still .barograph__labels .l-unit {
@@ -7318,7 +7378,8 @@ td.barograph__tn {
     box-shadow: inset 0 0 0 1px var(--line);
   }
   .barograph__still .barograph__labels text,
-  .barograph__still .barograph__labels .l-hpa {
+  .barograph__still .barograph__labels .l-hpa,
+  .barograph__still .barograph__labels .l-in {
     font-size: 11px;
     letter-spacing: 0.08em;
   }
@@ -7614,6 +7675,11 @@ td.barograph__tn {
 .sky__stamp .tape {
   font-variant-numeric: tabular-nums;
 }
+/* Fig. 2 has no plate to lie on: its tape heads it, over the dates' numbers, as Fig. 1's does on paper */
+.sky__stamp--chart {
+  position: static;
+  margin-bottom: 10px;
+}
 .sky__plate.is-dragging {
   cursor: grabbing;
 }
@@ -7777,7 +7843,7 @@ td.barograph__tn {
   gap: 16px;
   margin-top: 14px;
   max-width: 980px;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--fg-muted);
 }
@@ -7787,6 +7853,8 @@ td.barograph__tn {
   text-transform: uppercase;
   color: var(--fg);
 }
+/* without scripts there is nothing to drag, press or locate, so nothing to say how (as on paper) */
+.no-js .sky__how,
 .no-js .sky__scrub,
 .no-js .sky__where,
 .no-js .sky__see {
@@ -9104,7 +9172,7 @@ td.barograph__tn {
   margin: 22px auto 0;
   padding-top: 14px;
   border-top: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--fg-muted);
 }
@@ -9121,8 +9189,8 @@ td.barograph__tn {
 }
 .subscribe__fig {
   flex: none;
-  font: 500 11px/1.9 var(--mono);
-  letter-spacing: 0.1em;
+  font: 500 10.5px/1.9 var(--mono);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--fg);
 }
@@ -10946,6 +11014,17 @@ td.barograph__tn {
 }
 .footer__form[hidden] {
   display: none;
+}
+/* without scripts nothing can sign you up: the form goes, and a line says so, as the order slip's does (80-subscribe) */
+.no-js .footer__form {
+  display: none;
+}
+.footer__noscript {
+  max-width: 34em;
+  padding: 12px 0 12px 16px;
+  border-left: 2px solid var(--accent);
+  font: italic 400 17px/1.45 var(--serif);
+  color: var(--fg-soft);
 }
 .footer__row {
   display: flex;

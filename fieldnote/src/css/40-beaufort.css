@@ -1098,8 +1098,18 @@ th.beaufort__tnum {
   .beaufort__read {
     display: none !important;
   }
+  /* the room above Fig. 1. Pinned (a desktop), it is the pin-spacer's, and fixed here: ScrollTrigger copies the pin's
+     margin onto its spacer, and measures again (its own orientation query) after Chrome has counted the pages from a
+     landscape window, so a margin it copied would change under the count and leave a blank last page. Unpinned (a
+     phone, without scripts), it is the figure's own. */
   .beaufort__pin {
     margin-top: 10mm;
+  }
+  .beaufort .pin-spacer {
+    margin: 10mm 0 0 !important;
+  }
+  .beaufort .pin-spacer > .beaufort__pin {
+    margin-top: 0 !important;
   }
   .beaufort__pin::after {
     content: none !important;

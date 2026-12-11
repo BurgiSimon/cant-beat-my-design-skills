@@ -121,7 +121,7 @@ function letter(root) {
     const p = parts(nextIso);
     $("[data-next-long]", root).textContent = `the ${KINDS[nextKind]}, ${longDate(nextIso)}`;
     $("[data-next-until]", root).textContent = UNTIL[nextKind];
-    $("[data-stamp-day]", root).textContent = `${p.d} ${MONTHS[p.m - 1].slice(0, 3).toUpperCase()}`;
+    $("[data-stamp-day]", root).textContent = `${p.d}\u00a0${MONTHS[p.m - 1].slice(0, 3).toUpperCase()}`;
     $("[data-stamp-yr]", root).textContent = String(p.y);
   }
 

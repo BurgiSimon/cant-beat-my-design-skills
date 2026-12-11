@@ -1,15 +1,19 @@
 // p. 030 — A cloud atlas for the impatient. Dr Amelia Fenwick's ten genera, from the ground up, each drawn live in one
-// WebGL2 canvas (raw: one program, one viewport and scissor per visible plate), lit as the cover is by a low warm sun
-// on the left, the wind carrying every plate to the right.
+// WebGL2 canvas (raw: a program per genus, one viewport and scissor per visible plate), lit as the cover is by a low
+// warm sun on the left, the wind carrying every plate to the right.
 //   desktop:   the plates pinned in a horizontal climb; an altitude rail rolls from the ground to 13 km, the sky
 //              deepens as you climb; drag the plates, or pick a cloud by its symbol (arrow keys step them)
 //   < 1000px:  a native scroll-snap row (the canvas rides in the row's own content, so it never lags the scroll)
 //   calm:      every plate drawn once, as a still; no pin, no loop
 //   no WebGL:  the plates keep their painted gradients
 //   print:     the ten genera in words, two to a row (CSS); the mode in use is kept while the page prints
+// Nothing is compiled while the page loads: the shaders are built when the plates come within two screens, or once the
+// cover is live, the intro is over and the page is idle, whichever is first; the plate the reader meets first comes
+// first, compiled off the main thread where the browser can (KHR_parallel_shader_compile), else one to an idle moment.
+// Until its program is ready a plate shows its painting; then the drawn plate fades in over it.
 // On the climb the masthead's bar takes the deepening sky just under it. When a gust goes down the page, the plates on
 // screen feel it: the clouds the canvas draws run on with it for a moment; a painted plate lifts its free corner.
-import { $, $$, calm, gsap, ScrollTrigger, loopWhileVisible, onScreen, on, clamp, lerp, damp, lenis } from "./core.js";
+import { $, $$, html, calm, gsap, ScrollTrigger, loopWhileVisible, onScreen, on, clamp, lerp, damp, lenis } from "./core.js";
 
 // the climb, card by card (km): inside each genus's own band, rising all the way
 const CLIMB = [0.3, 1.1, 1.7, 2.6, 3.4, 4.6, 5.6, 7.8, 9.6, 11.8];
@@ -20,13 +24,16 @@ const VERT = /* glsl */ `#version 300 es
 in vec2 aPos;
 void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
 
+// One program per genus: GENUS (0 St, 1 Sc, 2 Cu, 3 Cb, 4 Ns, 5 As, 6 Ac, 7 Cs, 8 Cc, 9 Ci) is defined on the line after
+// #version (fragFor below), and each program holds only its own genus's code and the helpers that genus calls. One
+// program for all ten, picked by a uniform, made a shader that some drivers take many seconds to compile (Direct3D
+// unrolls and inlines all of it), long enough to freeze the browser on a first visit.
 // @frag-start
 const FRAG = /* glsl */ `#version 300 es
 precision highp float;
 uniform vec2 uRes;      // the plate, in device px
 uniform vec2 uOrigin;   // its lower-left corner in the canvas, device px
 uniform float uTime;
-uniform int uGenus;     // 0 St, 1 Sc, 2 Cu, 3 Cb, 4 Ns, 5 As, 6 Ac, 7 Cs, 8 Cc, 9 Ci
 uniform float uFlash;   // lightning in the cumulonimbus, 0..1
 uniform vec2 uFlashAt;  // where, in plate uv
 uniform float uFade;    // the plate's opacity (a plate fading as it passes under the rail)
@@ -65,6 +72,7 @@ float fbm(vec2 q, int oct) {
   }
   return s;
 }
+#if GENUS == 2 || GENUS == 3 || GENUS == 4
 // billows: rounded bumps (cauliflower), 0..1
 float billow(vec2 q, int oct) {
   float s = 0.0, a = 0.5;
@@ -76,10 +84,14 @@ float billow(vec2 q, int oct) {
   }
   return s;
 }
+#endif
+#if GENUS == 2 || GENUS == 3
 float smin(float a, float b, float k) {
   float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
   return mix(b, a, h) - k * h * (1.0 - h);
 }
+#endif
+#if GENUS == 8
 // distance to the nearest of a jittered grid of points (cells: lumps, cloudlets, grains)
 float worley(vec2 q) {
   vec2 i = floor(q), f = fract(q);
@@ -92,7 +104,9 @@ float worley(vec2 q) {
     }
   return sqrt(d);
 }
+#endif
 
+#if GENUS == 1 || GENUS == 6
 // the same, smoothed: no creases where two cells meet (k: how round)
 float worleyS(vec2 q, float k) {
   vec2 i = floor(q), f = fract(q);
@@ -105,18 +119,22 @@ float worleyS(vec2 q, float k) {
     }
   return -log(s) / k;
 }
+#endif
 
 // the light of the cover: low and warm, from the left
 const vec3 SUN = vec3(1.0, 0.74, 0.46);
 const vec3 WARMWHITE = vec3(1.0, 0.91, 0.8);
 
+#if GENUS == 1 || GENUS == 2 || GENUS == 3 || GENUS == 6 || GENUS == 8 || GENUS == 9
 vec3 sky(vec3 zen, vec3 hor, vec2 sun, float warm) {
   vec3 c = mix(hor, zen, smoothstep(-0.05, 1.0, uv.y));
   vec2 d = p - vec2(sun.x * asp, sun.y);
   float r = length(d * vec2(0.7, 1.3));
   return c + warm * SUN * (0.45 * exp(-r * 2.0) + 0.3 * exp(-r * 7.0));
 }
+#endif
 
+#if GENUS >= 1 && GENUS <= 6
 // the land: a far ridge of moor in the haze; the near field near-black, its top edge warm where the sun reaches it
 vec3 land(vec3 col, float hz, float rise, vec3 hazeCol, float seed) {
   float x = uv.x * asp;
@@ -133,14 +151,18 @@ vec3 land(vec3 col, float hz, float rise, vec3 hazeCol, float seed) {
   vec3 nearCol = mix(vec3(0.035, 0.042, 0.034), vec3(0.11, 0.1, 0.07) + SUN * 0.06 * smoothstep(0.8, 0.0, uv.x), smoothstep(near - 0.03, near, uv.y));
   return mix(col, nearCol, aNear);
 }
+#endif
 
+#if GENUS == 1 || GENUS == 6 || GENUS == 8
 // a deck of cloud seen from under it: screen -> the deck's plane (x across, z away), with perspective
 vec2 deck(float hz, float h, float cx) {
   float dz = max(uv.y - hz, 0.002);
   float z = h / dz;
   return vec2((uv.x - cx) * asp * z, z);
 }
+#endif
 
+#if GENUS == 0
 // ── 0 Stratus: one grey layer with no shape to it, low enough to hide the hilltops; drizzle under it ──
 vec3 stratus() {
   float x = uv.x * asp;
@@ -170,7 +192,9 @@ vec3 stratus() {
   col -= 0.03 * smoothstep(0.45, 0.95, dz) * smoothstep(base, base - 0.25, uv.y) * smoothstep(near, near + 0.1, uv.y);
   return col;
 }
+#endif
 
+#if GENUS == 1
 // ── 1 Stratocumulus: grey and white lumps in a sheet and in rolls, with gaps of sky between ──
 float scD(vec2 q) {
   float w = worleyS(q * vec2(0.75, 1.0), 7.0) + 0.12;
@@ -198,7 +222,9 @@ vec3 strato() {
   col = mix(col, cl, smoothstep(0.12, 0.42, d) * far);
   return land(col, hz, 0.03, vec3(0.6, 0.56, 0.52), 3.0);
 }
+#endif
 
+#if GENUS == 2
 // ── 2 Cumulus: separate heaps, bright where the sun catches them, flat bases all at one height ──
 float heapSd(vec2 q, float seed, float cut, int oct) {
   float h1 = hash12(vec2(seed, 1.0)), h2 = hash12(vec2(seed, 2.0));
@@ -250,7 +276,9 @@ vec3 cumulus() {
   }
   return land(col, hz, 0.035, vec3(0.64, 0.6, 0.55), 5.0);
 }
+#endif
 
+#if GENUS == 3
 // ── 3 Cumulonimbus: a mountain of cloud on a broad, dark, flat base; its turrets lit gold on the side toward the low
 // sun, the rest in its own slate shade; its top frozen into an anvil of ice, flat along the ceiling of the weather and
 // combed out downwind; a shaft of rain under it; lightning inside ──
@@ -352,7 +380,9 @@ vec3 cumulonimbus() {
   col = land(col, hz, 0.03, vec3(0.52, 0.46, 0.4), 11.0);
   return col * (1.0 + uFlash * 0.06);
 }
+#endif
 
+#if GENUS == 4
 // ── 4 Nimbostratus: thick, dark, ragged underneath, no sun anywhere; steady rain ──
 vec3 nimbo() {
   float x = uv.x * asp;
@@ -380,7 +410,9 @@ vec3 nimbo() {
   col = mix(col, vec3(0.22, 0.24, 0.26), scud * 0.9);
   return col;
 }
+#endif
 
+#if GENUS == 5
 // ── 5 Altostratus: a grey or bluish sheet; the sun as through ground glass, and no halo ──
 vec3 altostratus() {
   float x = uv.x * asp;
@@ -396,7 +428,9 @@ vec3 altostratus() {
   col += SUN * 0.08 * exp(-length(p - vec2(-0.1, 0.1)) * 2.0);
   return land(col, 0.06, 0.018, vec3(0.56, 0.57, 0.58), 23.0);
 }
+#endif
 
+#if GENUS == 6
 // ── 6 Altocumulus: patches and rolls of rounded cloudlets, each with a shaded side ──
 float acD(vec2 q) {
   float rows = 0.5 + 0.5 * sin(q.y * 1.15 + fbm(q * 0.3, 2) * 2.5);
@@ -424,7 +458,9 @@ vec3 altocumulus() {
   col = mix(col, mix(cl, vec3(0.76, 0.73, 0.7), 1.0 - far), smoothstep(0.05, 0.6, mix(0.35, d, far)) * smoothstep(0.0, 0.1, uv.y - hz));
   return land(col, hz, 0.014, vec3(0.62, 0.58, 0.55), 29.0);
 }
+#endif
 
+#if GENUS == 7
 // ── 7 Cirrostratus: a thin, milky veil; a 22° halo round the sun (to scale: each plate is a 74° wide view) ──
 vec3 cirrostratus() {
   float x = uv.x * asp;
@@ -445,7 +481,9 @@ vec3 cirrostratus() {
   col += vec3(1.0, 0.97, 0.9) * (exp(-r * r / 0.0005) * 1.2 + exp(-r * 10.0) * 0.35 + exp(-r * 2.6) * 0.14);
   return col;
 }
+#endif
 
+#if GENUS == 8
 // ── 8 Cirrocumulus: tiny grains and ripples in rows, no shading at all (a mackerel sky) ──
 vec3 cirrocumulus() {
   vec3 col = sky(vec3(0.24, 0.39, 0.62), vec3(0.72, 0.71, 0.7), vec2(-0.15, 0.08), 0.55);
@@ -471,7 +509,9 @@ vec3 cirrocumulus() {
   col = mix(col, vec3(0.98, 0.93, 0.87), clamp(a, 0.0, 1.0) * 0.85);
   return col;
 }
+#endif
 
+#if GENUS == 9
 // ── 9 Cirrus: fine filaments, hooks and streaks of ice; mares' tails ──
 // one hook: a tuft on the right (downwind), its fall streak trailing back and down, then out level
 float hook(vec2 head, float L, float H, float w) {
@@ -507,6 +547,7 @@ vec3 cirrus() {
   col = mix(col, vec3(0.97, 0.95, 0.92), clamp(d, 0.0, 1.0) * 0.85);
   return col;
 }
+#endif
 
 void main() {
   vec2 frag = gl_FragCoord.xy - uOrigin;
@@ -515,17 +556,27 @@ void main() {
   p = vec2(uv.x * asp, uv.y);
   px = 1.2 / uRes.y;
   t = uTime;
-  vec3 col;
-  if (uGenus == 0) col = stratus();
-  else if (uGenus == 1) col = strato();
-  else if (uGenus == 2) col = cumulus();
-  else if (uGenus == 3) col = cumulonimbus();
-  else if (uGenus == 4) col = nimbo();
-  else if (uGenus == 5) col = altostratus();
-  else if (uGenus == 6) col = altocumulus();
-  else if (uGenus == 7) col = cirrostratus();
-  else if (uGenus == 8) col = cirrocumulus();
-  else col = cirrus();
+#if GENUS == 0
+  vec3 col = stratus();
+#elif GENUS == 1
+  vec3 col = strato();
+#elif GENUS == 2
+  vec3 col = cumulus();
+#elif GENUS == 3
+  vec3 col = cumulonimbus();
+#elif GENUS == 4
+  vec3 col = nimbo();
+#elif GENUS == 5
+  vec3 col = altostratus();
+#elif GENUS == 6
+  vec3 col = altocumulus();
+#elif GENUS == 7
+  vec3 col = cirrostratus();
+#elif GENUS == 8
+  vec3 col = cirrocumulus();
+#else
+  vec3 col = cirrus();
+#endif
   // a print's grade: a soft shoulder, a little warmth in the lights, the corners down
   col = max(col, 0.0);
   col = col / (1.0 + col * 0.18) * 1.1;
@@ -609,8 +660,10 @@ export default function init(root) {
     status: $("[data-clouds-status]", root),
   };
 
-  const G = makeGL(canvas);
-  let glOk = !!G;
+  // WebGL is made when the plates are first wanted (want(), below): until then nothing touches the GPU from here
+  let G = null;
+  let canGL = !!window.WebGL2RenderingContext; // false too once a context could not be had
+  let glOk = canGL; // ...and while the context is lost
   let mode = ""; // "journey" (pinned climb) | "row" (swipe) | "grid" (an atlas at rest)
   let live = false; // plates drawn every frame (journey, row) rather than once as stills
   let st = null; // the pin
@@ -624,7 +677,10 @@ export default function init(root) {
   let slowN = 0;
   let lastNow = 0;
   let stopLoop = null;
-  let drawn = false;
+  let dirty = false; // draw on the next frame, whatever else (a plate's program has just become ready)
+  const shown = cards.map(() => false); // the plate shows what WebGL drew (or baked); its painting has stepped aside
+  const seen = cards.map(() => false); // ...and has done so before, since its program was built: no crossfade again
+  const fading = [];
   const geo = { rects: [], pitch: 1, vw: 0, vh: 0, cw: 0, ch: 0, scale: 1, slot: 0, fade: 0, railH: 0, readH: 0, scaleW: 0 };
   const fades = cards.map(() => 1);
   const flash = { next: STILL + 3, at: 0, x: 0.36, y: 0.55 };
@@ -692,6 +748,29 @@ export default function init(root) {
     // a stroke, and the return stroke a beat later, both dying fast
     return Math.min(1, Math.exp(-k * 18) + (k > 0.12 ? 0.75 * Math.exp(-(k - 0.12) * 13) : 0));
   }
+  // a plate changes over from its painting to what WebGL drew: the first time since its program was built, with a short
+  // crossfade (a plain swap under reduced motion); after that (a new mode, a new still) at once, as it always did
+  function show(i, fade) {
+    if (shown[i]) return;
+    shown[i] = true;
+    const c = cards[i];
+    if (fade && !seen[i] && !calm && inView(plates[i])) {
+      c.classList.add("is-fading");
+      clearTimeout(fading[i]);
+      fading[i] = setTimeout(() => c.classList.remove("is-fading"), 900);
+    }
+    seen[i] = true;
+    c.classList.add("is-drawn");
+  }
+  // (a plate out of sight changes over at once: no one is there to see it)
+  const inView = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  };
+  function unshow(i) {
+    shown[i] = false;
+    cards[i].classList.remove("is-drawn", "is-fading");
+  }
   function render() {
     if (!G || !glOk) return;
     const gl = G.gl;
@@ -707,32 +786,43 @@ export default function init(root) {
       lo = view.scrollLeft - geo.pitch;
       hi = view.scrollLeft + geo.vw + geo.pitch;
     }
+    let drew = 0;
     for (let i = 0; i < 10; i++) {
       const r = geo.rects[i];
       if (!r) continue;
       const left = r.x + (mode === "journey" ? x : 0);
-      if (left + r.w < lo || left > hi) continue;
+      if (left + r.w < lo || left > hi) {
+        // out of the climb's window: no one sees the change, and the plate is drawn on the frame it comes back in
+        if (mode === "journey" && G.ready(i)) show(i, false);
+        continue;
+      }
       const X = Math.round(left * s);
       const W = Math.round(r.w * s);
       const Hh = Math.round(r.h * s);
       const Y = Math.round(H - r.y * s - Hh);
       const f = i === 3 ? flashLevel() : 0;
-      G.draw(i, X, Y, W, Hh, clock + drift, f, flash.x, flash.y, fades[i]);
+      // (a plate whose program is not ready yet is not drawn: it keeps its painting)
+      if (G.draw(i, X, Y, W, Hh, clock + drift, f, flash.x, flash.y, fades[i])) drew |= 1 << i;
     }
     gl.flush();
-    if (!drawn) {
-      drawn = true;
-      root.classList.add("is-gl");
-    }
+    if (!drew) return;
+    for (let i = 0; i < 10; i++) if (drew & (1 << i)) show(i, true);
+    root.classList.add("is-gl");
   }
-  // stills: each plate drawn once at the composed moment, kept as a picture (reduced motion; the atlas at rest)
-  let baking = 0;
-  async function bake() {
-    if (!G || !glOk) return;
-    const run = ++baking;
-    root.classList.remove("is-gl");
-    for (let i = 0; i < 10; i++) {
-      if (run !== baking) return;
+  // stills: each plate drawn once at the composed moment, kept as a picture (reduced motion; the atlas at rest). A plate
+  // whose program is not ready yet keeps its painting, and is baked when it is (ready(), below)
+  const toBake = new Set();
+  let baking = false;
+  async function bake(only) {
+    if (!G || !glOk || live) return;
+    if (only == null) for (let i = 0; i < 10; i++) toBake.add(i);
+    else toBake.add(only);
+    if (baking) return;
+    baking = true;
+    while (toBake.size && G && glOk && !live) {
+      const [i] = toBake;
+      toBake.delete(i);
+      if (!G.ready(i)) continue;
       const r = plates[i].getBoundingClientRect();
       if (r.width < 2 || r.height < 2) continue;
       const s = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -747,10 +837,12 @@ export default function init(root) {
         still.backgroundImage = `url(${canvas.toDataURL("image/jpeg", 0.9)})`;
         still.backgroundSize = "cover";
         still.backgroundRepeat = "no-repeat";
+        show(i, true);
       } catch {}
       await new Promise((ok) => requestAnimationFrame(ok));
     }
-    canvas.width = canvas.height = 1;
+    baking = false;
+    if (!live) canvas.width = canvas.height = 1;
   }
 
   // ── the reading: the rail, the sky, the index ──
@@ -866,7 +958,10 @@ export default function init(root) {
     lastPos = pos;
     // the clouds drift slowly: at rest the plates are drawn every other frame; on the move, and in a flash, every one
     scheduleFlash();
-    if ((moving && mode === "journey") || gusting || clock - flash.at < 1.3 || !(tick++ & 1)) render();
+    if (dirty || (moving && mode === "journey") || gusting || clock - flash.at < 1.3 || !(tick++ & 1)) {
+      dirty = false;
+      render();
+    }
     // a slow machine: draw the plates a little coarser, rather than stutter
     const now = performance.now();
     if (live && quality > 0.6 && lastNow && now - lastNow < 500) {
@@ -906,9 +1001,19 @@ export default function init(root) {
     }
     if (say && ui.status) ui.status.textContent = `${names[i]}, plate\u00a0${i + 1} of 10`;
   }
+  // (the cells are links to the cards, which is all they are without scripts; here they bring the plate in front)
   cells.forEach((b, i) => {
-    b.addEventListener("click", () => go(i));
+    b.addEventListener("click", (e) => {
+      if (e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      go(i);
+    });
     b.addEventListener("keydown", (e) => {
+      if (e.key === " ") {
+        e.preventDefault();
+        go(i);
+        return;
+      }
       const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: 9 }[e.key];
       if (k == null) return;
       e.preventDefault();
@@ -982,22 +1087,28 @@ export default function init(root) {
   view.addEventListener("dragstart", (e) => e.preventDefault());
 
   // ── WebGL can go away (a lost context): the dead canvas is put away and each plate shows what it had before the
-  // canvas drew there (its still, if it was baked; else its painted gradient); when the context comes back, so do they ──
+  // canvas drew there (its still, if it was baked; else its painted gradient); when the context comes back, the
+  // programs are built again as they were the first time (lazily, off the main thread where it can), and each plate
+  // fades back in as its own is ready ──
   canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
     glOk = false;
-    drawn = false;
-    baking++; // a bake in progress stops
+    G?.lose();
+    toBake.clear(); // a bake in progress stops
+    cards.forEach((c, i) => {
+      seen[i] = false;
+      if (!plates[i].style.backgroundImage) unshow(i);
+    });
     root.classList.remove("is-gl");
     root.classList.add("is-lost");
   });
   canvas.addEventListener("webglcontextrestored", () => {
-    if (!G?.build()) return;
+    if (!G) return;
     glOk = true;
     root.classList.remove("is-lost");
     lastPos = NaN;
     if (live) sizeCanvas();
-    else bake();
+    G.restore();
   });
 
   // ── the modes ──
@@ -1005,7 +1116,7 @@ export default function init(root) {
     leave();
     mode = next;
     root.classList.toggle("is-journey", mode === "journey");
-    live = !!G && !calm && mode !== "grid";
+    live = canGL && !calm && mode !== "grid";
     root.classList.toggle("is-live", live);
     if (mode === "journey" && fineDrag) view.dataset.cursor = "Drag";
     else delete view.dataset.cursor;
@@ -1014,11 +1125,16 @@ export default function init(root) {
     lastPos = NaN;
     measure();
     if (live) {
-      plates.forEach((p) => {
+      plates.forEach((p, i) => {
         p.style.backgroundImage = p.style.backgroundSize = p.style.backgroundRepeat = "";
+        unshow(i); // until the canvas draws it again (the next frame, for a plate whose program is ready)
       });
       sizeCanvas();
-    } else bake();
+      dirty = true;
+    } else {
+      plates.forEach((p, i) => !p.style.backgroundImage && unshow(i));
+      bake();
+    }
     // the climb always runs (it moves the plates, drawn or painted); a row only when it has plates to draw
     if (live || mode === "journey") stopLoop = loopWhileVisible(view, frame, "200px 0px");
     if (mode === "journey" && gsap && ScrollTrigger) {
@@ -1059,9 +1175,7 @@ export default function init(root) {
     root.style.removeProperty("--cl-txt");
     root.style.removeProperty("--header-bg");
     if (ui.sky) ui.sky.style.opacity = "";
-    root.classList.remove("is-journey", "is-live", "is-dragging");
-    drawn = false;
-    root.classList.remove("is-gl");
+    root.classList.remove("is-journey", "is-live", "is-dragging", "is-gl");
   }
   const fineDrag = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const wide = matchMedia("(min-width: 1000px)");
@@ -1091,6 +1205,66 @@ export default function init(root) {
       else read(pos);
     }, live ? 60 : 300);
   }).observe(track);
+  // ── the shaders are built only when the plates are wanted, never while the page loads (the cover compiles its own
+  // then, and the intro plays): when the section comes within two screens (a deep link, or a page restored inside it,
+  // is there at once), or once the cover is live, the intro is over and the page has a quiet moment; whichever is first ──
+  let wanted = false;
+  function want() {
+    if (wanted) return;
+    wanted = true;
+    offNear();
+    if (!canGL) return;
+    G = makeGL(canvas, { first: inFront, ready });
+    if (G) G.want();
+    else noGL();
+  }
+  // the plate the reader meets first, built first: the one in front (on the climb, the one it is going to)
+  function inFront() {
+    if (mode === "journey") return clamp(Math.round(target), 0, 9);
+    if (mode === "row") return clamp(Math.round(view.scrollLeft / geo.pitch), 0, 9);
+    return Math.max(0, middle(false));
+  }
+  // a plate's program is ready: drawn on the next frame, and the plate fades over to it; at rest, its still is baked
+  function ready(i) {
+    if (live) dirty = true;
+    else bake(i);
+  }
+  // no WebGL after all (no context to be had): the plates keep their paintings
+  function noGL() {
+    canGL = glOk = false;
+    if (!live) return;
+    live = false;
+    root.classList.remove("is-live");
+    if (mode !== "journey") {
+      stopLoop?.();
+      stopLoop = null;
+    }
+  }
+  const offNear = onScreen(root, (v) => v && want(), "200% 0px");
+  const introOver = new Promise((ok) => {
+    if (html.classList.contains("is-ready") && !html.classList.contains("is-intro")) return ok();
+    on("intro:done", ok);
+    // (an intro that never says so: the page's own fallback shows the page; the sweep is given its moment)
+    const mo = new MutationObserver(() => html.classList.contains("is-ready") && (mo.disconnect(), setTimeout(ok, 2500)));
+    mo.observe(html, { attributes: true, attributeFilter: ["class"] });
+  });
+  // (the cover's module is loaded already; if it could not be, there is no cover to wait for)
+  const coverLive = $('[data-module~="hero"] [data-scene]') ? import("./hero.js").then((m) => m.hero.ready, () => null) : Promise.resolve();
+  Promise.all([coverLive, introOver]).then(() => idle(want, 2000, 1000));
+
+  // the plate nearest the middle of the screen (whole: only one wholly in view, below the masthead)
+  function middle(whole) {
+    let i = -1;
+    let best = Infinity;
+    const top = parseFloat(rootCss.getPropertyValue("--header-h")) || 72;
+    plates.forEach((p, k) => {
+      const r = p.getBoundingClientRect();
+      const d = Math.abs(r.top + r.height / 2 - innerHeight / 2);
+      if ((!whole || (r.top >= top && r.bottom <= innerHeight)) && d < best) [best, i] = [d, k];
+    });
+    return i;
+  }
+
   // ── a gust down the page, while the plates are on screen (and never under reduced motion): the clouds the canvas draws
   // run on with it (frame); a plate that is painted, or baked into a still, is a print taped at its top corner, and
   // lifts its free one, then lies flat again. One plate's worth, under a second ──
@@ -1099,23 +1273,15 @@ export default function init(root) {
   on("wind:gust", ({ strength = 0.6 } = {}) => {
     if (calm || !viewOn || document.hidden) return;
     const s = clamp(strength, 0.3, 1);
-    if (live && glOk && drawn && stopLoop) {
+    // the plate in front of you (in the atlas laid flat, the one nearest the middle of the screen)
+    const i = mode === "grid" ? middle(true) : cur;
+    // drawn live: the clouds run on with the gust (every drawn plate in view, as one picture)
+    if (live && glOk && stopLoop && shown[i] && G?.ready(i)) {
       gust.at = performance.now() / 1000;
       gust.s = s;
       return;
     }
-    // the painted plate in front of you (in the atlas laid flat, the one nearest the middle of the screen)
-    let i = cur;
-    if (mode === "grid") {
-      i = -1;
-      let best = Infinity;
-      const top = parseFloat(rootCss.getPropertyValue("--header-h")) || 72;
-      plates.forEach((p, k) => {
-        const r = p.getBoundingClientRect();
-        const d = Math.abs(r.top + r.height / 2 - innerHeight / 2);
-        if (r.top >= top && r.bottom <= innerHeight && d < best) [best, i] = [d, k];
-      });
-    }
+    // painted (its program is not ready yet, or there is no WebGL), or baked into a still: its free corner lifts
     const plate = plates[i];
     if (!plate?.animate) return;
     const a = 2.5 + 3.5 * s; // degrees, about the line through the taped corner
@@ -1134,8 +1300,18 @@ export default function init(root) {
   );
 }
 
-// ── one WebGL2 context, one program; a plate is a viewport and a scissor ──
-function makeGL(canvas) {
+// ── one WebGL2 context, a program per genus; a plate is a viewport and a scissor ──
+const UNIFORMS = ["uRes", "uOrigin", "uTime", "uFlash", "uFlashAt", "uFade"];
+const fragFor = (genus) => FRAG.replace("#version 300 es\n", `#version 300 es\n#define GENUS ${genus}\n`);
+// a quiet moment: requestIdleCallback, at the latest after `timeout` ms (Safari has none: a short wait instead)
+const idle = (fn, timeout, wait = 150) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout }) : setTimeout(fn, wait));
+
+// Made when the plates are first wanted, not before. want() starts building the programs, the plate in front first
+// (hooks.first()), then outwards. With KHR_parallel_shader_compile the browser compiles them off the main thread: a few
+// are started together, and each is asked whether it has finished at most once a frame (a timer while the tab is
+// hidden); nothing that would wait for the compiler touches a program before it says so. Without it, compiling blocks:
+// one program to an idle moment, each on its own. hooks.ready(i) when genus i can be drawn.
+function makeGL(canvas, hooks) {
   let gl = null;
   try {
     gl = canvas.getContext("webgl2", {
@@ -1151,37 +1327,120 @@ function makeGL(canvas) {
     gl = null;
   }
   if (!gl) return null;
-  const u = {};
-  const G = {
-    gl,
-    build() {
-      if (gl.isContextLost()) return false;
-      const sh = (type, src) => {
-        const o = gl.createShader(type);
-        gl.shaderSource(o, src);
-        gl.compileShader(o);
-        return o;
-      };
-      const vs = sh(gl.VERTEX_SHADER, VERT);
-      const fs = sh(gl.FRAGMENT_SHADER, FRAG);
-      const prog = gl.createProgram();
-      gl.attachShader(prog, vs);
-      gl.attachShader(prog, fs);
-      gl.bindAttribLocation(prog, 0, "aPos");
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-        console.warn("[fieldnote] clouds: the plates' shader did not build", gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(prog));
-        return false;
-      }
-      gl.useProgram(prog);
-      const buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  const ext = gl.getExtension("KHR_parallel_shader_compile");
+  const BUSY = ext ? clamp((navigator.hardwareConcurrency || 2) - 1, 1, 3) : 1; // programs compiling at once
+  let vs = null; // the vertex shader the ten share, with the triangle they draw: made with the first program
+  let progs = []; // per genus: { prog, fs, u, state: 1 compiling, 2 ready, 3 failed }
+  let using = -1;
+  let wanted = false;
+  let wait = 0; // the callback on its way (a poll, an idle build); 0: none. Only that one may run
+  let seq = 0;
+  let waitFrame = false;
+
+  function begin(i) {
+    if (!vs) {
+      vs = gl.createShader(gl.VERTEX_SHADER);
+      gl.shaderSource(vs, VERT);
+      gl.compileShader(vs);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      for (const n of ["uRes", "uOrigin", "uTime", "uGenus", "uFlash", "uFlashAt", "uFade"]) u[n] = gl.getUniformLocation(prog, n);
       gl.enable(gl.SCISSOR_TEST);
-      return true;
+    }
+    const fs = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(fs, fragFor(i));
+    gl.compileShader(fs);
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.bindAttribLocation(prog, 0, "aPos");
+    gl.linkProgram(prog);
+    progs[i] = { prog, fs, u: null, state: 1 };
+  }
+  // (only once the compiler has finished with it, or without the extension, where this is where it waits)
+  function finish(i) {
+    const P = progs[i];
+    if (!gl.getProgramParameter(P.prog, gl.LINK_STATUS)) {
+      P.state = 3; // this plate keeps its painting
+      if (gl.isContextLost()) return;
+      console.warn(`[fieldnote] clouds: plate ${i + 1}'s shader did not build`, gl.getShaderInfoLog(P.fs) || gl.getProgramInfoLog(P.prog));
+      return;
+    }
+    P.u = Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(P.prog, n)]));
+    P.state = 2;
+    hooks.ready(i);
+  }
+  // the next to build: of those not started, the nearest to the plate in front (on a tie, the one above it)
+  function next() {
+    const f = hooks.first();
+    let best = -1;
+    let bd = Infinity;
+    for (let i = 0; i < 10; i++) {
+      if (progs[i]) continue;
+      const d = Math.abs(i - f) * 2 - (i > f ? 1 : 0);
+      if (d < bd) [bd, best] = [d, i];
+    }
+    return best;
+  }
+  function queue(fn, frame) {
+    const k = (wait = ++seq);
+    waitFrame = frame;
+    const run = () => {
+      if (k !== wait) return;
+      wait = 0;
+      fn();
+    };
+    if (!frame) idle(run, 800);
+    else if (document.hidden) setTimeout(run, 100);
+    else requestAnimationFrame(run);
+  }
+  function pump() {
+    if (!wanted || wait || gl.isContextLost()) return;
+    if (ext) {
+      let n = progs.filter((P) => P?.state === 1).length;
+      for (let i = next(); i >= 0 && n < BUSY; i = next()) {
+        begin(i);
+        n++;
+      }
+      if (n) queue(poll, true);
+    } else if (next() >= 0) {
+      queue(() => {
+        const i = next(); // (asked again: the reader may have moved meanwhile)
+        if (i >= 0 && !gl.isContextLost()) {
+          begin(i);
+          finish(i);
+        }
+        pump();
+      }, false);
+    }
+  }
+  function poll() {
+    if (gl.isContextLost()) return;
+    progs.forEach((P, i) => P?.state === 1 && gl.getProgramParameter(P.prog, ext.COMPLETION_STATUS_KHR) && finish(i));
+    pump();
+  }
+  // a poll waiting on a frame that a hidden tab will not draw goes by the timer instead
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && wait && waitFrame) queue(poll, true);
+  });
+
+  return {
+    gl,
+    want() {
+      wanted = true;
+      pump();
+    },
+    ready: (i) => progs[i]?.state === 2,
+    // the context is lost: every program with it. restore() builds them again, the same way, if they were wanted
+    lose() {
+      wait = 0;
+      progs = [];
+      vs = null;
+      using = -1;
+    },
+    restore() {
+      pump();
     },
     clear() {
       gl.disable(gl.SCISSOR_TEST);
@@ -1189,18 +1448,25 @@ function makeGL(canvas) {
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.SCISSOR_TEST);
     },
+    // false (nothing drawn) while the genus's program is not ready
     draw(genus, X, Y, W, H, time, flash, fx, fy, fade) {
+      const P = progs[genus];
+      if (P?.state !== 2) return false;
+      if (using !== genus) {
+        gl.useProgram(P.prog);
+        using = genus;
+      }
+      const u = P.u;
       gl.viewport(X, Y, W, H);
       gl.scissor(X, Y, W, H);
       gl.uniform2f(u.uRes, W, H);
       gl.uniform2f(u.uOrigin, X, Y);
       gl.uniform1f(u.uTime, time);
-      gl.uniform1i(u.uGenus, genus);
       gl.uniform1f(u.uFlash, flash);
       gl.uniform2f(u.uFlashAt, fx, fy);
       gl.uniform1f(u.uFade, fade);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      return true;
     },
   };
-  return G.build() ? G : null;
 }

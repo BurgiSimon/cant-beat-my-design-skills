@@ -7,7 +7,9 @@
     <!-- a <div>, not a <header>: inside a <footer> a header would be a second banner landmark -->
     <div class="runhead"><span>Fieldnote · Issue 14</span><span>Colophon</span><span class="folio">Inside back cover</span></div>
 
-    <!-- the almanac letter: a form that sends nothing anywhere (a design study), and the dates it would come on -->
+    <!-- the almanac letter: a form that sends nothing anywhere (a design study), and the dates it would come on. Without
+         scripts the form is not shown (a line says why) and the dates stand. It is a "post" form, so a reader's address
+         can never end up in the page's own -->
     <div class="footer__letter">
       <div class="footer__letter-main">
         <p class="eyebrow">The almanac letter</p>
@@ -15,7 +17,7 @@
         <p class="footer__lede" data-reveal>Four short letters a year from the Old Station, on the solstices and the equinoxes, with the sky for the season: what will be up there, and when to go out and look. Nothing in between.</p>
 
         <div class="footer__post" data-post>
-          <form class="footer__form" data-letter-form novalidate>
+          <form class="footer__form" method="post" data-letter-form novalidate>
             <label class="field__label footer__label" for="colophon-email">Your email address</label>
             <div class="footer__row">
               <span class="footer__line">
@@ -27,6 +29,7 @@
             <p class="field__error footer__error" id="colophon-error" aria-live="polite"></p>
             <p class="footer__note" id="colophon-note">Four a year, and never anything else. Leave from the foot of any letter.</p>
           </form>
+          <noscript><p class="footer__noscript">The letter needs scripts to sign you up, and they are off in this browser, so there is nothing here to fill in: the dates it comes on stand as printed.</p></noscript>
 
           <div class="footer__done" data-letter-done hidden>
             <!-- the postmark the letter will carry: the Old Station, the day it leaves; the wavy lines are the wind -->
@@ -36,7 +39,7 @@
                 <circle cx="60" cy="60" r="47"/>
                 <circle class="footer__stamp-in" cx="60" cy="60" r="28"/>
                 <text class="footer__stamp-ring"><textPath href="#colophon-arc" startOffset="0">The Old Station · 54.40 N · 0.95 W ·</textPath></text>
-                <text class="footer__stamp-day" x="60" y="57" text-anchor="middle" data-stamp-day>21 DEC</text>
+                <text class="footer__stamp-day" x="60" y="57" text-anchor="middle" data-stamp-day>21&nbsp;DEC</text>
                 <text class="footer__stamp-yr" x="60" y="71" text-anchor="middle" data-stamp-yr>2026</text>
               </g>
               <g class="footer__stamp-wind">

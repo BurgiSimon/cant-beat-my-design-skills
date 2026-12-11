@@ -8,10 +8,9 @@
 //   · the letter closes on one quiet dateline: when it is out, and how long until then, to the minute
 //   · a gust down the page lifts the free end of Fig. 1's strip off the page, a degree or two, and it drops back
 // Without scripts, and under calm, everything is simply there: lit, printed, signed, final.
-import { $, $$, calm, gsap, ScrollTrigger, clamp, smooth, loop, loopWhileVisible, onScreen, once, on, WIND } from "./core.js";
+import { $, $$, calm, gsap, ScrollTrigger, clamp, smooth, loop, loopWhileVisible, onScreen, once, on, WIND, RELEASE, isOut, whenOut } from "./core.js";
 
-// Issue 14 is out at 09:00 in London on Monday 21 December 2026 (GMT in December, so 09:00 UTC)
-const RELEASE = Date.UTC(2026, 11, 21, 9, 0, 0);
+// Issue 14 is out at 09:00 in London on Monday 21 December 2026 (core.js: RELEASE, the page's one moment)
 const NB = "\u00a0"; // between a number and its unit: never split over two lines
 // printing lays the page out again at the paper's width (and counts its pages before scripts can answer): nothing
 // here measures itself again for it
@@ -326,17 +325,19 @@ function dateline(root) {
   let shown = "";
   let timer = 0;
   let on = false;
+  // from 09:00 on the day it is out (at that minute, if the page is open then, on screen or not), as the masthead's
+  // Pre-order turns over
+  whenOut(() => {
+    shown = "out";
+    clearTimeout(timer);
+    left.hidden = true;
+    if (k) k.textContent = "Out since";
+    $$("[data-cta-text]", root).forEach((s) => (s.textContent = "Order Issue 14"));
+  });
   const tick = () => {
     clearTimeout(timer);
+    if (shown === "out" || isOut()) return;
     const ms = RELEASE - Date.now();
-    if (ms <= 0) {
-      if (shown === "out") return;
-      shown = "out";
-      left.hidden = true;
-      if (k) k.textContent = "Out since";
-      $$("[data-cta-text]", root).forEach((s) => (s.textContent = "Order Issue 14"));
-      return;
-    }
     const mins = Math.floor(ms / 60000);
     const d = Math.floor(mins / 1440);
     const h = Math.floor((mins % 1440) / 60);

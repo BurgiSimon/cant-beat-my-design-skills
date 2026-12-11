@@ -1,7 +1,7 @@
 // Fieldnote — entry. The page-wide modules run first; then each [data-module="name"] gets js/<name>.js (default export
-// init(root)), in page order. The intro starts right after the hero (it plays what the hero has set up) while the
-// sections set themselves up behind it.
-import { $$, run, startScroll, ScrollTrigger, calm, html, lenis, emit, landing } from "./core.js";
+// init(root)), in page order, one task each. The intro starts right after the hero (it plays what the hero has set up)
+// while the sections set themselves up behind it.
+import { $$, load, run, startScroll, ScrollTrigger, calm, html, lenis, emit, landing } from "./core.js";
 
 const GLOBAL = ["ui", "header", "reveals"];
 
@@ -118,29 +118,53 @@ function watchPlace() {
   mark();
 }
 
+// A breath between two pieces of the boot, so that no one task holds the page through all of them. While the intro
+// plays, the next piece is an ordinary task (a message to ourselves), and the intro's frames take their turns between
+// the sections at its own pace. Otherwise scheduler.yield() lets input and a frame that is due in and comes back ahead
+// of other waiting work, so that the page is whole sooner (a deep link, a repeat visit).
+const breathe = () =>
+  globalThis.scheduler?.yield && !html.classList.contains("is-intro")
+    ? scheduler.yield()
+    : new Promise((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => (port1.close(), resolve());
+        port2.postMessage(0);
+      });
+
 async function boot() {
   const all = $$("[data-module]");
   // every module the page uses starts loading now, side by side; run() below then finds each one already there
   const names = new Set([...GLOBAL, ...all.flatMap((el) => el.dataset.module.split(/\s+/)), "intro"]);
-  for (const name of names) import(`./${name}.js`).catch(() => {});
+  for (const name of names) load(name).catch(() => {});
 
   startScroll();
-  for (const name of GLOBAL) await run(name, document);
+  for (const name of GLOBAL) {
+    await run(name, document);
+    await breathe();
+  }
 
-  // the hero first (the intro waits on it), then the intro alongside the rest, which don't hold each other up
+  // the hero first (the intro plays what it has set up), then the intro, which runs on its own from there; then the
+  // sections behind it, one at a time and in page order, each in a task of its own, so that no one task holds the
+  // page (or the intro's frames) through all of them, and every pin is made before the triggers below it
   const hero = all.find((el) => el.dataset.module === "hero");
   if (hero) await run("hero", hero);
   run("intro", document);
-  await Promise.all(
-    all
-      .filter((el) => el !== hero)
-      .flatMap((el) => el.dataset.module.split(/\s+/).map((name) => run(name, el))),
-  );
+  // its module is the deepest (the field's whole graph): let it arrive, or the sections, coming back first from every
+  // breath, would go ahead of it
+  await load("intro").catch(() => {});
+  for (const el of all) {
+    if (el === hero) continue;
+    for (const name of el.dataset.module.split(/\s+/)) {
+      await breathe();
+      await run(name, el);
+    }
+  }
+  await breathe();
 
   watchPlace();
   if (ScrollTrigger) {
-    // fonts and late images change heights: measure again once they are in. Sections start in parallel, so a pin is
-    // not guaranteed to be made before the triggers below it: sort them into page order first.
+    // fonts and late images change heights: measure again once they are in. Sorted into page order first, in case a
+    // section made a trigger out of turn (a pin measured late, a trigger made on a later event).
     const refresh = () => {
       ScrollTrigger.sort();
       ScrollTrigger.refresh();

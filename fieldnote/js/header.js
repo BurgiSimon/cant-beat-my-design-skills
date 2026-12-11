@@ -22,6 +22,15 @@ export default function init() {
   let travel = 0;
   let engaged = false;
   for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => (engaged = true), { once: true, passive: true });
+  // A jump or a glide the page makes (a link, a deep link, Back, the place kept after a measure) is not reading: the
+  // masthead does not tuck away on the way, and an arrival brings it back, so the nav, the folio and the menu are
+  // there where you land. Only the reader moving the page again (a wheel, a touch, a scrolling key) lets it go.
+  let held = false;
+  const READ_KEYS = new Set([" ", "Spacebar", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "End", "Home"]);
+  const reading = () => (held = false);
+  addEventListener("wheel", reading, { passive: true });
+  addEventListener("touchstart", reading, { passive: true });
+  addEventListener("keydown", (e) => READ_KEYS.has(e.key) && reading(), { passive: true });
 
   const update = () => {
     const y = scrollY;
@@ -42,19 +51,28 @@ export default function init() {
       travel += Math.abs(dy);
     }
     if (y < innerHeight || (dir < 0 && travel > 10)) tucked = false;
-    else if (engaged && dir > 0 && travel > 24 && y > innerHeight * 1.2 && !header.contains(document.activeElement) && !header.classList.contains("is-menu")) tucked = true;
+    else if (engaged && !held && dir > 0 && travel > 24 && y > innerHeight * 1.2 && !header.contains(document.activeElement) && !header.classList.contains("is-menu")) tucked = true;
     header.classList.toggle("is-tucked", tucked);
   };
   update();
   addEventListener("scroll", update, { passive: true });
-  header.addEventListener("focusin", () => {
+  const untuck = () => {
     tucked = false;
     header.classList.remove("is-tucked");
-  });
-  on("scroll:jump", () => {
+  };
+  header.addEventListener("focusin", untuck);
+  // { arrive: true }: an in-page link on its way to its target
+  on("scroll:jump", (jump) => {
     lastY = scrollY;
     dir = 0;
     travel = 0;
+    held = true;
+    if (jump?.arrive) untuck();
+  });
+  // Back and Forward between the places the links have been to are arrivals too
+  addEventListener("popstate", () => {
+    held = true;
+    untuck();
   });
 
   // ── the folio: the page of the issue you are on, rolled digit by digit ──

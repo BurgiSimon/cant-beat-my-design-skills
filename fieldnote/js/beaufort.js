@@ -83,7 +83,11 @@ export default function init(root) {
 
   let hold = -1; // a value the reader has just set: the scroll does not argue with it until the wind gets there
   let holdUntil = 0;
-  const read = readout(root, data, input, () => hold);
+  // the wind is still on its way while the force shown is easing towards the one it is going to, or while that one is
+  // still moving (the scroll carrying it): the speeds' figures settle only once it rests
+  let stirred = 0;
+  const moving = () => Math.abs(shown - target) > 0.02 || performance.now() - stirred < 250;
+  const read = readout(root, data, input, () => hold, moving);
   const fig = scene(canvas, plate, ctx);
   const wind = windSound(stage);
 
@@ -234,7 +238,12 @@ export default function init(root) {
   // ── the wind runs only while the figure is on screen ──
   let anemoT = 0;
   fig.ready.then(() => {
+    let was = target;
     loopWhileVisible(stage, (t, dt) => {
+      if (target !== was) {
+        was = target;
+        stirred = performance.now();
+      }
       shown = damp(shown, target, mode === "pin" ? 7 : 3.2, dt);
       if (Math.abs(shown - target) < 0.0005) shown = target;
       fig.frame(dt, shown);
@@ -368,7 +377,7 @@ export default function init(root) {
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // The readout: the numeral on its reel, the plotted barb, the name, the speeds, the words, the scale's needle.
-function readout(root, data, input, held) {
+function readout(root, data, input, held, moving) {
   const reel = $("[data-beaufort-reel]", root);
   const marker = $("[data-beaufort-marker]", root);
   const el = {
@@ -408,8 +417,8 @@ function readout(root, data, input, held) {
     field: stack(el.field, data.map((d) => d.field)),
     look: stack(el.look, LOOK),
   };
-  const kn = ticker(el.kn);
-  const kmh = ticker(el.kmh);
+  const kn = ticker(el.kn, moving);
+  const kmh = ticker(el.kmh, moving);
   const stamp = ticker(el.stamp);
 
   // a figure and its unit never part at the end of a line (11–16 kn, 64 kn and over)
@@ -482,12 +491,34 @@ function readout(root, data, input, held) {
 }
 
 // A short reading that settles like a teleprinter's, but only once the wind has: while the scroll is still carrying
-// the force the line is simply set, and when it has rested a moment its figures turn over into place. Only the digits
-// turn (as digits), so the line never changes its length or reflows.
-function ticker(el) {
+// the force (busy), the line is simply set, the true value; when the wind has rested a moment its figures turn over
+// into place. Only the digits turn (as digits), so the line never changes its length or reflows.
+function ticker(el, busy = () => false) {
   let text = el?.textContent || "";
   let t = 0;
   let stop = null;
+  const settle = () => {
+    if (busy()) {
+      t = setTimeout(settle, 140);
+      return;
+    }
+    const start = performance.now();
+    const run = loop(() => {
+      const p = Math.min(1, (performance.now() - start) / 360);
+      const fixed = Math.floor(p * text.length);
+      let out = "";
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        out += i < fixed || c < "0" || c > "9" ? c : String((Math.random() * 10) | 0);
+      }
+      el.textContent = out;
+      if (p >= 1) {
+        run();
+        if (stop === run) stop = null;
+      }
+    });
+    stop = run;
+  };
   return (next, animate) => {
     if (!el || next === text) return;
     text = next;
@@ -495,25 +526,7 @@ function ticker(el) {
     stop = null;
     clearTimeout(t);
     el.textContent = next;
-    if (!animate || calm || !/[0-9]/.test(next)) return;
-    t = setTimeout(() => {
-      const start = performance.now();
-      const run = loop(() => {
-        const p = Math.min(1, (performance.now() - start) / 360);
-        const fixed = Math.floor(p * text.length);
-        let out = "";
-        for (let i = 0; i < text.length; i++) {
-          const c = text[i];
-          out += i < fixed || c < "0" || c > "9" ? c : String((Math.random() * 10) | 0);
-        }
-        el.textContent = out;
-        if (p >= 1) {
-          run();
-          if (stop === run) stop = null;
-        }
-      });
-      stop = run;
-    }, 280);
+    if (animate && !calm && /[0-9]/.test(next)) t = setTimeout(settle, 280);
   };
 }
 
