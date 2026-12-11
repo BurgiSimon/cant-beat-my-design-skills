@@ -7,7 +7,8 @@
 // picture answers with a short settle that starts and ends where it stands. The canvas is measured on resize and
 // refresh, never inside the frame loop.
 // A wide screen where the pinned frame doesn't fit under the header gets the same journey without the pin; narrow
-// screens, reduced motion and no script get the stations as a list, at rest.
+// screens, reduced motion and no script get the stations as a list, at rest. The pin itself is part of the page's
+// layout, so it is made at boot (prepare), long before the module starts, and the module takes it over.
 import { calm, gsap, ScrollTrigger, lenis, $, $$, clamp, damp, smooth, lerp, onScreen, loopWhileVisible, idle, emit } from "./core.js";
 import { makeTrain, drawTrain, Steam, TRAIN } from "./engraving.js";
 import { Flap } from "./flap.js";
@@ -39,6 +40,79 @@ const KEYS = [
 ];
 const CLEAR_AT = 0.665; // the blocker clears, the arm drops
 const DAYS = [-1, 0, 22, 37, 46]; // the date the plate shows at each stop (days from Mon 2 Nov 2026)
+const WIDE = "(min-width: 900px)";
+
+// the pinned frame (its padding clears the header) must fit the screen, or the cards' foot would be cut off
+function fits(root, pin) {
+  const was = root.classList.contains("is-pinned");
+  root.classList.add("is-pinned");
+  const cs = getComputedStyle(pin);
+  const need = pin.lastElementChild.getBoundingClientRect().bottom - pin.firstElementChild.getBoundingClientRect().top + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  root.classList.toggle("is-pinned", was);
+  return need <= innerHeight;
+}
+// the pin: the frame holds for a screen and a third while the train runs; whoever listens hears how far it has run
+function pinRun(pin) {
+  const run = { hear: null };
+  run.trigger = ScrollTrigger.create({
+    trigger: pin,
+    start: "top top",
+    end: () => `+=${Math.round(innerHeight * 1.3)}`,
+    pin: true,
+    pinSpacing: true,
+    anticipatePin: lenis ? 0 : 1, // Lenis moves the page and ScrollTrigger in the same tick: nothing to anticipate
+    invalidateOnRefresh: true,
+    onUpdate: (self) => run.hear?.(self.progress),
+  });
+  return run;
+}
+
+// The module starts as the section comes near, or when the page is idle (main.js); a reader who jumps down the page at
+// once (End, PageDown, the scrollbar) can be past the section before then. Made only then, the pin would add a screen
+// and a third of room, and the frame its own spacing, around what they are reading (and the arrivals flap its cards'
+// few pixels). So main.js calls prepare at boot, before the page is first measured: the flap is built, and where the
+// journey will pin, the frame takes its pinned layout and its pin now, and the module takes them over when it starts.
+// Until then the choice is made again whenever it could change: the window's size, the fonts, the reader's own text
+// spacing (the frame's parts change size).
+let early = null; // the pin made at boot, until the module takes it over
+let stopPreparing = () => {};
+const flaps = new WeakMap(); // the arrivals flap built at boot, by its element
+const flapOf = (el) => el && (flaps.get(el) || flaps.set(el, new Flap(el, { length: 7 })).get(el));
+export function prepare(root) {
+  flapOf($("[data-wf-flap]", root));
+  const pin = $(".workflows__pin", root);
+  if (calm || !gsap || !ScrollTrigger || !pin) return;
+  let booted = false;
+  const choose = () => {
+    const want = matchMedia(WIDE).matches && fits(root, pin);
+    if (want === !!early) return;
+    if (want) {
+      root.classList.add("is-pinned");
+      early = pinRun(pin);
+    } else {
+      early.trigger.kill(true);
+      early = null;
+      root.classList.remove("is-pinned");
+    }
+    if (booted) ScrollTrigger.refresh(); // (at boot the page's first measure follows)
+  };
+  choose();
+  booted = true;
+  // (asked in the next frame: a choice changes the size of what is observed)
+  let raf = 0;
+  const later = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(choose);
+  };
+  const ro = new ResizeObserver(later);
+  for (const el of pin.children) ro.observe(el);
+  addEventListener("resize", later);
+  stopPreparing = () => {
+    cancelAnimationFrame(raf);
+    ro.disconnect();
+    removeEventListener("resize", later);
+  };
+}
 
 // (its start is split over idle moments: the route is sampled in four parts, and the engine is drawn in a fifth)
 export default async function init(root) {
@@ -55,7 +129,7 @@ export default async function init(root) {
   const flapEl = $("[data-wf-flap]", root);
   if (!plate || !route || !canvas) return;
   const ctx = canvas.getContext("2d");
-  const flap = flapEl ? new Flap(flapEl, { length: 7 }) : null;
+  const flap = flapOf(flapEl) || null;
 
   // ── the route, sampled by length ──
   const total = route.getTotalLength();
@@ -409,26 +483,21 @@ export default async function init(root) {
     st.red = null;
     steam.puffs.length = 0;
     reflect(false);
-    const trigger = ScrollTrigger.create(
-      pinned
-        ? {
-            trigger: pin,
-            start: "top top",
-            end: () => `+=${Math.round(innerHeight * 1.3)}`,
-            pin: true,
-            pinSpacing: true,
-            anticipatePin: lenis ? 0 : 1, // Lenis moves the page and ScrollTrigger in the same tick: nothing to anticipate
-            invalidateOnRefresh: true,
-            onUpdate: (self) => (st.p = self.progress),
-          }
-        : {
-            trigger: plate,
-            start: "top 85%",
-            end: "bottom 15%",
-            invalidateOnRefresh: true,
-            onUpdate: (self) => (st.p = self.progress),
-          },
-    );
+    let trigger;
+    if (pinned) {
+      // (the pin made at boot, where there is one)
+      const run = early || pinRun(pin);
+      early = null;
+      run.hear = (p) => (st.p = p);
+      trigger = run.trigger;
+    } else
+      trigger = ScrollTrigger.create({
+        trigger: plate,
+        start: "top 85%",
+        end: "bottom 15%",
+        invalidateOnRefresh: true,
+        onUpdate: (self) => (st.p = self.progress),
+      });
     st.p = trigger.progress;
     st.F = frontAt(st.p);
     size();
@@ -468,16 +537,6 @@ export default async function init(root) {
     return out;
   }
 
-  // the pinned frame (its padding clears the header) must fit the screen, or the cards' foot would be cut off
-  function fits() {
-    const was = root.classList.contains("is-pinned");
-    root.classList.add("is-pinned");
-    const cs = getComputedStyle(pin);
-    const need = pin.lastElementChild.getBoundingClientRect().bottom - pin.firstElementChild.getBoundingClientRect().top + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-    root.classList.toggle("is-pinned", was);
-    return need <= innerHeight;
-  }
-
   // ── choose, and choose again when the screen changes ──
   await idle(300);
   new ResizeObserver(() => {
@@ -488,22 +547,31 @@ export default async function init(root) {
     rest();
     return;
   }
+  // the pin made at boot is this module's now: let it go where the screen no longer pins
+  stopPreparing();
+  const drop = () => {
+    if (!early) return;
+    early.trigger.kill(true);
+    early = null;
+    root.classList.remove("is-pinned");
+  };
   const mm = gsap.matchMedia();
   // ("all" keeps the handler running when the other doesn't match)
-  mm.add({ all: "all", wide: "(min-width: 900px)" }, (c) => {
+  mm.add({ all: "all", wide: WIDE }, (c) => {
     const clear = () => steps.forEach((s) => s.classList.remove("is-here", "is-past", "is-ahead"));
     if (!c.conditions.wide) {
+      keepPast(drop);
       const undo = list();
       return () => (undo(), clear());
     }
     // pinned where it fits; asked again after every refresh (a resize, the fonts), once the pins have settled
-    let pinned = fits();
-    let undo = keepPast(() => journey(pinned));
+    let pinned = fits(root, pin);
+    let undo = keepPast(() => (pinned || drop(), journey(pinned)));
     let raf = 0;
     const recheck = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        if (fits() === pinned) return;
+        if (fits(root, pin) === pinned) return;
         keepPast(() => {
           undo();
           pinned = !pinned;

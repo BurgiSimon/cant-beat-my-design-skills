@@ -2,7 +2,9 @@
 // [data-module="name"] gets js/<name>.js (default export init(root)) as it comes within a screen of the window, or,
 // one section to an idle moment, in the page's order once the first screen is quiet. A deep link, or a jump from a
 // link, first starts every section up to its target (core.upTo); so does a reader's own jump past sections that have
-// not started yet (End, find in page, the scrollbar).
+// not started yet (End, find in page, the scrollbar). What a section's start would change in the page's layout is
+// there before it: its CSS lays a [data-waiting] section out as it will run, and a module whose layout is its own
+// (the Workflows pin) exports prepare(root), called at boot, before the page is first measured.
 import { $$, run, startScroll, ScrollTrigger, html, lenis, emit, landingY, keeper, startsUpTo, upTo, idle } from "./core.js";
 
 const GLOBAL = ["ui", "header", "dialogs", "reveals"];
@@ -60,7 +62,7 @@ async function boot() {
   const sections = $$("[data-module]");
   // every module's code is fetched now, side by side; a section's init waits for the section
   const names = new Set([...GLOBAL, ...sections.flatMap((el) => el.dataset.module.split(/\s+/))]);
-  for (const name of names) import(`./${name}.js`).catch(() => {});
+  const code = new Map([...names].map((name) => [name, import(`./${name}.js`).catch(() => null)]));
 
   startScroll();
   // the hero is the first screen: it starts now, beside the page-wide modules, not queued behind them
@@ -69,7 +71,19 @@ async function boot() {
 
   // ── the rest start on approach ──
   const later = sections.filter((el) => el !== hero);
-  for (const el of later) el.setAttribute("data-waiting", ""); // (90-cta.css keeps its authored time unseen meanwhile)
+  for (const el of later) el.setAttribute("data-waiting", ""); // (laid out as it will run: 60-journeys.css; 90-cta.css keeps its authored time unseen)
+  // each prepare as soon as its code is here (awaited before the first measure)
+  const prepared = Promise.all(
+    later.flatMap((el) =>
+      el.dataset.module.split(/\s+/).map(async (name) => {
+        try {
+          (await code.get(name))?.prepare?.(el);
+        } catch (err) {
+          console.error(`[meridian] ${name}:`, err);
+        }
+      }),
+    ),
+  );
   const started = new Map();
   const done = new Set();
   let ready = false;
@@ -119,12 +133,13 @@ async function boot() {
 
   for (const name of GLOBAL) await run(name, document);
   await heroRun;
+  await prepared;
   for (const el of later) near.observe(el);
 
   // A reader who jumps past sections that have not started (End, PageDown, the scrollbar, find in page) starts every
   // one of them up to the window at once, through the path a link's jump takes, rather than one to an idle moment while
-  // they read on: the page settles in one step and is measured once. (A pin made behind them keeps their place:
-  // workflows.js.) Read once a frame, and only until every section has started.
+  // they read on: the page settles in one step and is measured once. (Their starts move nothing: the layout each
+  // would change is there already, see above.) Read once a frame, and only until every section has started.
   let looking = 0;
   const jumped = () => {
     if (looking) return;

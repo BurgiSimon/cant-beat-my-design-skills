@@ -21,7 +21,9 @@
   padding-bottom: 14px;
   gap: 4px;
 }
-.journeys.is-live .journeys__tabs {
+/* (its module starts as it comes near, main.js: until then the section is [data-waiting], and laid out as it will run,
+   the tabs over one ticket in its place, so its start moves nothing on the page) */
+.journeys:is(.is-live, [data-waiting]) .journeys__tabs {
   display: flex;
 }
 /* a tab's name keeps to one line while it fits; a reader's own text spacing may break it onto two, inside a taller
@@ -99,13 +101,14 @@
   gap: 32px;
   filter: drop-shadow(0 1px 0 rgb(var(--sepia-ink-rgb) / 0.07)) drop-shadow(0 22px 28px rgb(var(--sepia-ink-rgb) / 0.11));
 }
-.journeys.is-live .journeys__stage {
+.journeys:is(.is-live, [data-waiting]) .journeys__stage {
   gap: 0;
 }
-.journeys.is-live .journeys__ticket {
+.journeys:is(.is-live, [data-waiting]) .journeys__ticket {
   grid-area: 1 / 1;
 }
-.journeys.is-live .journeys__ticket:not(.is-on):not(.is-leaving) {
+.journeys.is-live .journeys__ticket:not(.is-on):not(.is-leaving),
+.journeys[data-waiting]:not(.is-live) .journeys__ticket:not(:first-child) {
   visibility: hidden;
 }
 
@@ -437,7 +440,7 @@
   cursor: pointer;
   transition: box-shadow var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
 }
-.journeys.is-live .journeys__punch {
+.journeys:is(.is-live, [data-waiting]) .journeys__punch {
   display: inline-flex;
 }
 /* side by side, the CHECKED stamp lands between the punch and the fine print: the stub keeps room for it there, so a
