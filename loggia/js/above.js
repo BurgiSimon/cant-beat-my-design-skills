@@ -15,7 +15,7 @@
 //   the pebble    about every 20 s, from the rock's lip into the clouds (above-marks.js).
 //   calm          no pin, no loop: the ring and the lookout still work, one frame per change; he jumps back.
 //   no WebGL2     the still, no pin, and the lens stays at 50 mm, and says why.
-import { $, $$, calm, fine, gsap, ScrollTrigger, lenis, clamp, damp, onScreen, loopWhileVisible, addStage } from "./core.js";
+import { $, $$, calm, fine, gsap, ScrollTrigger, lenis, clamp, damp, onScreen, loopWhileVisible, addStage, glLife } from "./core.js";
 import { Diorama, supported } from "./diorama.js";
 import { SCENES } from "./scenes.js";
 import { OVERSCAN, DEPTH, F_AS_PAINTED, STOPS, A, ringOf, lensAt, stopAt, ringAtScroll, scrollAtRing, inOut, farFrame, worldOf, screenOf } from "./above-lens.js";
@@ -600,8 +600,7 @@ export default function init(root) {
     if (calm || !d) frameSoon();
   }
 
-  onScreen(root, (near) => near && build(), "150% 0px");
-  onScreen(root, (inRange) => !inRange && teardown(), "250% 0px");
+  glLife(root, build, teardown); // core: three live paintings at most
   onScreen(frameEl, (vis) => (seen = vis), "0px");
   if (window.ResizeObserver) {
     const ro = new ResizeObserver(() => resize());
