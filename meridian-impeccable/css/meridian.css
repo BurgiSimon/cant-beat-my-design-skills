@@ -1922,7 +1922,7 @@ textarea.input {
   }
 }
 /* a laptop's short screen: the rhythm above the board tightens, so the board's head and its first departures are on
-   the first screen with the headline (at 1440x900 two rows show). Below 800px of height the headline steps down with
+   the first screen with the headline (at 1440x900 four rows show). Below 800px of height the headline steps down with
    the height too: at 1280x720 a full-size headline would leave no room for the board at all. */
 @media (min-width: 900px) and (max-height: 960px) {
   .hero {
@@ -1938,7 +1938,7 @@ textarea.input {
     margin-top: 10px;
   }
   .hero__canopy {
-    margin-top: clamp(20px, 2.8vh, 48px);
+    margin-top: clamp(16px, 2.4vh, 48px);
   }
 }
 @media (min-width: 900px) and (max-height: 800px) {
@@ -3239,41 +3239,93 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   letter-spacing: 0.04em;
 }
 
-/* ── the points under the window ── */
-.platform__points {
+/* ── the key under the window: its three views, each hung from the window's foot on a leader that ends on a station,
+   as a plate's key hangs under its figure. The name is the view's own (as the window's bar names it) and, with
+   scripts, opens that view; the station of the view on show is inked. No icons: the window above is the picture. ── */
+.platform__key {
+  --key-drop: clamp(40px, 5vw, 64px);
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 48px;
-  margin-top: clamp(64px, 8vw, 104px);
+  padding-top: var(--key-drop);
 }
-.platform__points .h3 {
-  margin: 18px 0 8px;
+/* the key's own line, one rule under all three, its stations where the leaders meet it */
+.platform__key::before {
+  content: "";
+  position: absolute;
+  top: var(--key-drop);
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--line-strong);
 }
-.platform__icon {
-  width: 46px;
-  height: 46px;
-  overflow: visible;
+.platform__key > li {
+  position: relative;
+  padding-top: 20px;
 }
-.platform__icon .i-rail {
-  fill: none;
-  stroke: var(--sepia);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.platform__key > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: 1px;
+  height: var(--key-drop);
+  background: var(--sepia-3);
 }
-.platform__icon .i-hatch {
-  fill: none;
-  stroke: var(--sepia-3);
-  stroke-width: 1;
-  stroke-linecap: round;
+.platform__key > li::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -4.5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--sepia);
+  transition: background var(--dur) var(--ease-out);
 }
-.platform__icon .i-station {
-  fill: var(--paper);
-  stroke: var(--sepia);
-  stroke-width: 1.5;
+.platform__key > li:has([aria-pressed="true"])::after {
+  background: var(--sepia);
 }
-.platform__icon .i-station--now {
-  fill: var(--sepia);
+.platform__key-view {
+  margin-bottom: 10px;
+}
+.platform__key-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sepia);
+  transition: color var(--dur) var(--ease-out);
+}
+.platform__key-btn svg {
+  width: 13px;
+  height: 13px;
+  rotate: -90deg;
+}
+.platform__key-btn[aria-disabled="true"] {
+  cursor: default;
+}
+.platform__key-btn[aria-disabled="true"] svg {
+  display: none;
+}
+.platform__key-btn:not([aria-disabled="true"]):hover,
+.platform__key-btn[aria-pressed="true"]:not([aria-disabled="true"]) {
+  color: var(--ink);
+}
+@media (pointer: coarse) {
+  .platform__key-btn::after {
+    content: "";
+    position: absolute;
+    inset: -13px -10px;
+  }
+}
+.platform__key .h3 {
+  margin-bottom: 8px;
 }
 
 /* ── smaller screens ── */
@@ -3294,10 +3346,33 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   .platform__stage::before {
     inset: 32px -12px -16px;
   }
-  .platform__points {
-    grid-template-columns: 1fr;
+  /* one column: the key runs down a line of its own from the window's foot, a station at each view */
+  .platform__key {
+    grid-template-columns: minmax(0, 1fr);
     gap: 36px;
     max-width: 520px;
+  }
+  .platform__key::before {
+    display: none;
+  }
+  .platform__key > li {
+    padding: 0 0 0 30px;
+  }
+  .platform__key > li::before {
+    top: 7px;
+    bottom: -43px;
+    left: 4.5px;
+    height: auto;
+  }
+  .platform__key > li:first-child::before {
+    top: calc(-1 * var(--key-drop));
+  }
+  .platform__key > li:last-child::before {
+    bottom: calc(100% - 7px);
+  }
+  .platform__key > li::after {
+    top: 7px;
+    left: 0;
   }
 }
 @media (max-width: 720px) {
@@ -4114,6 +4189,17 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 .integrations {
   --map-ink: var(--sepia);
 }
+/* the heading set over its object: the title on one line across the map's frame, the lede under it at its measure, and
+   the plate close beneath, so title, lede and map read as one plate (the split opening, title left and lede right, is
+   the Platform's) */
+.integrations__head {
+  max-width: none;
+  gap: 16px;
+  margin-bottom: clamp(32px, 4vw, 48px);
+}
+.integrations__head .lede {
+  max-width: 600px;
+}
 .integrations__map {
   position: relative;
   border-radius: var(--r-lg);
@@ -4523,10 +4609,11 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   display: grid;
   gap: 2px;
 }
+/* the terms are words, not printed codes: the sans label, quiet above the value */
 .integrations__panel-meta dt {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
   color: var(--muted);
 }
 .integrations__panel-meta dd {
@@ -4559,10 +4646,9 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
 }
-.integrations__facts .mono {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+.integrations__facts li > span {
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -5839,13 +5925,20 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   --fares-bg: var(--paper-2);
   overflow-x: clip; /* the stamp, before it lands, is larger than its ticket */
 }
+/* the heading set over its object: the title, the lede and the billing switch on the tickets' own axis, like the board
+   over a booking office's three windows (the split opening, title left and lede right, is the Platform's) */
 .fares__head {
-  align-items: end;
+  max-width: 820px;
+  gap: 18px;
 }
 .fares__intro {
   display: grid;
   gap: 26px;
-  justify-items: start;
+  justify-items: center;
+}
+.fares__intro .lede {
+  max-width: 660px;
+  text-wrap: balance;
 }
 
 /* ── the billing switch: two labels and a thumb that slides between them ── */
@@ -6162,12 +6255,12 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   padding: 8px 0;
   color: var(--text);
 }
+/* what the fare gives is words and a few counts: the sans, a step firmer than the line's name, figures tabular */
 .ticket__list li > span:last-child,
 .ticket__tick {
   flex: none;
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.02em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
 .ticket__list i {
@@ -6341,8 +6434,8 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
 }
 .fares__table td {
   padding: 12px;
-  font-family: var(--mono);
-  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
 .fares__table tbody tr {
@@ -6433,6 +6526,16 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* a phone's column: the head reads from the left edge, as every other head there does */
+@media (max-width: 560px) {
+  .fares__head {
+    text-align: left;
+    justify-items: start;
+  }
+  .fares__intro {
+    justify-items: start;
+  }
+}
 @media (max-width: 960px) {
   .ticket__for {
     min-height: 0;
@@ -6521,7 +6624,7 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   }
   .fares__table td {
     padding-inline: 8px;
-    font-size: 12px;
+    font-size: 13.5px;
   }
   /* the group's name rides along with the pinned column */
   .fares__table .fares__group span {
@@ -6611,11 +6714,11 @@ tr:not(.is-arrived, .is-transit, .is-boarding) .tt__bar {
   padding-left: 14px;
   border-left: 1px dotted var(--line-strong);
 }
+/* the terms in the sans label, the values in the serif: a fact sheet, not a printed code */
 .depot__facts dt {
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
   color: var(--muted);
 }
 .depot__facts dd {

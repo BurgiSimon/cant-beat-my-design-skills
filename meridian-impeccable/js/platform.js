@@ -2,7 +2,8 @@
 // the Line (stations you can hover for their detail, an engine that glides to where the work is), the Timetable (a
 // "today" line that keeps the time) and the Board (the first time it opens, two cards move on, then it rests). Mira's
 // cursor tours once when the window first comes on screen, through the empty paper beside what she looks at, then
-// rests by her avatar. A link that names a view (data-view, as the hero's "See the timetable") opens that view.
+// rests by her avatar. A link that names a view (data-view, as the hero's "See the timetable") opens that view, and so
+// does a name in the key under the window (data-key-view).
 // Nothing here loops: the clocks keep the time while the window is on screen, and that is all.
 import { calm, gsap, $, $$, onScreen, once } from "./core.js";
 
@@ -94,6 +95,20 @@ export default function init(root) {
   document.fonts?.ready.then(() => placeInk(true));
   addEventListener("resize", () => placeInk(true), { passive: true });
 
+  // the key under the window: each view's name opens that view here, and the key marks the one on show. Authored out
+  // of the Tab order (without this script they would do nothing); now they do something, they rejoin it.
+  const keys = $$("[data-key-view]", root);
+  const syncKeys = () => keys.forEach((k) => k.setAttribute("aria-pressed", String(`pv-${k.dataset.keyView}` === panels[current].id)));
+  keys.forEach((k) => {
+    k.removeAttribute("tabindex");
+    k.removeAttribute("aria-disabled");
+    k.addEventListener("click", () => {
+      const i = panels.findIndex((p) => p.id === `pv-${k.dataset.keyView}`);
+      if (i >= 0) select(i);
+    });
+  });
+  syncKeys();
+
   // the rows and cards that follow a view in
   const bitsOf = (p) => $$(".tt tbody tr, .bd__col, .pl-stations li", p);
   function select(i, focus) {
@@ -109,6 +124,7 @@ export default function init(root) {
     });
     if (focus) tabs[i].focus();
     current = i;
+    syncKeys();
     placeInk(calm);
     viewName.textContent = NAMES[to.id.replace("pv-", "")] || "";
     from.classList.remove("is-active");

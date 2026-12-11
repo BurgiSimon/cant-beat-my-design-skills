@@ -6,13 +6,20 @@
   --fares-bg: var(--paper-2);
   overflow-x: clip; /* the stamp, before it lands, is larger than its ticket */
 }
+/* the heading set over its object: the title, the lede and the billing switch on the tickets' own axis, like the board
+   over a booking office's three windows (the split opening, title left and lede right, is the Platform's) */
 .fares__head {
-  align-items: end;
+  max-width: 820px;
+  gap: 18px;
 }
 .fares__intro {
   display: grid;
   gap: 26px;
-  justify-items: start;
+  justify-items: center;
+}
+.fares__intro .lede {
+  max-width: 660px;
+  text-wrap: balance;
 }
 
 /* ── the billing switch: two labels and a thumb that slides between them ── */
@@ -598,6 +605,16 @@
 @media (max-width: 860px) {
   .fares__head {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* a phone's column: the head reads from the left edge, as every other head there does */
+@media (max-width: 560px) {
+  .fares__head {
+    text-align: left;
+    justify-items: start;
+  }
+  .fares__intro {
+    justify-items: start;
   }
 }
 @media (max-width: 960px) {
