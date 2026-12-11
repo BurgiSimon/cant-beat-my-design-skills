@@ -1,7 +1,238 @@
-    <!-- placeholder: Your sky, today (p. 170) — replaced by the section's own markup -->
+    <!-- ── p. 170: Your sky, today, from "The almanac" by Hal Pennington. Fig. 1 (js/sky.js) is the sky over our field, or
+         over you, at any minute of the day, worked out in the page: NOAA's sun, Meeus's moon, the bright stars where they
+         are. The readouts are set like a printed almanac; then the season's dates, Fig. 2 and a countdown to the solstice.
+         Without scripts everything below stands as printed, for the solstice at the Old Station. ── -->
     <section class="section sky" id="sky" data-module="sky" data-tone="field" data-folio="170" aria-labelledby="sky-title">
       <div class="container">
         <header class="runhead"><span>Fieldnote · Issue 14</span><span>Your sky, today</span><span class="folio">p. 170</span></header>
-        <h2 class="title" id="sky-title">Your sky, today</h2>
+
+        <div class="sky__open">
+          <div class="sky__head">
+            <p class="eyebrow" data-reveal>From the almanac · Hal Pennington</p>
+            <h2 class="title sky__title" id="sky-title" data-split>Your sky, <em>today</em></h2>
+          </div>
+          <div class="sky__dek" data-reveal-stagger="0.1">
+            <p class="lede" data-reveal>The sky until the spring equinox: the sun, the moon, and the dates worth a cold night out.</p>
+            <p class="sky__by" data-reveal><span>Words</span> Hal Pennington <span>Sums</span> NOAA&rsquo;s sun and Jean Meeus&rsquo;s moon, worked out in this page</p>
+          </div>
+          <div class="sky__stand prose" data-reveal>
+            <p class="dropcap">An almanac is a list of appointments the sky always keeps. This one is worked out for our field on the edge of the North York Moors, by the same sums the old almanac-makers did by candlelight, done here in your browser to the second. Drag through the day and the sun goes with you. Press Now, and it comes back to where it really is.</p>
+            <p>Until the twenty-first the days draw in, a minute or so at a time, then a few seconds, then not at all. After that, it is all coming back. Below are the dates worth a cold night out between now and the spring equinox, when the next issue comes.</p>
+          </div>
+          <aside class="sky__how" aria-label="How to read Fig. 1" data-reveal>
+            <p class="sky__how-t">Reading Fig. 1</p>
+            <ol role="list">
+              <li><span class="tnum">01</span> Drag the sky, or the strip under it, through the day. The arrow keys go a minute at a time.</li>
+              <li><span class="tnum">02</span> Now brings it back to this minute, and it keeps time from there.</li>
+              <li><span class="tnum">03</span> Use where I am, and it is your own sky instead.</li>
+            </ol>
+          </aside>
+        </div>
+
+        <figure class="sky__fig" data-sky-fig aria-labelledby="sky-fig-cap">
+          <div class="sky__bar">
+            <div class="sky__place">
+              <p class="sky__place-name" data-r="placeName">Our field</p>
+              <p class="sky__place-sub"><span data-r="placeSub">The Old Station, North York Moors</span> <i aria-hidden="true">·</i> <span class="tnum" data-r="coords">54.40° N, 0.95° W</span></p>
+            </div>
+            <p class="sky__date"><span data-r="date">Monday 21 December 2026</span> <span class="sky__tz" data-r="tzName">Times in GMT</span></p>
+            <div class="sky__where">
+              <button class="btn btn--sm sky__locate" type="button" data-sky-locate>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="M12 8.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/></svg>
+                <span class="roll"><span>Use where I am</span><span aria-hidden="true">Use where I am</span></span>
+              </button>
+              <p class="sky__note">Your position is used in this page and never leaves it.</p>
+              <p class="sky__status" data-sky-status role="status"></p>
+            </div>
+          </div>
+
+          <div class="sky__plate" data-sky-plate data-cursor="Drag">
+            <canvas class="sky__canvas" data-sky-canvas aria-hidden="true"></canvas>
+            <!-- without scripts: the solstice at noon, from our field, as a still -->
+            <svg class="sky__still" viewBox="0 0 1000 430" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="sky-still-air" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f5670"/><stop offset="0.6" stop-color="#7c8a92"/><stop offset="1" stop-color="#b4ab9c"/></linearGradient>
+                <radialGradient id="sky-still-sun" cx="0.5" cy="0.62" r="0.32"><stop offset="0" stop-color="#f6d6a4" stop-opacity="0.7"/><stop offset="1" stop-color="#f0b56a" stop-opacity="0"/></radialGradient>
+              </defs>
+              <rect width="1000" height="300" fill="url(#sky-still-air)"/>
+              <rect width="1000" height="300" fill="url(#sky-still-sun)"/>
+              <path d="M267 292 Q500 116 733 292" fill="none" stroke="#f4f2ec" stroke-opacity="0.65" stroke-width="1.5"/>
+              <circle cx="500" cy="204" r="9" fill="#fff3dc"/>
+              <path d="M0 286 C120 270 220 282 330 274 C450 266 560 284 680 276 C800 268 900 280 1000 272 V430 H0Z" fill="#0d100e"/>
+            </svg>
+            <p class="sky__stamp" aria-hidden="true"><span class="tape">Fig. 1</span><span class="tape" data-r="stamp">Mon 21 Dec · 12:02 GMT</span></p>
+          </div>
+
+          <div class="sky__scrub">
+            <button class="btn btn--sm sky__now" type="button" data-sky-now aria-pressed="true"><i class="sky__dot" aria-hidden="true"></i><span class="roll"><span>Now</span><span aria-hidden="true">Now</span></span></button>
+            <div class="sky__range">
+              <label class="visually-hidden" for="sky-time">The time of day shown in Fig. 1</label>
+              <div class="sky__track" data-sky-track aria-hidden="true"></div>
+              <input class="sky__input" id="sky-time" type="range" min="0" max="1439" step="1" value="722" data-sky-range aria-valuetext="12:02 GMT" />
+              <span class="sky__tip tnum" data-sky-tip aria-hidden="true">12:02</span>
+              <div class="sky__marks" data-sky-marks aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <figcaption class="sky__cap" id="sky-fig-cap"><span class="sky__fig-no">Fig. 1</span><span>The sky from our field, <span data-r="facing">facing south: east on the left, west on the right</span>. The line is the sun&rsquo;s path for the day, its hours marked; dotted, where it goes below the horizon, down past the limits of twilight. The sun and moon are drawn larger than life, the moon at its phase and turned the way it hangs at that hour. <span data-r="horizon">The horizon is our moor, with its one thorn tree.</span></span></figcaption>
+          <p class="visually-hidden" data-sky-summary aria-live="polite"></p>
+        </figure>
+
+        <div class="sky__read">
+          <div class="sky__card sky__card--now" role="group" aria-labelledby="sky-now-k">
+            <h3 class="sky__k" id="sky-now-k"><span data-r="when">Mon 21 Dec</span>, at</h3>
+            <p class="sky__clock tnum"><span data-r="clock">12:02</span><span class="sky__zone" data-r="zone">GMT</span></p>
+            <p class="sky__light"><i class="sky__swatch" data-sky-swatch aria-hidden="true"></i><span data-r="light">Day, a low one</span></p>
+            <p class="sky__line" data-r="line">A low sun, and the moor is all texture: every wall and wheel rut picked out.</p>
+            <dl class="sky__dl">
+              <div><dt>Sun</dt><dd><b data-r="sunAlt">12.2°</b><small data-r="sunAz">180° S</small></dd></div>
+              <div><dt>Your shadow</dt><dd><b data-r="shadow">4.6</b><small data-r="shadowU">× your height</small></dd></div>
+              <div><dt>Moon</dt><dd><b data-r="moonAlt">Down</b><small data-r="moonAz">below the horizon</small></dd></div>
+            </dl>
+          </div>
+
+          <div class="sky__card" role="group" aria-labelledby="sky-sun-k">
+            <h3 class="sky__k" id="sky-sun-k">The sun</h3>
+            <dl class="sky__dl">
+              <div><dt>Sunrise</dt><dd><b data-r="rise">08:23</b><small data-r="riseAz">132° SE</small></dd></div>
+              <div><dt>Solar noon</dt><dd><b data-r="noon">12:02</b><small data-r="noonAlt">12.2° up</small></dd></div>
+              <div><dt>Sunset</dt><dd><b data-r="set">15:41</b><small data-r="setAz">228° SW</small></dd></div>
+              <div><dt>Day length</dt><dd><b data-r="len">7 h 18 m</b></dd></div>
+              <div><dt>On yesterday</dt><dd><b data-r="delta">−0 m 07 s</b><small data-r="deltaU">shorter</small></dd></div>
+            </dl>
+          </div>
+
+          <div class="sky__card" role="group" aria-labelledby="sky-tw-k">
+            <h3 class="sky__k" id="sky-tw-k">Twilight</h3>
+            <dl class="sky__dl sky__dl--tw">
+              <div class="sky__dl-h"><dt>Morning</dt></div>
+              <div><dt>Civil dawn</dt><dd><b data-r="dawn">07:39</b></dd></div>
+              <div><dt>Blue hour</dt><dd><b data-r="blueAm">07:39–07:55</b></dd></div>
+              <div><dt>Golden hour</dt><dd><b data-r="goldAm">07:55–09:35</b></dd></div>
+              <div class="sky__dl-h"><dt>Evening</dt></div>
+              <div><dt>Golden hour</dt><dd><b data-r="goldPm">14:29–16:09</b></dd></div>
+              <div><dt>Blue hour</dt><dd><b data-r="bluePm">16:09–16:25</b></dd></div>
+              <div><dt>Civil dusk</dt><dd><b data-r="dusk">16:25</b></dd></div>
+            </dl>
+            <p class="sky__foot">Golden hour: the sun from 4° below the horizon to 6° above it. Blue hour: from 6° below to 4° below. Civil twilight ends at 6° below.</p>
+          </div>
+
+          <div class="sky__card sky__card--moon" role="group" aria-labelledby="sky-moon-k">
+            <h3 class="sky__k" id="sky-moon-k">The moon</h3>
+            <p class="sky__phase"><canvas class="sky__phase-c" data-sky-phase width="56" height="56" aria-hidden="true"></canvas><span data-r="phase">Waxing gibbous</span></p>
+            <dl class="sky__dl">
+              <div><dt>Age</dt><dd><b data-r="age">12.5</b><small>days</small></dd></div>
+              <div><dt>Lit</dt><dd><b data-r="lit">90</b><small>per cent</small></dd></div>
+              <div><dt>Moonrise</dt><dd><b data-r="moonrise">12:55</b><small data-r="moonriseU"></small></dd></div>
+              <div><dt>Moonset</dt><dd><b data-r="moonset">05:27</b><small data-r="moonsetU"></small></dd></div>
+              <div><dt>Next full</dt><dd><b data-r="nextFull">Thu 24 Dec</b><small data-r="nextFullT">01:28</small></dd></div>
+              <div><dt>Next new</dt><dd><b data-r="nextNew">Thu 7 Jan</b><small data-r="nextNewT">20:24</small></dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="sky__alm">
+          <div class="sky__alm-head">
+            <div class="sky__alm-title">
+              <h3 class="title-s" id="sky-alm-t" data-split>The <em>almanac</em></h3>
+              <p class="sky__alm-dek" data-reveal>What to go out for between now and the spring equinox, and when. The facts under each are worked out for <span data-r="placeShort">our field</span>.</p>
+            </div>
+            <div class="sky__count" data-reveal>
+              <p class="sky__count-k">Until the <span data-r="cdWhat">solstice</span></p>
+              <p class="sky__count-n tnum" aria-hidden="true"><span class="sky__cd"><b data-cd="d"></b><i>days</i></span><span class="sky__cd"><b data-cd="h"></b><i>hours</i></span><span class="sky__cd"><b data-cd="m"></b><i>min</i></span></p>
+              <p class="visually-hidden" data-cd-sr></p>
+              <p class="sky__count-when" data-r="cdWhen">Monday 21 December 2026, 20:50 GMT</p>
+            </div>
+          </div>
+
+          <figure class="sky__chart" data-sky-chart>
+            <svg class="sky__chart-svg" aria-hidden="true"></svg>
+            <figcaption class="sky__cap"><span class="sky__fig-no">Fig. 2</span><span><span data-r="chartLead">The light coming back</span>: sunrise and sunset, day by day, from 1 December to the equinox; dashed, civil dawn and dusk. The <span data-r="chartEnd">narrowest</span> point is the solstice. Numbered, the dates below.</span></figcaption>
+          </figure>
+
+          <ol class="sky__events" role="list" aria-labelledby="sky-alm-t">
+            <li class="sky__ev" data-ev="geminids" data-reveal>
+              <p class="sky__ev-no tnum" aria-hidden="true">01</p>
+              <p class="sky__ev-when"><time datetime="2026-12-13"><span class="sky__ev-d tnum" data-f="d">13–14</span> <span class="sky__ev-m" data-f="m">Dec</span></time><span class="sky__ev-wd" data-f="wd">Sun–Mon</span></p>
+              <div class="sky__ev-body">
+                <h4 class="sky__ev-t"><span class="sky__ev-kind">Meteors</span>Geminids, peak the night of 13–14 December <span class="tape sky__ev-state" data-ev-state></span></h4>
+                <p class="sky__ev-line">The best shower of the year, and the kindest: it doesn&rsquo;t keep you up until three. This year the moon is a young crescent, gone by eight. Wrap up, lie back if the ground allows it, and give your eyes twenty minutes to forget the kettle.</p>
+                <p class="sky__ev-facts tnum" data-f="facts">Moon 20%, sets 19:55</p>
+              </div>
+              <button class="sky__see" type="button" data-see="geminids" aria-label="See the sky for the Geminids in Fig. 1"><span class="roll"><span>See that sky</span><span aria-hidden="true">See that sky</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg></button>
+            </li>
+            <li class="sky__ev" data-ev="solstice" data-reveal>
+              <p class="sky__ev-no tnum" aria-hidden="true">02</p>
+              <p class="sky__ev-when"><time datetime="2026-12-21"><span class="sky__ev-d tnum" data-f="d">21</span> <span class="sky__ev-m" data-f="m">Dec</span></time><span class="sky__ev-wd" data-f="wd">Mon</span></p>
+              <div class="sky__ev-body">
+                <h4 class="sky__ev-t"><span class="sky__ev-kind">The sun</span>The winter solstice, and Issue 14 <span class="tape sky__ev-state" data-ev-state></span></h4>
+                <p class="sky__ev-line">Solstice: the sun standing still. It gets no lower at noon than today, twelve degrees over the moor, and tomorrow it starts back. Issue 14 comes out the same morning, which we planned, on a Monday, which we didn&rsquo;t.</p>
+                <p class="sky__ev-facts tnum" data-f="facts">Solstice 20:50 GMT · 7 h 18 m of daylight</p>
+              </div>
+              <button class="sky__see" type="button" data-see="solstice" aria-label="See the sky for the winter solstice in Fig. 1"><span class="roll"><span>See that sky</span><span aria-hidden="true">See that sky</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg></button>
+            </li>
+            <li class="sky__ev" data-ev="ursids" data-reveal>
+              <p class="sky__ev-no tnum" aria-hidden="true">03</p>
+              <p class="sky__ev-when"><time datetime="2026-12-22"><span class="sky__ev-d tnum" data-f="d">22</span> <span class="sky__ev-m" data-f="m">Dec</span></time><span class="sky__ev-wd" data-f="wd">Tue</span></p>
+              <div class="sky__ev-body">
+                <h4 class="sky__ev-t"><span class="sky__ev-kind">Meteors</span>Ursids, peak around 22 December <span class="tape sky__ev-state" data-ev-state></span></h4>
+                <p class="sky__ev-line">A small, patient shower out of the Little Bear, ten an hour on a good night. This year a moon nearly full washes most of them out. See one and you have done well.</p>
+                <p class="sky__ev-facts tnum" data-f="facts">Moon 98%, up all night</p>
+              </div>
+              <button class="sky__see" type="button" data-see="ursids" aria-label="See the sky for the Ursids in Fig. 1"><span class="roll"><span>See that sky</span><span aria-hidden="true">See that sky</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg></button>
+            </li>
+            <li class="sky__ev" data-ev="full-1" data-reveal>
+              <p class="sky__ev-no tnum" aria-hidden="true">04</p>
+              <p class="sky__ev-when"><time datetime="2026-12-24"><span class="sky__ev-d tnum" data-f="d">24</span> <span class="sky__ev-m" data-f="m">Dec</span></time><span class="sky__ev-wd" data-f="wd">Thu</span></p>
+              <div class="sky__ev-body">
+                <h4 class="sky__ev-t"><span class="sky__ev-kind">The moon</span>Full moon <span class="tape sky__ev-state" data-ev-state></span></h4>
+                <p class="sky__ev-line">The full moon nearest the solstice rides higher than any other, because it stands where the midsummer sun stood. It is sixty-two degrees over the Old Station around midnight: enough light to read by, very nearly.</p>
+                <p class="sky__ev-facts tnum" data-f="facts">Full 01:28 GMT · rises 15:50 · 62° up at 00:20</p>
+              </div>
+              <button class="sky__see" type="button" data-see="full-1" aria-label="See the sky for the full moon of 24 December in Fig. 1"><span class="roll"><span>See that sky</span><span aria-hidden="true">See that sky</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg></button>
+            </li>
+            <li class="sky__ev" data-ev="quadrantids" data-reveal>
+              <p class="sky__ev-no tnum" aria-hidden="true">05</p>
+              <p class="sky__ev-when"><time datetime="2027-01-03"><span class="sky__ev-d tnum" data-f="d">3–4</span> <span class="sky__ev-m" data-f="m">Jan</span></time><span class="sky__ev-wd" data-f="wd">Sun–Mon</span></p>
+              <div class="sky__ev-body">
+                <h4 class="sky__ev-t"><span class="sky__ev-kind">Meteors</span>Quadrantids, peak the night of 3–4 January <span class="tape sky__ev-state" data-ev-state></span></h4>
+                <p class="sky__ev-line">Named for a constellation that no longer exists, Quadrans Muralis, the wall quadrant. The peak lasts hours, not days, so it is a gamble; the radiant climbs out of the north-east after midnight, and a thin moon keeps out of it until six.</p>
+                <p class="sky__ev-facts tnum" data-f="facts">Moon 12%, rises 06:08</p>
+              </div>
+              <button class="sky__see" type="button" data-see="quadrantids" aria-label="See the sky for the Quadrantids in Fig. 1"><span class="roll"><span>See that sky</span><span aria-hidden="true">See that sky</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg></button>
+            </li>
+            <li class="sky__ev" data-ev="full-2" data-reveal>
+              <p class="sky__ev-no tnum" aria-hidden="true">06</p>
+              <p class="sky__ev-when"><time datetime="2027-01-22"><span class="sky__ev-d tnum" data-f="d">22</span> <span class="sky__ev-m" data-f="m">Jan</span></time><span class="sky__ev-wd" data-f="wd">Fri</span></p>
+              <div class="sky__ev-body">
+                <h4 class="sky__ev-t"><span class="sky__ev-kind">The moon</span>Full moon <span class="tape sky__ev-state" data-ev-state></span></h4>
+                <p class="sky__ev-line">It comes up at teatime, opposite the sun going down, and if the sky stays clear the frost comes up with it. Fill the flask before you go out, not after.</p>
+                <p class="sky__ev-facts tnum" data-f="facts">Full 12:17 GMT · rises 16:23 · 58° up at 00:20</p>
+              </div>
+              <button class="sky__see" type="button" data-see="full-2" aria-label="See the sky for the full moon of 22 January in Fig. 1"><span class="roll"><span>See that sky</span><span aria-hidden="true">See that sky</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg></button>
+            </li>
+            <li class="sky__ev" data-ev="full-3" data-reveal>
+              <p class="sky__ev-no tnum" aria-hidden="true">07</p>
+              <p class="sky__ev-when"><time datetime="2027-02-20"><span class="sky__ev-d tnum" data-f="d">20</span> <span class="sky__ev-m" data-f="m">Feb</span></time><span class="sky__ev-wd" data-f="wd">Sat</span></p>
+              <div class="sky__ev-body">
+                <h4 class="sky__ev-t"><span class="sky__ev-kind">The moon</span>Full moon <span class="tape sky__ev-state" data-ev-state></span></h4>
+                <p class="sky__ev-line">The last full moon of the winter. The evenings are noticeably longer now, nearly three hours more daylight than at the solstice, and you notice it on the walk home.</p>
+                <p class="sky__ev-facts tnum" data-f="facts">Full 23:24 GMT · rises 16:58 · 44° up at 23:58</p>
+              </div>
+              <button class="sky__see" type="button" data-see="full-3" aria-label="See the sky for the full moon of 20 February in Fig. 1"><span class="roll"><span>See that sky</span><span aria-hidden="true">See that sky</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg></button>
+            </li>
+            <li class="sky__ev" data-ev="equinox" data-reveal>
+              <p class="sky__ev-no tnum" aria-hidden="true">08</p>
+              <p class="sky__ev-when"><time datetime="2027-03-20"><span class="sky__ev-d tnum" data-f="d">20</span> <span class="sky__ev-m" data-f="m">Mar</span></time><span class="sky__ev-wd" data-f="wd">Sat</span></p>
+              <div class="sky__ev-body">
+                <h4 class="sky__ev-t"><span class="sky__ev-kind">The sun</span>The spring equinox, and Issue 15 <span class="tape sky__ev-state" data-ev-state></span></h4>
+                <p class="sky__ev-line">Day and night near enough equal. The sun rises due east and sets due west, one of two days a year you could set a compass by it. Issue 15 comes out.</p>
+                <p class="sky__ev-facts tnum" data-f="facts">Equinox 20:25 GMT · 12 h 10 m of daylight</p>
+              </div>
+              <button class="sky__see" type="button" data-see="equinox" aria-label="See the sky for the spring equinox in Fig. 1"><span class="roll"><span>See that sky</span><span aria-hidden="true">See that sky</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg></button>
+            </li>
+          </ol>
+          <p class="sky__sign">Times are rounded to the minute, as an almanac&rsquo;s always are, and the sums behind them hold to a minute or so. Clear skies are not included. <span>H. P.</span></p>
+        </div>
       </div>
     </section>

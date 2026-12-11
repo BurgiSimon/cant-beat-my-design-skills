@@ -1,7 +1,316 @@
-    <!-- placeholder: The cloud atlas (p. 030) — replaced by the section's own markup -->
+    <!-- ── p. 030: A cloud atlas for the impatient. Words by Dr Amelia Fenwick; ten plates drawn live in one WebGL2 canvas
+         (js/clouds.js), lit as the cover is. On a desktop the plates climb past in a pinned row, from the ground to 13 km,
+         with an altitude rail beside them; on a phone they are a row to swipe. Every word is in the cards below; the
+         plates are pictures of it. ── -->
     <section class="section clouds" id="clouds" data-module="clouds" data-tone="sky" data-folio="030" aria-labelledby="clouds-title">
+      <div class="clouds__sky" aria-hidden="true" data-clouds-sky></div>
       <div class="container">
         <header class="runhead"><span>Fieldnote · Issue 14</span><span>The cloud atlas</span><span class="folio">p. 030</span></header>
-        <h2 class="title" id="clouds-title">The cloud atlas</h2>
+
+        <div class="clouds__open">
+          <div class="clouds__head">
+            <p class="eyebrow" data-reveal>Feature · Clouds</p>
+            <h2 class="title clouds__title" id="clouds-title" data-split>Ten clouds, from the ground <em>up</em></h2>
+          </div>
+          <div class="clouds__dek" data-reveal-stagger="0.1">
+            <p class="lede" data-reveal>The ten genera, from the ground up, and how to tell them apart before the kettle boils.</p>
+            <p class="clouds__by" data-reveal><span>Words</span> Dr Amelia Fenwick, meteorologist <span>Plates</span> Drawn live, lit as the cover is</p>
+          </div>
+          <div class="clouds__stand prose" data-reveal>
+            <p class="dropcap">Luke Howard named the clouds in 1802 and 1803, and he did it in Latin, the way you would name a plant. He needed four words. Two centuries on, the World Meteorological Organization still builds its ten genera out of them, and sorts the ten into three levels: low, from the ground to 2&nbsp;km; middle, from 2 to 7; high, from 5 to 13, where the cloud is made of ice.</p>
+            <p>You do not need a degree for this. You need a window, an arm held out straight, and the time it takes a kettle to boil. Start at the ground and climb. Two of the ten, cumulus and cumulonimbus, will not stay on their floor; one, nimbostratus, belongs to the middle and spends most of its time hanging down into the low; the other seven keep to their levels, most days.</p>
+          </div>
+          <aside class="clouds__latin" aria-labelledby="clouds-latin-t" data-reveal>
+            <p class="clouds__latin-t" id="clouds-latin-t">Howard&rsquo;s four words, and one more</p>
+            <dl>
+              <div><dt lang="la">cirrus</dt><dd>a curl of hair</dd></div>
+              <div><dt lang="la">cumulus</dt><dd>a heap</dd></div>
+              <div><dt lang="la">stratus</dt><dd>spread out; a layer</dd></div>
+              <div><dt lang="la">nimbus</dt><dd>a rain cloud</dd></div>
+              <div><dt lang="la">alto-</dt><dd>high, which the middle clouds are not, quite</dd></div>
+            </dl>
+          </aside>
+        </div>
       </div>
+
+      <div class="clouds__pin" data-clouds-pin>
+        <div class="clouds__stage" data-clouds-stage>
+          <div class="clouds__bar">
+            <p class="clouds__bar-t"><span class="clouds__bar-no">Plates 1&ndash;10</span> The ten genera, in order of height</p>
+            <p class="clouds__hint" aria-hidden="true" data-clouds-hint><i></i><span class="clouds__hint-fine">Scroll to climb, or drag the plates</span><span class="clouds__hint-touch">Swipe the plates</span></p>
+          </div>
+
+          <!-- the climb: a gauge of the three levels, and where you are on it (a picture of the cards' own words) -->
+          <div class="clouds__rail" aria-hidden="true" data-clouds-rail>
+            <p class="clouds__rail-t">Altitude</p>
+            <div class="clouds__gauge" data-clouds-gauge>
+              <span class="clouds__lv clouds__lv--low" style="--a: 0; --b: 2"><b>Low</b></span>
+              <span class="clouds__lv clouds__lv--mid" style="--a: 2; --b: 7"><b>Middle</b></span>
+              <span class="clouds__lv clouds__lv--high" style="--a: 5; --b: 13"><b>High</b></span>
+              <span class="clouds__scale"></span>
+              <span class="clouds__tk" style="--k: 0">0</span>
+              <span class="clouds__tk" style="--k: 2">2</span>
+              <span class="clouds__tk" style="--k: 5">5</span>
+              <span class="clouds__tk" style="--k: 7">7</span>
+              <span class="clouds__tk" style="--k: 13">13 km</span>
+              <span class="clouds__band" data-clouds-band style="--lo: 0; --hi: 2"><i></i></span>
+              <span class="clouds__mark" data-clouds-mark>
+                <span class="clouds__read">
+                  <span class="clouds__km"><span class="clouds__reel clouds__reel--tens" data-reel="tens"><span>&nbsp;</span><span>1</span></span><span class="clouds__reel" data-reel="units"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></span><span class="clouds__pt">.</span><span class="clouds__reel" data-reel="tenths"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></span><span class="clouds__unit">km</span></span>
+                  <span class="clouds__isa"><span data-clouds-temp>13.1 &deg;C</span><span data-clouds-hpa>977 hPa</span></span>
+                  <span class="clouds__kettle">Kettle boils at <b data-clouds-boil>99 &deg;C</b></span>
+                </span>
+              </span>
+            </div>
+          </div>
+
+          <div class="clouds__view" data-clouds-view role="region" aria-label="The ten plates, from the ground up" tabindex="0">
+            <canvas class="clouds__gl" aria-hidden="true" data-clouds-gl></canvas>
+            <div class="clouds__track" data-clouds-track>
+              <ol class="clouds__list" role="list">
+                <li class="clouds__card" id="cloud-st" data-genus="0">
+                  <article class="clouds__art" aria-labelledby="cloud-st-name">
+                    <div class="clouds__plate" aria-hidden="true">
+                      <span class="tape clouds__plno">Plate 1</span>
+                      <span class="clouds__call" style="--x: 76%; --y: 61%; --a: -150deg; --len: 64px"><i></i><b>Hilltop in the cloud</b></span>
+                    </div>
+                    <div class="clouds__txt">
+                      <div class="clouds__nm">
+                        <h3 class="clouds__name" id="cloud-st-name">Stratus</h3>
+                        <p class="clouds__sym"><span class="clouds__sym-n">1</span><span class="visually-hidden">Abbreviation: </span>St</p>
+                      </div>
+                      <p class="clouds__from">From <i lang="la">stratus</i>, spread out: a layer</p>
+                      <p class="clouds__lvl"><span>Low</span> Surface to 2&nbsp;km</p>
+                      <dl class="clouds__dl">
+                        <div><dt>Tell it by</dt><dd>A uniform grey layer with no shape to it, often low enough to hide the hilltops.</dd></div>
+                        <div class="clouds__kt"><dt>The kettle test</dt><dd>Fog that has lifted off the ground. If the sun shows through, its outline is sharp.</dd></div>
+                        <div><dt>Brings</dt><dd>Drizzle at most; a still, close, grey day.</dd></div>
+                      </dl>
+                    </div>
+                  </article>
+                </li>
+                <li class="clouds__card" id="cloud-sc" data-genus="1">
+                  <article class="clouds__art" aria-labelledby="cloud-sc-name">
+                    <div class="clouds__plate" aria-hidden="true">
+                      <span class="tape clouds__plno">Plate 2</span>
+                      <span class="clouds__call" style="--x: 24%; --y: 30%; --a: 28deg; --len: 56px"><i></i><b>Lumps, sky between</b></span>
+                    </div>
+                    <div class="clouds__txt">
+                      <div class="clouds__nm">
+                        <h3 class="clouds__name" id="cloud-sc-name">Stratocumulus</h3>
+                        <p class="clouds__sym"><span class="clouds__sym-n">2</span><span class="visually-hidden">Abbreviation: </span>Sc</p>
+                      </div>
+                      <p class="clouds__from">From <i lang="la">stratus</i> and <i lang="la">cumulus</i>: a layer of heaps</p>
+                      <p class="clouds__lvl"><span>Low</span> Surface to 2&nbsp;km</p>
+                      <dl class="clouds__dl">
+                        <div><dt>Tell it by</dt><dd>Grey and white lumps, in a sheet or in rolls, with gaps of sky between them.</dd></div>
+                        <div class="clouds__kt"><dt>The kettle test</dt><dd>Hold your arm out straight: each lump is wider than three fingers.</dd></div>
+                        <div><dt>Brings</dt><dd>A dry, dull day, mostly; a little drizzle at worst.</dd></div>
+                      </dl>
+                    </div>
+                  </article>
+                </li>
+                <li class="clouds__card" id="cloud-cu" data-genus="2">
+                  <article class="clouds__art" aria-labelledby="cloud-cu-name">
+                    <div class="clouds__plate" aria-hidden="true">
+                      <span class="tape clouds__plno">Plate 3</span>
+                      <span class="clouds__call clouds__call--level" style="--y: 66%"><i></i><b>Flat bases, all at one height</b></span>
+                    </div>
+                    <div class="clouds__txt">
+                      <div class="clouds__nm">
+                        <h3 class="clouds__name" id="cloud-cu-name">Cumulus</h3>
+                        <p class="clouds__sym"><span class="clouds__sym-n">3</span><span class="visually-hidden">Abbreviation: </span>Cu</p>
+                      </div>
+                      <p class="clouds__from">From <i lang="la">cumulus</i>, a heap</p>
+                      <p class="clouds__lvl"><span>Low</span> Base below 2&nbsp;km; can tower through every level</p>
+                      <dl class="clouds__dl">
+                        <div><dt>Tell it by</dt><dd>Separate heaps, bright where the sun catches them, on flat, darker bases.</dd></div>
+                        <div class="clouds__kt"><dt>The kettle test</dt><dd>Flat bottom, cauliflower top, and edges you could cut round with scissors.</dd></div>
+                        <div><dt>Brings</dt><dd>Fair weather while they are small; showers once they tower.</dd></div>
+                      </dl>
+                    </div>
+                  </article>
+                </li>
+                <li class="clouds__card" id="cloud-cb" data-genus="3">
+                  <article class="clouds__art" aria-labelledby="cloud-cb-name">
+                    <div class="clouds__plate" aria-hidden="true">
+                      <span class="tape clouds__plno">Plate 4</span>
+                      <span class="clouds__call" style="--x: 80%; --y: 15%; --a: 118deg; --len: 60px"><i></i><b>Anvil</b></span>
+                    </div>
+                    <div class="clouds__txt">
+                      <div class="clouds__nm">
+                        <h3 class="clouds__name" id="cloud-cb-name">Cumulonimbus</h3>
+                        <p class="clouds__sym"><span class="clouds__sym-n">4</span><span class="visually-hidden">Abbreviation: </span>Cb</p>
+                      </div>
+                      <p class="clouds__from">From <i lang="la">cumulus</i> and <i lang="la">nimbus</i>: a heaped rain cloud</p>
+                      <p class="clouds__lvl"><span>Low</span> Base below 2&nbsp;km; towers through every level</p>
+                      <dl class="clouds__dl">
+                        <div><dt>Tell it by</dt><dd>A mountain of cloud whose top has frozen into a smooth, spreading anvil.</dd></div>
+                        <div class="clouds__kt"><dt>The kettle test</dt><dd>Thunder, or an anvil. Either one is enough.</dd></div>
+                        <div><dt>Brings</dt><dd>Heavy showers, hail, thunder and lightning, sudden squalls.</dd></div>
+                      </dl>
+                    </div>
+                  </article>
+                </li>
+                <li class="clouds__card" id="cloud-ns" data-genus="4">
+                  <article class="clouds__art" aria-labelledby="cloud-ns-name">
+                    <div class="clouds__plate" aria-hidden="true">
+                      <span class="tape clouds__plno">Plate 5</span>
+                      <span class="clouds__call" style="--x: 66%; --y: 74%; --a: -150deg; --len: 50px"><i></i><b>Rain, for hours</b></span>
+                    </div>
+                    <div class="clouds__txt">
+                      <div class="clouds__nm">
+                        <h3 class="clouds__name" id="cloud-ns-name">Nimbostratus</h3>
+                        <p class="clouds__sym"><span class="clouds__sym-n">5</span><span class="visually-hidden">Abbreviation: </span>Ns</p>
+                      </div>
+                      <p class="clouds__from">From <i lang="la">nimbus</i> and <i lang="la">stratus</i>: a rain layer</p>
+                      <p class="clouds__lvl"><span>Middle</span> 2&ndash;7&nbsp;km, often reaching down into the low level</p>
+                      <dl class="clouds__dl">
+                        <div><dt>Tell it by</dt><dd>A thick, dark grey layer, ragged underneath, with no sun anywhere behind it.</dd></div>
+                        <div class="clouds__kt"><dt>The kettle test</dt><dd>It has rained steadily for hours, and there is nothing to look at.</dd></div>
+                        <div><dt>Brings</dt><dd>Steady rain or snow, for a long time.</dd></div>
+                      </dl>
+                    </div>
+                  </article>
+                </li>
+                <li class="clouds__card" id="cloud-as" data-genus="5">
+                  <article class="clouds__art" aria-labelledby="cloud-as-name">
+                    <div class="clouds__plate" aria-hidden="true">
+                      <span class="tape clouds__plno">Plate 6</span>
+                      <span class="clouds__call" style="--x: 41%; --y: 40%; --a: 30deg; --len: 38px"><i></i><b>Ground-glass sun</b></span>
+                    </div>
+                    <div class="clouds__txt">
+                      <div class="clouds__nm">
+                        <h3 class="clouds__name" id="cloud-as-name">Altostratus</h3>
+                        <p class="clouds__sym"><span class="clouds__sym-n">6</span><span class="visually-hidden">Abbreviation: </span>As</p>
+                      </div>
+                      <p class="clouds__from">From <i lang="la">altus</i> and <i lang="la">stratus</i>: a high layer</p>
+                      <p class="clouds__lvl"><span>Middle</span> 2&ndash;7&nbsp;km</p>
+                      <dl class="clouds__dl">
+                        <div><dt>Tell it by</dt><dd>A grey or bluish sheet, thin enough in places to show the sun as through ground glass.</dd></div>
+                        <div class="clouds__kt"><dt>The kettle test</dt><dd>A watery sun, no halo round it, and no shadow at your feet.</dd></div>
+                        <div><dt>Brings</dt><dd>Often thickens into nimbostratus: rain within hours.</dd></div>
+                      </dl>
+                    </div>
+                  </article>
+                </li>
+                <li class="clouds__card" id="cloud-ac" data-genus="6">
+                  <article class="clouds__art" aria-labelledby="cloud-ac-name">
+                    <div class="clouds__plate" aria-hidden="true">
+                      <span class="tape clouds__plno">Plate 7</span>
+                      <span class="clouds__call" style="--x: 58%; --y: 30%; --a: 150deg; --len: 64px"><i></i><b>Shaded sides</b></span>
+                    </div>
+                    <div class="clouds__txt">
+                      <div class="clouds__nm">
+                        <h3 class="clouds__name" id="cloud-ac-name">Altocumulus</h3>
+                        <p class="clouds__sym"><span class="clouds__sym-n">7</span><span class="visually-hidden">Abbreviation: </span>Ac</p>
+                      </div>
+                      <p class="clouds__from">From <i lang="la">altus</i> and <i lang="la">cumulus</i>: a high heap</p>
+                      <p class="clouds__lvl"><span>Middle</span> 2&ndash;7&nbsp;km</p>
+                      <dl class="clouds__dl">
+                        <div><dt>Tell it by</dt><dd>Patches, sheets or rolls of rounded cloudlets, each with a shaded side.</dd></div>
+                        <div class="clouds__kt"><dt>The kettle test</dt><dd>Arm out straight: each cloudlet is one to three fingers wide.</dd></div>
+                        <div><dt>Brings</dt><dd>Usually nothing much; turreted on a muggy morning, thunder by the evening.</dd></div>
+                      </dl>
+                    </div>
+                  </article>
+                </li>
+                <li class="clouds__card" id="cloud-cs" data-genus="7">
+                  <article class="clouds__art" aria-labelledby="cloud-cs-name">
+                    <div class="clouds__plate" aria-hidden="true">
+                      <span class="tape clouds__plno">Plate 8</span>
+                      <span class="clouds__call clouds__call--halo" style="--x: 50%; --y: 52%"><i></i><b>22&deg;</b></span>
+                    </div>
+                    <div class="clouds__txt">
+                      <div class="clouds__nm">
+                        <h3 class="clouds__name" id="cloud-cs-name">Cirrostratus</h3>
+                        <p class="clouds__sym"><span class="clouds__sym-n">8</span><span class="visually-hidden">Abbreviation: </span>Cs</p>
+                      </div>
+                      <p class="clouds__from">From <i lang="la">cirrus</i> and <i lang="la">stratus</i>: a layer of curls</p>
+                      <p class="clouds__lvl"><span>High</span> 5&ndash;13&nbsp;km</p>
+                      <dl class="clouds__dl">
+                        <div><dt>Tell it by</dt><dd>A thin, milky veil over the whole sky, so fine you may only notice the light change.</dd></div>
+                        <div class="clouds__kt"><dt>The kettle test</dt><dd>A ring round the sun or moon, 22 degrees out: a hand&rsquo;s span at arm&rsquo;s length.</dd></div>
+                        <div><dt>Brings</dt><dd>Often the first of a warm front: rain within a day.</dd></div>
+                      </dl>
+                    </div>
+                  </article>
+                </li>
+                <li class="clouds__card" id="cloud-cc" data-genus="8">
+                  <article class="clouds__art" aria-labelledby="cloud-cc-name">
+                    <div class="clouds__plate" aria-hidden="true">
+                      <span class="tape clouds__plno">Plate 9</span>
+                      <span class="clouds__call" style="--x: 30%; --y: 30%; --a: 35deg; --len: 50px"><i></i><b>Grains, no shading</b></span>
+                    </div>
+                    <div class="clouds__txt">
+                      <div class="clouds__nm">
+                        <h3 class="clouds__name" id="cloud-cc-name">Cirrocumulus</h3>
+                        <p class="clouds__sym"><span class="clouds__sym-n">9</span><span class="visually-hidden">Abbreviation: </span>Cc</p>
+                      </div>
+                      <p class="clouds__from">From <i lang="la">cirrus</i> and <i lang="la">cumulus</i>: a heap of curls</p>
+                      <p class="clouds__lvl"><span>High</span> 5&ndash;13&nbsp;km</p>
+                      <dl class="clouds__dl">
+                        <div><dt>Tell it by</dt><dd>Tiny white grains or ripples in rows, with no shading at all: a mackerel sky.</dd></div>
+                        <div class="clouds__kt"><dt>The kettle test</dt><dd>Arm out straight: each grain is smaller than your little finger.</dd></div>
+                        <div><dt>Brings</dt><dd>Fair, for now. Mackerel sky, not twenty-four hours dry.</dd></div>
+                      </dl>
+                    </div>
+                  </article>
+                </li>
+                <li class="clouds__card" id="cloud-ci" data-genus="9">
+                  <article class="clouds__art" aria-labelledby="cloud-ci-name">
+                    <div class="clouds__plate" aria-hidden="true">
+                      <span class="tape clouds__plno">Plate 10</span>
+                      <span class="clouds__call" style="--x: 38%; --y: 24%; --a: 40deg; --len: 62px"><i></i><b>Mares&rsquo; tails</b></span>
+                    </div>
+                    <div class="clouds__txt">
+                      <div class="clouds__nm">
+                        <h3 class="clouds__name" id="cloud-ci-name">Cirrus</h3>
+                        <p class="clouds__sym"><span class="clouds__sym-n">10</span><span class="visually-hidden">Abbreviation: </span>Ci</p>
+                      </div>
+                      <p class="clouds__from">From <i lang="la">cirrus</i>, a curl of hair</p>
+                      <p class="clouds__lvl"><span>High</span> 5&ndash;13&nbsp;km</p>
+                      <dl class="clouds__dl">
+                        <div><dt>Tell it by</dt><dd>Fine white filaments, hooks and streaks, made of ice.</dd></div>
+                        <div class="clouds__kt"><dt>The kettle test</dt><dd>Mares&rsquo; tails: brushed white strands with nothing at all beneath them.</dd></div>
+                        <div><dt>Brings</dt><dd>Fine weather now; if they thicken and spread, a change in a day or two.</dd></div>
+                      </dl>
+                    </div>
+                  </article>
+                </li>
+              </ol>
+              <div class="clouds__end">
+                <p class="clouds__end-km tnum">13&nbsp;km</p>
+                <p class="clouds__end-t">The top of the weather. Above about here the air stops getting colder as you climb, the anvil of a cumulonimbus flattens against it, and the clouds, with rare and beautiful exceptions, stop.</p>
+              </div>
+            </div>
+          </div>
+
+          <nav class="clouds__index" aria-label="The ten genera" data-clouds-index>
+            <div class="clouds__groups" aria-hidden="true"><span style="--n: 4">Low</span><span style="--n: 3">Middle</span><span style="--n: 3">High</span></div>
+            <ol class="clouds__cells" role="list">
+              <li><button class="clouds__cell" type="button" data-go="0" aria-controls="cloud-st" aria-label="Stratus, plate 1"><span class="clouds__cell-n" aria-hidden="true">1</span><span class="clouds__cell-s" aria-hidden="true">St</span></button></li>
+              <li><button class="clouds__cell" type="button" data-go="1" aria-controls="cloud-sc" aria-label="Stratocumulus, plate 2"><span class="clouds__cell-n" aria-hidden="true">2</span><span class="clouds__cell-s" aria-hidden="true">Sc</span></button></li>
+              <li><button class="clouds__cell" type="button" data-go="2" aria-controls="cloud-cu" aria-label="Cumulus, plate 3"><span class="clouds__cell-n" aria-hidden="true">3</span><span class="clouds__cell-s" aria-hidden="true">Cu</span></button></li>
+              <li><button class="clouds__cell" type="button" data-go="3" aria-controls="cloud-cb" aria-label="Cumulonimbus, plate 4"><span class="clouds__cell-n" aria-hidden="true">4</span><span class="clouds__cell-s" aria-hidden="true">Cb</span></button></li>
+              <li><button class="clouds__cell" type="button" data-go="4" aria-controls="cloud-ns" aria-label="Nimbostratus, plate 5"><span class="clouds__cell-n" aria-hidden="true">5</span><span class="clouds__cell-s" aria-hidden="true">Ns</span></button></li>
+              <li><button class="clouds__cell" type="button" data-go="5" aria-controls="cloud-as" aria-label="Altostratus, plate 6"><span class="clouds__cell-n" aria-hidden="true">6</span><span class="clouds__cell-s" aria-hidden="true">As</span></button></li>
+              <li><button class="clouds__cell" type="button" data-go="6" aria-controls="cloud-ac" aria-label="Altocumulus, plate 7"><span class="clouds__cell-n" aria-hidden="true">7</span><span class="clouds__cell-s" aria-hidden="true">Ac</span></button></li>
+              <li><button class="clouds__cell" type="button" data-go="7" aria-controls="cloud-cs" aria-label="Cirrostratus, plate 8"><span class="clouds__cell-n" aria-hidden="true">8</span><span class="clouds__cell-s" aria-hidden="true">Cs</span></button></li>
+              <li><button class="clouds__cell" type="button" data-go="8" aria-controls="cloud-cc" aria-label="Cirrocumulus, plate 9"><span class="clouds__cell-n" aria-hidden="true">9</span><span class="clouds__cell-s" aria-hidden="true">Cc</span></button></li>
+              <li><button class="clouds__cell" type="button" data-go="9" aria-controls="cloud-ci" aria-label="Cirrus, plate 10"><span class="clouds__cell-n" aria-hidden="true">10</span><span class="clouds__cell-s" aria-hidden="true">Ci</span></button></li>
+            </ol>
+            <span class="clouds__prog" aria-hidden="true"><i data-clouds-prog></i></span>
+          </nav>
+        </div>
+      </div>
+
+      <div class="container clouds__close">
+        <figure class="clouds__quote" data-reveal>
+          <blockquote><p>Most days you will only need three of them. The other seven are worth the wait.</p></blockquote>
+          <figcaption>Dr Amelia Fenwick</figcaption>
+        </figure>
+        <p class="clouds__note" data-reveal>Heights are for temperate latitudes, as the WMO gives them; the altitude readings beside the plates are the standard atmosphere&rsquo;s, from 15&nbsp;&deg;C and 1013.25&nbsp;hPa at sea level. The plates are drawn as you watch, lit by a low sun on the left, as on the cover, and the wind takes them left to right.</p>
+      </div>
+      <p class="visually-hidden" aria-live="polite" data-clouds-status></p>
     </section>
