@@ -1,0 +1,1250 @@
+/* p. 052 — "Barograph", by Ruth Abernethy. A feature opener, an excerpt set as a spread (two columns and a margin of
+   numbered notes), then Fig. 1: a week's barograph chart that the scroll draws again, standing still on a tall screen
+   (sticky) while the drum turns, with the aneroid dial and the readout beside it, and the week in numbers after. */
+
+.barograph {
+  --baro-ink: #5b3e8e;                 /* barograph ink: methyl violet, deep enough to read on paper (7:1) */
+  --baro-ink-bleed: rgb(91 62 142 / 0.16);
+  --baro-stock: #faf8f3;               /* the chart's own paper, a shade whiter than the page's */
+  --baro-grid: 86 104 122;             /* its printed ruling, in the storm's slate */
+  --baro-gap: clamp(16px, 2vw, 32px);
+  --baro-run: 300svh;                  /* how far the scroll goes while the drum turns a week */
+  padding-bottom: clamp(96px, 10vw, 168px);
+}
+
+/* ── the opener ── */
+.barograph__open {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--baro-gap);
+  row-gap: clamp(28px, 3.4vw, 56px);
+  align-items: end;
+}
+.barograph__eyebrow {
+  grid-column: 1 / -1;
+  margin-bottom: calc(clamp(20px, 2.4vw, 36px) - clamp(28px, 3.4vw, 56px));
+}
+.barograph__title {
+  grid-column: 1 / -1;
+}
+.barograph__title-2 {
+  display: block;
+}
+.barograph__dek {
+  grid-column: 1 / span 5;
+  align-self: start;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(22px, 2vw, 30px);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  max-width: 17em;
+}
+.barograph__meta {
+  grid-column: 7 / -1;
+  align-self: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--baro-gap);
+}
+.barograph__by {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  column-gap: 16px;
+  row-gap: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--fg);
+}
+.barograph__by span {
+  font: 500 10.5px/1.9 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.barograph__how {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.barograph__how-t {
+  margin-bottom: 12px;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.barograph__how ol {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.barograph__how li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+}
+.barograph__how li span {
+  font: 500 10.5px/1.9 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+/* ── the spread: two columns of Bodoni and a margin of notes, each level with the line that calls it ── */
+.barograph__spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--baro-gap);
+  margin-top: clamp(56px, 7vw, 112px);
+  padding-top: clamp(32px, 3.4vw, 48px);
+  border-top: 1px solid var(--line);
+}
+.barograph__prose {
+  --side-w: calc((100% - 7 * var(--baro-gap)) / 8 * 2 + var(--baro-gap));
+  position: relative;
+  grid-column: 3 / span 8;
+  columns: 2;
+  font-size: clamp(18px, 1.32vw, 20.5px);
+  column-gap: clamp(32px, 3.6vw, 60px);
+  column-rule: 1px solid var(--line);
+}
+.barograph__prose > p ~ p {
+  text-indent: 1.5em;
+}
+.barograph__prose > p {
+  orphans: 2;
+  widows: 2;
+}
+/* the end of the piece: a small square of the accent, as the printed issue closes a feature */
+.barograph__prose > p:last-of-type::after {
+  content: "";
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin-left: 0.45em;
+  background: var(--accent);
+  vertical-align: 0.06em;
+}
+.barograph__ref {
+  margin-left: 0.08em;
+  padding: 0 0.12em;
+  font: 600 0.5em/0 var(--mono);
+  letter-spacing: 0;
+  text-indent: 0;
+  vertical-align: 0.8em;
+  color: var(--accent);
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.barograph__ref.is-hot {
+  background: var(--accent);
+  color: var(--paper);
+}
+.barograph__side {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  margin: 22px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font: 400 12px/1.6 var(--mono);
+  letter-spacing: 0.01em;
+  text-indent: 0;
+  color: var(--fg-muted);
+  break-inside: avoid;
+  transition: color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+.barograph__side-n {
+  font-weight: 600;
+  color: var(--accent);
+}
+.barograph__side.is-hot {
+  color: var(--fg);
+  border-top-color: var(--accent);
+}
+/* on a wide page the notes leave the text for the outer margin of their column (js sets them level with their
+   lines); narrower, the one column has its margin on the right */
+@media (min-width: 760px) {
+  .barograph__spread.is-aligned .barograph__side {
+    position: absolute;
+    top: 0;
+    width: var(--side-w);
+    margin: 0;
+  }
+  .barograph__spread.is-aligned .barograph__side.is-r {
+    left: calc(100% + var(--baro-gap));
+  }
+  .barograph__spread.is-aligned .barograph__side.is-l {
+    right: calc(100% + var(--baro-gap));
+  }
+}
+@media (max-width: 1199.98px) {
+  .barograph__prose {
+    --side-w: calc((100% - 7 * var(--baro-gap)) / 8 * 4 + 3 * var(--baro-gap) - clamp(0px, 2vw, 32px));
+    grid-column: 1 / span 8;
+    columns: auto;
+  }
+  .barograph__spread.is-aligned .barograph__side.is-r {
+    left: calc(100% + var(--baro-gap) + clamp(0px, 2vw, 32px));
+  }
+}
+
+/* ── Fig. 1: the run is the scroll the drum turns through; the stage stands still in it ── */
+.barograph__run {
+  position: relative;
+  margin-top: clamp(80px, 9vw, 144px);
+}
+.barograph__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(250px, 23vw, 330px);
+  column-gap: clamp(32px, 4.4vw, 80px);
+  align-items: center;
+}
+.barograph__fig {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+.barograph__bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.barograph__bar-t {
+  color: var(--fg);
+}
+.barograph__bar-p {
+  margin-left: auto;
+}
+
+/* the chart: a sheet of chart paper on the page */
+.barograph__plate {
+  position: relative;
+  aspect-ratio: 8 / 5;
+  max-height: 680px;
+  background: var(--baro-stock);
+  box-shadow: var(--shadow-paper), inset 0 0 0 1px var(--line);
+  overflow: hidden;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.barograph:not(.is-live) .barograph__plate,
+.barograph:not(.is-live) .barograph__scrub,
+.barograph:not(.is-live) .barograph__bar {
+  display: none;
+}
+.barograph__chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ink);
+}
+.barograph__grid path {
+  fill: none;
+  stroke: rgb(var(--baro-grid) / 0.16);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+.barograph__grid .g-mid {
+  stroke: rgb(var(--baro-grid) / 0.34);
+  stroke-width: 0.8;
+}
+.barograph__grid .g-major {
+  stroke: rgb(var(--baro-grid) / 0.6);
+  stroke-width: 1;
+}
+.barograph__grid .g-edge {
+  stroke: rgb(var(--baro-grid) / 0.6);
+  stroke-width: 1;
+}
+.barograph__labels text {
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.06em;
+  fill: var(--ink-muted);
+  dominant-baseline: central;
+}
+.barograph__labels .l-day {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-anchor: middle;
+  transition: fill var(--dur) var(--ease-out);
+}
+.barograph__labels .l-day.is-now {
+  fill: var(--baro-ink);
+  font-weight: 700;
+}
+.barograph__labels .l-hour {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-anchor: middle;
+  fill: var(--ink-muted);
+}
+.barograph__labels .l-hpa,
+.barograph__labels .l-unit {
+  text-anchor: end;
+}
+.barograph__labels .l-unit,
+.barograph__labels .l-unit-in {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.barograph__labels .l-in {
+  font-size: 9.5px;
+  text-anchor: start;
+}
+.barograph__labels .g-in {
+  fill: none;
+  stroke: rgb(var(--baro-grid) / 0.6);
+  stroke-width: 1;
+}
+
+/* the line, in barograph ink: a fine stroke, and a faint bleed into the paper either side of it */
+.barograph__ink path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.barograph__ink .t-line {
+  stroke: var(--baro-ink);
+  stroke-width: 1.5;
+}
+.barograph__ink .t-bleed {
+  stroke: var(--baro-ink-bleed);
+  stroke-width: 4;
+}
+
+/* the pen */
+.barograph__pen {
+  color: var(--ink);
+}
+.barograph__pen .pen-arm {
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.barograph__pen .pen-pivot {
+  fill: var(--baro-stock);
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+.barograph__pen .pen-nib path {
+  fill: var(--ink);
+}
+.barograph__pen .pen-nib .pen-nib-slit {
+  fill: none;
+  stroke: var(--baro-stock);
+  stroke-width: 0.8;
+}
+.barograph__pen .pen-tip {
+  fill: var(--baro-ink);
+}
+
+/* Ruth's pins */
+.barograph__pinmarks .p-dot {
+  fill: var(--baro-stock);
+  stroke: var(--baro-ink);
+  stroke-width: 1.5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: 0.2;
+  transition: opacity 0.4s var(--ease-out), scale 0.6s var(--ease-back);
+}
+.barograph__pinmarks .p-dot.is-on {
+  opacity: 1;
+  scale: 1;
+}
+.barograph__pinmarks .p-lead {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.8;
+  stroke-dasharray: var(--len, 200);
+  stroke-dashoffset: var(--len, 200);
+  transition: stroke-dashoffset 0.7s var(--ease-out) 0.1s;
+}
+.barograph__pinmarks .p-lead.is-on {
+  stroke-dashoffset: 0;
+}
+.barograph__pinmarks .p-num {
+  font: 700 9.5px/1 var(--mono);
+  text-anchor: middle;
+  fill: var(--baro-ink);
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-out);
+}
+.barograph__pinmarks .p-num.is-on {
+  opacity: 1;
+}
+
+/* the reader's crosshair */
+.barograph__cross {
+  opacity: 0;
+  transition: opacity 0.25s var(--ease-out);
+  pointer-events: none;
+}
+.is-reading .barograph__cross {
+  opacity: 1;
+}
+.barograph__cross .c-arc,
+.barograph__cross .c-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.8;
+  stroke-dasharray: 3 3;
+}
+.barograph__cross .c-dot {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+.is-ahead .barograph__cross .c-dot {
+  display: none;
+}
+.barograph__tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease-out);
+}
+.barograph__tag.is-on {
+  opacity: 1;
+}
+
+/* the notes on the chart */
+.barograph__pins {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.barograph__notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: baro-note;
+}
+.barograph__note {
+  counter-increment: baro-note;
+}
+.barograph__note-t {
+  display: block;
+  margin-bottom: 3px;
+  font: 600 10px/1.3 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--baro-ink);
+}
+.barograph__note-x {
+  display: block;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--fg-soft);
+}
+.barograph__notes.is-pinned .barograph__note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: 184px;
+  padding: 7px 9px 8px;
+  background: rgb(250 248 243 / 0.94);
+  box-shadow: 0 1px 2px rgb(21 23 15 / 0.07), 0 8px 18px -14px rgb(21 23 15 / 0.35), inset 0 0 0 1px var(--line);
+  transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg));
+  opacity: 0;
+  translate: 0 8px;
+  rotate: -2deg;
+  transition: opacity 0.5s var(--ease-out), translate 0.9s var(--ease-out), rotate 0.9s var(--ease-back);
+}
+.barograph__notes.is-pinned .barograph__note.is-on {
+  opacity: 1;
+  translate: 0 0;
+  rotate: 0deg;
+}
+.is-calm .barograph__notes.is-pinned .barograph__note {
+  opacity: 1;
+  translate: none;
+  rotate: none;
+}
+/* the notes in a slot under the chart, the one the pen last passed */
+.barograph__slot {
+  position: relative;
+}
+.barograph:not(.is-compact) .barograph__slot {
+  display: none;
+}
+.barograph:not(.is-live) .barograph__slot {
+  display: block;
+  margin-top: 12px;
+}
+.barograph:not(.is-live) .barograph__notes,
+.barograph__notes.is-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px 24px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.barograph__notes.is-slot {
+  display: grid;
+  min-height: 66px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.barograph__notes.is-slot .barograph__note {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: baseline;
+  opacity: 0;
+  translate: 0 6px;
+  transition: opacity 0.45s var(--ease-out), translate 0.6s var(--ease-out);
+}
+.barograph__notes.is-slot .barograph__note::before {
+  content: counter(baro-note);
+  grid-row: 1 / span 2;
+  font: 700 10px/1.3 var(--mono);
+  color: var(--baro-ink);
+}
+.barograph__notes.is-slot .barograph__note.is-current {
+  opacity: 1;
+  translate: none;
+}
+.barograph__slot::after {
+  content: "Ruth\2019s notes pin themselves to the line as the pen passes them.";
+  position: absolute;
+  left: 0;
+  top: 13px;
+  font: italic 400 14px/1.3 var(--serif);
+  color: var(--fg-muted);
+  opacity: 0;
+  transition: opacity 0.45s var(--ease-out);
+  pointer-events: none;
+}
+.barograph__slot.is-empty::after {
+  opacity: 1;
+}
+
+/* the first moment: the drum is still, the pen at Monday */
+.barograph__hint {
+  position: absolute;
+  left: 58px;
+  bottom: 40px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px 4px;
+  background: var(--baro-stock);
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  transition: opacity 0.6s var(--ease-out), translate 0.8s var(--ease-out);
+}
+.barograph__hint i {
+  position: relative;
+  width: 1px;
+  height: 22px;
+  overflow: hidden;
+  background: var(--line-strong);
+}
+.barograph__hint i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 45%;
+  background: var(--fg);
+  animation: barograph-hint 2.4s var(--ease-in-out) infinite;
+}
+@keyframes barograph-hint {
+  0% { transform: translateY(-100%); }
+  70%, 100% { transform: translateY(240%); }
+}
+.barograph.is-drawing .barograph__hint,
+.is-calm .barograph__hint {
+  opacity: 0;
+  translate: 12px 0;
+  pointer-events: none;
+}
+
+/* the strip: the week as a line, and the pen on it (a range input) */
+.barograph__scrub {
+  position: relative;
+  height: 46px;
+  margin-top: 6px;
+}
+.barograph__scrub-l {
+  position: absolute;
+  left: var(--x0, 50px);
+  bottom: 0;
+  font: 500 10px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  pointer-events: none;
+}
+.barograph__track {
+  --p: 1;
+  position: absolute;
+  left: var(--x0, 50px);
+  right: var(--xr, 100px);
+  top: 13px;
+  height: 7px;
+  background:
+    repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px calc(100% / 7)) 0 0 / 100% 100% no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) 0 50% / 100% 1px no-repeat;
+  box-shadow: inset -1px 0 0 var(--line-strong);
+  pointer-events: none;
+}
+.barograph__track::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 1px;
+  background: var(--baro-ink);
+  transform: scaleX(var(--p));
+  transform-origin: 0 50%;
+}
+.barograph__input {
+  --thumb: 22px;
+  position: absolute;
+  left: calc(var(--x0, 50px) - var(--thumb) / 2);
+  right: calc(var(--xr, 100px) - var(--thumb) / 2);
+  top: 0;
+  height: 34px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.barograph__input:focus-visible {
+  outline: none;
+}
+.barograph__input::-webkit-slider-runnable-track {
+  height: 34px;
+  background: transparent;
+}
+.barograph__input::-moz-range-track {
+  height: 34px;
+  background: transparent;
+}
+.barograph__input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--thumb);
+  height: 34px;
+  border: 0;
+  background:
+    linear-gradient(var(--baro-ink), var(--baro-ink)) 50% 8px / 2px 18px no-repeat,
+    linear-gradient(var(--baro-ink), var(--baro-ink)) 50% 6px / 8px 3px no-repeat;
+}
+.barograph__input::-moz-range-thumb {
+  width: var(--thumb);
+  height: 34px;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--baro-ink), var(--baro-ink)) 50% 8px / 2px 18px no-repeat,
+    linear-gradient(var(--baro-ink), var(--baro-ink)) 50% 6px / 8px 3px no-repeat;
+}
+.barograph__input:focus-visible::-webkit-slider-thumb {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.barograph__input:focus-visible::-moz-range-thumb {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.barograph__cap {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.barograph__fig-no {
+  font: 500 10.5px/1.75 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+
+/* ── the instruments: the aneroid dial and the readout ── */
+.barograph__inst {
+  display: grid;
+  gap: clamp(20px, 3vh, 36px);
+  align-content: center;
+  min-width: 0;
+}
+.barograph__dial {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 12px 18px rgb(21 23 15 / 0.08));
+}
+.barograph__dial-face {
+  fill: var(--baro-stock);
+}
+.barograph__dial-rim {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.barograph__dial-rim--in {
+  stroke: var(--line-strong);
+  stroke-width: 0.7;
+}
+.barograph__dial-arc {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.8;
+}
+.barograph__dial-tk {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.55;
+}
+.barograph__dial-tk--mid {
+  stroke-width: 0.9;
+}
+.barograph__dial-tk--major {
+  stroke-width: 1.4;
+}
+.barograph__dial-dots circle {
+  fill: var(--ink);
+}
+.barograph__dial-num text {
+  font: 500 8px/1 var(--mono);
+  letter-spacing: 0.02em;
+  fill: var(--ink-muted);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.barograph__dial-words text {
+  font: 500 12px/1 var(--serif);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  fill: var(--ink);
+  text-anchor: middle;
+}
+.barograph__dial-unit {
+  font: 500 8.5px/1 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  fill: var(--ink-muted);
+  text-anchor: middle;
+}
+.barograph__dial-maker {
+  font: italic 400 11px/1 var(--serif);
+  fill: var(--ink-muted);
+  text-anchor: middle;
+}
+.barograph__dial-needle path {
+  fill: var(--ink);
+}
+.barograph__dial-tail {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+.barograph__dial-set path {
+  fill: none;
+  stroke: var(--rust);
+  stroke-width: 1.3;
+}
+.barograph__dial-set .barograph__dial-set-head {
+  fill: var(--rust);
+  stroke: none;
+}
+.barograph__dial-boss {
+  fill: var(--ink);
+}
+.barograph__dial-pin {
+  fill: var(--baro-stock);
+}
+
+.barograph__read {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.barograph__when {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: 500 11px/1.25 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.barograph__day {
+  display: inline-block;
+  min-width: 10.5ch;
+}
+.barograph__time {
+  display: inline-flex;
+  color: var(--fg-muted);
+}
+.barograph__p {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.barograph__num {
+  display: inline-flex;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(56px, 5.4vw, 84px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.barograph__unit {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+/* a reel: one figure's column of 0–9 (and 0 again, for the carry), rolled by js */
+.barograph__reel {
+  display: inline-block;
+  height: 1.1em;
+  overflow: hidden;
+  text-align: center;
+  width: 0.6em;
+}
+.barograph__reel-in {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+.barograph__reel-in > span {
+  display: block;
+  height: 1.1em;
+  line-height: 1.1;
+}
+.barograph__reel--k .barograph__reel-in > span:first-child,
+.barograph__reel--k .barograph__reel-in > span:last-child {
+  color: var(--line-strong);
+}
+.barograph__reel-dot {
+  display: inline-block;
+  width: 0.26em;
+  line-height: 1.1;
+  text-align: center;
+}
+.barograph__num .barograph__reel:last-child {
+  color: var(--fg-muted);
+}
+.barograph__reel--t {
+  width: 1ch;
+  height: 1.25em;
+}
+.barograph__reel--t .barograph__reel-in {
+  transition: transform 0.45s var(--ease-out);
+}
+.barograph__reel--t .barograph__reel-in > span {
+  height: 1.25em;
+  line-height: 1.25;
+}
+.barograph__tend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.barograph__spark {
+  width: 36px;
+  height: 20px;
+  flex: none;
+  overflow: visible;
+}
+.barograph__spark-base {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+.barograph__spark-line {
+  fill: none;
+  stroke: var(--baro-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.barograph__tend-w {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--baro-ink);
+}
+.barograph__tend-d {
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.barograph__set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font: 500 10.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.barograph__set b {
+  font-weight: 600;
+  color: var(--fg);
+}
+.barograph__set-k {
+  width: 14px;
+  height: 2px;
+  background: var(--rust);
+}
+.barograph__set-d {
+  margin-left: auto;
+}
+/* when the column is narrow the hour of setting goes, so the line never breaks */
+.barograph__set {
+  container-type: inline-size;
+}
+@container (max-width: 318px) {
+  .barograph__set-w {
+    display: none;
+  }
+}
+
+/* ── tall screens: the figure stands under the masthead while the scroll turns the drum ── */
+@media (min-height: 560px) {
+  .js:not(.is-calm) .barograph.is-live .barograph__run {
+    height: calc(100svh - var(--header-h) + var(--baro-run));
+  }
+  .js:not(.is-calm) .barograph.is-live .barograph__stage {
+    position: sticky;
+    top: var(--header-h);
+    height: calc(100svh - var(--header-h));
+    padding-block: clamp(18px, 3.2vh, 40px);
+  }
+  .js:not(.is-calm) .barograph.is-live .barograph__fig {
+    height: 100%;
+    justify-content: center;
+  }
+  .js:not(.is-calm) .barograph.is-live .barograph__plate {
+    aspect-ratio: auto;
+    flex: 1 1 0;
+    min-height: 220px;
+  }
+}
+
+/* ── the week in numbers ── */
+.barograph__log {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--baro-gap);
+  row-gap: 32px;
+  margin-top: clamp(80px, 9vw, 144px);
+}
+.barograph__log-head {
+  grid-column: 1 / span 3;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.barograph__log-note {
+  max-width: 26em;
+}
+.barograph__table {
+  grid-column: 5 / -1;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.barograph__table th,
+.barograph__table td {
+  padding: 13px 12px 13px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: baseline;
+  font-weight: 400;
+}
+.barograph__table thead th {
+  padding-top: 0;
+  border-bottom-color: var(--line-strong);
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.barograph__table tbody th {
+  white-space: nowrap;
+}
+.barograph__td {
+  display: inline-block;
+  min-width: 4.6em;
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.barograph__dayline {
+  display: inline-block;
+  width: 48px;
+  height: 20px;
+  margin-left: 10px;
+  vertical-align: -5px;
+  overflow: visible;
+}
+.barograph__dayline path {
+  fill: none;
+  stroke: var(--baro-ink);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.barograph__tn {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+td.barograph__tn {
+  font-family: var(--serif);
+  font-size: 18px;
+  color: var(--fg);
+}
+.barograph__table .is-low b {
+  font-weight: 500;
+  color: var(--baro-ink);
+}
+.barograph__at {
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.barograph__tw {
+  color: var(--fg-soft);
+}
+@media (hover: hover) {
+  .barograph__table tbody tr {
+    transition: background-color var(--dur) var(--ease-out);
+  }
+  .barograph__table tbody tr:hover {
+    background: var(--bg-2);
+  }
+}
+
+/* ── narrower ── */
+@media (max-width: 1199.98px) {
+  .barograph__meta {
+    grid-column: 7 / -1;
+    grid-template-columns: 1fr;
+    row-gap: 28px;
+  }
+  .barograph__log-head {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--baro-gap);
+    align-items: end;
+  }
+  .barograph__table {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 999.98px) {
+  .barograph {
+    --baro-run: 200svh;
+  }
+  .barograph__stage {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    align-content: center;
+  }
+  .barograph__bar-p {
+    display: none;
+  }
+  .barograph__inst {
+    grid-template-columns: clamp(112px, 30vw, 200px) minmax(0, 1fr);
+    align-items: center;
+    column-gap: clamp(16px, 4vw, 40px);
+    margin-top: 14px;
+  }
+  .barograph__dial {
+    filter: none;
+  }
+  .barograph__num {
+    font-size: clamp(42px, 10vw, 68px);
+  }
+}
+@media (max-width: 999.98px) and (min-height: 560px) {
+  .js:not(.is-calm) .barograph.is-live .barograph__stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+  }
+  .js:not(.is-calm) .barograph.is-live .barograph__fig {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+  .js:not(.is-calm) .barograph.is-live .barograph__plate {
+    max-height: 420px;
+  }
+  .js:not(.is-calm) .barograph.is-live .barograph__cap {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .barograph__dek,
+  .barograph__meta {
+    grid-column: 1 / -1;
+  }
+  .barograph__prose {
+    grid-column: 1 / -1;
+  }
+  .barograph__log-head {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .barograph__meta {
+    row-gap: 24px;
+  }
+  .barograph__bar {
+    margin-bottom: 10px;
+  }
+  .barograph__dial-num,
+  .barograph__dial-words,
+  .barograph__dial-maker,
+  .barograph__dial-unit {
+    display: none;
+  }
+  .barograph__set {
+    display: none;
+  }
+  .barograph__read {
+    gap: 6px;
+  }
+  .barograph__p {
+    padding-bottom: 6px;
+  }
+  .barograph__tend-w {
+    font-size: 18px;
+  }
+  .barograph__tend-d {
+    flex-basis: 100%;
+  }
+  .barograph__hint {
+    left: 40px;
+    bottom: 30px;
+  }
+  .barograph__hint {
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+  }
+  .barograph__labels text {
+    font-size: 9px;
+  }
+  /* the table, a row to a card: the day and its line, three readings under it, then the weather */
+  .barograph__table,
+  .barograph__table tbody,
+  .barograph__table tr,
+  .barograph__table th,
+  .barograph__table td {
+    display: block;
+  }
+  .barograph__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .barograph__table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 12px;
+    row-gap: 8px;
+    padding: 16px 0 15px;
+    border-bottom: 1px solid var(--line);
+  }
+  .barograph__table tbody tr:first-child {
+    border-top: 1px solid var(--line-strong);
+  }
+  .barograph__table tbody th,
+  .barograph__table td {
+    padding: 0;
+    border: 0;
+  }
+  .barograph__table tbody th {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .barograph__dayline {
+    display: inline-block;
+    margin-left: 0;
+  }
+  td.barograph__tn::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font: 500 9.5px/1.3 var(--mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+  .barograph__at {
+    display: block;
+    margin-top: 2px;
+  }
+  .barograph__tw {
+    grid-column: 1 / -1;
+    font-size: 14.5px;
+  }
+  .barograph__table th,
+  .barograph__table td {
+    padding-right: 8px;
+  }
+  td.barograph__tn {
+    font-size: 16px;
+  }
+}

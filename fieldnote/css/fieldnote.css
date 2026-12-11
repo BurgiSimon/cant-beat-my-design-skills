@@ -1335,6 +1335,704 @@ p {
   }
 }
 
+/* ── 20-contents.css ── */
+/* Contents (p. 004). The first page after the cover, set like the printed contents page: big folios in Bodoni,
+   titles in Bodoni, bylines in mono, three parts (the front, the well, the back) with a page bar each. It turns over
+   the pinned cover like a sheet of paper (a shadow cast up onto the cover, a deckled edge), and every line brings up
+   a small print of its piece: a live picture of the weather it is about (js/contents.js). */
+
+.contents {
+  --row-pad: clamp(20px, 2.1vw, 30px);
+  --plate-w: clamp(220px, 17.4vw, 268px);
+  --col-gap: clamp(16px, 2vw, 32px);
+  padding-top: calc(var(--header-h) + clamp(24px, 3.4vw, 52px));
+}
+
+/* ── the edge: a sheet of paper turning over the cover ── */
+.contents__edge {
+  --lift: 0;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  pointer-events: none;
+}
+.contents__edge,
+.contents__curl {
+  pointer-events: none;
+}
+/* the shadow the sheet casts up onto the cover: long and soft while it is still lifting, tight as it lands */
+.contents__edge::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 240px;
+  background: linear-gradient(to top, rgb(5 7 5 / 0.62), rgb(5 7 5 / 0.34) 5%, rgb(5 7 5 / 0.16) 22%, rgb(5 7 5 / 0.05) 55%, rgb(5 7 5 / 0));
+  transform-origin: 50% 100%;
+  transform: scaleY(calc(0.14 + var(--lift) * 0.86));
+  opacity: calc(1 - var(--lift) * 0.3);
+}
+/* the deckle: the uncoated sheet's own soft, torn edge */
+.contents__edge::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 6px;
+  background: var(--bg);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%27240%27%20height=%276%27%3E%3Cpath%20d=%27M0%206V2.4L4.0%202.62L8.0%202.34L12.0%202.76L15.0%202.72L17.5%202.46L20.0%203.38L24.0%203.03L27.5%202.97L29.0%202.9L31.5%201.8L34.5%202.26L37.5%202.92L41.5%202.42L45.0%202.23L46.5%202.36L50.5%201.42L52.5%201.88L55.0%201.28L56.5%201.58L58.5%202.36L62.0%202.21L66.0%201.7L68.5%202.32L72.0%203.02L75.0%202.2L78.0%202.04L82.0%202.47L86.0%202.75L87.5%202.66L90.5%202.5L92.5%202.11L95.0%202.14L97.0%202.42L100.5%202.6L103.0%203.26L105.0%201.93L107.5%202.87L109.5%201.72L112.0%201.76L114.5%201.27L118.5%202.63L122.0%202.13L125.0%201.73L128.5%202.06L131.5%202.73L133.5%202.37L136.0%201.58L138.0%201.85L140.0%201.96L142.0%202.58L143.5%202.18L146.5%202.56L148.0%202.18L150.0%202.03L154.0%203.46L157.5%203.15L159.0%203.02L162.0%201.67L164.5%202.09L168.5%202.73L170.0%202.48L171.5%203.06L173.0%201.67L174.5%201.82L178.0%201.69L181.0%202.58L184.5%201.24L187.0%201.55L191.0%201.91L193.0%201.36L195.5%202.57L198.5%201.8L202.5%201.91L204.5%201.84L208.5%202.06L212.0%203.05L216.0%201.99L219.5%202.61L222.0%203.14L225.0%203.65L228.0%203.48L231.0%203.37L233.0%203.35L234.5%202.38L238.5%201.84L240%202.4V6z%27/%3E%3C/svg%3E") 0 0 / 240px 6px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%27240%27%20height=%276%27%3E%3Cpath%20d=%27M0%206V2.4L4.0%202.62L8.0%202.34L12.0%202.76L15.0%202.72L17.5%202.46L20.0%203.38L24.0%203.03L27.5%202.97L29.0%202.9L31.5%201.8L34.5%202.26L37.5%202.92L41.5%202.42L45.0%202.23L46.5%202.36L50.5%201.42L52.5%201.88L55.0%201.28L56.5%201.58L58.5%202.36L62.0%202.21L66.0%201.7L68.5%202.32L72.0%203.02L75.0%202.2L78.0%202.04L82.0%202.47L86.0%202.75L87.5%202.66L90.5%202.5L92.5%202.11L95.0%202.14L97.0%202.42L100.5%202.6L103.0%203.26L105.0%201.93L107.5%202.87L109.5%201.72L112.0%201.76L114.5%201.27L118.5%202.63L122.0%202.13L125.0%201.73L128.5%202.06L131.5%202.73L133.5%202.37L136.0%201.58L138.0%201.85L140.0%201.96L142.0%202.58L143.5%202.18L146.5%202.56L148.0%202.18L150.0%202.03L154.0%203.46L157.5%203.15L159.0%203.02L162.0%201.67L164.5%202.09L168.5%202.73L170.0%202.48L171.5%203.06L173.0%201.67L174.5%201.82L178.0%201.69L181.0%202.58L184.5%201.24L187.0%201.55L191.0%201.91L193.0%201.36L195.5%202.57L198.5%201.8L202.5%201.91L204.5%201.84L208.5%202.06L212.0%203.05L216.0%201.99L219.5%202.61L222.0%203.14L225.0%203.65L228.0%203.48L231.0%203.37L233.0%203.35L234.5%202.38L238.5%201.84L240%202.4V6z%27/%3E%3C/svg%3E") 0 0 / 240px 6px repeat-x;
+}
+/* while the sheet is still turning, its top is curved, a little in its own shade; flat, it is not */
+.contents__curl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 110px;
+  background: linear-gradient(rgb(21 23 15 / 0.08), rgb(21 23 15 / 0.03) 30%, rgb(21 23 15 / 0));
+  opacity: var(--lift);
+}
+
+/* ── the head: the title, the lede, and the issue in four numbers ── */
+.contents__head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+  align-items: end;
+}
+.contents__title {
+  grid-column: 1 / span 8;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(64px, 11.6vw, 190px);
+  line-height: 0.84;
+  letter-spacing: -0.045em;
+  color: var(--fg);
+}
+.contents__title em {
+  font-style: italic;
+  color: var(--accent);
+}
+.contents__line {
+  display: block;
+  overflow: clip;
+  padding: 0 0.12em 0.1em 0;
+  margin-bottom: -0.1em;
+}
+.contents__line--2 {
+  padding-left: 1.3em;
+}
+.contents__line > span {
+  display: inline-block;
+  transition: transform 1.4s var(--ease-out);
+}
+.contents__line--2 > span {
+  transition-delay: 0.09s;
+}
+.contents--js .contents__title:not(.is-in) .contents__line > span {
+  transform: translateY(104%) rotate(2deg);
+}
+.contents__intro {
+  grid-column: 9 / span 4;
+  padding-bottom: 0.9em;
+}
+.contents__lede {
+  font-family: var(--serif);
+  font-size: clamp(19px, 1.45vw, 22px);
+  line-height: 1.48;
+  color: var(--fg-soft);
+  hanging-punctuation: first;
+}
+.contents__sign {
+  margin-top: 22px;
+  font: 500 11px/1.3 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.contents__facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: clamp(56px, 7vw, 104px) 0 0;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
+}
+.contents__fact {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  padding: 20px var(--col-gap) 24px;
+  border-left: 1px solid var(--line);
+}
+.contents__fact:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.contents__fact-k {
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.contents__fact-v {
+  margin-top: 18px;
+  font-family: var(--serif);
+  font-size: clamp(52px, 5.4vw, 88px);
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.contents__fact-m {
+  font-style: italic;
+  font-size: 0.36em;
+  letter-spacing: -0.01em;
+  vertical-align: 0.12em;
+  margin-left: 0.08em;
+}
+.contents__fact-n {
+  margin-top: 14px;
+  max-width: 22em;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  text-wrap: pretty;
+}
+.contents__soon {
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+/* ── the index: three parts, each a heading (held beside its lines while they pass) and its lines ── */
+.contents__index {
+  position: relative;
+  margin-top: clamp(72px, 9vw, 140px);
+}
+/* the key over the index: what it is, and (with a pointer) what it does */
+.contents__key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: clamp(40px, 5vw, 72px);
+  padding-top: 12px;
+  border-top: 4px solid transparent;
+  border-image: linear-gradient(var(--line-strong) 0 1px, transparent 1px 3px, var(--line-strong) 3px 4px) 4 0 0 0 / 4px 0 0 0;
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.contents__key-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--fg-soft);
+}
+.contents__key-hint[hidden] {
+  display: none;
+}
+.contents__key-hint::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.contents__group {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+}
+.contents__group + .contents__group {
+  margin-top: clamp(56px, 6vw, 96px);
+}
+.contents__gh {
+  grid-column: 1 / span 3;
+  align-self: start;
+  position: sticky;
+  top: calc(var(--header-h) + 32px);
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: calc(var(--row-pad) - 4px) 24px 0 0;
+}
+.contents__gh-name {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(26px, 2.3vw, 36px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.contents__gh-pp {
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+/* the issue as a ruler, 1 to 176: this part's pages drawn heavier, a tick where each piece starts */
+.contents__bar {
+  position: relative;
+  display: block;
+  width: min(100%, 220px);
+  height: 13px;
+  margin-top: 6px;
+  background: linear-gradient(var(--line-strong), var(--line-strong)) 0 100% / 100% 1px no-repeat;
+}
+.contents__bar i {
+  position: absolute;
+  bottom: 0;
+  left: calc((var(--a) - 1) / 176 * 100%);
+  width: calc((var(--b) - var(--a) + 1) / 176 * 100%);
+  height: 3px;
+  background: var(--fg);
+}
+.contents__bar b {
+  position: absolute;
+  bottom: 0;
+  left: calc((var(--p) - 1) / 176 * 100%);
+  width: 1px;
+  height: 7px;
+  background: var(--fg);
+  transform-origin: 50% 100%;
+  transition: transform 0.5s var(--ease-out), background-color 0.3s var(--ease-out);
+}
+.contents__bar b.is-on {
+  background: var(--accent);
+  transform: scaleY(1.85);
+}
+
+.contents__list {
+  grid-column: 4 / -1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+
+/* ── a line of the contents ── */
+.contents__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 4.6fr) minmax(0, 2.3fr);
+  grid-template-areas: "lead text meta";
+  column-gap: var(--col-gap);
+  padding: var(--row-pad) 0 calc(var(--row-pad) + 6px);
+  border-top: 1px solid var(--line);
+  color: var(--fg);
+  -webkit-tap-highlight-color: transparent;
+}
+/* the rule over a line draws itself across when the line is pointed at */
+.contents__row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 1px;
+  background: var(--fg);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.8s var(--ease-out);
+}
+.contents__lead {
+  grid-area: lead;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 14px;
+}
+.contents__folio {
+  display: block;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(44px, 4.3vw, 70px);
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--fg);
+  transition: color 0.45s var(--ease-out);
+}
+/* the leading noughts of a folio are set, but quieter: the page number is what you read */
+.contents__folio i {
+  font-style: normal;
+  color: var(--fg-faint);
+  transition: color 0.45s var(--ease-out);
+}
+.contents__text {
+  grid-area: text;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.contents__name {
+  font-family: var(--serif);
+  font-size: clamp(25px, 2.45vw, 38px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  text-wrap: balance;
+  transition: transform 0.7s var(--ease-out), color 0.4s var(--ease-out);
+}
+.contents__dek {
+  max-width: 31em;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  text-wrap: pretty;
+  transition: color 0.4s var(--ease-out);
+}
+.contents__meta {
+  grid-area: meta;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 0.5em;
+}
+.contents__by {
+  font: 500 11px/1.55 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+}
+.contents__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.contents__go .icon {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.5s var(--ease-out);
+}
+.contents__go--print {
+  color: var(--fg-muted);
+}
+.contents__go--print::before {
+  content: "";
+  width: 9px;
+  height: 1px;
+  background: currentColor;
+}
+
+/* the line pointed at (or focused, or on a phone the one in the middle of the screen) */
+.contents__row.is-active::before {
+  transform: none;
+}
+.contents__row.is-active .contents__folio,
+.contents__row.is-active .contents__folio i {
+  color: var(--accent);
+}
+.contents__row.is-active .contents__name {
+  transform: translateX(0.28em);
+}
+.contents__row.is-active .contents__go .icon {
+  transform: translateY(3px);
+}
+/* while one line is pointed at, the others step back a little (never below the muted ink) */
+.contents.is-pointing .contents__row:not(.is-active) :is(.contents__name, .contents__folio) {
+  color: var(--fg-muted);
+}
+/* without scripts, a hover still answers */
+@media (hover: hover) {
+  .contents:not(.contents--js) .contents__row:hover::before {
+    transform: none;
+  }
+  .contents:not(.contents--js) .contents__row:hover .contents__folio {
+    color: var(--accent);
+  }
+}
+a.contents__row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+
+/* ── the print: a photograph on its paper, a strip of tape, a typed caption (it follows the pointer) ── */
+.contents__plate {
+  display: none;
+}
+.contents--js.contents--float .contents__plate {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  display: block;
+  width: var(--plate-w);
+  margin: 0;
+  padding: 9px 9px 0;
+  background: #f7f5ef;
+  box-shadow:
+    0 0 0 1px rgb(21 23 15 / 0.07),
+    0 1px 2px rgb(10 12 8 / 0.14),
+    0 14px 28px -10px rgb(10 12 8 / 0.32),
+    0 38px 70px -30px rgb(10 12 8 / 0.5);
+  pointer-events: none;
+  transform-origin: 50% 0;
+  opacity: 0;
+  scale: 0.94;
+  transition: opacity 0.35s var(--ease-out), scale 0.6s var(--ease-out);
+  will-change: translate, rotate, opacity;
+}
+.contents--js.contents--float .contents__plate.is-shown {
+  opacity: 1;
+  scale: 1;
+}
+.contents__plate-img {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  background: #1c1f1a;
+  overflow: hidden;
+}
+.contents__plate-img canvas,
+.contents__thumb canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.contents__plate-cap {
+  display: block;
+  min-height: 34px;
+  padding: 11px 1px 10px;
+  font: 500 9px/1.45 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.contents__caret {
+  display: inline-block;
+  width: 5px;
+  height: 9px;
+  margin-left: 2px;
+  vertical-align: -1px;
+  background: var(--ink-soft);
+  opacity: 0;
+}
+.contents__plate.is-typing .contents__caret {
+  opacity: 0.7;
+}
+/* a strip of tape across the top, holding the print to the page */
+.contents__plate-tape {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  z-index: 1;
+  width: 70px;
+  height: 21px;
+  translate: -50% 0;
+  rotate: -3.5deg;
+  background: rgb(232 226 208 / 0.78);
+  box-shadow: 0 1px 1px rgb(10 12 8 / 0.08);
+  clip-path: polygon(0 6%, 4% 0, 9% 9%, 14% 2%, 86% 0, 91% 8%, 96% 1%, 100% 7%, 100% 94%, 96% 100%, 91% 92%, 86% 100%, 14% 98%, 9% 91%, 4% 100%, 0 93%, 2% 50%);
+}
+
+/* ── on a touch screen: every line keeps a small print of its own (a still), and the line in the middle of the
+   screen comes alive ── */
+.contents__thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 128px;
+  padding: 4px 4px 0;
+  background: #f7f5ef;
+  box-shadow: 0 0 0 1px rgb(21 23 15 / 0.07), 0 10px 20px -12px rgb(10 12 8 / 0.42);
+  rotate: var(--tilt, -0.8deg);
+  transition: rotate 0.7s var(--ease-out), box-shadow 0.7s var(--ease-out), translate 0.7s var(--ease-out);
+}
+.contents__item:nth-child(even) .contents__thumb {
+  --tilt: 0.9deg;
+}
+.contents__thumb-img {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  background: #1c1f1a;
+  overflow: hidden;
+}
+.contents__thumb canvas {
+  opacity: 0;
+  transition: opacity 1.4s var(--ease-soft);
+}
+.contents__thumb.is-drawn canvas {
+  opacity: 1;
+}
+.contents__thumb-fig {
+  display: block;
+  padding: 5px 0 6px;
+  font: 500 8.5px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.contents__row.is-active .contents__thumb {
+  rotate: 0deg;
+  translate: 0 -3px;
+  box-shadow: 0 0 0 1px rgb(21 23 15 / 0.07), 0 18px 30px -14px rgb(10 12 8 / 0.55);
+}
+
+/* ── calm: nothing moves; the print, when it comes, comes still ── */
+.is-calm .contents__plate,
+.is-calm .contents__row::before,
+.is-calm .contents__name,
+.is-calm .contents__thumb,
+.is-calm .contents__thumb canvas,
+.is-calm .contents__line > span {
+  transition: none;
+}
+
+/* ── narrower pages ── */
+@media (max-width: 1100px) {
+  .contents__title {
+    grid-column: 1 / span 7;
+  }
+  .contents__intro {
+    grid-column: 8 / span 5;
+  }
+}
+@media (max-width: 1000px) {
+  .contents__head {
+    row-gap: 36px;
+  }
+  .contents__title {
+    grid-column: 1 / -1;
+  }
+  .contents__intro {
+    grid-column: 4 / -1;
+    padding-bottom: 0;
+  }
+  .contents__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .contents__fact:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .contents__fact:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  /* the parts: a heading over its lines */
+  .contents__group {
+    display: block;
+  }
+  .contents__gh {
+    position: static;
+    grid-template-columns: auto 1fr auto;
+    align-items: end;
+    column-gap: 20px;
+    padding: 0 0 18px;
+  }
+  .contents__gh-pp {
+    justify-self: end;
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .contents__bar {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    margin: 0 0 1px;
+    width: min(100%, 220px);
+  }
+}
+@media (max-width: 720px) {
+  .contents {
+    --row-pad: 22px;
+  }
+  .contents__line--2 {
+    padding-left: 0.9em;
+  }
+  .contents__intro {
+    grid-column: 1 / -1;
+  }
+  .contents__fact {
+    padding: 16px 16px 20px;
+  }
+  .contents__fact-v {
+    margin-top: 14px;
+  }
+  .contents__row {
+    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-areas:
+      "lead text"
+      "lead meta";
+    row-gap: 16px;
+  }
+  .contents--touch .contents__row {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+  .contents__folio {
+    font-size: 38px;
+  }
+  .contents__name {
+    font-size: 25px;
+  }
+  .contents__dek {
+    font-size: 15px;
+  }
+  .contents__meta {
+    padding-top: 0;
+    gap: 10px;
+  }
+  .contents__go {
+    margin-top: 0;
+  }
+  .contents__row.is-active .contents__name {
+    transform: translateX(0.18em);
+  }
+}
+@media (max-width: 420px) {
+  .contents__fact {
+    padding-right: 10px;
+  }
+  .contents__fact:nth-child(even) {
+    padding-left: 14px;
+  }
+  .contents__fact-v {
+    font-size: 48px;
+  }
+  .contents__gh {
+    grid-template-columns: auto 1fr;
+    row-gap: 10px;
+  }
+  .contents__gh-pp {
+    grid-column: 2;
+  }
+  .contents__bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: stretch;
+    width: 100%;
+  }
+  .contents__row {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+  .contents--touch .contents__row {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+  .contents__folio {
+    font-size: 34px;
+  }
+  .contents__name {
+    font-size: 23px;
+  }
+}
+
 /* ── 20-hero.css ── */
 /* The cover (p. 001). The meadow is Lifelike Heroes' Meadow, ported as it is (js/meadow/); its own styles follow
    the cover's, adapted only where the page needs it: the plate line and the sow button make way for the cover's
@@ -1698,5 +2396,5094 @@ p {
   .cover__inside-line i {
     animation: none;
     transform: none;
+  }
+}
+
+/* ── 30-letter.css ── */
+/* Editor's letter (p. 008): "Look up.", by Ines Calloway. The letter is set large in Bodoni on the field and read word
+   by word (each word lights from faint to white as it passes the reader's eye line, as the low sun came in under the
+   storm); a rust W drops into it like the cover's own; she signs it at the end. Beside it, Fig. 1: the weather at the
+   moment of the cover, on teleprinter paper, with a vane. Below it, the issue in numbers and a clock to the release. */
+
+.letter {
+  --lt-gap: clamp(16px, 2vw, 32px);
+  --lw-on: var(--fg);
+  /* the unread words: faint, lifted a touch so that even unread they hold 3:1 (the letter is set at display sizes) */
+  --lw-off: color-mix(in oklab, var(--fg-faint) 82%, var(--fg-muted));
+}
+
+/* ── the head: an eyebrow, the title, and where it was written ── */
+.letter__head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--lt-gap);
+  align-items: end;
+  margin-bottom: clamp(56px, 8vw, 128px);
+}
+.letter__eyebrow {
+  grid-column: 1 / -1;
+  margin-bottom: clamp(20px, 2.4vw, 36px);
+}
+.letter__title {
+  grid-column: 1 / span 9;
+  font-size: clamp(64px, 10.6vw, 180px);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+}
+.letter__title em {
+  padding-right: 0.04em; /* the italic's overhang, kept inside its own line box */
+}
+.letter__from {
+  grid-column: 10 / -1;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  padding-bottom: 0.9em;
+  font: 500 11px/1.3 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  text-align: right;
+}
+
+/* ── the spread: Fig. 1 on the left (it stays beside you while you read), the letter on the right ── */
+.letter__spread {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--lt-gap);
+  align-items: start;
+}
+.letter__body {
+  grid-column: 6 / -1;
+  grid-row: 1;
+}
+.letter__aside {
+  grid-column: 1 / span 4;
+  grid-row: 1;
+  align-self: stretch;
+}
+
+/* ── the letter itself ── */
+.letter__prose {
+  font-size: clamp(24px, 2.25vw, 34px);
+  line-height: 1.42;
+  letter-spacing: -0.008em;
+  color: var(--lw-on);
+  font-variant-numeric: lining-nums;
+}
+.letter__prose p + p {
+  text-indent: 1.6em;
+}
+.letter__prose em {
+  --lw-on: var(--accent);
+  font-style: italic;
+  color: var(--accent);
+}
+/* each word, once js/letter.js has wrapped it: --l runs 0 (unread) to 1 (read), and on the way it catches a little of
+   the low sun's amber (most at --l 0.5, none at either end). Without scripts there are no words, only the lit text. */
+.letter__w {
+  color: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--lw-on) calc(var(--l, 1) * 100%), var(--lw-off)),
+    var(--sun) calc(var(--l, 1) * (1 - var(--l, 1)) * 120%)
+  );
+}
+/* the drop cap: a rust W, three lines deep, the cover's own first letter */
+.letter__first::first-letter {
+  float: left;
+  margin: 0.06em 0.08em 0 -0.02em;
+  font-size: 4.25em;
+  line-height: 0.8;
+  font-weight: 400;
+  color: var(--accent);
+}
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  .letter__first::first-letter {
+    float: none;
+    margin: 0 0.1em 0 -0.03em;
+    font-size: 1em;
+    line-height: inherit;
+    -webkit-initial-letter: 3;
+    initial-letter: 3;
+  }
+}
+
+/* ── her signature, and the P.S. ── */
+.letter__sign {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-top: clamp(44px, 4.6vw, 72px);
+}
+.letter__sig {
+  width: clamp(200px, 19vw, 290px);
+  height: auto;
+  margin-left: -0.6%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.letter__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+}
+.letter__name-n {
+  font-family: var(--serif);
+  font-size: clamp(19px, 1.5vw, 22px);
+  line-height: 1.3;
+  color: var(--fg);
+}
+.letter__name-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.letter__name-r::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+.letter__ps {
+  margin-top: clamp(28px, 3vw, 44px);
+  max-width: 30em;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(18px, 1.4vw, 21px);
+  line-height: 1.45;
+  color: var(--fg-soft);
+}
+.letter__ps-k {
+  margin-right: 0.35em;
+  font: 500 11px/1 var(--mono);
+  font-style: normal;
+  letter-spacing: 0.12em;
+  color: var(--fg-muted);
+}
+
+/* ── Fig. 1: the weather at the moment of the cover, on a strip of teleprinter paper ── */
+.letter__wx {
+  max-width: 440px;
+}
+@media (min-width: 1000px) and (min-height: 700px) {
+  .letter__wx {
+    position: sticky;
+    top: calc(var(--header-h) + clamp(28px, 6vh, 64px));
+  }
+}
+.letter__wx-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "fig compass" "title compass";
+  align-items: start;
+  column-gap: 20px;
+  row-gap: 14px;
+}
+.letter__wx-fig {
+  grid-area: fig;
+}
+.letter__wx-title {
+  grid-area: title;
+  max-width: 13em;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(20px, 1.6vw, 24px);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  text-wrap: balance;
+}
+.letter__compass {
+  grid-area: compass;
+  width: clamp(64px, 5.6vw, 80px);
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: square;
+  color: var(--fg-soft);
+}
+.letter__compass-ring {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.letter__compass-ticks {
+  stroke: var(--fg-muted);
+  stroke-width: 1.1;
+}
+.letter__compass-minor {
+  stroke: var(--line-strong);
+}
+.letter__compass-n {
+  fill: var(--fg-muted);
+  stroke: none;
+  font: 600 7.5px/1 var(--mono);
+  letter-spacing: 0;
+}
+/* where it came from: one rust tick at west-south-west */
+.letter__compass-from {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+.letter__vane {
+  transform-box: view-box;
+  transform-origin: 32px 32px;
+  transform: rotate(-22.5deg); /* flying toward the east-north-east (67.5° from north) */
+}
+.letter__vane-shaft,
+.letter__vane-tail {
+  stroke: var(--fg);
+  stroke-width: 1.3;
+}
+.letter__vane-head,
+.letter__vane-hub {
+  fill: var(--fg);
+  stroke: none;
+}
+
+/* the paper: a strip of it between two hairlines, sprocket holes down both edges, the readings printed in mono */
+.letter__tape {
+  position: relative;
+  margin: 26px 0 0;
+  padding: 10px 30px;
+  border-block: 1px solid var(--line-strong);
+  font: 500 12px/1.25 var(--mono);
+  letter-spacing: 0.08em;
+}
+.letter__tape::before,
+.letter__tape::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 8px;
+  width: 8px;
+  background: radial-gradient(circle at 4px 9px, transparent 2.1px, var(--line-strong) 2.3px 2.9px, transparent 3.1px) 0 calc(var(--feed, 0) * -18px) / 8px 18px repeat-y;
+  transition: background-position 0.32s var(--ease-out);
+}
+.letter__tape::after {
+  left: auto;
+  right: 8px;
+}
+.letter__row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 0;
+}
+.letter__row dt {
+  flex: none;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+}
+/* the dotted leader between a reading's name and its value */
+.letter__row::after {
+  content: "";
+  order: 1;
+  flex: 1 1 auto;
+  min-width: 12px;
+  height: 1px;
+  background: radial-gradient(circle, var(--line-strong) 0.75px, transparent 1px) 0 0 / 5px 1px repeat-x;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--lead, 1));
+}
+.letter__row dd {
+  order: 2;
+  flex: none;
+  color: var(--fg);
+  white-space: nowrap;
+}
+/* the teleprinter's head: a block that sits after the last character printed, and blinks a few times when done */
+[data-wx-tape] [data-type] {
+  position: relative;
+}
+.letter__rest {
+  visibility: hidden;
+}
+.letter__caret {
+  position: absolute;
+  width: 0.62em;
+  height: 1.1em;
+  margin: -0.02em 0 0 0.08em;
+  background: var(--fg);
+}
+.letter__caret.is-done {
+  animation: letter-blink 0.9s steps(1) 4 forwards;
+}
+@keyframes letter-blink {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+  100% { opacity: 0; }
+}
+.letter__wx-cap {
+  margin-top: 16px;
+  max-width: 34em;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+/* ── the foot: the issue in numbers, and the clock to the release ── */
+.letter__foot {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--lt-gap);
+  row-gap: 72px;
+  margin-top: clamp(96px, 11vw, 176px);
+  padding-top: clamp(28px, 3vw, 40px);
+  border-top: 1px solid var(--line);
+}
+.letter__k {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: clamp(20px, 2.4vw, 32px);
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.letter__k::before {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+.letter__numbers {
+  grid-column: 1 / span 4;
+}
+.letter__nums {
+  display: grid;
+}
+.letter__num {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--line);
+}
+.letter__num:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.letter__num-v {
+  order: -1;
+  flex: none;
+  min-width: 1.85em;
+  font-family: var(--serif);
+  font-size: clamp(40px, 3.6vw, 56px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-align: right;
+  color: var(--fg);
+}
+.letter__num-k {
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.letter__num-w {
+  margin-left: 0.4em;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 17px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--accent);
+}
+
+.letter__count {
+  grid-column: 6 / -1;
+}
+.letter__count-after,
+.letter__count[data-state="out"] .letter__count-before {
+  display: none;
+}
+.letter__count[data-state="out"] .letter__count-after {
+  display: inline;
+}
+/* the clock only shows once it is running (no scripts: the date says it) */
+.letter__count:not(.is-live) .letter__clock,
+.letter__count:not(.is-live) .letter__count-before {
+  display: none;
+}
+.letter__count:not(.is-live) .letter__k::after {
+  content: "Out on the solstice";
+}
+.letter__clock {
+  display: flex;
+  flex-wrap: nowrap;
+}
+.letter__count[data-state="out"] .letter__clock {
+  display: none;
+}
+.letter__unit {
+  display: grid;
+  gap: 12px;
+  padding: 0 clamp(14px, 2.2vw, 36px);
+  border-left: 1px solid var(--line);
+}
+.letter__unit:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.letter__digits {
+  display: flex;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(46px, 7.4vw, 112px);
+  letter-spacing: 0;
+  color: var(--fg);
+}
+/* one wheel of the odometer: a window a digit tall, the wheel's digits stacked inside it, fading at the window's lips */
+.letter__odo {
+  position: relative;
+  display: block;
+  width: 0.6em;
+  height: 1.1em;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(transparent, #000 16%, #000 84%, transparent);
+  mask: linear-gradient(transparent, #000 16%, #000 84%, transparent);
+  line-height: 1.1;
+  text-align: center;
+}
+.letter__odo-col {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--i, 1) * -1.1em));
+  transition: transform 0.75s var(--ease-out);
+  will-change: transform;
+}
+.letter__odo-col > span {
+  display: block;
+  height: 1.1em;
+}
+.letter__odo-col.is-snap {
+  transition: none;
+}
+.is-calm .letter__odo-col {
+  transition: none;
+}
+.letter__unit-k {
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.letter__out {
+  display: none;
+  font-family: var(--serif);
+  font-size: clamp(56px, 8vw, 120px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.letter__out em {
+  font-style: italic;
+  color: var(--accent);
+}
+.letter__count[data-state="out"] .letter__out {
+  display: block;
+}
+.letter__when {
+  max-width: 34em;
+  margin-top: clamp(22px, 2.4vw, 32px);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--fg-soft);
+}
+.letter__cta {
+  margin-top: 28px;
+}
+
+/* ── the hidden states (only once js/letter.js has armed them: without scripts and under calm, all is shown) ── */
+.letter.is-armed [data-wx-tape] dt {
+  opacity: 0;
+  transition: opacity 0.25s linear;
+}
+.letter.is-armed [data-wx-tape] .letter__row {
+  --lead: 0;
+}
+.letter.is-armed [data-wx-tape] .letter__row::after {
+  transition: transform 0.5s var(--ease-out);
+}
+.letter.is-armed [data-wx-tape] .is-on dt {
+  opacity: 1;
+}
+.letter.is-armed [data-wx-tape] .is-on {
+  --lead: 1;
+}
+.letter.is-armed .letter__name,
+.letter.is-armed .letter__ps {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 1s var(--ease-out), transform 1.2s var(--ease-out);
+}
+.letter.is-armed .is-signed .letter__name,
+.letter.is-armed .is-signed ~ .letter__ps {
+  opacity: 1;
+  transform: none;
+}
+.letter.is-armed .is-signed ~ .letter__ps {
+  transition-delay: 0.35s;
+}
+
+/* ── smaller screens ── */
+@media (max-width: 999px) {
+  .letter__head {
+    row-gap: 28px;
+  }
+  .letter__title {
+    grid-column: 1 / -1;
+  }
+  .letter__from {
+    grid-column: 1 / -1;
+    justify-items: start;
+    text-align: left;
+    padding-bottom: 0;
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 18px;
+  }
+  .letter__spread {
+    display: block;
+  }
+  .letter__body {
+    max-width: 680px;
+  }
+  .letter__prose {
+    font-size: clamp(24px, 3.3vw, 30px);
+  }
+  .letter__aside {
+    margin-top: clamp(72px, 12vw, 112px);
+  }
+  .letter__wx {
+    max-width: 520px;
+  }
+  .letter__foot {
+    display: block;
+  }
+  .letter__count {
+    margin-top: 80px;
+  }
+  .letter__nums {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--lt-gap);
+  }
+  .letter__num,
+  .letter__num:last-child {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    border-bottom: 0;
+  }
+  .letter__num-v {
+    min-width: 0;
+    text-align: left;
+  }
+  .letter__num-w {
+    display: block;
+    margin: 4px 0 0;
+  }
+}
+@media (max-width: 720px) {
+  .letter__title {
+    font-size: clamp(64px, 21vw, 120px);
+  }
+  .letter__prose {
+    font-size: clamp(22px, 5.8vw, 26px);
+    line-height: 1.42;
+  }
+  .letter__prose p + p {
+    text-indent: 1.2em;
+  }
+  .letter__nums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .letter__from {
+    grid-auto-flow: row;
+    gap: 6px;
+  }
+  .letter__tape {
+    padding-inline: 26px;
+    font-size: 11px;
+  }
+  .letter__unit {
+    padding: 0 clamp(10px, 3.4vw, 16px);
+  }
+  .letter__digits {
+    font-size: clamp(40px, 12.4vw, 60px);
+  }
+}
+@media (max-width: 400px) {
+  .letter__wx-head {
+    column-gap: 14px;
+  }
+  .letter__unit-k {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+}
+
+/* ── 40-beaufort.css ── */
+/* p. 014 — The Beaufort scale, read in a field. A feature opener (title, dek, byline, standfirst), then Fig. 1: the
+   hay meadow drawn in type (a canvas), pinned on a desktop while the scroll carries the wind from force 0 to 12, with
+   the force beside it as a Bodoni numeral on a reel, the plotted barb, the words for it, and the scale itself as a
+   range control. Then the whole scale as a printed table. */
+
+.beaufort {
+  --bf-gap: clamp(16px, 2vw, 32px);
+  --bf-reel: 0.94; /* one numeral's height on the reel, in em */
+  padding-bottom: clamp(96px, 10vw, 160px);
+}
+
+/* ── the opener ── */
+.beaufort__open {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--bf-gap);
+  row-gap: clamp(36px, 4.4vw, 72px);
+  align-items: start;
+}
+.beaufort__head {
+  grid-column: 1 / -1;
+}
+.beaufort__head .eyebrow {
+  margin-bottom: clamp(20px, 2.4vw, 36px);
+}
+.beaufort__title {
+  max-width: 11.5em;
+}
+.beaufort__dek {
+  grid-column: 1 / span 4;
+  display: grid;
+  gap: 28px;
+}
+.beaufort__dek .lede {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(22px, 2vw, 30px);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.beaufort__by {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 16px;
+  row-gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--fg);
+}
+.beaufort__by span {
+  font: 500 10.5px/1.9 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.beaufort__stand {
+  grid-column: 6 / span 6;
+  grid-row: 2 / span 2;
+  color: var(--fg-soft);
+}
+.beaufort__stand .dropcap::first-letter {
+  font-size: 5.1em;
+  padding-right: 0.08em;
+}
+.beaufort__how {
+  grid-column: 1 / span 4;
+  align-self: end;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.beaufort__how-t {
+  margin-bottom: 12px;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.beaufort__how ol {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.beaufort__how li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+}
+.beaufort__how li span {
+  font: 500 10.5px/1.9 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+/* ── Fig. 1 and its readout ── */
+.beaufort__pin {
+  margin-top: clamp(72px, 9vw, 140px);
+}
+.beaufort__stage {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--bf-gap);
+  background: var(--bg);
+}
+.beaufort__fig {
+  grid-column: 1 / span 8;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+.beaufort__plate {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-top: 1px solid var(--line-strong);
+}
+.beaufort__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.beaufort:not(.is-live) .beaufort__fig,
+.beaufort:not(.is-live) .beaufort__scale {
+  display: none;
+}
+.beaufort__hint {
+  position: absolute;
+  left: 0;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px 4px;
+  background: var(--bg);
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  transition: opacity 0.6s var(--ease-out), translate 0.8s var(--ease-out);
+}
+.beaufort__hint i {
+  position: relative;
+  width: 1px;
+  height: 22px;
+  overflow: hidden;
+  background: var(--line-strong);
+}
+.beaufort__hint i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 45%;
+  background: var(--fg);
+  animation: beaufort-hint 2.4s var(--ease-in-out) infinite;
+}
+@keyframes beaufort-hint {
+  0% { transform: translateY(-100%); }
+  70%, 100% { transform: translateY(240%); }
+}
+.beaufort:not(.is-pinmode) .beaufort__hint,
+.beaufort.is-blowing .beaufort__hint {
+  opacity: 0;
+  translate: 12px 0;
+  pointer-events: none;
+}
+.is-calm .beaufort__hint {
+  display: none;
+}
+
+.beaufort__cap {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  column-gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.beaufort__fig-no {
+  font: 500 10.5px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.beaufort__anemo {
+  font: 500 10.5px/1.4 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg-muted);
+}
+.beaufort__anemo span {
+  margin-right: 4px;
+}
+.beaufort__anemo b {
+  display: inline-block;
+  min-width: 4.2ch;
+  font-weight: 500;
+  text-align: right;
+  color: var(--fg);
+}
+
+/* the readout */
+.beaufort__read {
+  grid-column: 9 / -1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.beaufort__force {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 18px;
+}
+.beaufort__label {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.beaufort__label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.beaufort__num {
+  position: relative;
+  height: calc(var(--bf-reel) * 1em);
+  margin: 0.06em 0 0 -0.06em;
+  overflow: hidden;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(132px, min(21vh, 15.5vw), 252px);
+  line-height: var(--bf-reel);
+  letter-spacing: -0.045em;
+  color: var(--fg);
+  /* the numerals pass a window: fade them at its top and foot as they roll */
+  -webkit-mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent);
+}
+.beaufort__reel {
+  display: block;
+  transform: translate3d(0, calc(var(--f, 0) * var(--bf-reel) * -1em), 0);
+  transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.25, 1);
+  will-change: transform;
+}
+.is-calm .beaufort__reel {
+  transition: none;
+}
+.beaufort__reel > span {
+  display: block;
+  height: calc(var(--bf-reel) * 1em);
+  font-variant-numeric: lining-nums;
+}
+.beaufort__plot {
+  align-self: end;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-bottom: 0.4em;
+  min-width: 0;
+}
+.beaufort__plot-barb {
+  display: block;
+  width: clamp(64px, 6vw, 92px);
+}
+.beaufort__plot-t {
+  margin-top: -2px;
+  font: 500 10px/1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg-muted);
+}
+.beaufort__barb {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+}
+.beaufort__barb path,
+.beaufort__barb circle {
+  vector-effect: non-scaling-stroke;
+}
+.beaufort__barb .beaufort__pen,
+.beaufort__barb .beaufort__stn {
+  fill: currentColor;
+}
+.beaufort__cover {
+  opacity: 0;
+  translate: -8px 0;
+  transition: opacity 0.45s var(--ease-out), translate 0.6s var(--ease-out);
+}
+.beaufort.is-cover .beaufort__cover {
+  opacity: 1;
+  translate: 0 0;
+}
+.beaufort__name {
+  margin-top: clamp(4px, 1vh, 12px);
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(32px, min(4.6vh, 3.2vw), 50px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.beaufort__speeds {
+  margin-top: 12px;
+  font: 500 12.5px/1.3 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+}
+.beaufort__speeds i {
+  margin: 0 10px;
+  font-style: normal;
+  color: var(--fg-muted);
+}
+
+.beaufort__dl {
+  display: grid;
+  gap: clamp(14px, 2.2vh, 24px);
+  margin-top: clamp(18px, 3.4vh, 40px);
+  padding-top: clamp(14px, 2.2vh, 22px);
+  border-top: 1px solid var(--line);
+}
+.beaufort__dl div {
+  display: grid;
+  gap: 6px;
+}
+.beaufort__dl dt {
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.beaufort__dl dt span {
+  margin-left: 8px;
+  color: var(--fg-muted);
+  opacity: 0.85;
+}
+.beaufort__dl dt span::before {
+  content: "· ";
+}
+.beaufort__dl-land dd {
+  font-size: clamp(15px, 1.15vw, 17px);
+  line-height: 1.5;
+  color: var(--fg-soft);
+  text-wrap: pretty;
+}
+.beaufort__dl-field dd {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(18px, 1.45vw, 22px);
+  line-height: 1.38;
+  color: var(--fg);
+  text-wrap: pretty;
+}
+.beaufort__sea {
+  display: block;
+  margin-top: 4px;
+  color: var(--fg-muted);
+}
+.beaufort__look {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 14px;
+  margin-top: clamp(16px, 2.6vh, 28px);
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.beaufort__look > span:first-child {
+  font: 500 10.5px/1.95 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg);
+}
+.beaufort:not(.is-live) .beaufort__look {
+  display: none;
+}
+.beaufort__note {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out);
+}
+.beaufort.is-cover .beaufort__note {
+  opacity: 1;
+}
+.beaufort.is-live:not(.is-cover) .beaufort__note {
+  display: none;
+}
+
+/* the scale: thirteen hairlines, as tall as the top of each force's range; a rust needle rides the wind across them.
+   The range input lies over all of it (invisible), so the whole scale is the control. */
+.beaufort__scale {
+  position: relative;
+  order: 9;
+  margin-top: auto;
+  padding-top: clamp(16px, 2.4vh, 28px);
+}
+.beaufort__scale-l {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.beaufort__scale-l span {
+  color: var(--fg-muted);
+}
+.beaufort__bars {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  align-items: end;
+  height: 84px;
+}
+.beaufort__bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+}
+.beaufort__bar i {
+  width: 1px;
+  height: calc(6px + var(--k) * 52px);
+  background: var(--line-strong);
+  transition: background-color 0.35s var(--ease-out);
+}
+.beaufort__bar b {
+  position: relative;
+  margin-top: 9px;
+  font: 500 10.5px/1 var(--mono);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+  transition: color 0.35s var(--ease-out);
+}
+.beaufort__bar.is-on i {
+  background: var(--fg);
+}
+.beaufort__bar.is-now b {
+  color: var(--fg);
+}
+/* the cover's force wears a small rust mark */
+.beaufort__bar.is-cover b::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--rust);
+}
+.beaufort__marker {
+  position: absolute;
+  top: 6px;
+  bottom: 21px;
+  left: calc((var(--f, 4) + 0.5) / 13 * 100%);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.beaufort__marker::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+}
+.beaufort__input {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 84px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  touch-action: pan-y;
+}
+.beaufort__input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--thumb, 24px);
+  height: 84px;
+}
+.beaufort__input::-moz-range-thumb {
+  width: var(--thumb, 24px);
+  height: 84px;
+  border: 0;
+}
+/* the ring takes in the cover's dot under the 4, rather than cutting through it */
+.beaufort__scale:has(.beaufort__input:focus-visible) .beaufort__bars::after {
+  content: "";
+  position: absolute;
+  inset: -8px -8px -16px;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+/* ── the whole scale: a printed table ── */
+.beaufort__whole {
+  margin-top: clamp(96px, 11vw, 176px);
+}
+.beaufort__whole-head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--bf-gap);
+  align-items: end;
+  padding-bottom: clamp(28px, 3vw, 44px);
+}
+.beaufort__whole-head .title-s {
+  grid-column: 1 / span 5;
+}
+.beaufort__whole-note {
+  grid-column: 7 / -1;
+  max-width: 46em;
+}
+.beaufort__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  border-top: 1px solid var(--fg);
+}
+.beaufort__table thead th {
+  padding: 14px 20px 14px 0;
+  border-bottom: 1px solid var(--line-strong);
+  font: 500 10.5px/1.3 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: left;
+  vertical-align: bottom;
+  color: var(--fg-muted);
+}
+.beaufort__table thead th span {
+  letter-spacing: 0.06em;
+  text-transform: none;
+}
+.beaufort__table thead th:nth-child(1) { width: 150px; }
+.beaufort__table thead th:nth-child(2) { width: 17%; }
+.beaufort__table thead th:nth-child(3) { width: 9%; }
+.beaufort__table thead th:nth-child(4) { width: 9%; }
+.beaufort__table tbody tr {
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(var(--bg-2), var(--bg-2)) 0 0 / 0% 100% no-repeat;
+  transition: background-size 0.7s var(--ease-out);
+}
+@media (hover: hover) {
+  .beaufort__table tbody tr:hover {
+    background-size: 100% 100%;
+  }
+}
+.beaufort__table tbody :is(th, td) {
+  padding: 22px 20px 22px 0;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.beaufort__table tbody th {
+  padding-left: 4px;
+}
+.beaufort__tfw {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.beaufort__tf {
+  min-width: 1.15em;
+  font-family: var(--serif);
+  font-size: 46px;
+  line-height: 0.78;
+  letter-spacing: -0.04em;
+  color: var(--fg);
+}
+button.beaufort__tf {
+  position: relative;
+  text-align: left;
+}
+button.beaufort__tf::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0.12em;
+  bottom: -8px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.5s var(--ease-out);
+}
+@media (hover: hover) {
+  button.beaufort__tf:hover::after {
+    transform: none;
+  }
+}
+.beaufort__table .beaufort__barb {
+  width: 54px;
+  margin-top: 2px;
+  color: var(--fg-soft);
+}
+.beaufort__tname {
+  font-family: var(--serif);
+  font-size: 21px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.beaufort__tcover {
+  display: table;
+  margin-top: 10px;
+}
+td.beaufort__tnum,
+th.beaufort__tnum {
+  font: 500 13px/1.5 var(--mono);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+th.beaufort__tnum {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--fg-muted);
+}
+.beaufort__tland {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--fg-soft);
+}
+.beaufort__tland .beaufort__sea {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.beaufort__tfield {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 17.5px;
+  line-height: 1.42;
+  color: var(--fg);
+}
+.beaufort__table tr.is-cover th .beaufort__tf {
+  color: var(--accent);
+}
+.beaufort__sign {
+  max-width: 44em;
+  margin-top: 28px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.beaufort__sign span {
+  color: var(--fg);
+}
+
+/* ── narrower desks ── */
+@media (max-width: 1200px) and (min-width: 1000px) {
+  .beaufort__table tbody :is(th, td) {
+    padding-right: 14px;
+  }
+  .beaufort__table thead th:nth-child(1) { width: 128px; }
+  .beaufort__table .beaufort__barb { width: 44px; }
+}
+
+/* ── the desktop's pinned figure ── */
+@media (min-width: 1000px) {
+  .beaufort__stage {
+    height: 100vh;
+    height: 100svh;
+    padding-top: calc(var(--header-h) + clamp(14px, 3.4vh, 40px));
+    padding-bottom: clamp(18px, 3.6vh, 40px);
+  }
+}
+/* a short desk (a laptop): the readout tightens so the scale stays on the page */
+@media (min-width: 1000px) and (max-height: 820px) {
+  .beaufort__num {
+    font-size: clamp(112px, 18vh, 200px);
+  }
+  .beaufort__name {
+    font-size: clamp(28px, 4.4vh, 40px);
+  }
+  .beaufort__dl {
+    margin-top: 16px;
+    padding-top: 12px;
+    gap: 12px;
+  }
+  .beaufort__dl-land dd {
+    font-size: 15px;
+    line-height: 1.42;
+  }
+  .beaufort__dl-field dd {
+    font-size: 18px;
+    line-height: 1.32;
+  }
+  .beaufort__look {
+    margin-top: 14px;
+    padding-top: 10px;
+    font-size: 13px;
+  }
+  .beaufort__note {
+    font-size: 12.5px;
+  }
+  .beaufort__bars,
+  .beaufort__input {
+    height: 68px;
+  }
+  .beaufort__bar i {
+    height: calc(5px + var(--k) * 40px);
+  }
+}
+@media (min-width: 1000px) and (max-height: 700px) {
+  .beaufort__look,
+  .beaufort__note {
+    display: none !important;
+  }
+}
+
+/* ── tablets and phones: no pin; the figure in the flow, the readout round it ── */
+@media (max-width: 999.98px) {
+  .beaufort__open {
+    row-gap: 36px;
+  }
+  .beaufort__dek {
+    grid-column: 1 / span 5;
+  }
+  .beaufort__stand {
+    grid-column: 7 / -1;
+  }
+  .beaufort__how {
+    grid-column: 1 / span 5;
+  }
+  .beaufort__stage {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "force name"
+      "force speeds"
+      "fig fig"
+      "scale scale"
+      "dl dl"
+      "look look"
+      "note note";
+    column-gap: 22px;
+    align-items: end;
+  }
+  .beaufort__read,
+  .beaufort__force {
+    display: contents;
+  }
+  .beaufort__label {
+    display: none;
+  }
+  .beaufort__num {
+    grid-area: force;
+    font-size: clamp(112px, 24vw, 180px);
+    margin-bottom: 4px;
+  }
+  .beaufort__plot {
+    display: none;
+  }
+  .beaufort__name {
+    grid-area: name;
+    align-self: end;
+    font-size: clamp(30px, 6vw, 46px);
+  }
+  .beaufort__speeds {
+    grid-area: speeds;
+    align-self: start;
+    margin-top: 10px;
+    margin-bottom: 18px;
+  }
+  .beaufort__fig {
+    grid-area: fig;
+    margin-top: 22px;
+  }
+  .beaufort__plate {
+    flex: none;
+    aspect-ratio: 4 / 3;
+  }
+  .beaufort__scale {
+    grid-area: scale;
+    margin-top: 0;
+    padding-top: 28px;
+  }
+  .beaufort__dl {
+    grid-area: dl;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--bf-gap);
+    margin-top: 28px;
+  }
+  .beaufort__look {
+    grid-area: look;
+  }
+  .beaufort__note {
+    grid-area: note;
+  }
+  .beaufort__table thead th:nth-child(1) { width: 112px; }
+  .beaufort__table .beaufort__barb { width: 38px; }
+  .beaufort__tf { font-size: 38px; }
+  .beaufort__table tbody :is(th, td) { padding-right: 12px; }
+  .beaufort__whole-head .title-s { grid-column: 1 / -1; }
+  .beaufort__whole-note { grid-column: 1 / span 10; margin-top: 16px; }
+}
+
+/* a tablet has room beside the name for the plotted barb (and the cover's tape) */
+@media (min-width: 721px) and (max-width: 999.98px) {
+  .beaufort__stage {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "force name plot"
+      "force speeds plot"
+      "fig fig fig"
+      "scale scale scale"
+      "dl dl dl"
+      "look look look"
+      "note note note";
+  }
+  .beaufort__plot {
+    display: grid;
+    grid-area: plot;
+    justify-items: end;
+    align-self: end;
+    padding-bottom: 22px;
+  }
+  .beaufort__plot-barb {
+    width: 84px;
+  }
+  .beaufort__cover {
+    translate: 8px 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .beaufort__dek,
+  .beaufort__stand,
+  .beaufort__how {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .beaufort__plate {
+    aspect-ratio: 1 / 1;
+  }
+  .beaufort__cap {
+    grid-template-columns: auto 1fr;
+    row-gap: 6px;
+  }
+  .beaufort__anemo {
+    grid-column: 1 / -1;
+  }
+  .beaufort__dl {
+    grid-template-columns: 1fr;
+  }
+  .beaufort__whole-note { grid-column: 1 / -1; }
+
+  /* the table: one block per force, the number in the margin, labels set small */
+  .beaufort__table,
+  .beaufort__table tbody {
+    display: block;
+  }
+  .beaufort__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .beaufort__table tbody tr {
+    display: grid;
+    grid-template-columns: 64px auto auto 1fr;
+    grid-template-areas:
+      "f name name name"
+      "f kn kmh ."
+      "f land land land"
+      "f field field field";
+    column-gap: 0;
+    padding: 22px 0 24px;
+  }
+  .beaufort__table tbody :is(th, td) {
+    display: block;
+    padding: 0;
+  }
+  .beaufort__table tbody th {
+    grid-area: f;
+    padding-left: 0;
+  }
+  .beaufort__tfw {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .beaufort__tf { font-size: 40px; }
+  .beaufort__table .beaufort__barb { width: 40px; }
+  .beaufort__tname { grid-area: name; font-size: 22px; }
+  .beaufort__tcover { display: inline-block; margin: 0 0 0 10px; vertical-align: 3px; }
+  td.beaufort__tnum { margin-top: 12px; }
+  td.beaufort__tnum[data-kn] { grid-area: kn; margin-right: 28px; }
+  td.beaufort__tnum[data-kmh] { grid-area: kmh; }
+  .beaufort__tland::before,
+  .beaufort__tfield::before,
+  td.beaufort__tnum::before {
+    display: block;
+    margin-bottom: 4px;
+    font: normal 500 10px/1.3 var(--mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+  td.beaufort__tnum[data-kn]::before { content: "Knots"; }
+  td.beaufort__tnum[data-kmh]::before { content: "km/h"; text-transform: none; }
+  .beaufort__tland { grid-area: land; margin-top: 14px; }
+  .beaufort__tfield { grid-area: field; margin-top: 10px; }
+  .beaufort__tland::before { content: "On land · Met Office"; }
+  .beaufort__tfield::before { content: "In our field"; }
+}
+
+@media (max-width: 420px) {
+  .beaufort__stage {
+    column-gap: 16px;
+  }
+  .beaufort__num {
+    font-size: 104px;
+  }
+  .beaufort__name {
+    font-size: 28px;
+  }
+  .beaufort__speeds {
+    font-size: 11.5px;
+    letter-spacing: 0.05em;
+  }
+  .beaufort__speeds i {
+    margin: 0 7px;
+  }
+  .beaufort__bar b {
+    font-size: 9.5px;
+  }
+}
+
+/* ── 50-clouds.css ── */
+/* p. 030 — A cloud atlas for the impatient. A feature opener (title, dek, byline, a standfirst in two columns, Howard's
+   Latin in the margin), then the ten plates. On a desktop they are pinned and climb past from the ground to 13 km, an
+   altitude rail rolling beside them and the slate deepening to a colder blue as you go; on a phone they are a row to
+   swipe; under reduced motion (and without scripts on a desktop) they lie on the page as an atlas, two to a row.
+   Each plate is a window onto one WebGL canvas behind the cards; its painted gradient stays if there is none. */
+
+.clouds {
+  --cl-deep: #121c30;           /* the sky at 13 km: the slate gone cold */
+  --cl-gap: clamp(16px, 2.2vw, 40px);
+  --cl-card: min(82vw, 380px);
+  --cl-cell: 34px;
+  isolation: isolate;
+  padding-bottom: clamp(88px, 10vw, 160px);
+}
+/* the deeper sky, laid over the slate as you climb (clouds.js sets its opacity) */
+.clouds__sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--cl-deep), #17233a 70%, #1b2a40);
+  opacity: 0;
+}
+
+/* ── the opener ── */
+.clouds__open {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(16px, 2vw, 32px);
+  row-gap: clamp(36px, 4.4vw, 64px);
+  align-items: start;
+}
+.clouds__head {
+  grid-column: 1 / -1;
+}
+.clouds__head .eyebrow {
+  margin-bottom: clamp(20px, 2.4vw, 36px);
+}
+.clouds__title {
+  max-width: 9.5em;
+}
+.clouds__dek {
+  grid-column: 1 / span 4;
+  display: grid;
+  gap: 28px;
+}
+.clouds__dek .lede {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(22px, 2vw, 30px);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.clouds__by {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 16px;
+  row-gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--fg);
+}
+.clouds__by span {
+  font: 500 10.5px/1.9 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.clouds__stand {
+  grid-column: 6 / -1;
+  grid-row: 2 / span 2;
+  columns: 2;
+  column-gap: clamp(24px, 3vw, 48px);
+  column-rule: 1px solid var(--line);
+}
+.clouds__stand p {
+  break-inside: avoid-column;
+}
+.clouds__stand .dropcap::first-letter {
+  font-size: 5.1em;
+  padding-right: 0.08em;
+}
+/* Howard's Latin, in the margin under the dek: a short glossary set as a specimen */
+.clouds__latin {
+  grid-column: 1 / span 4;
+  align-self: end;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.clouds__latin-t {
+  margin-bottom: 14px;
+  font: 500 10.5px/1.3 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.clouds__latin dl {
+  display: grid;
+  gap: 7px;
+}
+.clouds__latin dl > div {
+  display: grid;
+  grid-template-columns: 6.2em 1fr;
+  align-items: baseline;
+  gap: 12px;
+}
+.clouds__latin dt {
+  font: italic 400 21px/1.15 var(--serif);
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.clouds__latin dd {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--fg-muted);
+}
+@media (max-width: 1100px) {
+  .clouds__stand {
+    columns: 1;
+  }
+}
+@media (max-width: 900px) {
+  .clouds__dek,
+  .clouds__stand,
+  .clouds__latin {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .clouds__dek {
+    max-width: 34em;
+  }
+  .clouds__stand {
+    max-width: 36em;
+  }
+  .clouds__latin {
+    max-width: 30em;
+  }
+}
+
+/* ── the plates: the stage ── */
+.clouds__pin {
+  margin-top: clamp(64px, 8vw, 128px);
+}
+.clouds__stage {
+  position: relative;
+}
+.clouds__bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  max-width: calc(var(--container) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: max(var(--gutter), var(--safe-l) + 12px) max(var(--gutter), var(--safe-r) + 12px);
+}
+.clouds__bar-t {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.clouds__bar-no {
+  margin-right: 12px;
+  font: 500 10.5px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.clouds__hint {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg-muted);
+  transition: opacity 0.6s var(--ease-out), translate 0.8s var(--ease-out);
+}
+.clouds__hint i {
+  position: relative;
+  width: 34px;
+  height: 1px;
+  overflow: hidden;
+  background: var(--line-strong);
+}
+/* a breath of wind along the line, left to right */
+.clouds__hint i::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: var(--fg);
+  animation: clouds-hint 2.6s var(--ease-in-out) infinite;
+}
+@keyframes clouds-hint {
+  0% { transform: translateX(-100%); }
+  70%, 100% { transform: translateX(240%); }
+}
+.clouds__hint-touch {
+  display: none;
+}
+@media (hover: none) {
+  .clouds__hint-fine {
+    display: none;
+  }
+  .clouds__hint-touch {
+    display: inline;
+  }
+}
+.js:not(.is-calm) .clouds__hint {
+  display: inline-flex;
+}
+.clouds.is-moved .clouds__hint {
+  opacity: 0;
+  translate: 12px 0;
+}
+
+/* the view: a window the plates pass through; the canvas lies behind the cards */
+.clouds__view {
+  position: relative;
+  margin-top: 20px;
+  outline-offset: -2px;
+}
+.clouds__gl {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  display: none;
+  max-width: none;
+  pointer-events: none;
+}
+.clouds.is-live .clouds__gl {
+  display: block;
+}
+.clouds__track {
+  position: relative;
+  z-index: 1;
+}
+.clouds__list {
+  display: contents;
+}
+
+/* ── a card: the plate, then its words ── */
+.clouds__card {
+  position: relative;
+  flex: none;
+  min-width: 0;
+}
+.clouds__art {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.clouds__plate {
+  position: relative;
+  flex: none;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  container-type: size;
+  background: var(--pl, linear-gradient(180deg, #4a5560, #8a8a86 78%, #1a1d18 78.5%, #0d0f0c));
+  box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.08);
+}
+/* the canvas draws here: the painted plate steps aside (it comes back if WebGL is lost) */
+.clouds.is-gl .clouds__plate {
+  background: transparent;
+}
+/* each plate's own painting, for when there is no WebGL: the same sky, in a few stops */
+.clouds__card[data-genus="0"] { --pl: linear-gradient(180deg, #4f565c 0%, #6f7579 55%, #8b8c89 61%, #5a605f 72%, #121510 80%); }
+.clouds__card[data-genus="1"] { --pl: radial-gradient(closest-side, rgb(112 116 123 / 0.95), rgb(112 116 123 / 0)) 0 4% / 30% 24% repeat-x, radial-gradient(closest-side, rgb(128 130 134 / 0.9), rgb(128 130 134 / 0)) 15% 30% / 23% 16% repeat-x, radial-gradient(closest-side, rgb(146 144 142 / 0.85), rgb(146 144 142 / 0)) 4% 50% / 16% 10% repeat-x, radial-gradient(closest-side, rgb(164 158 150 / 0.8), rgb(164 158 150 / 0)) 9% 64% / 10% 6% repeat-x, linear-gradient(180deg, #6d7c8c, #c7b8a2 80%, #15170f 82%); }
+.clouds__card[data-genus="2"] { --pl: radial-gradient(closest-side, #f3ebdf 80%, rgb(243 235 223 / 0)) 50% 36% / 22% 30% no-repeat, radial-gradient(closest-side, #ebe2d5 80%, rgb(235 226 213 / 0)) 37% 50% / 18% 24% no-repeat, radial-gradient(closest-side, #d9d1c6 80%, rgb(217 209 198 / 0)) 64% 50% / 18% 22% no-repeat, radial-gradient(closest-side, #c3bdb6 80%, rgb(195 189 182 / 0)) 51% 59% / 40% 8% no-repeat, linear-gradient(180deg, #567191, #d3b693 82%, #15170f 84%); }
+.clouds__card[data-genus="3"] { --pl: radial-gradient(closest-side, #dcc6a8 70%, rgb(220 198 168 / 0)) 68% 11% / 78% 12% no-repeat, radial-gradient(closest-side, #b4a089, #575c65 72%, rgb(87 92 101 / 0)) 30% 52% / 34% 64% no-repeat, linear-gradient(180deg, #3a4452, #b98d62 82%, #15170f 84%); }
+.clouds__card[data-genus="4"] { --pl: linear-gradient(180deg, #2e3237 0%, #3d4146 52%, #6d7276 56%, #5d6266 82%, #1a1d1a 86%); }
+.clouds__card[data-genus="5"] { --pl: radial-gradient(14% 18% at 36% 40%, #f2eee2, #a8afb6 60%, transparent 75%), linear-gradient(180deg, #66717d, #9ea4a8 92%, #1a1d18 94%); }
+.clouds__card[data-genus="6"] { --pl: radial-gradient(closest-side at 42% 45%, #efe3d2, rgb(178 172 168 / 0.9) 62%, rgb(178 172 168 / 0)) 0 8% / 14% 12% repeat-x, radial-gradient(closest-side at 42% 45%, #eadfce, rgb(178 172 168 / 0.9) 62%, rgb(178 172 168 / 0)) 6% 30% / 11% 9% repeat-x, radial-gradient(closest-side at 42% 45%, #e2d6c6, rgb(178 172 168 / 0.85) 62%, rgb(178 172 168 / 0)) 2% 48% / 8% 6% repeat-x, radial-gradient(closest-side at 42% 45%, #dccfbf, rgb(178 172 168 / 0.8) 62%, rgb(178 172 168 / 0)) 5% 62% / 6% 4% repeat-x, linear-gradient(180deg, #4e6d91, #cdb7a0 92%, #15170f 94%); }
+.clouds__card[data-genus="7"] { --pl: radial-gradient(circle at 50% 52%, #fffaf0 0 3%, #c7d0da 7%, transparent 26.5%, rgb(255 255 255 / 0.35) 27.5%, transparent 32%), linear-gradient(180deg, #4b6c95, #a7b3bf); }
+.clouds__card[data-genus="8"] { --pl: repeating-linear-gradient(170deg, rgb(255 255 255 / 0.18) 0 3px, transparent 3px 9px), linear-gradient(180deg, #3d5f92, #b8b8b4); }
+.clouds__card[data-genus="9"] { --pl: linear-gradient(172deg, transparent 30%, rgb(255 255 255 / 0.4) 32%, transparent 36%), linear-gradient(176deg, transparent 58%, rgb(255 255 255 / 0.3) 60%, transparent 63%), linear-gradient(180deg, #284a80, #a3afbd); }
+
+.clouds__plno {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  font-size: 10px;
+}
+
+/* a callout on the plate: a dot on the feature, a hairline out to its name. It draws itself on the plate in front of
+   you (and on any plate under the pointer); at rest everywhere under reduced motion */
+.clouds__call {
+  --len: 60px;
+  --a: 0deg;
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  z-index: 2;
+  width: 0;
+  height: 0;
+  color: #fff;
+  pointer-events: none;
+}
+.clouds__call::before {
+  content: "";
+  position: absolute;
+  left: -3.5px;
+  top: -3.5px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgb(10 14 18 / 0.18);
+  transition: scale 0.6s var(--ease-out), opacity 0.4s var(--ease-out);
+}
+.clouds__call i {
+  position: absolute;
+  left: 0;
+  top: -0.5px;
+  width: var(--len);
+  height: 1px;
+  background: currentColor;
+  opacity: 0.9;
+  transform-origin: 0 50%;
+  rotate: var(--a);
+  transition: scale 0.9s var(--ease-out) 0.15s;
+}
+.clouds__call b {
+  position: absolute;
+  left: calc(cos(var(--a)) * (var(--len) + 6px));
+  top: calc(sin(var(--a)) * (var(--len) + 6px));
+  translate: var(--tx, 0) -50%;
+  font: 500 10px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 1px 10px rgb(10 14 18 / 0.75), 0 0 2px rgb(10 14 18 / 0.5);
+  transition: opacity 0.6s var(--ease-out) 0.55s, clip-path 0.8s var(--ease-out) 0.5s;
+  clip-path: inset(0 0 0 0);
+}
+/* a leader that runs left puts its label to the left of its end */
+.clouds__call[style*="--a: 1"],
+.clouds__call[style*="--a: -1"] {
+  --tx: -100%;
+}
+/* the Cu plate: one dashed level right across, where every base sits */
+.clouds__call--level {
+  left: 0;
+  right: 0;
+  width: auto;
+}
+.clouds__call--level::before {
+  display: none;
+}
+.clouds__call--level i {
+  width: 100%;
+  rotate: none;
+  opacity: 0.75;
+  background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 9px);
+}
+.clouds__call--level b {
+  left: auto;
+  right: 12px;
+  top: 12px;
+  translate: none;
+}
+/* the Cs plate: a radius from the sun to the ring (the shader draws the ring 26.8% of the plate's width out) */
+.clouds__call--halo i {
+  width: 26.8cqw;
+  rotate: -38deg;
+  opacity: 0.85;
+  background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px);
+}
+.clouds__call--halo b {
+  left: calc(cos(-38deg) * 26.8cqw + 8px);
+  top: calc(sin(-38deg) * 26.8cqw - 4px);
+  translate: 0 -50%;
+  font: italic 400 22px/1 var(--serif);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.js:not(.is-calm) .clouds__card:not(.is-on):not(:hover) .clouds__call::before {
+  scale: 0;
+  opacity: 0;
+}
+.js:not(.is-calm) .clouds__card:not(.is-on):not(:hover) .clouds__call i {
+  scale: 0 1;
+  transition-delay: 0s;
+  transition-duration: 0.4s;
+}
+.js:not(.is-calm) .clouds__card:not(.is-on):not(:hover) .clouds__call b {
+  opacity: 0;
+  clip-path: inset(0 100% 0 0);
+  transition-delay: 0s;
+  transition-duration: 0.3s;
+}
+
+/* the words */
+.clouds__txt {
+  display: flex;
+  flex-direction: column;
+  padding-top: 18px;
+}
+.clouds__nm {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.clouds__name {
+  min-width: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(32px, 2.9vw, 44px);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+/* the symbol, as an element's in a table: its number in the corner */
+.clouds__sym {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -2px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font: 400 21px/1 var(--serif);
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.clouds__sym-n {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  font: 500 8.5px/1 var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+}
+.clouds__from {
+  margin-top: 8px;
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--fg-soft);
+}
+.clouds__from i {
+  font-style: italic;
+  color: var(--fg);
+}
+.clouds__lvl {
+  margin-top: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  font: 500 10.5px/1.5 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.clouds__lvl span {
+  margin-right: 6px;
+  color: var(--fg);
+}
+.clouds__dl {
+  display: grid;
+  gap: 11px;
+  margin-top: 14px;
+}
+.clouds__dl > div {
+  display: grid;
+  grid-template-columns: 6.8em 1fr;
+  column-gap: 14px;
+  align-items: baseline;
+}
+.clouds__dl dt {
+  font: 500 9.5px/1.5 var(--mono);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.clouds__dl dd {
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--fg-soft);
+}
+/* the kettle test is the line to remember */
+.clouds__kt dd {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.32;
+  color: var(--fg);
+}
+
+/* ── the end of the climb ── */
+.clouds__end {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 18px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line-strong);
+}
+.clouds__end-km {
+  padding-top: 18px;
+  font: 400 clamp(56px, 6vw, 96px)/0.9 var(--serif);
+  letter-spacing: -0.035em;
+  color: var(--fg);
+}
+.clouds__end-t {
+  max-width: 24em;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--fg-soft);
+}
+
+/* ── the index: the ten symbols, grouped by level ── */
+.clouds__index {
+  position: relative;
+  display: grid;
+  justify-content: start;
+  row-gap: 8px;
+}
+.clouds__groups {
+  display: flex;
+  gap: 10px;
+}
+.clouds__groups span {
+  width: calc(var(--n) * var(--cl-cell) + (var(--n) - 1) * 4px);
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line-strong);
+  font: 500 9.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.clouds__cells {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+}
+.clouds__cells li:nth-child(5),
+.clouds__cells li:nth-child(8) {
+  margin-left: 6px;
+}
+.clouds__cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cl-cell);
+  height: calc(var(--cl-cell) + 6px);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--fg);
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+.clouds__cell-s {
+  font: 400 17px/1 var(--serif);
+}
+.clouds__cell-n {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  font: 500 8px/1 var(--mono);
+  color: var(--fg-muted);
+  transition: color var(--dur) var(--ease-out);
+}
+@media (hover: hover) {
+  .clouds__cell:hover {
+    background: rgb(244 242 236 / 0.08);
+    box-shadow: inset 0 0 0 1px var(--fg-muted);
+  }
+}
+.clouds__cell[aria-current="true"] {
+  background: var(--fg);
+  color: var(--storm);
+  box-shadow: inset 0 0 0 1px var(--fg), inset 0 -3px 0 var(--accent);
+}
+.clouds__cell[aria-current="true"] .clouds__cell-n {
+  color: var(--storm-2);
+}
+.clouds__prog {
+  display: none;
+  position: relative;
+  height: 1px;
+  background: var(--line);
+}
+.clouds__prog i {
+  position: absolute;
+  inset: 0;
+  background: var(--fg-muted);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+
+/* ── the altitude rail (only where the plates move; aria-hidden: the cards carry the facts) ── */
+.clouds__rail {
+  display: none;
+  font: 500 10px/1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.clouds__rail-t {
+  color: var(--fg);
+}
+.clouds__gauge {
+  position: relative;
+}
+.clouds__read {
+  display: grid;
+  gap: 6px;
+  white-space: nowrap;
+}
+.clouds__km {
+  display: flex;
+  align-items: baseline;
+  font: 400 44px/1 var(--serif);
+  letter-spacing: -0.03em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* an odometer: each digit a reel, the tenths always turning, the units only as the tenths pass nine */
+.clouds__reel {
+  display: inline-flex;
+  flex-direction: column;
+  height: 1em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+}
+.clouds__reel > span {
+  display: block;
+  height: 1em;
+  line-height: 1;
+  text-align: center;
+  transform: translateY(calc(var(--r, 0) * -1em));
+}
+.clouds__reel--tens > span {
+  min-width: 0.5em;
+}
+.clouds__pt {
+  margin: 0 0.01em;
+}
+.clouds__unit {
+  margin-left: 6px;
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.clouds__isa {
+  display: flex;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.clouds__kettle {
+  font-variant-numeric: tabular-nums;
+}
+.clouds__kettle b {
+  font-weight: 500;
+  color: var(--accent);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   Below 1000px (and on any page without the pin): a row of plates to swipe, snapping to each */
+@media (max-width: 999.98px) {
+  .clouds__view {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: max(var(--gutter), var(--safe-l) + 12px);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .clouds__view::-webkit-scrollbar {
+    display: none;
+  }
+  .clouds__track {
+    display: flex;
+    gap: 16px;
+    width: max-content;
+    padding-inline: max(var(--gutter), var(--safe-l) + 12px) max(var(--gutter), var(--safe-r) + 12px);
+  }
+  .clouds__card {
+    width: var(--cl-card);
+    scroll-snap-align: start;
+  }
+  .clouds__end {
+    width: min(72vw, 300px);
+    scroll-snap-align: start;
+  }
+  .clouds__index {
+    width: 100%;
+    max-width: calc(var(--container) + var(--gutter) * 2);
+    margin: 28px auto 0;
+    padding-inline: max(var(--gutter), var(--safe-l) + 12px) max(var(--gutter), var(--safe-r) + 12px);
+  }
+  /* the rail, laid on its side above the row */
+  .js:not(.is-calm) .clouds__rail {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 16px;
+    width: 100%;
+    max-width: calc(var(--container) + var(--gutter) * 2);
+    margin: 22px auto 0;
+    padding-inline: max(var(--gutter), var(--safe-l) + 12px) max(var(--gutter), var(--safe-r) + 12px);
+  }
+  .clouds__rail-t {
+    display: none;
+  }
+  .clouds__gauge {
+    display: contents;
+  }
+  .clouds__lv {
+    display: none;
+  }
+  /* the kilometres under the scale, and the current genus's band of sky along it */
+  .clouds__tk {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    margin: 7px 0 0 calc(var(--k) / 13 * 100%);
+    translate: -50% 0;
+    font: 500 9px/1 var(--mono);
+    letter-spacing: 0.08em;
+    color: var(--fg-muted);
+    white-space: nowrap;
+  }
+  .clouds__tk:nth-child(5) {
+    translate: 0 0;
+  }
+  .clouds__tk:nth-child(9) {
+    translate: -100% 0;
+  }
+  .clouds__band {
+    position: relative;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    justify-self: start;
+    width: calc((var(--hi) - var(--lo)) / 13 * 100%);
+    height: 3px;
+    margin-left: calc(var(--lo) / 13 * 100%);
+    background: var(--fg);
+    transition: margin-left 0.6s var(--ease-out), width 0.6s var(--ease-out);
+  }
+  .clouds__band i {
+    position: absolute;
+    top: 0;
+    left: calc(var(--ext-lo, 0) * 100%);
+    width: calc(var(--ext-h, 0) * 100%);
+    height: 3px;
+    background: repeating-linear-gradient(90deg, var(--fg) 0 3px, transparent 3px 6px);
+  }
+  .clouds__scale {
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+    height: 7px;
+    background: linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px) 0 0 / calc(100% / 13) 100% repeat-x;
+    box-shadow: inset 0 -1px 0 var(--line-strong);
+  }
+  .clouds__mark {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .clouds__read {
+    grid-auto-flow: column;
+    align-items: baseline;
+    gap: 14px;
+  }
+  .clouds__km {
+    font-size: 30px;
+  }
+  .clouds__isa,
+  .clouds__kettle {
+    display: none;
+  }
+  /* the climb along the scale: a short tick that travels with the row */
+  .clouds__scale::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 2px;
+    height: 13px;
+    background: var(--accent);
+    transform: translateX(var(--mx, 0px));
+  }
+}
+@media (max-width: 560px) {
+  .clouds {
+    --cl-cell: 28px;
+  }
+  .clouds__cell-n {
+    display: none;
+  }
+  .clouds__cell-s {
+    font-size: 15px;
+  }
+  .clouds__groups,
+  .clouds__cells {
+    gap: 3px;
+  }
+  .clouds__groups {
+    gap: 8px;
+  }
+  .clouds__groups span {
+    width: calc(var(--n) * var(--cl-cell) + (var(--n) - 1) * 3px);
+  }
+  .clouds__cells li:nth-child(5),
+  .clouds__cells li:nth-child(8) {
+    margin-left: 5px;
+  }
+  .clouds__bar {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .clouds__name {
+    font-size: 32px;
+  }
+  /* a phone's column is too narrow for two: each label stands over its line */
+  .clouds__dl {
+    gap: 12px;
+  }
+  .clouds__dl > div {
+    grid-template-columns: 1fr;
+    row-gap: 3px;
+  }
+}
+@media (max-width: 380px) {
+  .clouds {
+    --cl-cell: 27px;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   1000px and up, at rest (reduced motion, or no scripts): the atlas laid flat, two plates to a row */
+@media (min-width: 1000px) {
+  .clouds:not(.is-journey) .clouds__track {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(28px, 3vw, 56px);
+    row-gap: clamp(40px, 4vw, 64px);
+    width: 100%;
+    max-width: calc(var(--container) + var(--gutter) * 2);
+    margin-inline: auto;
+    padding-inline: max(var(--gutter), var(--safe-l) + 12px) max(var(--gutter), var(--safe-r) + 12px);
+  }
+  .clouds:not(.is-journey) .clouds__art {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+    column-gap: clamp(20px, 2vw, 32px);
+    align-items: start;
+  }
+  .clouds:not(.is-journey) .clouds__name {
+    font-size: clamp(26px, 2.5vw - 2px, 40px);
+  }
+  .clouds:not(.is-journey) .clouds__plate {
+    aspect-ratio: 4 / 5;
+  }
+  .clouds:not(.is-journey) .clouds__txt {
+    padding-top: 0;
+  }
+  .clouds:not(.is-journey) .clouds__end {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    column-gap: 40px;
+  }
+  .clouds:not(.is-journey) .clouds__index {
+    display: none;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   The climb (clouds.js, 1000px and up with room to stand in): pinned; the plates pass from right to left */
+.clouds.is-journey {
+  --cl-top: calc(var(--header-h) + 64px);
+  --cl-bot: clamp(112px, 15vh, 140px);
+  --cl-rail: clamp(196px, 15.5vw, 230px);
+  /* the page's left edge, as the opener's (percentages: of the stage, the full width, wherever this is used) */
+  --cl-edge: max(var(--gutter), var(--safe-l) + 12px, (100% - var(--container)) / 2);
+  --cl-slot: calc(var(--cl-edge) + var(--cl-rail) + 36px);
+  --cl-card: clamp(340px, min(30vw, 60vh), 540px);
+  --cl-cell: 40px;
+}
+.clouds.is-journey .clouds__pin {
+  height: 100vh;
+  height: 100svh;
+}
+.clouds.is-journey .clouds__stage {
+  height: 100%;
+}
+.clouds.is-journey .clouds__bar {
+  position: absolute;
+  top: calc(var(--header-h) + 22px);
+  left: 0;
+  right: 0;
+  max-width: none;
+  padding-inline: var(--cl-edge);
+}
+.clouds.is-journey .clouds__view {
+  position: absolute;
+  top: var(--cl-top);
+  bottom: var(--cl-bot);
+  left: 0;
+  right: 0;
+  margin: 0;
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  /* the plates fade as they pass under the rail */
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 34px), #000 calc(var(--cl-slot) - 2px));
+  mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 34px), #000 calc(var(--cl-slot) - 2px));
+}
+.clouds.is-journey .clouds__track {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  gap: var(--cl-gap);
+  padding-left: var(--cl-slot);
+  padding-right: 20vw;
+  will-change: transform;
+}
+.clouds.is-journey .clouds__card {
+  width: var(--cl-card);
+  height: 100%;
+}
+.clouds.is-journey .clouds__plate {
+  flex: 1 1 auto;
+  min-height: 150px;
+  aspect-ratio: auto;
+}
+/* every plate the same height: the text blocks all take the tallest one's room (clouds.js measures it) */
+.clouds.is-journey .clouds__txt {
+  flex: none;
+  height: var(--cl-txt, auto);
+}
+.clouds.is-journey .clouds__end {
+  width: calc(var(--cl-card) * 0.8);
+  height: 100%;
+}
+/* focus on the climb: the ring goes round the plate in front, since the window's own edges are masked away */
+.clouds.is-journey .clouds__view:focus-visible {
+  outline: none;
+}
+.clouds.is-journey .clouds__view:focus-visible .clouds__card.is-on .clouds__plate {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.clouds.is-dragging .clouds__view {
+  cursor: grabbing;
+}
+/* the rail stands in the left margin, the height of the plates */
+.clouds.is-journey .clouds__rail {
+  position: absolute;
+  z-index: 2;
+  top: var(--cl-top);
+  bottom: var(--cl-bot);
+  left: var(--cl-edge);
+  width: var(--cl-rail);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  row-gap: 18px;
+}
+.clouds.is-journey .clouds__gauge {
+  --rail-x: 64px;
+  height: 100%;
+}
+/* the scale: a hairline with a tick at every kilometre */
+.clouds.is-journey .clouds__scale {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--rail-x);
+  width: 7px;
+  background: linear-gradient(0deg, var(--line-strong) 0 1px, transparent 1px) 0 100% / 100% calc(100% / 13) repeat-y;
+  box-shadow: inset 1px 0 0 var(--line-strong);
+}
+.clouds.is-journey .clouds__tk {
+  position: absolute;
+  left: calc(var(--rail-x) - 24px);
+  bottom: calc(var(--k) / 13 * 100%);
+  translate: -100% 50%;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* the three levels, bracketed (the middle and the high overlap from 5 to 7 km: two lanes) */
+.clouds.is-journey .clouds__lv {
+  --lx: calc(var(--rail-x) - 12px);
+  position: absolute;
+  bottom: calc(var(--a) / 13 * 100%);
+  height: calc((var(--b) - var(--a)) / 13 * 100%);
+  left: var(--lx);
+  width: 6px;
+  border: 1px solid var(--line-strong);
+  border-right: 0;
+}
+.clouds.is-journey .clouds__lv--mid {
+  --lx: calc(var(--rail-x) - 18px);
+}
+.clouds.is-journey .clouds__lv b {
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--lx));
+  translate: 0 -50%;
+  font-weight: 500;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  white-space: nowrap;
+}
+/* the high level's name stands where only the high clouds are, above the middle's 7 km */
+.clouds.is-journey .clouds__lv--high b {
+  top: 37.5%;
+}
+/* the current genus's own band of sky, laid on the scale */
+.clouds.is-journey .clouds__band {
+  position: absolute;
+  left: calc(var(--rail-x) - 1px);
+  width: 3px;
+  bottom: calc(var(--lo) / 13 * 100%);
+  height: calc((var(--hi) - var(--lo)) / 13 * 100%);
+  background: var(--fg);
+  transition: bottom 0.9s var(--ease-out), height 0.9s var(--ease-out);
+}
+.clouds.is-journey .clouds__band i {
+  position: absolute;
+  left: 0;
+  width: 3px;
+  bottom: calc(var(--ext-lo, 0) * 100%);
+  height: calc(var(--ext-h, 0) * 100%);
+  background: repeating-linear-gradient(0deg, var(--fg) 0 3px, transparent 3px 6px);
+}
+/* where you are: a pointer on the scale carrying the reading up with it */
+.clouds.is-journey .clouds__mark {
+  position: absolute;
+  left: calc(var(--rail-x) + 12px);
+  right: 0;
+  top: 0;
+  transform: translate3d(0, var(--my, 0px), 0);
+}
+.clouds.is-journey .clouds__mark::before {
+  content: "";
+  position: absolute;
+  left: -15px;
+  top: 0;
+  width: 10px;
+  height: 1px;
+  background: var(--accent);
+  transform: translateY(var(--py, 0px));
+}
+.clouds.is-journey .clouds__mark::after {
+  content: "";
+  position: absolute;
+  left: -15px;
+  top: -3px;
+  width: 0;
+  height: 0;
+  border-left: 5px solid var(--accent);
+  border-top: 3.5px solid transparent;
+  border-bottom: 3.5px solid transparent;
+  transform: translate(10px, var(--py, 0px));
+}
+.clouds.is-journey .clouds__read {
+  translate: 0 -24px;
+}
+/* the kettle's line breaks before its reading when the rail is narrow */
+.clouds.is-journey .clouds__kettle {
+  white-space: normal;
+}
+.clouds.is-journey .clouds__kettle b {
+  white-space: nowrap;
+}
+.clouds.is-journey .clouds__index {
+  position: absolute;
+  left: var(--cl-slot);
+  bottom: clamp(22px, 3.4vh, 32px);
+  grid-template-columns: auto;
+}
+.clouds.is-journey .clouds__prog {
+  display: block;
+  margin-top: 4px;
+}
+.clouds.is-journey .clouds__end {
+  border-top: 0;
+  box-shadow: inset 1px 0 0 var(--line-strong);
+  padding: 0 0 0 28px;
+  justify-content: center;
+}
+/* a short window (a laptop's): the same card, set a size smaller, so the plate keeps its room */
+@media (max-height: 820px) {
+  .clouds.is-journey {
+    --cl-top: calc(var(--header-h) + 54px);
+    --cl-bot: 100px;
+    --cl-cell: 34px;
+  }
+  .clouds.is-journey .clouds__bar {
+    top: calc(var(--header-h) + 18px);
+  }
+  .clouds.is-journey .clouds__txt {
+    padding-top: 12px;
+  }
+  .clouds.is-journey .clouds__name {
+    font-size: 34px;
+  }
+  .clouds.is-journey .clouds__sym {
+    width: 38px;
+    height: 38px;
+    font-size: 19px;
+  }
+  .clouds.is-journey .clouds__from {
+    margin-top: 6px;
+    font-size: 15px;
+  }
+  .clouds.is-journey .clouds__lvl {
+    margin-top: 4px;
+    padding-bottom: 10px;
+  }
+  .clouds.is-journey .clouds__dl {
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .clouds.is-journey .clouds__dl dd {
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+  .clouds.is-journey .clouds__kt dd {
+    font-size: 15.5px;
+    line-height: 1.28;
+  }
+  .clouds.is-journey .clouds__index {
+    bottom: 18px;
+  }
+}
+
+/* ── the close ── */
+.clouds__close {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(16px, 2vw, 32px);
+  row-gap: 28px;
+  margin-top: clamp(72px, 8vw, 128px);
+}
+.clouds__quote {
+  grid-column: 2 / span 7;
+  margin: 0;
+}
+.clouds__quote blockquote {
+  margin: 0;
+}
+.clouds__quote p {
+  font: italic 400 clamp(28px, 3.2vw, 48px)/1.12 var(--serif);
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  text-indent: -0.4em;
+}
+.clouds__quote p::before {
+  content: "\201C";
+}
+.clouds__quote p::after {
+  content: "\201D";
+}
+.clouds__quote figcaption {
+  margin-top: 18px;
+  font: 500 10.5px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.clouds__quote figcaption::before {
+  content: "";
+  display: inline-block;
+  width: 28px;
+  height: 1px;
+  margin-right: 12px;
+  vertical-align: middle;
+  background: currentColor;
+}
+.clouds__note {
+  grid-column: 9 / -1;
+  align-self: end;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+}
+@media (max-width: 900px) {
+  .clouds__quote,
+  .clouds__note {
+    grid-column: 1 / -1;
+  }
+  .clouds__note {
+    max-width: 34em;
+  }
+}
+
+/* ── 60-barograph.css ── */
+/* p. 052 — "Barograph", by Ruth Abernethy. A feature opener, an excerpt set as a spread (two columns and a margin of
+   numbered notes), then Fig. 1: a week's barograph chart that the scroll draws again, standing still on a tall screen
+   (sticky) while the drum turns, with the aneroid dial and the readout beside it, and the week in numbers after. */
+
+.barograph {
+  --baro-ink: #5b3e8e;                 /* barograph ink: methyl violet, deep enough to read on paper (7:1) */
+  --baro-ink-bleed: rgb(91 62 142 / 0.16);
+  --baro-stock: #faf8f3;               /* the chart's own paper, a shade whiter than the page's */
+  --baro-grid: 86 104 122;             /* its printed ruling, in the storm's slate */
+  --baro-gap: clamp(16px, 2vw, 32px);
+  --baro-run: 300svh;                  /* how far the scroll goes while the drum turns a week */
+  padding-bottom: clamp(96px, 10vw, 168px);
+}
+
+/* ── the opener ── */
+.barograph__open {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--baro-gap);
+  row-gap: clamp(28px, 3.4vw, 56px);
+  align-items: end;
+}
+.barograph__eyebrow {
+  grid-column: 1 / -1;
+  margin-bottom: calc(clamp(20px, 2.4vw, 36px) - clamp(28px, 3.4vw, 56px));
+}
+.barograph__title {
+  grid-column: 1 / -1;
+}
+.barograph__title-2 {
+  display: block;
+}
+.barograph__dek {
+  grid-column: 1 / span 5;
+  align-self: start;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(22px, 2vw, 30px);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  max-width: 17em;
+}
+.barograph__meta {
+  grid-column: 7 / -1;
+  align-self: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--baro-gap);
+}
+.barograph__by {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  column-gap: 16px;
+  row-gap: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--fg);
+}
+.barograph__by span {
+  font: 500 10.5px/1.9 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.barograph__how {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.barograph__how-t {
+  margin-bottom: 12px;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.barograph__how ol {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.barograph__how li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+}
+.barograph__how li span {
+  font: 500 10.5px/1.9 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+/* ── the spread: two columns of Bodoni and a margin of notes, each level with the line that calls it ── */
+.barograph__spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--baro-gap);
+  margin-top: clamp(56px, 7vw, 112px);
+  padding-top: clamp(32px, 3.4vw, 48px);
+  border-top: 1px solid var(--line);
+}
+.barograph__prose {
+  --side-w: calc((100% - 7 * var(--baro-gap)) / 8 * 2 + var(--baro-gap));
+  position: relative;
+  grid-column: 3 / span 8;
+  columns: 2;
+  font-size: clamp(18px, 1.32vw, 20.5px);
+  column-gap: clamp(32px, 3.6vw, 60px);
+  column-rule: 1px solid var(--line);
+}
+.barograph__prose > p ~ p {
+  text-indent: 1.5em;
+}
+.barograph__prose > p {
+  orphans: 2;
+  widows: 2;
+}
+/* the end of the piece: a small square of the accent, as the printed issue closes a feature */
+.barograph__prose > p:last-of-type::after {
+  content: "";
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin-left: 0.45em;
+  background: var(--accent);
+  vertical-align: 0.06em;
+}
+.barograph__ref {
+  margin-left: 0.08em;
+  padding: 0 0.12em;
+  font: 600 0.5em/0 var(--mono);
+  letter-spacing: 0;
+  text-indent: 0;
+  vertical-align: 0.8em;
+  color: var(--accent);
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.barograph__ref.is-hot {
+  background: var(--accent);
+  color: var(--paper);
+}
+.barograph__side {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  margin: 22px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font: 400 12px/1.6 var(--mono);
+  letter-spacing: 0.01em;
+  text-indent: 0;
+  color: var(--fg-muted);
+  break-inside: avoid;
+  transition: color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+.barograph__side-n {
+  font-weight: 600;
+  color: var(--accent);
+}
+.barograph__side.is-hot {
+  color: var(--fg);
+  border-top-color: var(--accent);
+}
+/* on a wide page the notes leave the text for the outer margin of their column (js sets them level with their
+   lines); narrower, the one column has its margin on the right */
+@media (min-width: 760px) {
+  .barograph__spread.is-aligned .barograph__side {
+    position: absolute;
+    top: 0;
+    width: var(--side-w);
+    margin: 0;
+  }
+  .barograph__spread.is-aligned .barograph__side.is-r {
+    left: calc(100% + var(--baro-gap));
+  }
+  .barograph__spread.is-aligned .barograph__side.is-l {
+    right: calc(100% + var(--baro-gap));
+  }
+}
+@media (max-width: 1199.98px) {
+  .barograph__prose {
+    --side-w: calc((100% - 7 * var(--baro-gap)) / 8 * 4 + 3 * var(--baro-gap) - clamp(0px, 2vw, 32px));
+    grid-column: 1 / span 8;
+    columns: auto;
+  }
+  .barograph__spread.is-aligned .barograph__side.is-r {
+    left: calc(100% + var(--baro-gap) + clamp(0px, 2vw, 32px));
+  }
+}
+
+/* ── Fig. 1: the run is the scroll the drum turns through; the stage stands still in it ── */
+.barograph__run {
+  position: relative;
+  margin-top: clamp(80px, 9vw, 144px);
+}
+.barograph__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(250px, 23vw, 330px);
+  column-gap: clamp(32px, 4.4vw, 80px);
+  align-items: center;
+}
+.barograph__fig {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+.barograph__bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.barograph__bar-t {
+  color: var(--fg);
+}
+.barograph__bar-p {
+  margin-left: auto;
+}
+
+/* the chart: a sheet of chart paper on the page */
+.barograph__plate {
+  position: relative;
+  aspect-ratio: 8 / 5;
+  max-height: 680px;
+  background: var(--baro-stock);
+  box-shadow: var(--shadow-paper), inset 0 0 0 1px var(--line);
+  overflow: hidden;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.barograph:not(.is-live) .barograph__plate,
+.barograph:not(.is-live) .barograph__scrub,
+.barograph:not(.is-live) .barograph__bar {
+  display: none;
+}
+.barograph__chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ink);
+}
+.barograph__grid path {
+  fill: none;
+  stroke: rgb(var(--baro-grid) / 0.16);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+.barograph__grid .g-mid {
+  stroke: rgb(var(--baro-grid) / 0.34);
+  stroke-width: 0.8;
+}
+.barograph__grid .g-major {
+  stroke: rgb(var(--baro-grid) / 0.6);
+  stroke-width: 1;
+}
+.barograph__grid .g-edge {
+  stroke: rgb(var(--baro-grid) / 0.6);
+  stroke-width: 1;
+}
+.barograph__labels text {
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.06em;
+  fill: var(--ink-muted);
+  dominant-baseline: central;
+}
+.barograph__labels .l-day {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-anchor: middle;
+  transition: fill var(--dur) var(--ease-out);
+}
+.barograph__labels .l-day.is-now {
+  fill: var(--baro-ink);
+  font-weight: 700;
+}
+.barograph__labels .l-hour {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-anchor: middle;
+  fill: var(--ink-muted);
+}
+.barograph__labels .l-hpa,
+.barograph__labels .l-unit {
+  text-anchor: end;
+}
+.barograph__labels .l-unit,
+.barograph__labels .l-unit-in {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.barograph__labels .l-in {
+  font-size: 9.5px;
+  text-anchor: start;
+}
+.barograph__labels .g-in {
+  fill: none;
+  stroke: rgb(var(--baro-grid) / 0.6);
+  stroke-width: 1;
+}
+
+/* the line, in barograph ink: a fine stroke, and a faint bleed into the paper either side of it */
+.barograph__ink path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.barograph__ink .t-line {
+  stroke: var(--baro-ink);
+  stroke-width: 1.5;
+}
+.barograph__ink .t-bleed {
+  stroke: var(--baro-ink-bleed);
+  stroke-width: 4;
+}
+
+/* the pen */
+.barograph__pen {
+  color: var(--ink);
+}
+.barograph__pen .pen-arm {
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.barograph__pen .pen-pivot {
+  fill: var(--baro-stock);
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+.barograph__pen .pen-nib path {
+  fill: var(--ink);
+}
+.barograph__pen .pen-nib .pen-nib-slit {
+  fill: none;
+  stroke: var(--baro-stock);
+  stroke-width: 0.8;
+}
+.barograph__pen .pen-tip {
+  fill: var(--baro-ink);
+}
+
+/* Ruth's pins */
+.barograph__pinmarks .p-dot {
+  fill: var(--baro-stock);
+  stroke: var(--baro-ink);
+  stroke-width: 1.5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: 0.2;
+  transition: opacity 0.4s var(--ease-out), scale 0.6s var(--ease-back);
+}
+.barograph__pinmarks .p-dot.is-on {
+  opacity: 1;
+  scale: 1;
+}
+.barograph__pinmarks .p-lead {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.8;
+  stroke-dasharray: var(--len, 200);
+  stroke-dashoffset: var(--len, 200);
+  transition: stroke-dashoffset 0.7s var(--ease-out) 0.1s;
+}
+.barograph__pinmarks .p-lead.is-on {
+  stroke-dashoffset: 0;
+}
+.barograph__pinmarks .p-num {
+  font: 700 9.5px/1 var(--mono);
+  text-anchor: middle;
+  fill: var(--baro-ink);
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-out);
+}
+.barograph__pinmarks .p-num.is-on {
+  opacity: 1;
+}
+
+/* the reader's crosshair */
+.barograph__cross {
+  opacity: 0;
+  transition: opacity 0.25s var(--ease-out);
+  pointer-events: none;
+}
+.is-reading .barograph__cross {
+  opacity: 1;
+}
+.barograph__cross .c-arc,
+.barograph__cross .c-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.8;
+  stroke-dasharray: 3 3;
+}
+.barograph__cross .c-dot {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+.is-ahead .barograph__cross .c-dot {
+  display: none;
+}
+.barograph__tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease-out);
+}
+.barograph__tag.is-on {
+  opacity: 1;
+}
+
+/* the notes on the chart */
+.barograph__pins {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.barograph__notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: baro-note;
+}
+.barograph__note {
+  counter-increment: baro-note;
+}
+.barograph__note-t {
+  display: block;
+  margin-bottom: 3px;
+  font: 600 10px/1.3 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--baro-ink);
+}
+.barograph__note-x {
+  display: block;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--fg-soft);
+}
+.barograph__notes.is-pinned .barograph__note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: 184px;
+  padding: 7px 9px 8px;
+  background: rgb(250 248 243 / 0.94);
+  box-shadow: 0 1px 2px rgb(21 23 15 / 0.07), 0 8px 18px -14px rgb(21 23 15 / 0.35), inset 0 0 0 1px var(--line);
+  transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg));
+  opacity: 0;
+  translate: 0 8px;
+  rotate: -2deg;
+  transition: opacity 0.5s var(--ease-out), translate 0.9s var(--ease-out), rotate 0.9s var(--ease-back);
+}
+.barograph__notes.is-pinned .barograph__note.is-on {
+  opacity: 1;
+  translate: 0 0;
+  rotate: 0deg;
+}
+.is-calm .barograph__notes.is-pinned .barograph__note {
+  opacity: 1;
+  translate: none;
+  rotate: none;
+}
+/* the notes in a slot under the chart, the one the pen last passed */
+.barograph__slot {
+  position: relative;
+}
+.barograph:not(.is-compact) .barograph__slot {
+  display: none;
+}
+.barograph:not(.is-live) .barograph__slot {
+  display: block;
+  margin-top: 12px;
+}
+.barograph:not(.is-live) .barograph__notes,
+.barograph__notes.is-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px 24px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.barograph__notes.is-slot {
+  display: grid;
+  min-height: 66px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.barograph__notes.is-slot .barograph__note {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: baseline;
+  opacity: 0;
+  translate: 0 6px;
+  transition: opacity 0.45s var(--ease-out), translate 0.6s var(--ease-out);
+}
+.barograph__notes.is-slot .barograph__note::before {
+  content: counter(baro-note);
+  grid-row: 1 / span 2;
+  font: 700 10px/1.3 var(--mono);
+  color: var(--baro-ink);
+}
+.barograph__notes.is-slot .barograph__note.is-current {
+  opacity: 1;
+  translate: none;
+}
+.barograph__slot::after {
+  content: "Ruth\2019s notes pin themselves to the line as the pen passes them.";
+  position: absolute;
+  left: 0;
+  top: 13px;
+  font: italic 400 14px/1.3 var(--serif);
+  color: var(--fg-muted);
+  opacity: 0;
+  transition: opacity 0.45s var(--ease-out);
+  pointer-events: none;
+}
+.barograph__slot.is-empty::after {
+  opacity: 1;
+}
+
+/* the first moment: the drum is still, the pen at Monday */
+.barograph__hint {
+  position: absolute;
+  left: 58px;
+  bottom: 40px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px 4px;
+  background: var(--baro-stock);
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  transition: opacity 0.6s var(--ease-out), translate 0.8s var(--ease-out);
+}
+.barograph__hint i {
+  position: relative;
+  width: 1px;
+  height: 22px;
+  overflow: hidden;
+  background: var(--line-strong);
+}
+.barograph__hint i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 45%;
+  background: var(--fg);
+  animation: barograph-hint 2.4s var(--ease-in-out) infinite;
+}
+@keyframes barograph-hint {
+  0% { transform: translateY(-100%); }
+  70%, 100% { transform: translateY(240%); }
+}
+.barograph.is-drawing .barograph__hint,
+.is-calm .barograph__hint {
+  opacity: 0;
+  translate: 12px 0;
+  pointer-events: none;
+}
+
+/* the strip: the week as a line, and the pen on it (a range input) */
+.barograph__scrub {
+  position: relative;
+  height: 46px;
+  margin-top: 6px;
+}
+.barograph__scrub-l {
+  position: absolute;
+  left: var(--x0, 50px);
+  bottom: 0;
+  font: 500 10px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  pointer-events: none;
+}
+.barograph__track {
+  --p: 1;
+  position: absolute;
+  left: var(--x0, 50px);
+  right: var(--xr, 100px);
+  top: 13px;
+  height: 7px;
+  background:
+    repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px calc(100% / 7)) 0 0 / 100% 100% no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) 0 50% / 100% 1px no-repeat;
+  box-shadow: inset -1px 0 0 var(--line-strong);
+  pointer-events: none;
+}
+.barograph__track::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 1px;
+  background: var(--baro-ink);
+  transform: scaleX(var(--p));
+  transform-origin: 0 50%;
+}
+.barograph__input {
+  --thumb: 22px;
+  position: absolute;
+  left: calc(var(--x0, 50px) - var(--thumb) / 2);
+  right: calc(var(--xr, 100px) - var(--thumb) / 2);
+  top: 0;
+  height: 34px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.barograph__input:focus-visible {
+  outline: none;
+}
+.barograph__input::-webkit-slider-runnable-track {
+  height: 34px;
+  background: transparent;
+}
+.barograph__input::-moz-range-track {
+  height: 34px;
+  background: transparent;
+}
+.barograph__input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--thumb);
+  height: 34px;
+  border: 0;
+  background:
+    linear-gradient(var(--baro-ink), var(--baro-ink)) 50% 8px / 2px 18px no-repeat,
+    linear-gradient(var(--baro-ink), var(--baro-ink)) 50% 6px / 8px 3px no-repeat;
+}
+.barograph__input::-moz-range-thumb {
+  width: var(--thumb);
+  height: 34px;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--baro-ink), var(--baro-ink)) 50% 8px / 2px 18px no-repeat,
+    linear-gradient(var(--baro-ink), var(--baro-ink)) 50% 6px / 8px 3px no-repeat;
+}
+.barograph__input:focus-visible::-webkit-slider-thumb {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.barograph__input:focus-visible::-moz-range-thumb {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.barograph__cap {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.barograph__fig-no {
+  font: 500 10.5px/1.75 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+
+/* ── the instruments: the aneroid dial and the readout ── */
+.barograph__inst {
+  display: grid;
+  gap: clamp(20px, 3vh, 36px);
+  align-content: center;
+  min-width: 0;
+}
+.barograph__dial {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 12px 18px rgb(21 23 15 / 0.08));
+}
+.barograph__dial-face {
+  fill: var(--baro-stock);
+}
+.barograph__dial-rim {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.barograph__dial-rim--in {
+  stroke: var(--line-strong);
+  stroke-width: 0.7;
+}
+.barograph__dial-arc {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.8;
+}
+.barograph__dial-tk {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.55;
+}
+.barograph__dial-tk--mid {
+  stroke-width: 0.9;
+}
+.barograph__dial-tk--major {
+  stroke-width: 1.4;
+}
+.barograph__dial-dots circle {
+  fill: var(--ink);
+}
+.barograph__dial-num text {
+  font: 500 8px/1 var(--mono);
+  letter-spacing: 0.02em;
+  fill: var(--ink-muted);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.barograph__dial-words text {
+  font: 500 12px/1 var(--serif);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  fill: var(--ink);
+  text-anchor: middle;
+}
+.barograph__dial-unit {
+  font: 500 8.5px/1 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  fill: var(--ink-muted);
+  text-anchor: middle;
+}
+.barograph__dial-maker {
+  font: italic 400 11px/1 var(--serif);
+  fill: var(--ink-muted);
+  text-anchor: middle;
+}
+.barograph__dial-needle path {
+  fill: var(--ink);
+}
+.barograph__dial-tail {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+.barograph__dial-set path {
+  fill: none;
+  stroke: var(--rust);
+  stroke-width: 1.3;
+}
+.barograph__dial-set .barograph__dial-set-head {
+  fill: var(--rust);
+  stroke: none;
+}
+.barograph__dial-boss {
+  fill: var(--ink);
+}
+.barograph__dial-pin {
+  fill: var(--baro-stock);
+}
+
+.barograph__read {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.barograph__when {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: 500 11px/1.25 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.barograph__day {
+  display: inline-block;
+  min-width: 10.5ch;
+}
+.barograph__time {
+  display: inline-flex;
+  color: var(--fg-muted);
+}
+.barograph__p {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.barograph__num {
+  display: inline-flex;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(56px, 5.4vw, 84px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.barograph__unit {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+/* a reel: one figure's column of 0–9 (and 0 again, for the carry), rolled by js */
+.barograph__reel {
+  display: inline-block;
+  height: 1.1em;
+  overflow: hidden;
+  text-align: center;
+  width: 0.6em;
+}
+.barograph__reel-in {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+.barograph__reel-in > span {
+  display: block;
+  height: 1.1em;
+  line-height: 1.1;
+}
+.barograph__reel--k .barograph__reel-in > span:first-child,
+.barograph__reel--k .barograph__reel-in > span:last-child {
+  color: var(--line-strong);
+}
+.barograph__reel-dot {
+  display: inline-block;
+  width: 0.26em;
+  line-height: 1.1;
+  text-align: center;
+}
+.barograph__num .barograph__reel:last-child {
+  color: var(--fg-muted);
+}
+.barograph__reel--t {
+  width: 1ch;
+  height: 1.25em;
+}
+.barograph__reel--t .barograph__reel-in {
+  transition: transform 0.45s var(--ease-out);
+}
+.barograph__reel--t .barograph__reel-in > span {
+  height: 1.25em;
+  line-height: 1.25;
+}
+.barograph__tend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.barograph__spark {
+  width: 36px;
+  height: 20px;
+  flex: none;
+  overflow: visible;
+}
+.barograph__spark-base {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+.barograph__spark-line {
+  fill: none;
+  stroke: var(--baro-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.barograph__tend-w {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--baro-ink);
+}
+.barograph__tend-d {
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.barograph__set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font: 500 10.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.barograph__set b {
+  font-weight: 600;
+  color: var(--fg);
+}
+.barograph__set-k {
+  width: 14px;
+  height: 2px;
+  background: var(--rust);
+}
+.barograph__set-d {
+  margin-left: auto;
+}
+/* when the column is narrow the hour of setting goes, so the line never breaks */
+.barograph__set {
+  container-type: inline-size;
+}
+@container (max-width: 318px) {
+  .barograph__set-w {
+    display: none;
+  }
+}
+
+/* ── tall screens: the figure stands under the masthead while the scroll turns the drum ── */
+@media (min-height: 560px) {
+  .js:not(.is-calm) .barograph.is-live .barograph__run {
+    height: calc(100svh - var(--header-h) + var(--baro-run));
+  }
+  .js:not(.is-calm) .barograph.is-live .barograph__stage {
+    position: sticky;
+    top: var(--header-h);
+    height: calc(100svh - var(--header-h));
+    padding-block: clamp(18px, 3.2vh, 40px);
+  }
+  .js:not(.is-calm) .barograph.is-live .barograph__fig {
+    height: 100%;
+    justify-content: center;
+  }
+  .js:not(.is-calm) .barograph.is-live .barograph__plate {
+    aspect-ratio: auto;
+    flex: 1 1 0;
+    min-height: 220px;
+  }
+}
+
+/* ── the week in numbers ── */
+.barograph__log {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--baro-gap);
+  row-gap: 32px;
+  margin-top: clamp(80px, 9vw, 144px);
+}
+.barograph__log-head {
+  grid-column: 1 / span 3;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.barograph__log-note {
+  max-width: 26em;
+}
+.barograph__table {
+  grid-column: 5 / -1;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.barograph__table th,
+.barograph__table td {
+  padding: 13px 12px 13px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: baseline;
+  font-weight: 400;
+}
+.barograph__table thead th {
+  padding-top: 0;
+  border-bottom-color: var(--line-strong);
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.barograph__table tbody th {
+  white-space: nowrap;
+}
+.barograph__td {
+  display: inline-block;
+  min-width: 4.6em;
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.barograph__dayline {
+  display: inline-block;
+  width: 48px;
+  height: 20px;
+  margin-left: 10px;
+  vertical-align: -5px;
+  overflow: visible;
+}
+.barograph__dayline path {
+  fill: none;
+  stroke: var(--baro-ink);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.barograph__tn {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+td.barograph__tn {
+  font-family: var(--serif);
+  font-size: 18px;
+  color: var(--fg);
+}
+.barograph__table .is-low b {
+  font-weight: 500;
+  color: var(--baro-ink);
+}
+.barograph__at {
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.barograph__tw {
+  color: var(--fg-soft);
+}
+@media (hover: hover) {
+  .barograph__table tbody tr {
+    transition: background-color var(--dur) var(--ease-out);
+  }
+  .barograph__table tbody tr:hover {
+    background: var(--bg-2);
+  }
+}
+
+/* ── narrower ── */
+@media (max-width: 1199.98px) {
+  .barograph__meta {
+    grid-column: 7 / -1;
+    grid-template-columns: 1fr;
+    row-gap: 28px;
+  }
+  .barograph__log-head {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--baro-gap);
+    align-items: end;
+  }
+  .barograph__table {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 999.98px) {
+  .barograph {
+    --baro-run: 200svh;
+  }
+  .barograph__stage {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    align-content: center;
+  }
+  .barograph__bar-p {
+    display: none;
+  }
+  .barograph__inst {
+    grid-template-columns: clamp(112px, 30vw, 200px) minmax(0, 1fr);
+    align-items: center;
+    column-gap: clamp(16px, 4vw, 40px);
+    margin-top: 14px;
+  }
+  .barograph__dial {
+    filter: none;
+  }
+  .barograph__num {
+    font-size: clamp(42px, 10vw, 68px);
+  }
+}
+@media (max-width: 999.98px) and (min-height: 560px) {
+  .js:not(.is-calm) .barograph.is-live .barograph__stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+  }
+  .js:not(.is-calm) .barograph.is-live .barograph__fig {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+  .js:not(.is-calm) .barograph.is-live .barograph__plate {
+    max-height: 420px;
+  }
+  .js:not(.is-calm) .barograph.is-live .barograph__cap {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .barograph__dek,
+  .barograph__meta {
+    grid-column: 1 / -1;
+  }
+  .barograph__prose {
+    grid-column: 1 / -1;
+  }
+  .barograph__log-head {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .barograph__meta {
+    row-gap: 24px;
+  }
+  .barograph__bar {
+    margin-bottom: 10px;
+  }
+  .barograph__dial-num,
+  .barograph__dial-words,
+  .barograph__dial-maker,
+  .barograph__dial-unit {
+    display: none;
+  }
+  .barograph__set {
+    display: none;
+  }
+  .barograph__read {
+    gap: 6px;
+  }
+  .barograph__p {
+    padding-bottom: 6px;
+  }
+  .barograph__tend-w {
+    font-size: 18px;
+  }
+  .barograph__tend-d {
+    flex-basis: 100%;
+  }
+  .barograph__hint {
+    left: 40px;
+    bottom: 30px;
+  }
+  .barograph__hint {
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+  }
+  .barograph__labels text {
+    font-size: 9px;
+  }
+  /* the table, a row to a card: the day and its line, three readings under it, then the weather */
+  .barograph__table,
+  .barograph__table tbody,
+  .barograph__table tr,
+  .barograph__table th,
+  .barograph__table td {
+    display: block;
+  }
+  .barograph__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .barograph__table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 12px;
+    row-gap: 8px;
+    padding: 16px 0 15px;
+    border-bottom: 1px solid var(--line);
+  }
+  .barograph__table tbody tr:first-child {
+    border-top: 1px solid var(--line-strong);
+  }
+  .barograph__table tbody th,
+  .barograph__table td {
+    padding: 0;
+    border: 0;
+  }
+  .barograph__table tbody th {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .barograph__dayline {
+    display: inline-block;
+    margin-left: 0;
+  }
+  td.barograph__tn::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font: 500 9.5px/1.3 var(--mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+  .barograph__at {
+    display: block;
+    margin-top: 2px;
+  }
+  .barograph__tw {
+    grid-column: 1 / -1;
+    font-size: 14.5px;
+  }
+  .barograph__table th,
+  .barograph__table td {
+    padding-right: 8px;
+  }
+  td.barograph__tn {
+    font-size: 16px;
+  }
+}
+
+/* ── 70-sky.css ── */
+/* p. 170 — Your sky, today (from The almanac, by Hal Pennington). An opener; then Fig. 1, the sky over a place at a
+   minute of the day (a canvas, js/sky.js), with the place over it, a strip of the day's light under it to drag, and
+   the readouts set like a printed almanac: mono labels, dotted leaders, Bodoni figures. Then the almanac itself: a
+   countdown to the solstice, Fig. 2 (the light coming back), and the season's dates in Hal's words. */
+
+.sky {
+  --sky-gap: clamp(16px, 2vw, 32px);
+  --sky-p: 0.5; /* where the range is, 0..1 (js) */
+  --sky-dim: rgb(244 242 236 / 0.08);
+}
+
+/* ── the opener ── */
+.sky__open {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--sky-gap);
+  row-gap: clamp(36px, 4.4vw, 64px);
+  align-items: end;
+}
+.sky__head {
+  grid-column: 1 / span 8;
+}
+.sky__head .eyebrow {
+  margin-bottom: clamp(20px, 2.4vw, 36px);
+}
+.sky__title {
+  max-width: 9em;
+}
+.sky__dek {
+  grid-column: 9 / -1;
+  display: grid;
+  gap: 24px;
+  padding-bottom: 0.6em;
+}
+.sky__dek .lede {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(21px, 1.8vw, 27px);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.sky__by {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 16px;
+  row-gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--fg-soft);
+}
+.sky__by span {
+  font: 500 10.5px/2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.sky__stand {
+  grid-column: 1 / span 8;
+  align-self: start;
+  columns: 2;
+  column-gap: var(--sky-gap);
+  column-rule: 1px solid var(--line);
+  font-size: clamp(18px, 1.35vw, 20px);
+}
+.sky__stand p {
+  break-inside: avoid-column;
+}
+.sky__stand .dropcap::first-letter {
+  font-size: 4.4em;
+}
+.sky__how {
+  grid-column: 9 / -1;
+  align-self: start;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.sky__how-t {
+  margin-bottom: 12px;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.sky__how ol {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.sky__how li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+}
+.sky__how li span {
+  font: 500 10.5px/1.9 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+/* ── Fig. 1 ── */
+.sky__fig {
+  margin: clamp(72px, 9vw, 136px) 0 0;
+}
+.sky__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 20px var(--sky-gap);
+  padding: 0 0 18px;
+}
+.sky__place-name {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(26px, 2.3vw, 34px);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  color: var(--fg);
+}
+.sky__place-sub {
+  margin-top: 10px;
+  font: 500 11px/1.5 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.sky__place-sub i {
+  font-style: normal;
+  margin: 0 4px;
+}
+.sky__date {
+  display: grid;
+  gap: 4px;
+  font: 500 11px/1.5 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.sky__tz {
+  color: var(--fg-muted);
+}
+.sky__where {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  text-align: right;
+  max-width: 280px;
+}
+.sky__locate .icon {
+  width: 16px;
+  height: 16px;
+}
+.sky__note {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--fg-muted);
+}
+.sky__status {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--fg);
+}
+.sky__status:empty {
+  display: none;
+}
+
+.sky__plate {
+  position: relative;
+  aspect-ratio: 21 / 9;
+  overflow: hidden;
+  background: #0b0d0c;
+  box-shadow: 0 0 0 1px var(--line);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sky__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sky__still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+.no-js .sky__still {
+  display: block;
+}
+.no-js .sky__canvas {
+  display: none;
+}
+.sky__stamp {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  pointer-events: none;
+}
+.sky__stamp .tape {
+  font-variant-numeric: tabular-nums;
+}
+.sky__plate.is-dragging {
+  cursor: grabbing;
+}
+
+/* the strip under it: the day's light, to drag through; the sun is the handle */
+.sky__scrub {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  margin-top: 16px;
+}
+.sky__now {
+  min-width: 104px;
+  margin-top: 18px;
+}
+.sky__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px currentColor;
+  flex: none;
+}
+.sky.is-live .sky__dot {
+  background: var(--sun);
+  box-shadow: none;
+  animation: sky-breathe 3.6s var(--ease-in-out) infinite;
+}
+@keyframes sky-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(240 181 106 / 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgb(240 181 106 / 0);
+  }
+}
+.is-calm .sky__dot {
+  animation: none !important;
+}
+.sky__range {
+  position: relative;
+  height: 78px;
+}
+.sky__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30px;
+  height: 14px;
+  background: linear-gradient(90deg, #0b0f14, #1b2a3d 30%, #c3a88a 36%, #a9b4b6 50%, #c3a88a 64%, #1b2a3d 70%, #0b0f14);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.sky__input {
+  position: absolute;
+  left: -9px;
+  right: -9px;
+  top: 15px;
+  width: calc(100% + 18px);
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.sky__input:focus-visible {
+  outline: none;
+}
+.sky__input::-webkit-slider-runnable-track {
+  height: 44px;
+  background: transparent;
+}
+.sky__input::-moz-range-track {
+  height: 44px;
+  background: transparent;
+}
+.sky__input::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 13px;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px rgb(240 181 106 / 0.6), 0 0 18px 4px rgb(240 181 106 / 0.35);
+  transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+.sky__input::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px rgb(240 181 106 / 0.6), 0 0 18px 4px rgb(240 181 106 / 0.35);
+}
+.sky__input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--fg);
+}
+.sky__input:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--fg);
+}
+@media (hover: hover) {
+  .sky__input:hover::-webkit-slider-thumb {
+    transform: scale(1.15);
+  }
+}
+.sky__tip {
+  position: absolute;
+  top: 0;
+  left: calc(var(--sky-p) * 100%);
+  translate: -50% 0;
+  padding: 3px 6px 2px;
+  border-radius: var(--r-tag);
+  background: var(--tape-bg);
+  color: var(--tape-fg);
+  font: 500 11px/1.3 var(--mono);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.sky__marks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50px;
+  height: 26px;
+  pointer-events: none;
+}
+.sky__hr {
+  position: absolute;
+  top: 6px;
+  translate: -50% 0;
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+}
+.sky__hr::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -7px;
+  width: 1px;
+  height: 4px;
+  background: var(--line-strong);
+}
+/* sunrise and sunset: a hairline across the strip */
+.sky__mk {
+  position: absolute;
+  top: -20px;
+  width: 1px;
+  height: 14px;
+  translate: -50% 0;
+  background: var(--fg);
+  opacity: 0.5;
+}
+.sky__cap {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 14px;
+  max-width: 980px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.sky__fig-no {
+  font: 500 10.5px/1.9 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.no-js .sky__scrub,
+.no-js .sky__where,
+.no-js .sky__see {
+  display: none;
+}
+
+/* ── the readouts, set like an almanac's page ── */
+.sky__read {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: clamp(44px, 5vw, 72px);
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
+}
+.sky__card {
+  min-width: 0;
+  padding: 22px clamp(16px, 1.8vw, 28px) 26px;
+  border-left: 1px solid var(--line);
+}
+.sky__card:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.sky__card:last-child {
+  padding-right: 0;
+}
+.sky__k {
+  margin-bottom: 16px;
+  font: 500 10.5px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.sky__clock {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--serif);
+  font-size: clamp(56px, 5.4vw, 84px);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: var(--fg);
+}
+.sky__zone {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--fg-muted);
+}
+.sky__light {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(21px, 1.7vw, 25px);
+  line-height: 1.15;
+  color: var(--fg);
+}
+.sky__swatch {
+  width: 14px;
+  height: 22px;
+  flex: none;
+  background: linear-gradient(#475f78, #b8b2a6);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.sky__line {
+  margin-top: 10px;
+  min-height: 4.4em;
+  font-family: var(--serif);
+  font-size: 16.5px;
+  line-height: 1.45;
+  color: var(--fg-soft);
+}
+.sky__dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin-top: 14px;
+}
+.sky__dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 34px;
+}
+.sky__dl > div::after {
+  content: "";
+  order: 1;
+  flex: 1 1 12px;
+  min-width: 12px;
+  border-bottom: 1px dotted var(--line-strong);
+  transform: translateY(-4px);
+}
+.sky__dl dt {
+  order: 0;
+  font: 500 10.5px/1.3 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+.sky__dl dd {
+  order: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+/* a subhead inside a list of rows (morning, evening): no leader, no value */
+.sky__dl > .sky__dl-h {
+  min-height: 0;
+  padding-top: 12px;
+}
+.sky__dl > .sky__dl-h:first-child {
+  padding-top: 0;
+}
+.sky__dl > .sky__dl-h::after {
+  border-bottom-style: solid;
+  border-color: var(--line);
+}
+.sky__dl > .sky__dl-h dt {
+  font-size: 9.5px;
+  color: var(--fg);
+}
+.sky__dl b {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+.sky__dl small {
+  font: 500 10.5px/1 var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+}
+.sky__dl small:empty {
+  display: none;
+}
+.sky__card--now .sky__dl {
+  margin-top: 18px;
+}
+.sky__foot {
+  margin-top: 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.sky__phase {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(21px, 1.7vw, 25px);
+  line-height: 1.1;
+  color: var(--fg);
+}
+.sky__phase-c {
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+
+/* ── the almanac ── */
+.sky__alm {
+  margin-top: clamp(96px, 11vw, 168px);
+}
+.sky__alm-head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--sky-gap);
+  row-gap: 32px;
+  align-items: end;
+}
+.sky__alm-title {
+  grid-column: 1 / span 6;
+}
+.sky__alm-dek {
+  margin-top: 20px;
+  max-width: 30em;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--fg-soft);
+}
+.sky__count {
+  grid-column: 8 / -1;
+  justify-self: end;
+  text-align: right;
+}
+.sky__count-k,
+.sky__count-when {
+  font: 500 10.5px/1.5 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.sky__count-when {
+  color: var(--fg);
+}
+.sky__count-n {
+  display: flex;
+  justify-content: flex-end;
+  gap: clamp(14px, 1.8vw, 28px);
+  margin: 10px 0 12px;
+  font-family: var(--serif);
+  font-size: clamp(64px, 7.4vw, 118px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--fg);
+}
+.no-js .sky__count-n {
+  display: none;
+}
+.sky__cd {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.sky__cd b {
+  display: inline-flex;
+  font-weight: 400;
+  height: 0.92em;
+  overflow: hidden;
+}
+.sky__cd b:empty::before {
+  content: "00";
+  opacity: 0;
+}
+.sky__cd i {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.22em;
+  letter-spacing: 0;
+  color: var(--fg-muted);
+}
+.sky__reel {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--n, 0) * -0.92em));
+  transition: transform 1.1s var(--ease-out);
+}
+.sky__reel > span {
+  height: 0.92em;
+  line-height: 0.92;
+}
+
+.sky__chart {
+  margin: clamp(48px, 5vw, 72px) 0 0;
+}
+.sky__chart[hidden] {
+  display: none;
+}
+.no-js .sky__chart {
+  display: none;
+}
+.sky__chart-svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.sky__ch-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.sky__ch-t {
+  font: 500 10px var(--mono);
+  letter-spacing: 0.06em;
+  fill: var(--fg-muted);
+}
+.sky__ch-twi {
+  fill: rgb(86 104 122 / 0.22);
+}
+.sky__ch-day {
+  stroke: none;
+}
+.sky__ch-line {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5;
+}
+.sky__ch-dash {
+  fill: none;
+  stroke: var(--fg-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.sky__ch-tick {
+  stroke: var(--line-strong);
+}
+.sky__ch-ev {
+  stroke: var(--fg);
+  stroke-opacity: 0.22;
+  stroke-width: 1;
+}
+.sky__ch-n {
+  font: 500 10px var(--mono);
+  letter-spacing: 0.04em;
+  fill: var(--fg);
+}
+.sky__ch-len {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
+  fill: var(--fg);
+}
+.sky__ch-today {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.sky__ch-tt {
+  font: 500 10px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  fill: var(--accent);
+}
+/* the two lines draw across as the figure comes in; the bands fade up under them */
+.js:not(.is-calm) .sky__chart-svg :is(.sky__ch-line) {
+  stroke-dasharray: var(--len, 2000);
+  stroke-dashoffset: var(--len, 2000);
+  transition: stroke-dashoffset 2.4s var(--ease-in-out);
+}
+.js:not(.is-calm) .sky__chart-svg :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len) {
+  opacity: 0;
+  transition: opacity 1.2s var(--ease-out) 0.9s;
+}
+.js:not(.is-calm) .sky__chart-svg.is-drawn .sky__ch-line {
+  stroke-dashoffset: 0;
+}
+.js:not(.is-calm) .sky__chart-svg.is-drawn :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len) {
+  opacity: 1;
+}
+
+.sky__events {
+  margin: clamp(40px, 4vw, 64px) 0 0;
+  border-bottom: 1px solid var(--line);
+}
+.sky__ev {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(120px, 2fr) minmax(0, 7fr) auto;
+  column-gap: var(--sky-gap);
+  align-items: start;
+  padding: 28px 0 30px;
+  border-top: 1px solid var(--line);
+}
+.sky__ev-no {
+  padding-top: 8px;
+  font: 500 10.5px/1 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+}
+.sky__ev-when {
+  display: grid;
+  gap: 6px;
+}
+.sky__ev-when time {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.sky__ev-d {
+  font-family: var(--serif);
+  font-size: clamp(40px, 3.6vw, 56px);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: var(--fg);
+}
+.sky__ev-m,
+.sky__ev-wd {
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.sky__ev-m {
+  color: var(--fg);
+}
+.sky__ev-body {
+  max-width: 46em;
+}
+.sky__ev-t {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(22px, 1.9vw, 28px);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.sky__ev-kind {
+  flex-basis: 100%;
+  margin-bottom: 6px;
+  font: 500 10px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.sky__ev-state:empty {
+  display: none;
+}
+.sky__ev-state {
+  translate: 0 -3px;
+}
+.sky__ev.is-next .sky__ev-state {
+  background: var(--accent);
+  color: var(--paper);
+}
+.sky__ev.is-past .sky__ev-state {
+  background: transparent;
+  color: var(--fg-muted);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.sky__ev-line {
+  max-width: 36em;
+  margin-top: 12px;
+  font-family: var(--serif);
+  font-size: clamp(17px, 1.3vw, 19px);
+  line-height: 1.5;
+  color: var(--fg-soft);
+}
+.sky__ev-facts {
+  margin-top: 14px;
+  font: 500 11.5px/1.5 var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+}
+.sky__ev.is-past :is(.sky__ev-d, .sky__ev-t, .sky__ev-line) {
+  opacity: 0.6;
+}
+.sky__ev.is-next::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 44px;
+  height: 2px;
+  background: var(--accent);
+}
+.sky__see {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: -6px;
+  padding: 0 2px;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.sky__see .icon {
+  width: 16px;
+  height: 16px;
+  transition: transform var(--dur) var(--ease-out);
+}
+@media (hover: hover) {
+  .sky__see:hover .icon {
+    transform: translateY(-3px);
+  }
+}
+.sky__sign {
+  margin-top: 22px;
+  max-width: 44em;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+.sky__sign span {
+  margin-left: 6px;
+  font-family: var(--serif);
+  font-style: italic;
+  color: var(--fg);
+}
+
+/* ── narrower pages ── */
+@media (max-width: 1100px) {
+  .sky__read {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sky__card:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .sky__card:nth-child(2) {
+    padding-right: 0;
+  }
+  .sky__card:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .sky__bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sky__date {
+    grid-row: 2;
+  }
+  .sky__where {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: end;
+  }
+}
+@media (max-width: 1000px) {
+  .sky__head,
+  .sky__stand {
+    grid-column: 1 / -1;
+  }
+  .sky__dek {
+    grid-column: 1 / span 7;
+  }
+  .sky__how {
+    grid-column: 1 / span 7;
+  }
+  .sky__alm-title {
+    grid-column: 1 / -1;
+  }
+  .sky__count {
+    grid-column: 1 / -1;
+    justify-self: start;
+    text-align: left;
+  }
+  .sky__count-n {
+    justify-content: flex-start;
+  }
+  .sky__ev {
+    grid-template-columns: 36px minmax(104px, 2fr) minmax(0, 6fr);
+  }
+  .sky__see {
+    grid-column: 3;
+    justify-self: start;
+    margin-top: 14px;
+  }
+}
+@media (max-width: 720px) {
+  .sky__plate {
+    aspect-ratio: 4 / 3.3;
+  }
+  .sky__stand {
+    columns: 1;
+  }
+  .sky__dek,
+  .sky__how {
+    grid-column: 1 / -1;
+  }
+  .sky__bar {
+    grid-template-columns: 1fr;
+  }
+  .sky__where {
+    grid-row: auto;
+    grid-column: auto;
+    justify-items: start;
+    text-align: left;
+    max-width: none;
+  }
+  .sky__date {
+    grid-row: auto;
+  }
+  .sky__scrub {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .sky__now {
+    margin-top: 0;
+    justify-self: start;
+  }
+  .sky__ev {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+  .sky__ev-no {
+    position: absolute;
+    right: 0;
+    top: 30px;
+    padding: 0;
+  }
+  .sky__ev-when {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: baseline;
+    column-gap: 12px;
+  }
+  .sky__see {
+    grid-column: 1;
+    margin-top: 0;
+  }
+}
+@media (max-width: 560px) {
+  .sky__read {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sky__card,
+  .sky__card:nth-child(n) {
+    padding-left: 0;
+    padding-right: 0;
+    border-left: 0;
+  }
+  .sky__card + .sky__card {
+    border-top: 1px solid var(--line);
+  }
+  .sky__plate {
+    aspect-ratio: 1 / 1.08;
+  }
+  .sky__cap {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .sky__stamp {
+    top: 10px;
+    left: 10px;
+  }
+  .sky__count-n {
+    gap: 10px;
+    font-size: min(64px, 16.2vw);
   }
 }

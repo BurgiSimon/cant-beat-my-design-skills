@@ -1,0 +1,696 @@
+/* Contents (p. 004). The first page after the cover, set like the printed contents page: big folios in Bodoni,
+   titles in Bodoni, bylines in mono, three parts (the front, the well, the back) with a page bar each. It turns over
+   the pinned cover like a sheet of paper (a shadow cast up onto the cover, a deckled edge), and every line brings up
+   a small print of its piece: a live picture of the weather it is about (js/contents.js). */
+
+.contents {
+  --row-pad: clamp(20px, 2.1vw, 30px);
+  --plate-w: clamp(220px, 17.4vw, 268px);
+  --col-gap: clamp(16px, 2vw, 32px);
+  padding-top: calc(var(--header-h) + clamp(24px, 3.4vw, 52px));
+}
+
+/* ── the edge: a sheet of paper turning over the cover ── */
+.contents__edge {
+  --lift: 0;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  pointer-events: none;
+}
+.contents__edge,
+.contents__curl {
+  pointer-events: none;
+}
+/* the shadow the sheet casts up onto the cover: long and soft while it is still lifting, tight as it lands */
+.contents__edge::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 240px;
+  background: linear-gradient(to top, rgb(5 7 5 / 0.62), rgb(5 7 5 / 0.34) 5%, rgb(5 7 5 / 0.16) 22%, rgb(5 7 5 / 0.05) 55%, rgb(5 7 5 / 0));
+  transform-origin: 50% 100%;
+  transform: scaleY(calc(0.14 + var(--lift) * 0.86));
+  opacity: calc(1 - var(--lift) * 0.3);
+}
+/* the deckle: the uncoated sheet's own soft, torn edge */
+.contents__edge::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 6px;
+  background: var(--bg);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%27240%27%20height=%276%27%3E%3Cpath%20d=%27M0%206V2.4L4.0%202.62L8.0%202.34L12.0%202.76L15.0%202.72L17.5%202.46L20.0%203.38L24.0%203.03L27.5%202.97L29.0%202.9L31.5%201.8L34.5%202.26L37.5%202.92L41.5%202.42L45.0%202.23L46.5%202.36L50.5%201.42L52.5%201.88L55.0%201.28L56.5%201.58L58.5%202.36L62.0%202.21L66.0%201.7L68.5%202.32L72.0%203.02L75.0%202.2L78.0%202.04L82.0%202.47L86.0%202.75L87.5%202.66L90.5%202.5L92.5%202.11L95.0%202.14L97.0%202.42L100.5%202.6L103.0%203.26L105.0%201.93L107.5%202.87L109.5%201.72L112.0%201.76L114.5%201.27L118.5%202.63L122.0%202.13L125.0%201.73L128.5%202.06L131.5%202.73L133.5%202.37L136.0%201.58L138.0%201.85L140.0%201.96L142.0%202.58L143.5%202.18L146.5%202.56L148.0%202.18L150.0%202.03L154.0%203.46L157.5%203.15L159.0%203.02L162.0%201.67L164.5%202.09L168.5%202.73L170.0%202.48L171.5%203.06L173.0%201.67L174.5%201.82L178.0%201.69L181.0%202.58L184.5%201.24L187.0%201.55L191.0%201.91L193.0%201.36L195.5%202.57L198.5%201.8L202.5%201.91L204.5%201.84L208.5%202.06L212.0%203.05L216.0%201.99L219.5%202.61L222.0%203.14L225.0%203.65L228.0%203.48L231.0%203.37L233.0%203.35L234.5%202.38L238.5%201.84L240%202.4V6z%27/%3E%3C/svg%3E") 0 0 / 240px 6px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%27240%27%20height=%276%27%3E%3Cpath%20d=%27M0%206V2.4L4.0%202.62L8.0%202.34L12.0%202.76L15.0%202.72L17.5%202.46L20.0%203.38L24.0%203.03L27.5%202.97L29.0%202.9L31.5%201.8L34.5%202.26L37.5%202.92L41.5%202.42L45.0%202.23L46.5%202.36L50.5%201.42L52.5%201.88L55.0%201.28L56.5%201.58L58.5%202.36L62.0%202.21L66.0%201.7L68.5%202.32L72.0%203.02L75.0%202.2L78.0%202.04L82.0%202.47L86.0%202.75L87.5%202.66L90.5%202.5L92.5%202.11L95.0%202.14L97.0%202.42L100.5%202.6L103.0%203.26L105.0%201.93L107.5%202.87L109.5%201.72L112.0%201.76L114.5%201.27L118.5%202.63L122.0%202.13L125.0%201.73L128.5%202.06L131.5%202.73L133.5%202.37L136.0%201.58L138.0%201.85L140.0%201.96L142.0%202.58L143.5%202.18L146.5%202.56L148.0%202.18L150.0%202.03L154.0%203.46L157.5%203.15L159.0%203.02L162.0%201.67L164.5%202.09L168.5%202.73L170.0%202.48L171.5%203.06L173.0%201.67L174.5%201.82L178.0%201.69L181.0%202.58L184.5%201.24L187.0%201.55L191.0%201.91L193.0%201.36L195.5%202.57L198.5%201.8L202.5%201.91L204.5%201.84L208.5%202.06L212.0%203.05L216.0%201.99L219.5%202.61L222.0%203.14L225.0%203.65L228.0%203.48L231.0%203.37L233.0%203.35L234.5%202.38L238.5%201.84L240%202.4V6z%27/%3E%3C/svg%3E") 0 0 / 240px 6px repeat-x;
+}
+/* while the sheet is still turning, its top is curved, a little in its own shade; flat, it is not */
+.contents__curl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 110px;
+  background: linear-gradient(rgb(21 23 15 / 0.08), rgb(21 23 15 / 0.03) 30%, rgb(21 23 15 / 0));
+  opacity: var(--lift);
+}
+
+/* ── the head: the title, the lede, and the issue in four numbers ── */
+.contents__head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+  align-items: end;
+}
+.contents__title {
+  grid-column: 1 / span 8;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(64px, 11.6vw, 190px);
+  line-height: 0.84;
+  letter-spacing: -0.045em;
+  color: var(--fg);
+}
+.contents__title em {
+  font-style: italic;
+  color: var(--accent);
+}
+.contents__line {
+  display: block;
+  overflow: clip;
+  padding: 0 0.12em 0.1em 0;
+  margin-bottom: -0.1em;
+}
+.contents__line--2 {
+  padding-left: 1.3em;
+}
+.contents__line > span {
+  display: inline-block;
+  transition: transform 1.4s var(--ease-out);
+}
+.contents__line--2 > span {
+  transition-delay: 0.09s;
+}
+.contents--js .contents__title:not(.is-in) .contents__line > span {
+  transform: translateY(104%) rotate(2deg);
+}
+.contents__intro {
+  grid-column: 9 / span 4;
+  padding-bottom: 0.9em;
+}
+.contents__lede {
+  font-family: var(--serif);
+  font-size: clamp(19px, 1.45vw, 22px);
+  line-height: 1.48;
+  color: var(--fg-soft);
+  hanging-punctuation: first;
+}
+.contents__sign {
+  margin-top: 22px;
+  font: 500 11px/1.3 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.contents__facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: clamp(56px, 7vw, 104px) 0 0;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
+}
+.contents__fact {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  padding: 20px var(--col-gap) 24px;
+  border-left: 1px solid var(--line);
+}
+.contents__fact:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.contents__fact-k {
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.contents__fact-v {
+  margin-top: 18px;
+  font-family: var(--serif);
+  font-size: clamp(52px, 5.4vw, 88px);
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.contents__fact-m {
+  font-style: italic;
+  font-size: 0.36em;
+  letter-spacing: -0.01em;
+  vertical-align: 0.12em;
+  margin-left: 0.08em;
+}
+.contents__fact-n {
+  margin-top: 14px;
+  max-width: 22em;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  text-wrap: pretty;
+}
+.contents__soon {
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+/* ── the index: three parts, each a heading (held beside its lines while they pass) and its lines ── */
+.contents__index {
+  position: relative;
+  margin-top: clamp(72px, 9vw, 140px);
+}
+/* the key over the index: what it is, and (with a pointer) what it does */
+.contents__key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: clamp(40px, 5vw, 72px);
+  padding-top: 12px;
+  border-top: 4px solid transparent;
+  border-image: linear-gradient(var(--line-strong) 0 1px, transparent 1px 3px, var(--line-strong) 3px 4px) 4 0 0 0 / 4px 0 0 0;
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.contents__key-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--fg-soft);
+}
+.contents__key-hint[hidden] {
+  display: none;
+}
+.contents__key-hint::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.contents__group {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+}
+.contents__group + .contents__group {
+  margin-top: clamp(56px, 6vw, 96px);
+}
+.contents__gh {
+  grid-column: 1 / span 3;
+  align-self: start;
+  position: sticky;
+  top: calc(var(--header-h) + 32px);
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: calc(var(--row-pad) - 4px) 24px 0 0;
+}
+.contents__gh-name {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(26px, 2.3vw, 36px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.contents__gh-pp {
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+/* the issue as a ruler, 1 to 176: this part's pages drawn heavier, a tick where each piece starts */
+.contents__bar {
+  position: relative;
+  display: block;
+  width: min(100%, 220px);
+  height: 13px;
+  margin-top: 6px;
+  background: linear-gradient(var(--line-strong), var(--line-strong)) 0 100% / 100% 1px no-repeat;
+}
+.contents__bar i {
+  position: absolute;
+  bottom: 0;
+  left: calc((var(--a) - 1) / 176 * 100%);
+  width: calc((var(--b) - var(--a) + 1) / 176 * 100%);
+  height: 3px;
+  background: var(--fg);
+}
+.contents__bar b {
+  position: absolute;
+  bottom: 0;
+  left: calc((var(--p) - 1) / 176 * 100%);
+  width: 1px;
+  height: 7px;
+  background: var(--fg);
+  transform-origin: 50% 100%;
+  transition: transform 0.5s var(--ease-out), background-color 0.3s var(--ease-out);
+}
+.contents__bar b.is-on {
+  background: var(--accent);
+  transform: scaleY(1.85);
+}
+
+.contents__list {
+  grid-column: 4 / -1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+
+/* ── a line of the contents ── */
+.contents__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 4.6fr) minmax(0, 2.3fr);
+  grid-template-areas: "lead text meta";
+  column-gap: var(--col-gap);
+  padding: var(--row-pad) 0 calc(var(--row-pad) + 6px);
+  border-top: 1px solid var(--line);
+  color: var(--fg);
+  -webkit-tap-highlight-color: transparent;
+}
+/* the rule over a line draws itself across when the line is pointed at */
+.contents__row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 1px;
+  background: var(--fg);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.8s var(--ease-out);
+}
+.contents__lead {
+  grid-area: lead;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 14px;
+}
+.contents__folio {
+  display: block;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(44px, 4.3vw, 70px);
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--fg);
+  transition: color 0.45s var(--ease-out);
+}
+/* the leading noughts of a folio are set, but quieter: the page number is what you read */
+.contents__folio i {
+  font-style: normal;
+  color: var(--fg-faint);
+  transition: color 0.45s var(--ease-out);
+}
+.contents__text {
+  grid-area: text;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.contents__name {
+  font-family: var(--serif);
+  font-size: clamp(25px, 2.45vw, 38px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  text-wrap: balance;
+  transition: transform 0.7s var(--ease-out), color 0.4s var(--ease-out);
+}
+.contents__dek {
+  max-width: 31em;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  text-wrap: pretty;
+  transition: color 0.4s var(--ease-out);
+}
+.contents__meta {
+  grid-area: meta;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 0.5em;
+}
+.contents__by {
+  font: 500 11px/1.55 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+}
+.contents__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.contents__go .icon {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.5s var(--ease-out);
+}
+.contents__go--print {
+  color: var(--fg-muted);
+}
+.contents__go--print::before {
+  content: "";
+  width: 9px;
+  height: 1px;
+  background: currentColor;
+}
+
+/* the line pointed at (or focused, or on a phone the one in the middle of the screen) */
+.contents__row.is-active::before {
+  transform: none;
+}
+.contents__row.is-active .contents__folio,
+.contents__row.is-active .contents__folio i {
+  color: var(--accent);
+}
+.contents__row.is-active .contents__name {
+  transform: translateX(0.28em);
+}
+.contents__row.is-active .contents__go .icon {
+  transform: translateY(3px);
+}
+/* while one line is pointed at, the others step back a little (never below the muted ink) */
+.contents.is-pointing .contents__row:not(.is-active) :is(.contents__name, .contents__folio) {
+  color: var(--fg-muted);
+}
+/* without scripts, a hover still answers */
+@media (hover: hover) {
+  .contents:not(.contents--js) .contents__row:hover::before {
+    transform: none;
+  }
+  .contents:not(.contents--js) .contents__row:hover .contents__folio {
+    color: var(--accent);
+  }
+}
+a.contents__row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+
+/* ── the print: a photograph on its paper, a strip of tape, a typed caption (it follows the pointer) ── */
+.contents__plate {
+  display: none;
+}
+.contents--js.contents--float .contents__plate {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  display: block;
+  width: var(--plate-w);
+  margin: 0;
+  padding: 9px 9px 0;
+  background: #f7f5ef;
+  box-shadow:
+    0 0 0 1px rgb(21 23 15 / 0.07),
+    0 1px 2px rgb(10 12 8 / 0.14),
+    0 14px 28px -10px rgb(10 12 8 / 0.32),
+    0 38px 70px -30px rgb(10 12 8 / 0.5);
+  pointer-events: none;
+  transform-origin: 50% 0;
+  opacity: 0;
+  scale: 0.94;
+  transition: opacity 0.35s var(--ease-out), scale 0.6s var(--ease-out);
+  will-change: translate, rotate, opacity;
+}
+.contents--js.contents--float .contents__plate.is-shown {
+  opacity: 1;
+  scale: 1;
+}
+.contents__plate-img {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  background: #1c1f1a;
+  overflow: hidden;
+}
+.contents__plate-img canvas,
+.contents__thumb canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.contents__plate-cap {
+  display: block;
+  min-height: 34px;
+  padding: 11px 1px 10px;
+  font: 500 9px/1.45 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.contents__caret {
+  display: inline-block;
+  width: 5px;
+  height: 9px;
+  margin-left: 2px;
+  vertical-align: -1px;
+  background: var(--ink-soft);
+  opacity: 0;
+}
+.contents__plate.is-typing .contents__caret {
+  opacity: 0.7;
+}
+/* a strip of tape across the top, holding the print to the page */
+.contents__plate-tape {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  z-index: 1;
+  width: 70px;
+  height: 21px;
+  translate: -50% 0;
+  rotate: -3.5deg;
+  background: rgb(232 226 208 / 0.78);
+  box-shadow: 0 1px 1px rgb(10 12 8 / 0.08);
+  clip-path: polygon(0 6%, 4% 0, 9% 9%, 14% 2%, 86% 0, 91% 8%, 96% 1%, 100% 7%, 100% 94%, 96% 100%, 91% 92%, 86% 100%, 14% 98%, 9% 91%, 4% 100%, 0 93%, 2% 50%);
+}
+
+/* ── on a touch screen: every line keeps a small print of its own (a still), and the line in the middle of the
+   screen comes alive ── */
+.contents__thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 128px;
+  padding: 4px 4px 0;
+  background: #f7f5ef;
+  box-shadow: 0 0 0 1px rgb(21 23 15 / 0.07), 0 10px 20px -12px rgb(10 12 8 / 0.42);
+  rotate: var(--tilt, -0.8deg);
+  transition: rotate 0.7s var(--ease-out), box-shadow 0.7s var(--ease-out), translate 0.7s var(--ease-out);
+}
+.contents__item:nth-child(even) .contents__thumb {
+  --tilt: 0.9deg;
+}
+.contents__thumb-img {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  background: #1c1f1a;
+  overflow: hidden;
+}
+.contents__thumb canvas {
+  opacity: 0;
+  transition: opacity 1.4s var(--ease-soft);
+}
+.contents__thumb.is-drawn canvas {
+  opacity: 1;
+}
+.contents__thumb-fig {
+  display: block;
+  padding: 5px 0 6px;
+  font: 500 8.5px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.contents__row.is-active .contents__thumb {
+  rotate: 0deg;
+  translate: 0 -3px;
+  box-shadow: 0 0 0 1px rgb(21 23 15 / 0.07), 0 18px 30px -14px rgb(10 12 8 / 0.55);
+}
+
+/* ── calm: nothing moves; the print, when it comes, comes still ── */
+.is-calm .contents__plate,
+.is-calm .contents__row::before,
+.is-calm .contents__name,
+.is-calm .contents__thumb,
+.is-calm .contents__thumb canvas,
+.is-calm .contents__line > span {
+  transition: none;
+}
+
+/* ── narrower pages ── */
+@media (max-width: 1100px) {
+  .contents__title {
+    grid-column: 1 / span 7;
+  }
+  .contents__intro {
+    grid-column: 8 / span 5;
+  }
+}
+@media (max-width: 1000px) {
+  .contents__head {
+    row-gap: 36px;
+  }
+  .contents__title {
+    grid-column: 1 / -1;
+  }
+  .contents__intro {
+    grid-column: 4 / -1;
+    padding-bottom: 0;
+  }
+  .contents__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .contents__fact:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .contents__fact:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  /* the parts: a heading over its lines */
+  .contents__group {
+    display: block;
+  }
+  .contents__gh {
+    position: static;
+    grid-template-columns: auto 1fr auto;
+    align-items: end;
+    column-gap: 20px;
+    padding: 0 0 18px;
+  }
+  .contents__gh-pp {
+    justify-self: end;
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .contents__bar {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    margin: 0 0 1px;
+    width: min(100%, 220px);
+  }
+}
+@media (max-width: 720px) {
+  .contents {
+    --row-pad: 22px;
+  }
+  .contents__line--2 {
+    padding-left: 0.9em;
+  }
+  .contents__intro {
+    grid-column: 1 / -1;
+  }
+  .contents__fact {
+    padding: 16px 16px 20px;
+  }
+  .contents__fact-v {
+    margin-top: 14px;
+  }
+  .contents__row {
+    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-areas:
+      "lead text"
+      "lead meta";
+    row-gap: 16px;
+  }
+  .contents--touch .contents__row {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+  .contents__folio {
+    font-size: 38px;
+  }
+  .contents__name {
+    font-size: 25px;
+  }
+  .contents__dek {
+    font-size: 15px;
+  }
+  .contents__meta {
+    padding-top: 0;
+    gap: 10px;
+  }
+  .contents__go {
+    margin-top: 0;
+  }
+  .contents__row.is-active .contents__name {
+    transform: translateX(0.18em);
+  }
+}
+@media (max-width: 420px) {
+  .contents__fact {
+    padding-right: 10px;
+  }
+  .contents__fact:nth-child(even) {
+    padding-left: 14px;
+  }
+  .contents__fact-v {
+    font-size: 48px;
+  }
+  .contents__gh {
+    grid-template-columns: auto 1fr;
+    row-gap: 10px;
+  }
+  .contents__gh-pp {
+    grid-column: 2;
+  }
+  .contents__bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: stretch;
+    width: 100%;
+  }
+  .contents__row {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+  .contents--touch .contents__row {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+  .contents__folio {
+    font-size: 34px;
+  }
+  .contents__name {
+    font-size: 23px;
+  }
+}

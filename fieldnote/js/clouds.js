@@ -1,2 +1,1074 @@
-// placeholder: the clouds section's module. export default function init(root) {}
-export default function init() {}
+// p. 030 — A cloud atlas for the impatient. Dr Amelia Fenwick's ten genera, from the ground up, each drawn live in one
+// WebGL2 canvas (raw: one program, one viewport and scissor per visible plate), lit as the cover is by a low warm sun
+// on the left, the wind carrying every plate to the right.
+//   desktop:   the plates pinned in a horizontal climb; an altitude rail rolls from the ground to 13 km, the sky
+//              deepens as you climb; drag the plates, or pick a cloud by its symbol (arrow keys step them)
+//   < 1000px:  a native scroll-snap row (the canvas rides in the row's own content, so it never lags the scroll)
+//   calm:      every plate drawn once, as a still; no pin, no loop
+//   no WebGL:  the plates keep their painted gradients
+import { $, $$, calm, gsap, ScrollTrigger, loopWhileVisible, clamp, lerp, damp, lenis } from "./core.js";
+
+// the climb, card by card (km): inside each genus's own band, rising all the way
+const CLIMB = [0.3, 1.1, 1.7, 2.6, 3.4, 4.6, 5.6, 7.8, 9.6, 11.8];
+const TOP = 13;
+
+// ── the plates' shader ──────────────────────────────────────────────────────────────────────────────────────────
+const VERT = /* glsl */ `#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+// @frag-start
+const FRAG = /* glsl */ `#version 300 es
+precision highp float;
+uniform vec2 uRes;      // the plate, in device px
+uniform vec2 uOrigin;   // its lower-left corner in the canvas, device px
+uniform float uTime;
+uniform int uGenus;     // 0 St, 1 Sc, 2 Cu, 3 Cb, 4 Ns, 5 As, 6 Ac, 7 Cs, 8 Cc, 9 Ci
+uniform float uFlash;   // lightning in the cumulonimbus, 0..1
+uniform vec2 uFlashAt;  // where, in plate uv
+uniform float uFade;    // the plate's opacity (a plate fading as it passes under the rail)
+out vec4 outColor;
+
+vec2 uv; vec2 p; float asp; float t; float px;
+
+vec2 hash22(vec2 q) {
+  vec3 p3 = fract(vec3(q.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.xx + p3.yz) * p3.zy);
+}
+float hash12(vec2 q) {
+  vec3 p3 = fract(vec3(q.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+// gradient noise, about -1..1
+float gnoise(vec2 q) {
+  vec2 i = floor(q), f = fract(q);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  float a = dot(hash22(i) * 2.0 - 1.0, f);
+  float b = dot(hash22(i + vec2(1.0, 0.0)) * 2.0 - 1.0, f - vec2(1.0, 0.0));
+  float c = dot(hash22(i + vec2(0.0, 1.0)) * 2.0 - 1.0, f - vec2(0.0, 1.0));
+  float d = dot(hash22(i + vec2(1.0, 1.0)) * 2.0 - 1.0, f - vec2(1.0, 1.0));
+  return 1.4 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+const mat2 ROT = mat2(0.8, -0.6, 0.6, 0.8);
+float fbm(vec2 q, int oct) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 7; i++) {
+    if (i >= oct) break;
+    s += a * gnoise(q);
+    q = ROT * q * 2.03 + vec2(3.7, 1.9);
+    a *= 0.5;
+  }
+  return s;
+}
+// billows: rounded bumps (cauliflower), 0..1
+float billow(vec2 q, int oct) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 6; i++) {
+    if (i >= oct) break;
+    s += a * (1.0 - abs(gnoise(q)));
+    q = ROT * q * 2.1 + vec2(1.3, 7.1);
+    a *= 0.5;
+  }
+  return s;
+}
+float smin(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+// distance to the nearest of a jittered grid of points (cells: lumps, cloudlets, grains)
+float worley(vec2 q) {
+  vec2 i = floor(q), f = fract(q);
+  float d = 8.0;
+  for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) {
+      vec2 g = vec2(float(x), float(y));
+      vec2 r = g + hash22(i + g) * 0.7 + 0.15 - f;
+      d = min(d, dot(r, r));
+    }
+  return sqrt(d);
+}
+
+// the same, smoothed: no creases where two cells meet (k: how round)
+float worleyS(vec2 q, float k) {
+  vec2 i = floor(q), f = fract(q);
+  float s = 0.0;
+  for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) {
+      vec2 g = vec2(float(x), float(y));
+      vec2 r = g + hash22(i + g) * 0.7 + 0.15 - f;
+      s += exp(-k * length(r));
+    }
+  return -log(s) / k;
+}
+
+// the light of the cover: low and warm, from the left
+const vec3 SUN = vec3(1.0, 0.74, 0.46);
+const vec3 WARMWHITE = vec3(1.0, 0.91, 0.8);
+
+vec3 sky(vec3 zen, vec3 hor, vec2 sun, float warm) {
+  vec3 c = mix(hor, zen, smoothstep(-0.05, 1.0, uv.y));
+  vec2 d = p - vec2(sun.x * asp, sun.y);
+  float r = length(d * vec2(0.7, 1.3));
+  return c + warm * SUN * (0.45 * exp(-r * 2.0) + 0.3 * exp(-r * 7.0));
+}
+
+// the land: a far ridge of moor in the haze; the near field near-black, its top edge warm where the sun reaches it
+vec3 land(vec3 col, float hz, float rise, vec3 hazeCol, float seed) {
+  float x = uv.x * asp;
+  float ridge = hz + rise * (0.55 + 0.6 * fbm(vec2(x * 1.2 + seed, seed), 4));
+  float near = hz * 0.5 + 0.012 * fbm(vec2(x * 2.6 + seed * 2.0, 3.0), 3);
+  float aFar = smoothstep(ridge + px, ridge - px, uv.y);
+  vec3 farCol = mix(hazeCol, vec3(0.16, 0.19, 0.2), 0.5 + 0.4 * smoothstep(ridge, hz * 0.5, uv.y));
+  farCol += SUN * 0.12 * smoothstep(ridge - 0.015, ridge, uv.y) * smoothstep(0.9, 0.0, uv.x);
+  col = mix(col, farCol, aFar);
+  // the near field: hay, near-black green, a little warmth on its crest
+  float grass = gnoise(vec2(x * 220.0, uv.y * 14.0));
+  float crest = near + 0.004 * grass;
+  float aNear = smoothstep(crest + px, crest - px, uv.y);
+  vec3 nearCol = mix(vec3(0.035, 0.042, 0.034), vec3(0.11, 0.1, 0.07) + SUN * 0.06 * smoothstep(0.8, 0.0, uv.x), smoothstep(near - 0.03, near, uv.y));
+  return mix(col, nearCol, aNear);
+}
+
+// a deck of cloud seen from under it: screen -> the deck's plane (x across, z away), with perspective
+vec2 deck(float hz, float h, float cx) {
+  float dz = max(uv.y - hz, 0.002);
+  float z = h / dz;
+  return vec2((uv.x - cx) * asp * z, z);
+}
+
+// ── 0 Stratus: one grey layer with no shape to it, low enough to hide the hilltops; drizzle under it ──
+vec3 stratus() {
+  float x = uv.x * asp;
+  float base = 0.4 + 0.025 * fbm(vec2(x * 2.0 - t * 0.03, 1.0), 4);
+  // under the deck: grey distance, a little warm on the left where the sun gets in under it
+  vec3 col = mix(vec3(0.6, 0.6, 0.59), vec3(0.55, 0.57, 0.58), smoothstep(0.1, base, uv.y));
+  col += SUN * 0.2 * exp(-length((p - vec2(-0.1, 0.17)) * vec2(0.5, 3.5)) * 2.2);
+  // the moor: a long ridge climbing to the right, into the cloud (the callout points where it goes in)
+  float hill = 0.13 + 0.3 * smoothstep(0.32, 0.9, uv.x) + 0.03 * smoothstep(0.0, 0.3, uv.x) * smoothstep(0.45, 0.25, uv.x) + 0.022 * fbm(vec2(x * 3.0, 2.0), 4);
+  float aHill = smoothstep(hill + px, hill - px, uv.y);
+  vec3 hillCol = mix(vec3(0.2, 0.22, 0.21), vec3(0.42, 0.44, 0.45), smoothstep(0.12, base + 0.02, uv.y));
+  col = mix(col, hillCol, aHill);
+  float near = 0.075 + 0.01 * fbm(vec2(x * 3.0, 5.0), 3);
+  col = mix(col, vec3(0.05, 0.058, 0.05), smoothstep(near + px, near - px, uv.y));
+  // the deck: uniform, darker overhead, big soft undulations drifting right
+  float tex = fbm(vec2(x * 1.3 - t * 0.03, uv.y * 2.8), 5);
+  vec3 deckCol = mix(vec3(0.47, 0.49, 0.51), vec3(0.29, 0.32, 0.35), smoothstep(base, 1.05, uv.y)) + tex * 0.05;
+  float soft = 0.025 + 0.02 * fbm(vec2(x * 3.5 - t * 0.05, 9.0), 3);
+  float a = smoothstep(base - soft, base + soft, uv.y + 0.04 * tex);
+  // ragged wisps under the base, and the cloud lying down over the hill
+  float wisp = smoothstep(0.1, 0.45, fbm(vec2(x * 3.0 - t * 0.06, uv.y * 9.0), 4)) * smoothstep(base - 0.12, base, uv.y);
+  a = max(a, wisp * 0.55);
+  a = max(a, aHill * smoothstep(base - 0.1, base + 0.03, uv.y) * (0.7 + 0.3 * tex));
+  col = mix(col, deckCol, a);
+  // drizzle: fine, faint, slanting with the wind
+  float dz = gnoise(vec2((x - uv.y * 0.12) * 190.0, uv.y * 4.0 + t * 3.5));
+  col -= 0.03 * smoothstep(0.45, 0.95, dz) * smoothstep(base, base - 0.25, uv.y) * smoothstep(near, near + 0.1, uv.y);
+  return col;
+}
+
+// ── 1 Stratocumulus: grey and white lumps in a sheet and in rolls, with gaps of sky between ──
+float scD(vec2 q) {
+  float w = worleyS(q * vec2(0.75, 1.0), 7.0) + 0.12;
+  float big = fbm(q * 0.2 + 3.0, 3);
+  return smoothstep(0.86, 0.22, w + 0.26 * fbm(q * 1.5, 4) - big * 0.4);
+}
+vec3 strato() {
+  float hz = 0.13;
+  vec3 col = sky(vec3(0.42, 0.52, 0.62), vec3(0.82, 0.73, 0.62), vec2(-0.1, 0.22), 0.6);
+  vec2 q = deck(hz, 0.42, 0.42) * 4.6;
+  q -= vec2(0.9, 0.4) * t * 0.16;
+  float far = smoothstep(0.0, 0.25, uv.y - hz);
+  float d = scD(q);
+  float e = 1.5 / uRes.y;
+  // shading in screen space: the side toward the low sun is lit, the far side and the thick middles are grey
+  vec2 keep = uv;
+  uv.x -= e * 3.0; uv.y -= e;
+  vec2 ql = deck(hz, 0.42, 0.42) * 4.6 - vec2(0.9, 0.4) * t * 0.16;
+  uv = keep;
+  float dl = scD(ql);
+  float lit = clamp((d - dl) * 5.0 + 0.45, 0.0, 1.0);
+  vec3 body = mix(vec3(0.66, 0.66, 0.67), vec3(0.33, 0.36, 0.41), smoothstep(0.25, 1.0, d));
+  vec3 cl = mix(body * 0.85, body + SUN * 0.35 * (0.4 + 0.6 * smoothstep(0.7, 0.0, uv.x)), lit);
+  cl = mix(cl, vec3(0.68, 0.66, 0.64), smoothstep(0.3, 0.0, uv.y - hz) * 0.75); // distance
+  col = mix(col, cl, smoothstep(0.12, 0.42, d) * far);
+  return land(col, hz, 0.03, vec3(0.6, 0.56, 0.52), 3.0);
+}
+
+// ── 2 Cumulus: separate heaps, bright where the sun catches them, flat bases all at one height ──
+float heapSd(vec2 q, float seed, float cut, int oct) {
+  float h1 = hash12(vec2(seed, 1.0)), h2 = hash12(vec2(seed, 2.0));
+  float d = length(q - vec2(0.0, 0.42)) - 0.5;
+  d = smin(d, length(q - vec2(-0.52, 0.28)) - 0.33 - 0.05 * h1, 0.14);
+  d = smin(d, length(q - vec2(0.54, 0.3)) - 0.34, 0.14);
+  d = smin(d, length(q - vec2(-0.22, 0.8)) - 0.36, 0.12);
+  d = smin(d, length(q - vec2(0.24, 0.84)) - 0.34 - 0.05 * h2, 0.12);
+  d = smin(d, length(q - vec2(0.02, 1.1)) - 0.27, 0.12);
+  d = smin(d, length(q - vec2(-0.86, 0.14)) - 0.2, 0.12);
+  d = smin(d, length(q - vec2(0.9, 0.15)) - 0.21, 0.12);
+  d -= 0.1 * (billow(q * 3.3 + vec2(seed * 7.0, -t * 0.05), oct) - 0.55);
+  return mix(d, max(d, -q.y), cut);
+}
+// all the heaps: .x the nearest surface (negative inside), drifting right
+float cuSd(vec2 at, float cut, int oct) {
+  float span = asp + 1.4;
+  float base = 0.34;
+  float d = 1.0;
+  vec3 hs[3] = vec3[3](vec3(0.44, 0.31, 1.0), vec3(1.1, 0.17, 7.0), vec3(0.08, 0.09, 13.0));
+  for (int i = 0; i < 3; i++) {
+    float cx = mod(hs[i].x * asp + t * 0.008 + 0.7, span) - 0.7;
+    vec2 q = (at - vec2(cx, base)) / hs[i].y;
+    if (abs(q.x) < 1.3 && q.y < 1.5 && q.y > -0.1) d = min(d, heapSd(q, hs[i].z, cut, oct) * hs[i].y);
+  }
+  return d;
+}
+vec3 cumulus() {
+  float hz = 0.16;
+  vec3 col = sky(vec3(0.33, 0.46, 0.6), vec3(0.82, 0.71, 0.58), vec2(-0.15, 0.22), 0.7);
+  float a = smoothstep(0.004, -0.008, cuSd(p, 1.0, 4));
+  if (a > 0.001) {
+    float d = cuSd(p, 0.0, 4);
+    // how much heap lies between here and the sun (up and to the left), marched toward it
+    vec2 L = normalize(vec2(-1.0, 0.55));
+    float tau = 0.0;
+    for (int i = 1; i <= 5; i++) tau += clamp(-cuSd(p + L * 0.022 * float(i), 0.0, 2) * 12.0, 0.0, 1.0);
+    float light = exp(-tau * 0.5);
+    float e = 0.005;
+    vec2 g = vec2(cuSd(p + vec2(e, 0.0), 0.0, 2) - d, cuSd(p + vec2(0.0, e), 0.0, 2) - d) / e;
+    float lam = clamp(dot(normalize(vec3(g, 0.7)), normalize(vec3(-1.0, 0.55, 0.5))) * 0.5 + 0.5, 0.0, 1.0);
+    float edge = smoothstep(-0.03, 0.0, d);
+    float hgt = smoothstep(0.34, 0.62, p.y);
+    vec3 shade = mix(vec3(0.36, 0.39, 0.46), vec3(0.56, 0.61, 0.7), hgt);
+    float l = clamp(light * mix(0.7, 1.2, lam) + edge * 0.15 * lam, 0.0, 1.0);
+    vec3 cl = mix(shade, WARMWHITE, l);
+    cl = mix(cl, vec3(0.42, 0.43, 0.47), smoothstep(0.39, 0.34, p.y) * 0.65); // the flat base, in its own shade
+    col = mix(col, cl, a);
+  }
+  return land(col, hz, 0.035, vec3(0.64, 0.6, 0.55), 5.0);
+}
+
+// ── 3 Cumulonimbus: a mountain of cloud whose top has frozen into an anvil; rain under it; lightning inside ──
+// the anvil: ice spread flat along the ceiling of the weather, domed over the tower, thinning and rising downwind
+float anvilSd(vec2 q) {
+  float cx = 0.31 * asp;
+  float dx = q.x - cx;
+  float fib = fbm(vec2(q.x * 2.2 - t * 0.02, q.y * 24.0), 3);
+  float top = 0.925 + 0.035 * exp(-dx * dx / 0.006) - 0.015 * smoothstep(0.0, 0.9, dx) + 0.008 * fbm(vec2(q.x * 9.0 - t * 0.03, 4.0), 3);
+  float under = 0.83 - 0.1 * exp(-dx * dx / 0.02) + 0.035 * smoothstep(0.1, 0.9, dx) + 0.012 * fbm(vec2(q.x * 6.0 - t * 0.02, 8.0), 3);
+  float mid = (top + under) * 0.5, hh = (top - under) * 0.5;
+  // a slab with a rounded upwind end, overhanging the tower a little
+  float R = 0.04;
+  vec2 b = vec2(cx - 0.17 - q.x, abs(q.y - mid) - hh) + R;
+  float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - R;
+  return d + fib * 0.012;
+}
+float cbSd(vec2 q, float cut, int oct) {
+  float cx = 0.31 * asp;
+  // the tower: heaps on heaps, each climbing out of the one below
+  float d = heapSd((q - vec2(cx, 0.25)) / 0.2, 21.0, cut, oct) * 0.2;
+  d = smin(d, heapSd((q - vec2(cx + 0.02, 0.37)) / 0.215, 22.0, 0.0, oct) * 0.215, 0.05);
+  d = smin(d, heapSd((q - vec2(cx - 0.01, 0.5)) / 0.2, 23.0, 0.0, oct) * 0.2, 0.05);
+  d = smin(d, heapSd((q - vec2(cx + 0.025, 0.62)) / 0.17, 24.0, 0.0, oct) * 0.17, 0.05);
+  // fine turrets over the whole tower, so its flanks are not a stack of the same heap
+  d -= 0.012 * (billow(q * 22.0 + vec2(3.0, -t * 0.04), 3) - 0.5) * smoothstep(0.24, 0.32, q.y);
+  // and its top flares out into the anvil
+  d = smin(d, anvilSd(q), 0.07);
+  // a ragged flat base
+  if (cut > 0.0) d = max(d, 0.255 + 0.006 * gnoise(vec2(q.x * 40.0, 1.0)) - q.y);
+  return d;
+}
+vec3 cumulonimbus() {
+  float hz = 0.15;
+  vec3 col = sky(vec3(0.2, 0.25, 0.31), vec3(0.76, 0.6, 0.44), vec2(-0.12, 0.17), 0.95);
+  float cx = 0.31 * asp;
+  // the rain under the base: a dark curtain, slanting with the wind, streaked, thinning toward its edges
+  float rx = p.x - cx - (0.25 - p.y) * 0.35;
+  float curtain = smoothstep(0.17, 0.03, abs(rx - 0.02)) * smoothstep(0.27, 0.23, p.y);
+  float streak = 0.55 + 0.45 * fbm(vec2(rx * 42.0, p.y * 1.2 + t * 1.6), 3);
+  col = mix(col, vec3(0.22, 0.25, 0.29), curtain * streak * 0.8);
+  vec2 fp = vec2(uFlashAt.x * asp, uFlashAt.y);
+  float glow = exp(-length((p - fp) * vec2(1.0, 0.75)) * 7.0);
+  // (only near the tower or up at the anvil is there any cloud to work out)
+  bool near = (abs(p.x - cx) < 0.33 && p.y > 0.2) || p.y > 0.64;
+  float sd = near ? cbSd(p, 1.0, 5) : 1.0;
+  float inAnvil = smoothstep(0.66, 0.8, p.y);
+  float a = smoothstep(0.003 + inAnvil * 0.008, -0.005 - inAnvil * 0.006, sd);
+  if (a > 0.001) {
+    float d = cbSd(p, 0.0, 5);
+    // how much cloud lies between here and the low sun, marched toward it
+    vec2 L = normalize(vec2(-1.0, 0.2));
+    float tau = 0.0;
+    for (int i = 1; i <= 5; i++) tau += clamp(-cbSd(p + L * 0.022 * float(i), 0.0, 2) * 10.0, 0.0, 1.0);
+    float light = exp(-tau * 0.55);
+    float e = 0.008;
+    float d3 = cbSd(p, 0.0, 3);
+    vec2 g = vec2(cbSd(p + vec2(e, 0.0), 0.0, 3) - d3, cbSd(p + vec2(0.0, e), 0.0, 3) - d3) / e;
+    float lam = clamp(dot(normalize(vec3(g, 0.55)), normalize(vec3(-1.0, 0.3, 0.45))) * 0.5 + 0.5, 0.0, 1.0);
+    float edge = smoothstep(-0.03, 0.0, d);
+    float hgt = smoothstep(0.25, 0.85, p.y);
+    vec3 shade = mix(vec3(0.2, 0.22, 0.26), vec3(0.36, 0.4, 0.48), hgt);
+    float l = light * mix(0.62, 1.22, lam) + edge * 0.18 * lam;
+    vec3 lit = mix(vec3(1.0, 0.82, 0.62), vec3(0.95, 0.9, 0.86), inAnvil * smoothstep(cx, asp, p.x));
+    vec3 cl = mix(shade, lit, clamp(l, 0.0, 1.0) * (0.7 + 0.3 * hgt));
+    // the anvil is ice: combed out along the wind, fraying downwind
+    float fib = fbm(vec2(p.x * 2.4 - t * 0.02, p.y * 40.0), 4);
+    float comb = fbm(vec2(p.x * 1.2 - t * 0.02, p.y * 90.0), 3);
+    cl *= 1.0 + inAnvil * (fib * 0.12 + comb * 0.08);
+    a *= 1.0 - inAnvil * 0.8 * smoothstep(cx + 0.25, asp + 0.3, p.x + fib * 0.3);
+    cl = mix(cl, vec3(0.16, 0.18, 0.21), smoothstep(0.33, 0.255, p.y) * 0.75); // the base, dark over the rain
+    cl += vec3(0.7, 0.77, 1.0) * uFlash * (glow * 1.5 + 0.1) * smoothstep(0.02, -0.08, d) * (1.0 - inAnvil * 0.5);
+    col = mix(col, cl, a);
+  }
+  col = land(col, hz, 0.03, vec3(0.52, 0.46, 0.4), 11.0);
+  return col * (1.0 + uFlash * 0.06);
+}
+
+// ── 4 Nimbostratus: thick, dark, ragged underneath, no sun anywhere; steady rain ──
+vec3 nimbo() {
+  float x = uv.x * asp;
+  vec3 col = mix(vec3(0.5, 0.52, 0.53), vec3(0.45, 0.47, 0.49), smoothstep(0.1, 0.42, uv.y));
+  col = land(col, 0.13, 0.06, vec3(0.24, 0.26, 0.27), 17.0);
+  // rain: grey curtains of it over the land, slanting right, heavier in places
+  float rx = x - (0.46 - uv.y) * 0.22;
+  float curtain = smoothstep(-0.15, 0.35, fbm(vec2(rx * 1.5 - t * 0.04, 1.0), 3));
+  float r1 = 0.5 + 0.5 * gnoise(vec2(rx * 90.0, uv.y * 1.6 + t * 5.0));
+  float r2 = smoothstep(0.2, 0.9, gnoise(vec2(rx * 300.0 + 9.0, uv.y * 3.0 + t * 9.5)));
+  float veil = (0.35 + 0.45 * curtain) * smoothstep(0.47, 0.2, uv.y);
+  veil *= mix(0.45, 1.0, smoothstep(0.03, 0.1, uv.y));
+  col = mix(col, vec3(0.5, 0.52, 0.54), veil * 0.8);
+  col += (r1 * 0.05 + r2 * 0.05) * (0.4 + 0.6 * curtain) * smoothstep(0.03, 0.12, uv.y) * smoothstep(0.5, 0.35, uv.y);
+  // the deck: dark, mottled, sagging
+  float base = 0.45 + 0.05 * fbm(vec2(x * 1.6 - t * 0.04, 4.0), 5);
+  float tex = 1.5 * fbm(vec2(x * 1.2 - t * 0.03, uv.y * 2.2), 5);
+  float mot = billow(vec2(x * 2.2 - t * 0.035, uv.y * 4.0), 4);
+  vec3 deckCol = mix(vec3(0.32, 0.34, 0.37), vec3(0.22, 0.24, 0.27), smoothstep(base, 1.1, uv.y)) + tex * 0.05 - (mot - 0.5) * 0.05;
+  float a = smoothstep(base - 0.03, base + 0.035, uv.y + tex * 0.06);
+  col = mix(col, deckCol, a);
+  // scud: torn, darker fragments under the base, faster than the deck
+  float sc = fbm(vec2(x * 1.6 - t * 0.1, uv.y * 4.0), 5);
+  float scud = 0.6 * smoothstep(0.12, 0.4, sc) * smoothstep(0.27, 0.36, uv.y) * smoothstep(base + 0.03, base - 0.07, uv.y);
+  col = mix(col, vec3(0.22, 0.24, 0.26), scud * 0.9);
+  return col;
+}
+
+// ── 5 Altostratus: a grey or bluish sheet; the sun as through ground glass, and no halo ──
+vec3 altostratus() {
+  float x = uv.x * asp;
+  vec2 sp = vec2(0.36 * asp, 0.6);
+  vec3 col = mix(vec3(0.62, 0.64, 0.66), vec3(0.4, 0.47, 0.56), smoothstep(0.0, 1.0, uv.y));
+  float thick = 0.5 + 0.5 * fbm(vec2(x * 1.1 - t * 0.02, uv.y * 1.5), 4);
+  float fib = fbm(vec2(x * 1.2 - t * 0.025, uv.y * 8.5), 5);
+  col += fib * 0.035 - thick * 0.06;
+  // the sun: a blurred, watery disc whose edge you cannot find; it brightens and dims as the sheet thins and thickens
+  float r = length(p - sp);
+  float pass = 1.2 - thick * 0.8;
+  col += vec3(1.0, 0.96, 0.86) * pass * (0.55 * exp(-r * r / 0.004) + 0.22 * exp(-r * r / 0.03) + 0.07 * exp(-r * 3.0));
+  col += SUN * 0.08 * exp(-length(p - vec2(-0.1, 0.1)) * 2.0);
+  return land(col, 0.06, 0.018, vec3(0.56, 0.57, 0.58), 23.0);
+}
+
+// ── 6 Altocumulus: patches and rolls of rounded cloudlets, each with a shaded side ──
+float acD(vec2 q) {
+  float rows = 0.5 + 0.5 * sin(q.y * 1.15 + fbm(q * 0.3, 2) * 2.5);
+  float w = worleyS(q, 9.0) + 0.1;
+  float patchy = smoothstep(-0.3, 0.15, fbm(q * 0.12 + 5.0, 3));
+  float r = 0.34 + 0.14 * rows;
+  return smoothstep(r + 0.16, r - 0.2, w + 0.16 * fbm(q * 2.2, 4)) * patchy;
+}
+vec2 acQ() { return deck(0.05, 0.5, 0.5) * vec2(10.0, 12.0) - vec2(0.9, 0.4) * t * 0.35; }
+vec3 altocumulus() {
+  float hz = 0.05;
+  vec3 col = sky(vec3(0.29, 0.43, 0.6), vec3(0.8, 0.7, 0.6), vec2(-0.12, 0.18), 0.6);
+  float far = smoothstep(0.08, 0.42, uv.y - hz);
+  float d = acD(acQ());
+  // shading from the density's slope in screen space: lit toward the sun (left), shaded away from it
+  float e = 2.0 / uRes.y;
+  vec2 keep = uv;
+  uv.x += e; float dx = acD(acQ());
+  uv = keep; uv.y += e; float dy = acD(acQ());
+  uv = keep;
+  vec3 n = normalize(vec3((dx - d) * 3.0, (dy - d) * 3.0, 0.6));
+  float lam = clamp(dot(n, normalize(vec3(-1.0, 0.35, 0.55))), 0.0, 1.0);
+  vec3 cl = mix(vec3(0.44, 0.49, 0.58), WARMWHITE, smoothstep(0.15, 0.95, lam));
+  cl = mix(cl, vec3(0.78, 0.74, 0.7), smoothstep(0.35, 0.0, uv.y - hz) * 0.65);
+  col = mix(col, mix(cl, vec3(0.76, 0.73, 0.7), 1.0 - far), smoothstep(0.05, 0.6, mix(0.35, d, far)) * smoothstep(0.0, 0.1, uv.y - hz));
+  return land(col, hz, 0.014, vec3(0.62, 0.58, 0.55), 29.0);
+}
+
+// ── 7 Cirrostratus: a thin, milky veil; a 22° halo round the sun (to scale: each plate is a 74° wide view) ──
+vec3 cirrostratus() {
+  float x = uv.x * asp;
+  vec2 sp = vec2(0.5 * asp, 0.48);
+  vec3 col = mix(vec3(0.6, 0.67, 0.75), vec3(0.28, 0.44, 0.65), smoothstep(-0.1, 1.1, uv.y));
+  float veil = 0.5 + 0.5 * fbm(vec2(x * 0.9 - t * 0.02, uv.y * 3.6), 5);
+  float fib = fbm(vec2(x * 1.6 - t * 0.025, uv.y * 13.0), 4);
+  float r = length(p - sp);
+  float R = 0.268 * asp;
+  // inside 22° no light is bent toward you: the sky within the ring is a shade darker
+  col *= 1.0 - 0.035 * smoothstep(R, R * 0.5, r) * smoothstep(R * 0.15, R * 0.45, r);
+  col = mix(col, vec3(0.86, 0.88, 0.91), clamp(veil * 0.42 + fib * 0.12, 0.0, 1.0));
+  // the ring: a sharp, faintly red inner edge fading out to white, brighter where the veil is thicker
+  float ring = smoothstep(R - 0.007, R + 0.004, r) * exp(-max(r - R, 0.0) / (0.06 * asp));
+  vec3 ringCol = mix(vec3(1.0, 0.7, 0.52), vec3(0.95, 0.97, 1.0), smoothstep(R, R + 0.03 * asp, r));
+  col += ringCol * ring * (0.04 + 0.2 * veil * veil);
+  // the sun through the veil
+  col += vec3(1.0, 0.97, 0.9) * (exp(-r * r / 0.0005) * 1.2 + exp(-r * 10.0) * 0.35 + exp(-r * 2.6) * 0.14);
+  return col;
+}
+
+// ── 8 Cirrocumulus: tiny grains and ripples in rows, no shading at all (a mackerel sky) ──
+vec3 cirrocumulus() {
+  vec3 col = sky(vec3(0.24, 0.39, 0.62), vec3(0.72, 0.71, 0.7), vec2(-0.15, 0.08), 0.55);
+  float hz = -0.45;
+  vec2 q = deck(hz, 0.9, 0.5);
+  float z = q.y;
+  q -= vec2(0.9, 0.4) * t * 0.02;
+  float patchy = smoothstep(-0.2, 0.18, fbm(q * vec2(1.0, 1.4) + 2.0, 4));
+  float f = 90.0;
+  float wave = sin((q.y * 1.7 + q.x * 0.45 + 0.45 * fbm(q * 1.4, 3)) * f * 0.42);
+  vec2 gq = q * vec2(f, f * 1.15);
+  float g = worley(gq);
+  // how many pixels one grain covers here: below about three, keep only their average
+  float pxg = uRes.x / (asp * z * f);
+  float sharp = smoothstep(2.0, 5.0, pxg);
+  // grains, uneven in size and brightness; the rows fray at their edges
+  float size = 0.46 + 0.1 * gnoise(gq * 0.23);
+  float dots = smoothstep(size, size - 0.28, g) * (0.7 + 0.3 * gnoise(gq * 0.41 + 3.0));
+  float band = smoothstep(-0.5, 0.5, wave * sharp + (1.0 - sharp) * 0.3 + 0.35 * gnoise(gq * 0.15));
+  float grains = mix(0.32, dots, sharp) * band;
+  float a = grains * patchy;
+  col = mix(col, vec3(0.84, 0.85, 0.87), patchy * (0.08 + 0.08 * band));
+  col = mix(col, vec3(0.98, 0.93, 0.87), clamp(a, 0.0, 1.0) * 0.85);
+  return col;
+}
+
+// ── 9 Cirrus: fine filaments, hooks and streaks of ice; mares' tails ──
+// one hook: a tuft on the right (downwind), its fall streak trailing back and down, then out level
+float hook(vec2 head, float L, float H, float w) {
+  float u = (head.x - p.x) / L;
+  if (u < -0.12 || u > 1.05) return 0.0;
+  float uc = clamp(u, 0.0, 1.0);
+  float yc = head.y - H * (1.0 - (1.0 - uc) * (1.0 - uc)) + 0.012 * smoothstep(0.0, -0.1, u);
+  float slope = 2.0 * H * (1.0 - uc) / L;
+  float dd = (p.y - yc) / sqrt(1.0 + slope * slope);
+  float width = mix(w * 2.4, w * 0.7, uc);
+  float fibres = smoothstep(-0.35, 0.8, gnoise(vec2(uc * 3.0 + head.x * 9.0, dd / width * 2.6)));
+  float breakup = 0.55 + 0.45 * gnoise(vec2(uc * 7.0 + head.y * 13.0, 1.0));
+  return exp(-dd * dd / (width * width)) * pow(1.0 - uc, 1.1) * fibres * breakup * smoothstep(-0.12, 0.02, u);
+}
+vec3 cirrus() {
+  vec3 col = sky(vec3(0.16, 0.29, 0.52), vec3(0.63, 0.68, 0.73), vec2(-0.2, 0.05), 0.55);
+  vec2 q = vec2(p.x - t * 0.012, p.y);
+  float warp = fbm(q * vec2(0.6, 1.5), 3);
+  vec2 s = q + vec2(0.0, warp * 0.2);
+  float fibre = pow(1.0 - abs(gnoise(vec2(s.x * 1.6, s.y * 34.0))), 6.0);
+  float fibre2 = pow(1.0 - abs(gnoise(vec2(s.x * 2.4 + 5.0, s.y * 61.0))), 8.0);
+  float streak = smoothstep(-0.04, 0.36, fbm(vec2(s.x * 0.75, s.y * 4.2), 4));
+  float d = streak * (0.14 + 0.5 * fibre + 0.4 * fibre2) * smoothstep(0.02, 0.3, uv.y);
+  float span = asp + 0.7;
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    float hx = mod(hash12(vec2(fi, 3.0)) * span + t * 0.014, span) - 0.05;
+    float hy = 0.5 + 0.42 * hash12(vec2(fi, 7.0));
+    float L = 0.22 + 0.2 * hash12(vec2(fi, 11.0));
+    float H = 0.06 + 0.1 * hash12(vec2(fi, 13.0));
+    d += hook(vec2(hx, hy), L, H, 0.008) * 0.6;
+  }
+  col = mix(col, vec3(0.97, 0.95, 0.92), clamp(d, 0.0, 1.0) * 0.85);
+  return col;
+}
+
+void main() {
+  vec2 frag = gl_FragCoord.xy - uOrigin;
+  uv = frag / uRes;
+  asp = uRes.x / uRes.y;
+  p = vec2(uv.x * asp, uv.y);
+  px = 1.2 / uRes.y;
+  t = uTime;
+  vec3 col;
+  if (uGenus == 0) col = stratus();
+  else if (uGenus == 1) col = strato();
+  else if (uGenus == 2) col = cumulus();
+  else if (uGenus == 3) col = cumulonimbus();
+  else if (uGenus == 4) col = nimbo();
+  else if (uGenus == 5) col = altostratus();
+  else if (uGenus == 6) col = altocumulus();
+  else if (uGenus == 7) col = cirrostratus();
+  else if (uGenus == 8) col = cirrocumulus();
+  else col = cirrus();
+  // a print's grade: a soft shoulder, a little warmth in the lights, the corners down
+  col = max(col, 0.0);
+  col = col / (1.0 + col * 0.18) * 1.1;
+  col = mix(col, col * vec3(1.03, 1.0, 0.96), smoothstep(0.5, 1.0, dot(col, vec3(0.33))));
+  vec2 v = uv - 0.5;
+  col *= 1.0 - 0.28 * dot(v * vec2(0.9, 1.1), v * vec2(0.9, 1.1));
+  col += (hash12(gl_FragCoord.xy + fract(uTime * 7.0) * 97.0) - 0.5) * (2.0 / 255.0);
+  outColor = vec4(col * uFade, uFade);
+}`;
+// @frag-end
+
+// ── the module ──────────────────────────────────────────────────────────────────────────────────────────────────
+const STILL = 12; // the moment every plate was composed at: stills are drawn here, and the live clock starts here
+// each genus's band of sky, km: [lo, hi] solid, then [lo, hi] dashed where it reaches past its level
+const BANDS = [[0, 2], [0, 2], [0, 2, 2, 13], [0, 13], [2, 7, 0, 2], [2, 7], [2, 7], [5, 13], [5, 13], [5, 13]];
+// the scroll's staircase: a gentle plateau at every plate, the climb between them
+const stairs = (f) => f - (0.72 * Math.sin(2 * Math.PI * f)) / (2 * Math.PI);
+const altAt = (pos) => {
+  const i = clamp(Math.floor(pos), 0, CLIMB.length - 2);
+  return lerp(CLIMB[i], CLIMB[i + 1], clamp(pos - i, 0, 1));
+};
+// the ICAO standard atmosphere: 15 °C and 1013.25 hPa at sea level, 6.5 °C colder each km to 11 km, then level
+function isa(km) {
+  const h = km * 1000;
+  if (h <= 11000) {
+    const T = 288.15 - 0.0065 * h;
+    return { t: T - 273.15, p: 1013.25 * Math.pow(T / 288.15, 5.25588) };
+  }
+  return { t: -56.5, p: 226.32 * Math.exp(-(h - 11000) / 6341.62) };
+}
+// where water boils at that pressure (Antoine's equation, good from 1 to 100 °C)
+const boil = (hPa) => 1730.63 / (8.07131 - Math.log10(hPa * 0.750062)) - 233.426;
+const minus = (v, d = 1) => (v < -0.05 ? "–" : "") + Math.abs(v).toFixed(d);
+
+export default function init(root) {
+  const pin = $("[data-clouds-pin]", root);
+  const view = $("[data-clouds-view]", root);
+  const track = $("[data-clouds-track]", root);
+  const canvas = $("[data-clouds-gl]", root);
+  const cards = $$(".clouds__card", root);
+  const plates = cards.map((c) => $(".clouds__plate", c));
+  const cells = $$("[data-go]", root);
+  if (!pin || !view || !track || !canvas || cards.length !== 10 || plates.some((p) => !p)) return;
+  const names = cards.map((c) => $(".clouds__name", c)?.textContent.trim() || "");
+  const ui = {
+    sky: $("[data-clouds-sky]", root),
+    gauge: $("[data-clouds-gauge]", root),
+    scale: $(".clouds__scale", root),
+    mark: $("[data-clouds-mark]", root),
+    band: $("[data-clouds-band]", root),
+    reels: Object.fromEntries($$("[data-reel]", root).map((r) => [r.dataset.reel, r])),
+    temp: $("[data-clouds-temp]", root),
+    hpa: $("[data-clouds-hpa]", root),
+    boil: $("[data-clouds-boil]", root),
+    prog: $("[data-clouds-prog]", root),
+    status: $("[data-clouds-status]", root),
+  };
+
+  const G = makeGL(canvas);
+  let glOk = !!G;
+  let mode = ""; // "journey" (pinned climb) | "row" (swipe) | "grid" (an atlas at rest)
+  let live = false; // plates drawn every frame (journey, row) rather than once as stills
+  let st = null; // the pin
+  let pos = 0; // the plate in front of you, fractional (0..9), as shown
+  let target = 0;
+  let cur = -1; // the whole plate in front
+  let x = 0; // the track's offset (journey)
+  let clock = STILL;
+  let quality = 1;
+  let slow = 0;
+  let slowN = 0;
+  let lastNow = 0;
+  let stopLoop = null;
+  let drawn = false;
+  const geo = { rects: [], pitch: 1, vw: 0, vh: 0, cw: 0, ch: 0, scale: 1, slot: 0, fade: 0, railH: 0, readH: 0, scaleW: 0 };
+  const fades = cards.map(() => 1);
+  const flash = { next: STILL + 3, at: 0, x: 0.36, y: 0.55 };
+
+  // ── measuring: where every plate sits in the canvas (transform-free), and the canvas's own size ──
+  function measure() {
+    // the climb: every text block as tall as the tallest, so the plates above them all stand the same height
+    root.style.removeProperty("--cl-txt");
+    if (mode === "journey") {
+      const tallest = Math.max(...cards.map((c) => $(".clouds__txt", c)?.offsetHeight || 0));
+      if (tallest) root.style.setProperty("--cl-txt", `${Math.ceil(tallest)}px`);
+    }
+    const tr = track.getBoundingClientRect();
+    const vr = view.getBoundingClientRect();
+    geo.rects = plates.map((pl) => {
+      const r = pl.getBoundingClientRect();
+      return { x: r.left - tr.left, y: r.top - vr.top + (mode === "journey" ? 0 : view.scrollTop), w: r.width, h: r.height };
+    });
+    geo.pitch = pitchNow();
+    geo.vw = view.clientWidth;
+    geo.vh = view.clientHeight;
+    if (mode === "journey") {
+      geo.slot = geo.rects[0].x; // the track's left padding: where the plate in front stands
+      geo.fade = geo.slot - 40; // where the view's mask has hidden a plate that has gone by
+      geo.cw = geo.vw;
+    } else geo.cw = track.offsetWidth;
+    geo.ch = geo.vh;
+    geo.railH = ui.gauge?.clientHeight || 0;
+    geo.readH = ui.mark?.offsetHeight || 0;
+    geo.scaleW = ui.scale?.clientWidth || 0;
+    lastPos = NaN; // the plates may have moved under the same reading: place them again
+    if (live) sizeCanvas();
+  }
+  const pitchNow = () => Math.max(1, cards[1].getBoundingClientRect().left - cards[0].getBoundingClientRect().left);
+  function sizeCanvas() {
+    let s = Math.min(window.devicePixelRatio || 1, 1.5) * quality;
+    s = Math.min(s, 4000 / Math.max(1, geo.cw), 4000 / Math.max(1, geo.ch)); // a row's canvas spans all ten plates
+    geo.scale = s;
+    const w = Math.max(1, Math.round(geo.cw * s));
+    const h = Math.max(1, Math.round(geo.ch * s));
+    canvas.style.width = `${geo.cw}px`;
+    canvas.style.height = `${geo.ch}px`;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  // ── drawing ──
+  // lightning in the cumulonimbus, every five to thirteen seconds
+  function scheduleFlash() {
+    if (clock <= flash.next) return;
+    flash.at = clock;
+    flash.next = clock + 5 + Math.random() * 8;
+    flash.x = 0.28 + Math.random() * 0.1;
+    flash.y = 0.42 + Math.random() * 0.24;
+  }
+  function flashLevel() {
+    if (calm) return 0;
+    const k = clock - flash.at;
+    if (k < 0 || k > 1.2) return 0;
+    // a stroke, and the return stroke a beat later, both dying fast
+    return Math.min(1, Math.exp(-k * 18) + (k > 0.12 ? 0.75 * Math.exp(-(k - 0.12) * 13) : 0));
+  }
+  function render() {
+    if (!G || !glOk) return;
+    const gl = G.gl;
+    const s = geo.scale;
+    const H = canvas.height;
+    let lo = -Infinity;
+    let hi = Infinity;
+    if (mode === "journey") {
+      G.clear();
+      lo = geo.fade;
+      hi = geo.vw;
+    } else {
+      lo = view.scrollLeft - geo.pitch;
+      hi = view.scrollLeft + geo.vw + geo.pitch;
+    }
+    for (let i = 0; i < 10; i++) {
+      const r = geo.rects[i];
+      if (!r) continue;
+      const left = r.x + (mode === "journey" ? x : 0);
+      if (left + r.w < lo || left > hi) continue;
+      const X = Math.round(left * s);
+      const W = Math.round(r.w * s);
+      const Hh = Math.round(r.h * s);
+      const Y = Math.round(H - r.y * s - Hh);
+      const f = i === 3 ? flashLevel() : 0;
+      G.draw(i, X, Y, W, Hh, clock, f, flash.x, flash.y, fades[i]);
+    }
+    gl.flush();
+    if (!drawn) {
+      drawn = true;
+      root.classList.add("is-gl");
+    }
+  }
+  // stills: each plate drawn once at the composed moment, kept as a picture (reduced motion; the atlas at rest)
+  let baking = 0;
+  async function bake() {
+    if (!G || !glOk) return;
+    const run = ++baking;
+    root.classList.remove("is-gl");
+    for (let i = 0; i < 10; i++) {
+      if (run !== baking) return;
+      const r = plates[i].getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      const s = Math.min(window.devicePixelRatio || 1, 1.5);
+      const w = Math.round(r.width * s);
+      const h = Math.round(r.height * s);
+      canvas.width = w;
+      canvas.height = h;
+      G.clear();
+      G.draw(i, 0, 0, w, h, STILL, 0, 0.36, 0.55, 1);
+      try {
+        const still = plates[i].style;
+        still.backgroundImage = `url(${canvas.toDataURL("image/jpeg", 0.9)})`;
+        still.backgroundSize = "cover";
+        still.backgroundRepeat = "no-repeat";
+      } catch {}
+      await new Promise((ok) => requestAnimationFrame(ok));
+    }
+    canvas.width = canvas.height = 1;
+  }
+
+  // ── the reading: the rail, the sky, the index ──
+  let shownTemp = "";
+  let shownHpa = "";
+  let shownBoil = "";
+  function read(p) {
+    const alt = altAt(p);
+    // the odometer: tenths always turning, units and tens only as the tenths pass nine
+    const t10 = (alt * 10) % 10;
+    const roll = Math.max(0, t10 - 9);
+    const units = Math.floor(alt) % 10;
+    ui.reels.tenths?.style.setProperty("--r", t10.toFixed(3));
+    ui.reels.units?.style.setProperty("--r", (units + roll).toFixed(3));
+    ui.reels.tens?.style.setProperty("--r", (Math.floor(alt / 10) + (units === 9 ? roll : 0)).toFixed(3));
+    const a = isa(alt);
+    const temp = `${minus(a.t)}\u00a0°C`;
+    const hpa = `${Math.round(a.p)}\u00a0hPa`;
+    const bp = `${Math.round(boil(a.p))}\u00a0°C`;
+    if (temp !== shownTemp && ui.temp) ui.temp.textContent = shownTemp = temp;
+    if (hpa !== shownHpa && ui.hpa) ui.hpa.textContent = shownHpa = hpa;
+    if (bp !== shownBoil && ui.boil) ui.boil.textContent = shownBoil = bp;
+    if (mode === "journey") {
+      const y = (1 - alt / TOP) * geo.railH;
+      const my = clamp(y - 22, 0, Math.max(0, geo.railH - geo.readH));
+      ui.mark?.style.setProperty("--my", `${my.toFixed(1)}px`);
+      ui.mark?.style.setProperty("--py", `${(y - my).toFixed(1)}px`);
+      if (ui.sky) ui.sky.style.opacity = Math.pow(clamp(alt / 12), 1.15).toFixed(3);
+      if (ui.prog) ui.prog.style.transform = `scaleX(${(p / 9).toFixed(4)})`;
+    } else {
+      ui.scale?.style.setProperty("--mx", `${((alt / TOP) * geo.scaleW).toFixed(1)}px`);
+    }
+    if (p > 0.35) root.classList.add("is-moved");
+    setCurrent(clamp(Math.round(p), 0, 9));
+  }
+  function setCurrent(i) {
+    if (i === cur) return;
+    cur = i;
+    cards.forEach((c, k) => c.classList.toggle("is-on", mode === "grid" || k === i));
+    const inIndex = cells.includes(document.activeElement);
+    cells.forEach((b, k) => {
+      if (k === i) b.setAttribute("aria-current", "true");
+      else b.removeAttribute("aria-current");
+      if (!inIndex) b.tabIndex = k === i ? 0 : -1;
+    });
+    const band = BANDS[i];
+    if (ui.band && band) {
+      const [lo, hi, elo, ehi] = band;
+      ui.band.style.setProperty("--lo", lo);
+      ui.band.style.setProperty("--hi", hi);
+      const span = hi - lo;
+      ui.band.style.setProperty("--ext-lo", elo == null ? 0 : ((elo - lo) / span).toFixed(3));
+      ui.band.style.setProperty("--ext-h", elo == null ? 0 : ((ehi - elo) / span).toFixed(3));
+    }
+  }
+
+  // ── the loop: only while the plates are on screen ──
+  let tick = 0;
+  let lastPos = NaN;
+  function frame(t, dt) {
+    clock += dt;
+    if (mode === "journey") {
+      pos = damp(pos, target, 9, dt);
+      if (Math.abs(pos - target) < 0.0004) pos = target;
+      x = -pos * geo.pitch;
+      if (pos !== lastPos) track.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
+      // a plate that has gone by fades as it slides in under the rail
+      for (let i = 0; i < 10; i++) {
+        const gone = geo.slot - (geo.rects[i].x + x);
+        let f = gone > 0 ? clamp(1 - gone / (geo.pitch * 0.62)) : 1;
+        f = Math.round(f * f * (3 - 2 * f) * 100) / 100;
+        if (f !== fades[i]) {
+          fades[i] = f;
+          cards[i].style.opacity = f === 1 ? "" : f;
+        }
+      }
+    } else {
+      pos = clamp(view.scrollLeft / geo.pitch, 0, 9);
+    }
+    const moving = pos !== lastPos;
+    if (moving) read(pos);
+    lastPos = pos;
+    // the clouds drift slowly: at rest the plates are drawn every other frame; on the move, and in a flash, every one
+    scheduleFlash();
+    if ((moving && mode === "journey") || clock - flash.at < 1.3 || !(tick++ & 1)) render();
+    // a slow machine: draw the plates a little coarser, rather than stutter
+    const now = performance.now();
+    if (live && quality > 0.6 && lastNow && now - lastNow < 500) {
+      slow += now - lastNow;
+      slowN++;
+      if (slowN >= 45) {
+        if (slow / slowN > 26) {
+          quality = Math.max(0.6, quality - 0.2);
+          sizeCanvas();
+        }
+        slow = slowN = 0;
+      }
+    }
+    lastNow = now;
+  }
+
+  // ── moving to a plate: the index, the arrow keys, a click on a plate, the end of a drag ──
+  const scrollNow = () => (lenis ? lenis.targetScroll ?? lenis.scroll : window.scrollY);
+  function setScroll(y, opts = {}) {
+    if (lenis) lenis.scrollTo(y, { immediate: !!opts.immediate, force: true, duration: opts.duration ?? 1.2 });
+    else window.scrollTo({ top: y, behavior: opts.immediate || calm ? "auto" : "smooth" });
+  }
+  function go(i, { say = true, duration } = {}) {
+    i = clamp(Math.round(i), 0, 9);
+    if (mode === "journey" && st) {
+      const y = st.start + (i / 9) * (st.end - st.start);
+      setScroll(y, { duration: duration ?? clamp(0.7 + Math.abs(i - pos) * 0.14, 0.7, 2) });
+    } else if (mode === "row") {
+      const r = geo.rects[i];
+      const pad = parseFloat(getComputedStyle(view).scrollPaddingLeft) || 0;
+      if (r) view.scrollTo({ left: Math.max(0, r.x - pad), behavior: calm ? "auto" : "smooth" });
+      if (calm) setCurrent(i);
+    } else {
+      const top = cards[i].getBoundingClientRect().top + window.scrollY - 96;
+      setScroll(top);
+    }
+    if (say && ui.status) ui.status.textContent = `${names[i]}, plate ${i + 1} of 10`;
+  }
+  cells.forEach((b, i) => {
+    b.addEventListener("click", () => go(i));
+    b.addEventListener("keydown", (e) => {
+      const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: 9 }[e.key];
+      if (k == null) return;
+      e.preventDefault();
+      const n = clamp(k, 0, 9);
+      cells.forEach((c, j) => (c.tabIndex = j === n ? 0 : -1));
+      cells[n].focus();
+      go(n);
+    });
+  });
+  view.addEventListener("keydown", (e) => {
+    if (mode === "grid" || e.target !== view) return;
+    const base = Math.round(pos);
+    const k = { ArrowRight: base + 1, ArrowLeft: base - 1, Home: 0, End: 9 }[e.key];
+    if (k == null) return;
+    e.preventDefault();
+    go(k);
+  });
+  // a click on a plate further along brings it in front of you
+  view.addEventListener("click", (e) => {
+    if (mode !== "journey" || moved) return;
+    const card = e.target.closest?.(".clouds__card");
+    const i = cards.indexOf(card);
+    if (i >= 0 && i !== Math.round(pos)) go(i);
+  });
+
+  // ── drag (the climb): the plates follow the hand, and the page's scroll follows them ──
+  let drag = null;
+  let moved = false;
+  const perPx = () => (st ? (st.end - st.start) / (9 * geo.pitch) : 0);
+  view.addEventListener("pointerdown", (e) => {
+    moved = false;
+    if (mode !== "journey" || !st || (e.pointerType === "mouse" && e.button !== 0)) return;
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, s0: scrollNow(), on: false, lx: e.clientX, lt: performance.now(), v: 0 };
+  });
+  view.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0;
+    const dy = e.clientY - drag.y0;
+    if (!drag.on) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+        drag = null;
+        return;
+      }
+      if (Math.abs(dx) < 6) return;
+      drag.on = moved = true;
+      try {
+        view.setPointerCapture(e.pointerId);
+      } catch {}
+      root.classList.add("is-dragging");
+    }
+    const lo = st.start;
+    const hi = st.end;
+    setScroll(clamp(drag.s0 - dx * perPx(), lo, hi), { immediate: true });
+    const now = performance.now();
+    drag.v = lerp(drag.v, (e.clientX - drag.lx) / Math.max(1, now - drag.lt), 0.35);
+    drag.lx = e.clientX;
+    drag.lt = now;
+  });
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.on && st) {
+      root.classList.remove("is-dragging");
+      // let it run on a little with the hand's speed (a flick turns at most one more plate), then settle
+      const at = clamp((scrollNow() - st.start) / (st.end - st.start)) * 9;
+      go(Math.round(at + clamp((-drag.v * 240) / geo.pitch, -0.6, 0.6)), { say: false, duration: 0.9 });
+    }
+    drag = null;
+  };
+  view.addEventListener("pointerup", endDrag);
+  view.addEventListener("pointercancel", endDrag);
+  view.addEventListener("dragstart", (e) => e.preventDefault());
+
+  // ── WebGL can go away (a lost context): the painted plates come back; it may return ──
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    glOk = false;
+    drawn = false;
+    root.classList.remove("is-gl");
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    if (!G?.build()) return;
+    glOk = true;
+    if (live) sizeCanvas();
+    else bake();
+  });
+
+  // ── the modes ──
+  function enter(next) {
+    leave();
+    mode = next;
+    root.classList.toggle("is-journey", mode === "journey");
+    live = !!G && !calm && mode !== "grid";
+    root.classList.toggle("is-live", live);
+    if (mode === "journey" && fineDrag) view.dataset.cursor = "Drag";
+    else delete view.dataset.cursor;
+    view.tabIndex = mode === "grid" ? -1 : 0; // laid flat, there is nothing in it to move
+    cur = -1;
+    lastPos = NaN;
+    measure();
+    if (live) {
+      plates.forEach((p) => {
+        p.style.backgroundImage = p.style.backgroundSize = p.style.backgroundRepeat = "";
+      });
+      sizeCanvas();
+    } else bake();
+    // the climb always runs (it moves the plates, drawn or painted); a row only when it has plates to draw
+    if (live || mode === "journey") stopLoop = loopWhileVisible(view, frame, "200px 0px");
+    if (mode === "journey" && gsap && ScrollTrigger) {
+      st = ScrollTrigger.create({
+        trigger: pin,
+        pin,
+        start: "top top",
+        end: () => "+=" + Math.round(9 * Math.max(innerHeight * 0.5, pitchNow() * 0.9)),
+        pinSpacing: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => (target = stairs(self.progress * 9)),
+        onRefresh: (self) => {
+          measure();
+          target = stairs(self.progress * 9);
+        },
+      });
+      pos = target = stairs(st.progress * 9);
+    } else pos = target = 0;
+    read(pos);
+  }
+  function leave() {
+    stopLoop?.();
+    stopLoop = null;
+    if (st) {
+      st.kill(true);
+      st = null;
+    }
+    track.style.transform = "";
+    cards.forEach((c, i) => {
+      c.style.opacity = "";
+      fades[i] = 1;
+    });
+    lastNow = 0;
+    root.style.removeProperty("--cl-txt");
+    if (ui.sky) ui.sky.style.opacity = "";
+    root.classList.remove("is-journey", "is-live", "is-dragging");
+    drawn = false;
+    root.classList.remove("is-gl");
+  }
+  const fineDrag = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const wide = matchMedia("(min-width: 1000px)");
+  const tall = matchMedia("(min-height: 680px)"); // below that, the atlas is laid flat: a pinned card would be all text
+  const pick = () => (wide.matches ? (!calm && tall.matches && gsap && ScrollTrigger ? "journey" : "grid") : "row");
+  enter(pick());
+  const repick = () => {
+    const next = pick();
+    if (next !== mode) {
+      enter(next);
+      ScrollTrigger?.refresh();
+    }
+  };
+  wide.addEventListener("change", repick);
+  tall.addEventListener("change", repick);
+
+  // the row and the atlas measure themselves again when they change size (the pin does so on refresh)
+  let rt = 0;
+  new ResizeObserver(() => {
+    if (mode === "journey") return;
+    clearTimeout(rt);
+    rt = setTimeout(() => {
+      measure();
+      if (!live) bake();
+      else read(pos);
+    }, live ? 60 : 300);
+  }).observe(track);
+  // the row under reduced motion has no loop: its index follows the scroll by itself
+  view.addEventListener(
+    "scroll",
+    () => {
+      if (mode === "row" && !stopLoop) read(clamp(view.scrollLeft / geo.pitch, 0, 9));
+      if (mode === "row" && view.scrollLeft > 24) root.classList.add("is-moved");
+    },
+    { passive: true },
+  );
+}
+
+// ── one WebGL2 context, one program; a plate is a viewport and a scissor ──
+function makeGL(canvas) {
+  let gl = null;
+  try {
+    gl = canvas.getContext("webgl2", {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      preserveDrawingBuffer: true, // a row redraws only the plates in view; the rest keep their last picture
+      powerPreference: "high-performance",
+    });
+  } catch {
+    gl = null;
+  }
+  if (!gl) return null;
+  const u = {};
+  const G = {
+    gl,
+    build() {
+      if (gl.isContextLost()) return false;
+      const sh = (type, src) => {
+        const o = gl.createShader(type);
+        gl.shaderSource(o, src);
+        gl.compileShader(o);
+        return o;
+      };
+      const vs = sh(gl.VERTEX_SHADER, VERT);
+      const fs = sh(gl.FRAGMENT_SHADER, FRAG);
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.bindAttribLocation(prog, 0, "aPos");
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        console.warn("[fieldnote] clouds: the plates' shader did not build", gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(prog));
+        return false;
+      }
+      gl.useProgram(prog);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      for (const n of ["uRes", "uOrigin", "uTime", "uGenus", "uFlash", "uFlashAt", "uFade"]) u[n] = gl.getUniformLocation(prog, n);
+      gl.enable(gl.SCISSOR_TEST);
+      return true;
+    },
+    clear() {
+      gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.SCISSOR_TEST);
+    },
+    draw(genus, X, Y, W, H, time, flash, fx, fy, fade) {
+      gl.viewport(X, Y, W, H);
+      gl.scissor(X, Y, W, H);
+      gl.uniform2f(u.uRes, W, H);
+      gl.uniform2f(u.uOrigin, X, Y);
+      gl.uniform1f(u.uTime, time);
+      gl.uniform1i(u.uGenus, genus);
+      gl.uniform1f(u.uFlash, flash);
+      gl.uniform2f(u.uFlashAt, fx, fy);
+      gl.uniform1f(u.uFade, fade);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+  };
+  return G.build() ? G : null;
+}

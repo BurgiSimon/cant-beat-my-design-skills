@@ -1,0 +1,636 @@
+/* Editor's letter (p. 008): "Look up.", by Ines Calloway. The letter is set large in Bodoni on the field and read word
+   by word (each word lights from faint to white as it passes the reader's eye line, as the low sun came in under the
+   storm); a rust W drops into it like the cover's own; she signs it at the end. Beside it, Fig. 1: the weather at the
+   moment of the cover, on teleprinter paper, with a vane. Below it, the issue in numbers and a clock to the release. */
+
+.letter {
+  --lt-gap: clamp(16px, 2vw, 32px);
+  --lw-on: var(--fg);
+  /* the unread words: faint, lifted a touch so that even unread they hold 3:1 (the letter is set at display sizes) */
+  --lw-off: color-mix(in oklab, var(--fg-faint) 82%, var(--fg-muted));
+}
+
+/* ── the head: an eyebrow, the title, and where it was written ── */
+.letter__head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--lt-gap);
+  align-items: end;
+  margin-bottom: clamp(56px, 8vw, 128px);
+}
+.letter__eyebrow {
+  grid-column: 1 / -1;
+  margin-bottom: clamp(20px, 2.4vw, 36px);
+}
+.letter__title {
+  grid-column: 1 / span 9;
+  font-size: clamp(64px, 10.6vw, 180px);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+}
+.letter__title em {
+  padding-right: 0.04em; /* the italic's overhang, kept inside its own line box */
+}
+.letter__from {
+  grid-column: 10 / -1;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  padding-bottom: 0.9em;
+  font: 500 11px/1.3 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  text-align: right;
+}
+
+/* ── the spread: Fig. 1 on the left (it stays beside you while you read), the letter on the right ── */
+.letter__spread {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--lt-gap);
+  align-items: start;
+}
+.letter__body {
+  grid-column: 6 / -1;
+  grid-row: 1;
+}
+.letter__aside {
+  grid-column: 1 / span 4;
+  grid-row: 1;
+  align-self: stretch;
+}
+
+/* ── the letter itself ── */
+.letter__prose {
+  font-size: clamp(24px, 2.25vw, 34px);
+  line-height: 1.42;
+  letter-spacing: -0.008em;
+  color: var(--lw-on);
+  font-variant-numeric: lining-nums;
+}
+.letter__prose p + p {
+  text-indent: 1.6em;
+}
+.letter__prose em {
+  --lw-on: var(--accent);
+  font-style: italic;
+  color: var(--accent);
+}
+/* each word, once js/letter.js has wrapped it: --l runs 0 (unread) to 1 (read), and on the way it catches a little of
+   the low sun's amber (most at --l 0.5, none at either end). Without scripts there are no words, only the lit text. */
+.letter__w {
+  color: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--lw-on) calc(var(--l, 1) * 100%), var(--lw-off)),
+    var(--sun) calc(var(--l, 1) * (1 - var(--l, 1)) * 120%)
+  );
+}
+/* the drop cap: a rust W, three lines deep, the cover's own first letter */
+.letter__first::first-letter {
+  float: left;
+  margin: 0.06em 0.08em 0 -0.02em;
+  font-size: 4.25em;
+  line-height: 0.8;
+  font-weight: 400;
+  color: var(--accent);
+}
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  .letter__first::first-letter {
+    float: none;
+    margin: 0 0.1em 0 -0.03em;
+    font-size: 1em;
+    line-height: inherit;
+    -webkit-initial-letter: 3;
+    initial-letter: 3;
+  }
+}
+
+/* ── her signature, and the P.S. ── */
+.letter__sign {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-top: clamp(44px, 4.6vw, 72px);
+}
+.letter__sig {
+  width: clamp(200px, 19vw, 290px);
+  height: auto;
+  margin-left: -0.6%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.letter__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+}
+.letter__name-n {
+  font-family: var(--serif);
+  font-size: clamp(19px, 1.5vw, 22px);
+  line-height: 1.3;
+  color: var(--fg);
+}
+.letter__name-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.letter__name-r::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+.letter__ps {
+  margin-top: clamp(28px, 3vw, 44px);
+  max-width: 30em;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(18px, 1.4vw, 21px);
+  line-height: 1.45;
+  color: var(--fg-soft);
+}
+.letter__ps-k {
+  margin-right: 0.35em;
+  font: 500 11px/1 var(--mono);
+  font-style: normal;
+  letter-spacing: 0.12em;
+  color: var(--fg-muted);
+}
+
+/* ── Fig. 1: the weather at the moment of the cover, on a strip of teleprinter paper ── */
+.letter__wx {
+  max-width: 440px;
+}
+@media (min-width: 1000px) and (min-height: 700px) {
+  .letter__wx {
+    position: sticky;
+    top: calc(var(--header-h) + clamp(28px, 6vh, 64px));
+  }
+}
+.letter__wx-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "fig compass" "title compass";
+  align-items: start;
+  column-gap: 20px;
+  row-gap: 14px;
+}
+.letter__wx-fig {
+  grid-area: fig;
+}
+.letter__wx-title {
+  grid-area: title;
+  max-width: 13em;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(20px, 1.6vw, 24px);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  text-wrap: balance;
+}
+.letter__compass {
+  grid-area: compass;
+  width: clamp(64px, 5.6vw, 80px);
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: square;
+  color: var(--fg-soft);
+}
+.letter__compass-ring {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.letter__compass-ticks {
+  stroke: var(--fg-muted);
+  stroke-width: 1.1;
+}
+.letter__compass-minor {
+  stroke: var(--line-strong);
+}
+.letter__compass-n {
+  fill: var(--fg-muted);
+  stroke: none;
+  font: 600 7.5px/1 var(--mono);
+  letter-spacing: 0;
+}
+/* where it came from: one rust tick at west-south-west */
+.letter__compass-from {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+.letter__vane {
+  transform-box: view-box;
+  transform-origin: 32px 32px;
+  transform: rotate(-22.5deg); /* flying toward the east-north-east (67.5° from north) */
+}
+.letter__vane-shaft,
+.letter__vane-tail {
+  stroke: var(--fg);
+  stroke-width: 1.3;
+}
+.letter__vane-head,
+.letter__vane-hub {
+  fill: var(--fg);
+  stroke: none;
+}
+
+/* the paper: a strip of it between two hairlines, sprocket holes down both edges, the readings printed in mono */
+.letter__tape {
+  position: relative;
+  margin: 26px 0 0;
+  padding: 10px 30px;
+  border-block: 1px solid var(--line-strong);
+  font: 500 12px/1.25 var(--mono);
+  letter-spacing: 0.08em;
+}
+.letter__tape::before,
+.letter__tape::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 8px;
+  width: 8px;
+  background: radial-gradient(circle at 4px 9px, transparent 2.1px, var(--line-strong) 2.3px 2.9px, transparent 3.1px) 0 calc(var(--feed, 0) * -18px) / 8px 18px repeat-y;
+  transition: background-position 0.32s var(--ease-out);
+}
+.letter__tape::after {
+  left: auto;
+  right: 8px;
+}
+.letter__row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 0;
+}
+.letter__row dt {
+  flex: none;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+}
+/* the dotted leader between a reading's name and its value */
+.letter__row::after {
+  content: "";
+  order: 1;
+  flex: 1 1 auto;
+  min-width: 12px;
+  height: 1px;
+  background: radial-gradient(circle, var(--line-strong) 0.75px, transparent 1px) 0 0 / 5px 1px repeat-x;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--lead, 1));
+}
+.letter__row dd {
+  order: 2;
+  flex: none;
+  color: var(--fg);
+  white-space: nowrap;
+}
+/* the teleprinter's head: a block that sits after the last character printed, and blinks a few times when done */
+[data-wx-tape] [data-type] {
+  position: relative;
+}
+.letter__rest {
+  visibility: hidden;
+}
+.letter__caret {
+  position: absolute;
+  width: 0.62em;
+  height: 1.1em;
+  margin: -0.02em 0 0 0.08em;
+  background: var(--fg);
+}
+.letter__caret.is-done {
+  animation: letter-blink 0.9s steps(1) 4 forwards;
+}
+@keyframes letter-blink {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+  100% { opacity: 0; }
+}
+.letter__wx-cap {
+  margin-top: 16px;
+  max-width: 34em;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+/* ── the foot: the issue in numbers, and the clock to the release ── */
+.letter__foot {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--lt-gap);
+  row-gap: 72px;
+  margin-top: clamp(96px, 11vw, 176px);
+  padding-top: clamp(28px, 3vw, 40px);
+  border-top: 1px solid var(--line);
+}
+.letter__k {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: clamp(20px, 2.4vw, 32px);
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.letter__k::before {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+.letter__numbers {
+  grid-column: 1 / span 4;
+}
+.letter__nums {
+  display: grid;
+}
+.letter__num {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--line);
+}
+.letter__num:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.letter__num-v {
+  order: -1;
+  flex: none;
+  min-width: 1.85em;
+  font-family: var(--serif);
+  font-size: clamp(40px, 3.6vw, 56px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-align: right;
+  color: var(--fg);
+}
+.letter__num-k {
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.letter__num-w {
+  margin-left: 0.4em;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 17px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--accent);
+}
+
+.letter__count {
+  grid-column: 6 / -1;
+}
+.letter__count-after,
+.letter__count[data-state="out"] .letter__count-before {
+  display: none;
+}
+.letter__count[data-state="out"] .letter__count-after {
+  display: inline;
+}
+/* the clock only shows once it is running (no scripts: the date says it) */
+.letter__count:not(.is-live) .letter__clock,
+.letter__count:not(.is-live) .letter__count-before {
+  display: none;
+}
+.letter__count:not(.is-live) .letter__k::after {
+  content: "Out on the solstice";
+}
+.letter__clock {
+  display: flex;
+  flex-wrap: nowrap;
+}
+.letter__count[data-state="out"] .letter__clock {
+  display: none;
+}
+.letter__unit {
+  display: grid;
+  gap: 12px;
+  padding: 0 clamp(14px, 2.2vw, 36px);
+  border-left: 1px solid var(--line);
+}
+.letter__unit:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.letter__digits {
+  display: flex;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(46px, 7.4vw, 112px);
+  letter-spacing: 0;
+  color: var(--fg);
+}
+/* one wheel of the odometer: a window a digit tall, the wheel's digits stacked inside it, fading at the window's lips */
+.letter__odo {
+  position: relative;
+  display: block;
+  width: 0.6em;
+  height: 1.1em;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(transparent, #000 16%, #000 84%, transparent);
+  mask: linear-gradient(transparent, #000 16%, #000 84%, transparent);
+  line-height: 1.1;
+  text-align: center;
+}
+.letter__odo-col {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--i, 1) * -1.1em));
+  transition: transform 0.75s var(--ease-out);
+  will-change: transform;
+}
+.letter__odo-col > span {
+  display: block;
+  height: 1.1em;
+}
+.letter__odo-col.is-snap {
+  transition: none;
+}
+.is-calm .letter__odo-col {
+  transition: none;
+}
+.letter__unit-k {
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.letter__out {
+  display: none;
+  font-family: var(--serif);
+  font-size: clamp(56px, 8vw, 120px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.letter__out em {
+  font-style: italic;
+  color: var(--accent);
+}
+.letter__count[data-state="out"] .letter__out {
+  display: block;
+}
+.letter__when {
+  max-width: 34em;
+  margin-top: clamp(22px, 2.4vw, 32px);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--fg-soft);
+}
+.letter__cta {
+  margin-top: 28px;
+}
+
+/* ── the hidden states (only once js/letter.js has armed them: without scripts and under calm, all is shown) ── */
+.letter.is-armed [data-wx-tape] dt {
+  opacity: 0;
+  transition: opacity 0.25s linear;
+}
+.letter.is-armed [data-wx-tape] .letter__row {
+  --lead: 0;
+}
+.letter.is-armed [data-wx-tape] .letter__row::after {
+  transition: transform 0.5s var(--ease-out);
+}
+.letter.is-armed [data-wx-tape] .is-on dt {
+  opacity: 1;
+}
+.letter.is-armed [data-wx-tape] .is-on {
+  --lead: 1;
+}
+.letter.is-armed .letter__name,
+.letter.is-armed .letter__ps {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 1s var(--ease-out), transform 1.2s var(--ease-out);
+}
+.letter.is-armed .is-signed .letter__name,
+.letter.is-armed .is-signed ~ .letter__ps {
+  opacity: 1;
+  transform: none;
+}
+.letter.is-armed .is-signed ~ .letter__ps {
+  transition-delay: 0.35s;
+}
+
+/* ── smaller screens ── */
+@media (max-width: 999px) {
+  .letter__head {
+    row-gap: 28px;
+  }
+  .letter__title {
+    grid-column: 1 / -1;
+  }
+  .letter__from {
+    grid-column: 1 / -1;
+    justify-items: start;
+    text-align: left;
+    padding-bottom: 0;
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 18px;
+  }
+  .letter__spread {
+    display: block;
+  }
+  .letter__body {
+    max-width: 680px;
+  }
+  .letter__prose {
+    font-size: clamp(24px, 3.3vw, 30px);
+  }
+  .letter__aside {
+    margin-top: clamp(72px, 12vw, 112px);
+  }
+  .letter__wx {
+    max-width: 520px;
+  }
+  .letter__foot {
+    display: block;
+  }
+  .letter__count {
+    margin-top: 80px;
+  }
+  .letter__nums {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--lt-gap);
+  }
+  .letter__num,
+  .letter__num:last-child {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    border-bottom: 0;
+  }
+  .letter__num-v {
+    min-width: 0;
+    text-align: left;
+  }
+  .letter__num-w {
+    display: block;
+    margin: 4px 0 0;
+  }
+}
+@media (max-width: 720px) {
+  .letter__title {
+    font-size: clamp(64px, 21vw, 120px);
+  }
+  .letter__prose {
+    font-size: clamp(22px, 5.8vw, 26px);
+    line-height: 1.42;
+  }
+  .letter__prose p + p {
+    text-indent: 1.2em;
+  }
+  .letter__nums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .letter__from {
+    grid-auto-flow: row;
+    gap: 6px;
+  }
+  .letter__tape {
+    padding-inline: 26px;
+    font-size: 11px;
+  }
+  .letter__unit {
+    padding: 0 clamp(10px, 3.4vw, 16px);
+  }
+  .letter__digits {
+    font-size: clamp(40px, 12.4vw, 60px);
+  }
+}
+@media (max-width: 400px) {
+  .letter__wx-head {
+    column-gap: 14px;
+  }
+  .letter__unit-k {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+}
