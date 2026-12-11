@@ -474,6 +474,10 @@
     const arrived = new Set();
     // the frames whose page someone has taken hold of since it arrived
     const touched = new Set();
+    // the frames whose page, opened at a #section, is still landing on it as it lays itself out: until it has been
+    // still for a while (as a page put somewhere is)
+    const landing = new Map();
+    const landed = (frame) => !landing.has(frame) || performance.now() > landing.get(frame).until;
     // a frame sent elsewhere no longer leads and can't be followed until its next page arrives; while the two scroll
     // together, the other page keeps to where this one was (it still shows its last page as it is sent away): if it
     // was following this one, it is kept there instead, and if it is itself on its way to another page, that page
@@ -491,6 +495,7 @@
         was = null;
       }
       arrived.delete(frame);
+      landing.delete(frame);
       if (leader === frame) leader = null;
       // (a hold is on a page, not a frame: this frame's has gone with its page; the other's is over if that frame
       // too is on its way to another page, or if the page it held has been let go of)
@@ -518,16 +523,16 @@
     const load = (frame, id) => {
       frame.title = `Meridian, ${VERSIONS[id].say}`;
       if (frame.dataset.v === id) return;
-      frame.dataset.v = id;
       leave(frame);
+      frame.dataset.v = id;
       frame.dataset.hash = hash;
       go(frame, new URL(VERSIONS[id].src, location.href).href + hash);
     };
     // the page hidden while one is viewed is put away, so it does not keep running unseen
     const unload = (frame) => {
       if (!frame.dataset.v) return;
-      delete frame.dataset.v;
       leave(frame);
+      delete frame.dataset.v;
       if (place?.frame === frame) place = null;
       go(frame, "about:blank");
     };
@@ -659,6 +664,9 @@
       });
     };
     const hold = (frame, at = null) => {
+      // (one kept with the other while that one is still on its way keeps to the place it is being kept at, if any)
+      const was = holds.get(frame);
+      if (!at && !arrived.has(otherOf(frame)) && was?.at && kept(was, frame.contentWindow)) at = was.at;
       const doc = frame.contentDocument;
       const v = frame.dataset.v;
       const now = performance.now();
@@ -736,11 +744,14 @@
         still(left);
         const at = placeOf(left);
         // (a left-hand page still on its way, while the two scroll together, opens where the right-hand one is, which
-        // is about to be put away)
-        if (!at && !place && mode === "compare" && sync.checked && left.dataset.v && !arrived.has(left)) {
-          still(right);
-          const there = placeOf(right);
-          if (there) place = { frame: left, at: there };
+        // is about to be put away, or where that one was to open)
+        if (!at && mode === "compare" && sync.checked && left.dataset.v && !arrived.has(left)) {
+          if (place?.frame === right) place = { frame: left, at: place.at };
+          else if (!place) {
+            still(right);
+            const there = placeOf(right);
+            if (there) place = { frame: left, at: there };
+          }
         }
         mode = el.dataset.mode;
         if (b === a) b = partner(a);
@@ -900,14 +911,25 @@
           render();
         }
         phoneStyle(frame);
-        // (input given before the page had arrived, and only handled now, has not taken hold of it: the page is still
-        // put where it belongs)
+        // (input given before the page had arrived, and only handled now, or given to it once it has been sent
+        // elsewhere, has not taken hold of it: the page is still put where it belongs)
         const since = win.performance.now();
-        const lead = (e) => e.timeStamp >= since && (leader = frame);
+        const doc = win.document;
+        const fresh = (e) => e.timeStamp >= since && arrived.has(frame) && frame.contentDocument === doc;
+        const lead = (e) => fresh(e) && (leader = frame);
         for (const type of ["pointermove", "pointerdown", "wheel", "touchstart", "keydown", "focusin"])
           win.addEventListener(type, lead, { passive: true, capture: true });
         for (const type of ["pointerdown", "wheel", "touchstart", "keydown"])
-          win.addEventListener(type, (e) => e.timeStamp >= since && letGo(frame), { passive: true, capture: true });
+          win.addEventListener(type, (e) => fresh(e) && letGo(frame), { passive: true, capture: true });
+        // (nor does it scroll the page, which would then be somewhere neither page was put: a glide it started is
+        // stopped, and a turn of the wheel from before it arrived is dropped, until the first one given since)
+        still(frame);
+        const stale = (e) => {
+          if (e.timeStamp >= since) return win.removeEventListener("wheel", stale, true);
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        };
+        win.addEventListener("wheel", stale, { passive: false, capture: true });
         win.addEventListener("keydown", (e) => steer(e, frame), true);
         win.addEventListener(
           "scroll",
@@ -918,10 +940,12 @@
             if (h && elsewhere(h, win)) holds.delete(frame);
             // (a page still being kept is only laying itself out, even under the pointer: it does not lead)
             if (mode !== "compare" || leader !== frame || !sync.checked || quiet || holds.has(frame)) return;
-            // (both opened at the same #section, and neither taken hold of since: each is landing there itself)
+            // (both opened at the same #section, neither taken hold of since, and one still landing there: each lands
+            // there itself)
             const other = otherOf(frame);
             const opened = frame.dataset.opened;
-            if (opened && other.dataset.opened === opened && !touched.has(frame) && !touched.has(other)) return;
+            const shared = opened && other.dataset.opened === opened && !touched.has(frame) && !touched.has(other);
+            if (shared && !(landed(frame) && landed(other))) return;
             // (the other page, moved to follow this one, is no longer at a place it was being kept at)
             const h2 = holds.get(other);
             if (h2) h2.at = null;
@@ -929,12 +953,19 @@
           },
           { passive: true },
         );
-        // (each time the page lays itself out again, a page being kept in place is put back)
-        win.addEventListener("resize", settle);
+        // (each time the page lays itself out again, a page being kept in place is put back, and one landing on a
+        // #section is not done yet)
+        const changed = () => {
+          const l = landing.get(frame);
+          if (l && !landed(frame) && frame.contentDocument === doc)
+            l.until = Math.min(l.cap, Math.max(l.until, performance.now() + 3000));
+          settle();
+        };
+        win.addEventListener("resize", changed);
         try {
-          new win.ResizeObserver(settle).observe(win.document.body);
+          new win.ResizeObserver(changed).observe(win.document.body);
         } catch (e) {}
-        win.ScrollTrigger?.addEventListener?.("refresh", settle);
+        win.ScrollTrigger?.addEventListener?.("refresh", changed);
         // (opened at a #section: one it does not have leaves it at its top)
         const opened = frame.dataset.hash;
         delete frame.dataset.hash;
@@ -948,6 +979,7 @@
         }
         frame.dataset.missing = missing ? "1" : "";
         frame.dataset.opened = opened && !missing ? opened : "";
+        if (frame.dataset.opened) landing.set(frame, { until: performance.now() + 3000, cap: performance.now() + 30000 });
         const other = otherOf(frame);
         if (place?.frame === frame) {
           // a page given a place to open at opens there (and, while the two scroll together, a page already arrived
@@ -971,7 +1003,9 @@
     sync.addEventListener("change", () => {
       const from = leader ?? left;
       if (sync.checked) {
-        // (turned on: the other page keeps with this one from now on, not at a place it was being kept at)
+        // (turned on: the other page keeps with this one from now on, not at a place it was being kept at; one still
+        // on its way is not followed, but catches up with the other once it arrives)
+        if (!arrived.has(from)) return;
         const h = holds.get(otherOf(from));
         if (h) h.at = null;
         return tryFollow(from.contentWindow, otherOf(from).contentWindow);
@@ -1001,8 +1035,11 @@
       lining = setTimeout(() => {
         lining = 0;
         quiet = false;
+        // (not one being kept at a place, which the other is kept with, nor one whose leader is still on its way)
         const follower = otherOf(leader ?? left);
-        if (mode === "compare" && sync.checked && arrived.has(follower)) hold(follower);
+        const h = holds.get(follower);
+        if (h?.at && kept(h, follower.contentWindow)) return;
+        if (mode === "compare" && sync.checked && arrived.has(follower) && arrived.has(otherOf(follower))) hold(follower);
       }, SETTLING);
     };
     addEventListener("resize", () => (lining || (mode === "compare" && sync.checked)) && lineUp());
@@ -1024,7 +1061,7 @@
         const r = frames.getBoundingClientRect();
         const frame = e.clientX < r.left + (r.width * x) / 100 ? left : right;
         const win = frame.contentWindow;
-        if (!win || !frame.dataset.v) return;
+        if (!win || !frame.dataset.v || !arrived.has(frame)) return;
         const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? win.innerHeight : 1;
         leader = frame;
         letGo(frame);
