@@ -165,6 +165,17 @@ typography:
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.5
+  caption-head:
+    fontFamily: "Newsreader, Iowan Old Style, Palatino Linotype, Georgia, serif"
+    fontSize: "18px"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "-0.01em"
+  caption:
+    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "14.5px"
+    fontWeight: 400
+    lineHeight: 1.55
   button:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
     fontSize: "15px"
@@ -437,7 +448,7 @@ components:
 
 # Design System: Meridian
 
-> Inferred, not confirmed: this run was unattended, so the North Star, the colour names and every philosophy below are read from the build, PRODUCT.md and the footer the page grew from (sepia ink on white, an engraving), not chosen by the owner. Refreshed after the build that followed the Impeccable critique, again after its polish pass, and again after the finish review's corrections (the hero held to 6rem, the italic rationed, label words out of mono, clean stamps, the Platform key): every value below is one the page ships, and every value the stylesheet prints is a token in the frontmatter, the object sizes and corners among them under `obj-` names.
+> Inferred, not confirmed: this run was unattended, so the North Star, the colour names and every philosophy below are read from the build, PRODUCT.md and the footer the page grew from (sepia ink on white, an engraving), not chosen by the owner. Refreshed after the build that followed the Impeccable critique, again after its polish pass, and again after the finish review's corrections (the hero held to 6rem, the italic rationed, label words out of mono, clean stamps, the Platform key), and once more after the closing round's last fixes (the Platform views captioned in the window and keyed on its mount, every stamp that stays at full strength): every value below is one the page ships, and every value the stylesheet prints is a token in the frontmatter, the object sizes and corners among them under `obj-` names.
 
 ## Overview
 
@@ -513,7 +524,7 @@ Four groups of values the stylesheet prints are recorded in the frontmatter so t
 
 **The Night Board Rule.** Board Black, Flap Cream, Lamp Amber, the lit signals and the board furniture belong to boards, the printed pass and the small board objects that carry a lamp onto paper (the Workflows signal head, the lamp key under a narrow departures board), each lamp in a Board Black housing. The page ground never goes dark.
 
-**The Sepia Stamp Rule.** Whatever is stamped or postmarked on paper is printed in the plate's own ink, in one of its three tints (Engraver's Sepia, Tone Sepia, Plate Brown-Black), never in a signal colour, and printed clean: engraved line at full strength, with no speckle, distress mask or worn-ink filter. A stamp takes a signal colour only when it reports state and says so in a word, as ARRIVED does in Clear Green.
+**The Sepia Stamp Rule.** Whatever is stamped or postmarked on paper is printed in the plate's own ink, in one of its three tints (Engraver's Sepia, Tone Sepia, Plate Brown-Black), never in a signal colour, and printed clean, with no speckle, distress mask or worn-ink filter. A stamp that stays on the paper lands at full strength in plain ink (opacity 1, no blend): Most travelled on the Season fare, RECEIVED on the telegram, CHECKED on the crew ticket. A postmark is a cancellation struck across a postage stamp, so it prints at two-thirds in multiply and the stamp's engraving shows through it. A stamp takes a signal colour only when it reports state and says so in a word, as ARRIVED does in Clear Green: a passing stamp on the Platform window's board, struck at 85% over a sheet of the card's own paper and lifted away within three seconds.
 
 ## Typography
 
@@ -527,9 +538,10 @@ Four groups of values the stylesheet prints are recorded in the frontmatter so t
 - **Display** (600, clamp 48px to 96px at 6.6vw, line-height 0.96, -0.032em): the hero headline only, two lines written as two lines, held at the 6rem display ceiling. It steps down with the height on a short laptop (`display-short`, `min(6.6vw, 10vh)`) and with the width at 400px and under (`display-narrow`, 36px to 48px).
 - **Closing call** (`display-call`, 600, clamp 60px to 148px, line-height 0.92, -0.04em): "All aboard." at the foot of the page, the page's one named peak above the 6rem ceiling, tracked at the -0.04em floor.
 - **Headline** (`title`, 600, clamp 38px to 72px, line-height 1.02): every section title. While the Workflows section is pinned its title sets to the window's height (`title-pinned`, 36px to 64px; `title-pinned-short` from 34px at 860px tall and under).
-- **Title** (`title-s`, 600, clamp 28px to 40px, 1.1; and `h3`, 600, 22px, 1.2): sub-sections, ticket names, the three views in the key under the Platform window.
+- **Title** (`title-s`, 600, clamp 28px to 40px, 1.1; and `h3`, 600, 22px, 1.2): sub-sections and ticket names.
+- **Plate caption** (`caption-head`, Newsreader 600, 18px, 1.2, -0.01em, run in; then `caption`, Inter 400, 14.5px, 1.55, Muted Grey): the caption at the foot of each Platform view. Its head is the view's `h3`, run in on the caption's first line as a plate's caption names its figure before describing it, never set as a heading over a paragraph.
 - **Body** (`lede` 400, clamp 17px to 19px, 1.55, measure 560 to 600px; `body` 400, 16px, 1.55; `small` 400, 14px, 1.5): ledes sit beside or under titles and hold to 560 to 600px (about 60ch); running copy keeps a similar measure.
-- **Label** (Inter 500, 13px, sentence case, no tracking): form labels and control text, and the words that only name a value: the `dt` terms in the Integrations panel (Direction, Runs) and in the Depot's facts (Established, Depots, Crew, Lines run), the Integrations facts (Connections, The API, Webhooks) and the Platform key's view names. Fare values in the ticket timetables and the comparison (Unlimited, Weekly, Forever, Daily, live) are the same face at 500 and 14px (13.5px in the narrow comparison), with tabular figures. Buttons at 500, 15px (16px large, 14px small).
+- **Label** (Inter 500, 13px, sentence case, no tracking): form labels and control text, and the words that only name a value: the `dt` terms in the Integrations panel (Direction, Runs) and in the Depot's facts (Established, Depots, Crew, Lines run), the Integrations facts (Connections, The API, Webhooks) and the names on the Platform key's stations. Fare values in the ticket timetables and the comparison (Unlimited, Weekly, Forever, Daily, live) are the same face at 500 and 14px (13.5px in the narrow comparison), with tabular figures. Buttons at 500, 15px (16px large, 14px small).
 - **Data** (JetBrains Mono, 400, 12px, +0.04em): times, ticket codes, counts, fares, figure numbers. Numbers in tables and prices are tabular.
 - **Data caps** (JetBrains Mono, 12px, +0.1em, uppercase; 500 by default, 400 to 600 by role): board and timetable column heads, statuses, ticket classes and routes, the stub's `dt` terms on the Journeys crew ticket, the fare comparison's group heads, the telegram's field labels, the Pause control.
 - **Fine print** (`data-fine`, JetBrains Mono, 11px): decorative printed codes only: a ticket's serial, a stamp's date, the slip's strip, the pass number, a postcard's printed heading, the Journeys crew ticket's printed line.
@@ -628,8 +640,10 @@ One control, in one pattern, holds whatever moves on its own (the departures boa
 ### Navigation
 Clear over the hero; once the page moves, 90% white with a 10px backdrop blur and a hairline. A link that names a view of the Platform window ("See the timetable") opens that view and lands on the window itself, 16px under the header, not on the section's head. It tucks away while reading down and returns on the way up. Six links in 14px Inter in Footer Link Grey, turning ink on hover; the current section is marked by a 5px station ring in sepia under its name. Along the header's foot a rail lays itself with the reading progress and a small engine runs it. Under 900px a 40px round menu button opens a full-height sheet of serif links.
 
-### Platform Key
-The three views of the Platform window are keyed to it rather than listed under it as features. A Pencil Sepia leader drops 40 to 64px from the window's foot to each of three stations on one 1px Line Strong rule; each station is a 10px paper circle ringed in 1.5px Engraver's Sepia, inked solid while its view is on screen. Under each station: the view's name (Line view, Timetable, Board) as a button in the Inter Label at 13px in Engraver's Sepia with a small arrow, then the view's `h3` and one line of copy. Pressing a name opens that view in the window, and the key follows the window's own tabs, so the pressed name and the inked station always match the view shown. Until the window's script starts (no scripts, or before the section comes near) the names are inert: out of the tab order, `aria-disabled`, with no arrow. Under 860px the rule turns down the left edge, a station at each view. On touch each name takes a 44px target.
+### Platform Key and View Captions
+The three views of the Platform window are captioned in it and keyed under it, never listed under it as features. Each view ends on its own caption, printed across the foot of the window's main pane as a strip that mirrors the title strip at its head (a Line hairline above, Warm Sheet fading to Plate White): the view's `h3` run in on the first line in the Plate caption head, then its one line of copy in Muted Grey, held to about 600px so it reads as a caption, not a column. The caption belongs to its view, so it shows and hides with it, and since the views share one cell the strip sits in the same place whichever is shown; at least 22px of the view's paper stands between the view's last part and the strip. Without scripts every view is printed in turn and each ends on its own caption.
+
+Under the window, on its mount, the key: one short line with a station for each view, each named beside its dot in the Inter Label at 13px in Engraver's Sepia (Line view, Timetable, Board), the lines between them in Line Strong, 12px on a 320px phone up to 72px, so the three keep to one line (a reader's own wide text spacing may carry the last to a second). Each station is a 10px paper circle ringed in 1.5px Engraver's Sepia, inked solid while its view is on screen, and a name turns Compositor's Black while its view is shown or under the pointer. Pressing a name opens that view, and the key follows the window's own tabs, so the inked station always matches the view shown. When the window has scrolled away as a name is pressed (less than half its views in sight), the page brings it back: the window lands under the header when window and key fit the screen together, and otherwise the key comes to the screen's foot with as much of the window above it as fits, so the name just pressed stays in sight; it glides with the page's scroll and jumps under reduced motion. Until the window's script starts the names are inert (out of the tab order, `aria-disabled`); without scripts the key is not drawn. On touch each name takes a 44px reach.
 
 ### Station Canopy (signature)
 The first screen's engraving: an iron lattice girder with a fretted valance, full-bleed under the headline, drawn in Engraving Ink in the footer's hand (paper-filled members with inked edges, rivets and a coping, the soffit under a flat tone with light dashes, burin grain and chamfer hatching on the valance boards). It is inline SVG generated once from the footer's seeded random, one bay repeated as a pattern, so it prints at first paint, without scripts and under reduced motion, at no cost per frame. Across its lattice a nameplate is bolted, lettered "Now boarding: Meridian 3.0" in Newsreader capitals in Plate Brown-Black; a reader's own text spacing may wrap the words, and the plate grows round them. Two hanger rods drop from the lower chord to the board's frame and tip back with the board as it goes overhead.
