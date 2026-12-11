@@ -2,25 +2,24 @@
 //   · the letter is read word by word: each word lights from faint to white as it passes the reader's eye line
 //     (scrubbed with ScrollTrigger; once read, a word stays lit)
 //   · she signs it when you reach the end (a pen with an angled nib, stroke by stroke)
-//   · Fig. 1, the weather at the moment of the cover, comes in on a teleprinter; its vane swings round into the wind
-//     and hunts in it a little, as a vane does in a force 4
-//   · the issue in numbers counts up once; the clock to the release rolls digit by digit, like an odometer
+//   · Fig. 1, the weather at the moment of the cover, comes in on a teleprinter (its readings' names are printed on
+//     the form; the values type in); its vane swings round into the wind and hunts in it a little, as a vane does
+//     in a force 4
+//   · the letter closes on one quiet dateline: when it is out, and how long until then, to the minute
 // Without scripts, and under calm, everything is simply there: lit, printed, signed, final.
-import { $, $$, calm, gsap, ScrollTrigger, clamp, smooth, loop, loopWhileVisible, onScreen, once, countUp } from "./core.js";
+import { $, $$, calm, gsap, ScrollTrigger, clamp, smooth, loop, loopWhileVisible, onScreen, once } from "./core.js";
 
 // Issue 14 is out at 09:00 in London on Monday 21 December 2026 (GMT in December, so 09:00 UTC)
 const RELEASE = Date.UTC(2026, 11, 21, 9, 0, 0);
 
 export default function init(root) {
-  const count = $("[data-count]", root);
-  if (count) clock(count); // the clock keeps time under calm too (it just doesn't roll)
+  dateline(root); // keeps time under calm too: it changes once a minute, and nothing about it moves
   if (calm) return;
   root.classList.add("is-armed");
   read(root);
   sign(root);
   teleprint(root);
   vane(root);
-  numbers(root);
 }
 
 // ── the letter, read word by word ──
@@ -154,7 +153,8 @@ function sign(root) {
   once(box, write, "0px 0px -24% 0px");
 }
 
-// ── Fig. 1 on the teleprinter: each reading's name, its leader, then its value, a character at a time ──
+// ── Fig. 1 on the teleprinter: the form is printed (each reading's name and its leader); the values type in, line by
+//    line, a character at a time, as soon as a fifth of it is on screen ──
 function teleprint(root) {
   const tape = $("[data-wx-tape]", root);
   if (!tape) return;
@@ -186,20 +186,21 @@ function teleprint(root) {
   caret.className = "letter__caret";
   caret.setAttribute("aria-hidden", "true");
   const NOISE = "·.:;-~=+*/";
-  const CHAR = 0.016; // s a character
-  const LEAD = 0.12; // s for the name and the leader before the value prints
+  const CHAR = 0.011; // s a character
+  const LEAD = 0.05; // s for the carriage to come to the value
   // the schedule: when each row starts
   let t = 0;
   const starts = rows.map((r) => {
     const s = t;
-    t += LEAD + r.text.length * CHAR + 0.04;
+    t += LEAD + r.text.length * CHAR + 0.03;
     return s;
   });
   const total = t;
 
-  once(
-    tape,
-    () => {
+  const io = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
       const t0 = performance.now();
       const stop = loop(() => {
         const e = (performance.now() - t0) / 1000;
@@ -235,8 +236,9 @@ function teleprint(root) {
         }
       });
     },
-    "0px 0px -18% 0px",
+    { threshold: 0.2 },
   );
+  io.observe(tape);
 }
 
 // ── the vane in Fig. 1: swings round into the wind when it first comes on screen, then hunts in it a little ──
@@ -277,99 +279,63 @@ function vane(root) {
   );
 }
 
-// ── the issue in numbers: count up once, the first time they are seen ──
-function numbers(root) {
-  const box = $("[data-numbers]", root);
-  if (!box || !gsap) return;
-  const items = $$("[data-to]", box).map((dd) => {
-    const to = parseInt(dd.dataset.to, 10) || 0;
-    // the eye sees the count; a screen reader gets the number
-    dd.innerHTML = `<span aria-hidden="true">0</span><span class="visually-hidden">${to}</span>`;
-    return { el: dd.firstChild, to };
-  });
-  once(
-    box,
-    () => items.forEach(({ el, to }, i) => gsap.delayedCall(i * 0.14, () => countUp(el, to, { duration: to > 9 ? 1.8 : 0.9 }))),
-    "0px 0px -15% 0px",
-  );
-}
 
-// ── the clock to the release: days, hours, minutes and seconds, each digit on its own wheel ──
-function clock(el) {
-  const wheels = $$("[data-odo]", el).map(wheel);
-  if (wheels.length !== 8) return;
-  const sr = $("[data-count-sr]", el);
-  const when = $(".letter__when", el);
-  el.classList.add("is-live");
-  let last = -1;
-  let lastMin = -1;
-  let isOut = false;
+// ── the dateline that closes the letter: when it is out (printed), and how long until then, to the minute ──
+//    It changes once a minute, only while it is on screen; nothing about it moves, so it is the same under calm.
+function dateline(root) {
+  const line = $("[data-date]", root);
+  const left = $("[data-left]", root);
+  if (!line || !left) return;
+  const k = $("[data-date-k]", line);
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-  const tick = (animate) => {
-    const now = Date.now();
-    const sec = Math.floor(now / 1000);
-    if (sec === last || isOut) return;
-    last = sec;
-    const left = Math.ceil((RELEASE - now) / 1000);
-    if (left <= 0) {
-      isOut = true;
-      el.dataset.state = "out";
-      $$("[data-cta-text]", el).forEach((s) => (s.textContent = "Order Issue 14"));
-      if (when?.firstChild?.nodeType === 3) when.firstChild.nodeValue = "Issue 14 came out on ";
-      if (sr) sr.textContent = "Issue 14 is out now.";
+  const two = (n) => String(n).padStart(2, "0");
+  let shown = "";
+  let timer = 0;
+  let on = false;
+  const tick = () => {
+    clearTimeout(timer);
+    const ms = RELEASE - Date.now();
+    if (ms <= 0) {
+      if (shown === "out") return;
+      shown = "out";
+      left.hidden = true;
+      if (k) k.textContent = "Out since";
+      $$("[data-cta-text]", root).forEach((s) => (s.textContent = "Order Issue 14"));
       return;
     }
-    const d = Math.min(99, Math.floor(left / 86400));
-    const h = Math.floor((left % 86400) / 3600);
-    const m = Math.floor((left % 3600) / 60);
-    const s = left % 60;
-    [(d / 10) | 0, d % 10, (h / 10) | 0, h % 10, (m / 10) | 0, m % 10, (s / 10) | 0, s % 10].forEach((n, i) => wheels[i].set(n, animate));
-    if (sr && m !== lastMin) {
-      lastMin = m;
-      sr.textContent = `${plural(d, "day")}, ${plural(h, "hour")} and ${plural(m, "minute")} to go.`;
-    }
-  };
-  tick(false);
-  // once a second while it is on screen (rolled; under calm, it simply changes)
-  loopWhileVisible(el, () => tick(!calm));
-}
-
-/** One wheel of the odometer: the digits 0–9 stacked, with one spare cell above the 0 for a wheel turning over. */
-function wheel(win) {
-  const col = document.createElement("span");
-  col.className = "letter__odo-col";
-  const spare = document.createElement("span");
-  col.append(spare);
-  for (let n = 0; n <= 9; n++) {
-    const c = document.createElement("span");
-    c.textContent = n;
-    col.append(c);
-  }
-  win.textContent = "";
-  win.append(col);
-  let cur = null;
-  let timer = 0;
-  const place = (i, snap) => {
-    if (snap) col.classList.add("is-snap");
-    col.style.setProperty("--i", i);
-    if (snap) {
-      col.getBoundingClientRect();
-      col.classList.remove("is-snap");
-    }
-  };
-  return {
-    set(n, animate) {
-      if (n === cur) return;
-      clearTimeout(timer);
-      if (!animate || cur === null) place(n + 1, true);
-      else if (n < cur) place(n + 1, false); // counting down: the wheel turns back, the next digit comes down from above
-      else {
-        // turning over (0 to 9, 0 to 5, 00 to 23): the new digit comes round from above, then the wheel resets under it
-        spare.textContent = n;
-        place(0, false);
-        timer = setTimeout(() => place(n + 1, true), 800);
+    const mins = Math.floor(ms / 60000);
+    const d = Math.floor(mins / 1440);
+    const h = Math.floor((mins % 1440) / 60);
+    const m = mins % 60;
+    const key = `${d}:${h}:${m}`;
+    if (key !== shown) {
+      shown = key;
+      // set for the eye in the issue's own short units (9 d 05 h 07 m); said in words
+      let seen;
+      let said;
+      if (d > 0) {
+        seen = `${d}<i> d</i> ${two(h)}<i> h</i> ${two(m)}<i> m</i>`;
+        said = `${plural(d, "day")}, ${plural(h, "hour")} and ${plural(m, "minute")}`;
+      } else if (h > 0) {
+        seen = `${h}<i> h</i> ${two(m)}<i> m</i>`;
+        said = `${plural(h, "hour")} and ${plural(m, "minute")}`;
+      } else if (m > 0) {
+        seen = `${m}<i> m</i>`;
+        said = plural(m, "minute");
+      } else {
+        seen = said = "under a minute";
       }
-      cur = n;
-    },
+      left.innerHTML = `<span aria-hidden="true"><b>·</b> in ${seen}</span><span class="visually-hidden">, in ${said}</span>`;
+      left.hidden = false;
+    }
+    // the next change: when the next whole minute has gone
+    if (on && !document.hidden) timer = setTimeout(tick, (ms % 60000) + 40);
   };
+  tick();
+  onScreen(line, (vis) => {
+    on = vis;
+    if (vis) tick();
+    else clearTimeout(timer);
+  });
+  document.addEventListener("visibilitychange", () => (document.hidden ? clearTimeout(timer) : on && tick()));
 }

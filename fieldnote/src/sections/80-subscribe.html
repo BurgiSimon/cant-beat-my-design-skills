@@ -3,7 +3,36 @@
          CSS; and one order slip (a native <dialog>) that every button opens (js/subscribe.js). Nothing is sent anywhere:
          a design study. ── -->
     <section class="section subscribe" id="subscribe" data-module="subscribe" data-tone="paper" data-folio="176" aria-labelledby="subscribe-title">
-      <svg class="subscribe__defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><symbol id="subscribe-barcode" viewBox="0 0 138 62"><path d="M9 0h1v57h-1zM11 0h1v57h-1zM13 0h3v52h-3zM17 0h2v52h-2zM21 0h1v52h-1zM25 0h1v52h-1zM28 0h2v52h-2zM31 0h2v52h-2zM34 0h3v52h-3zM38 0h2v52h-2zM41 0h3v52h-3zM46 0h1v52h-1zM48 0h4v52h-4zM53 0h1v52h-1zM55 0h1v57h-1zM57 0h1v57h-1zM59 0h1v52h-1zM61 0h1v52h-1zM66 0h2v52h-2zM70 0h2v52h-2zM73 0h1v52h-1zM75 0h3v52h-3zM80 0h3v52h-3zM85 0h1v52h-1zM87 0h3v52h-3zM92 0h1v52h-1zM94 0h2v52h-2zM98 0h2v52h-2zM101 0h1v57h-1zM103 0h1v57h-1zM113 9h1v48h-1zM115 9h2v48h-2zM118 9h2v48h-2zM122 9h2v48h-2zM125 9h1v48h-1zM127 9h1v48h-1zM131 9h2v48h-2z"/><g font-family="JetBrains Mono Variable, ui-monospace, monospace" font-size="8.4" font-weight="500"><text x="2.5" y="61">9</text><text x="13" y="61">7</text><text x="20" y="61">7</text><text x="27" y="61">2</text><text x="34" y="61">7</text><text x="41" y="61">5</text><text x="48" y="61">3</text><text x="60" y="61">6</text><text x="67" y="61">1</text><text x="74" y="61">4</text><text x="81" y="61">0</text><text x="88" y="61">0</text><text x="95" y="61">1</text><text x="117.5" y="7">1</text><text x="126.5" y="7">4</text></g></symbol></defs></svg>
+      <svg class="subscribe__defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+        <!-- the light on the words of the back covers: low and warm from the left, as on the cover. A raised word (ice,
+             stone, straw, wood, a hedge) is lit on its left edge, shaded on its right and casts a shadow to the right;
+             a pressed one (sand, salt) is shaded inside its left wall and lit inside its right. Measured in the word's
+             own box, so the light is the same on the shelf and in the order slip. -->
+        <filter id="subscribe-raised" x="-4%" y="-20%" width="112%" height="150%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+          <feOffset in="SourceAlpha" dx=".016" dy=".045" result="o"/>
+          <feGaussianBlur in="o" stdDeviation=".005 .02" result="ob"/>
+          <feColorMatrix in="ob" values="0 0 0 0 .07  0 0 0 0 .05  0 0 0 0 .03  0 0 0 .5 0" result="cast"/>
+          <feOffset in="SourceAlpha" dx=".004" result="r"/>
+          <feComposite in="SourceAlpha" in2="r" operator="out" result="le"/>
+          <feColorMatrix in="le" values="0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .84  0 0 0 .62 0" result="lit"/>
+          <feOffset in="SourceAlpha" dx="-.008" dy="-.006" result="l"/>
+          <feComposite in="SourceAlpha" in2="l" operator="out" result="re"/>
+          <feGaussianBlur in="re" stdDeviation=".002 .006" result="reb"/>
+          <feComposite in="reb" in2="SourceAlpha" operator="in" result="rei"/>
+          <feColorMatrix in="rei" values="0 0 0 0 .06  0 0 0 0 .04  0 0 0 0 .02  0 0 0 .55 0" result="shade"/>
+          <feMerge><feMergeNode in="cast"/><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="lit"/></feMerge>
+        </filter>
+        <filter id="subscribe-pressed" x="-2%" y="-10%" width="104%" height="120%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+          <feOffset in="SourceAlpha" dx=".012" dy=".03" result="o"/>
+          <feComposite in="SourceAlpha" in2="o" operator="out" result="e"/>
+          <feGaussianBlur in="e" stdDeviation=".003 .012" result="eb"/>
+          <feComposite in="eb" in2="SourceAlpha" operator="in" result="ei"/>
+          <feColorMatrix in="ei" values="0 0 0 0 .1  0 0 0 0 .07  0 0 0 0 .04  0 0 0 .7 0" result="shade"/>
+          <feOffset in="SourceAlpha" dx="-.005" result="o2"/>
+          <feComposite in="SourceAlpha" in2="o2" operator="out" result="e2"/>
+          <feColorMatrix in="e2" values="0 0 0 0 1  0 0 0 0 .97  0 0 0 0 .9  0 0 0 .6 0" result="lit"/>
+          <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="lit"/></feMerge>
+        </filter><symbol id="subscribe-barcode" viewBox="0 0 138 62"><path d="M9 0h1v57h-1zM11 0h1v57h-1zM13 0h3v52h-3zM17 0h2v52h-2zM21 0h1v52h-1zM25 0h1v52h-1zM28 0h2v52h-2zM31 0h2v52h-2zM34 0h3v52h-3zM38 0h2v52h-2zM41 0h3v52h-3zM46 0h1v52h-1zM48 0h4v52h-4zM53 0h1v52h-1zM55 0h1v57h-1zM57 0h1v57h-1zM59 0h1v52h-1zM61 0h1v52h-1zM66 0h2v52h-2zM70 0h2v52h-2zM73 0h1v52h-1zM75 0h3v52h-3zM80 0h3v52h-3zM85 0h1v52h-1zM87 0h3v52h-3zM92 0h1v52h-1zM94 0h2v52h-2zM98 0h2v52h-2zM101 0h1v57h-1zM103 0h1v57h-1zM113 9h1v48h-1zM115 9h2v48h-2zM118 9h2v48h-2zM122 9h2v48h-2zM125 9h1v48h-1zM127 9h1v48h-1zM131 9h2v48h-2z"/><g font-family="JetBrains Mono Variable, ui-monospace, monospace" font-size="8.4" font-weight="500"><text x="2.5" y="61">9</text><text x="13" y="61">7</text><text x="20" y="61">7</text><text x="27" y="61">2</text><text x="34" y="61">7</text><text x="41" y="61">5</text><text x="48" y="61">3</text><text x="60" y="61">6</text><text x="67" y="61">1</text><text x="74" y="61">4</text><text x="81" y="61">0</text><text x="88" y="61">0</text><text x="95" y="61">1</text><text x="117.5" y="7">1</text><text x="126.5" y="7">4</text></g></symbol></defs></svg>
       <div class="container">
         <header class="runhead"><span>Fieldnote · Issue 14</span><span>Subscribe</span><span class="folio">p. 176</span></header>
 
@@ -11,7 +40,7 @@
           <p class="eyebrow subscribe__eyebrow">The issue, by post</p>
           <h2 class="title subscribe__title" id="subscribe-title" data-split>Take the <em>weather</em> home.</h2>
           <div class="subscribe__intro" data-reveal>
-            <p class="subscribe__lede">Issue 14 leaves the Old Station on the winter solstice: 176 pages on uncoated paper, sewn so it lies flat on a table, a knee or a gate. Have it posted to you, have a year of them, or send a year to someone who goes outside and looks.</p>
+            <p class="subscribe__lede"><span data-out-lede>Issue 14 leaves the Old Station on the winter solstice</span>: 176 pages on uncoated paper, sewn so it lies flat on a table, a knee or a gate. Have it posted to you, have a year of them, or send a year to someone who goes outside and looks.</p>
             <p class="subscribe__when"><span class="dot" aria-hidden="true"></span><span data-when>Posting on Monday 21 December</span></p>
           </div>
         </div>
@@ -28,7 +57,7 @@
                     <span class="subscribe__cv-steel">Weather</span>
                     <img class="subscribe__cv-photo subscribe__cv-grass" src="assets/img/meadow-tall.jpg" width="900" height="1600" alt="" loading="lazy" decoding="async" />
                     <span class="subscribe__cv-mast">Fieldnote</span>
-                    <span class="subscribe__cv-meta"><span>No. <b>14</b></span><span>Winter 2026</span></span>
+                    <span class="subscribe__cv-meta"><span>Nº <b>14</b></span><span>Winter 2026</span></span>
                     <span class="subscribe__cv-tag">A quarterly for people who go outside and look</span>
                     <span class="subscribe__cv-lines"><span>The Beaufort scale, <i>read in a field</i></span><span>Ten clouds, <i>from the ground up</i></span></span>
                     <span class="subscribe__code"><span class="subscribe__code-p">£16</span><svg viewBox="0 0 138 62"><use href="#subscribe-barcode" /></svg></span>
@@ -136,6 +165,7 @@
                 </div>
               </li>
             </ol>
+            <noscript><p class="subscribe__noscript">The order slip needs scripts, and they are off in this browser, so there is nothing here to press: the prices stand as printed.</p></noscript>
             <p class="subscribe__fine">Prices in pounds, postage included: free in the UK, £3 an issue to the rest of the world. Nothing is taken today; payment is taken when your copy ships. This page is a design study, so nothing is sent anywhere.</p>
           </div>
         </div>
@@ -163,12 +193,12 @@
                   <span class="subscribe__cv-bg"></span>
                   <span class="subscribe__cv-mast">Fieldnote</span>
                   <span class="subscribe__cv-word">Tide</span>
-                  <span class="subscribe__cv-meta"><span>No. 1</span><span>Autumn 2023</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 1</span><span>Autumn 2023</span></span>
                   <span class="subscribe__stamp"><span>Sold out</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Pressed into wet sand at low water, photographed before the sea took it back.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-1"><span class="subscribe__bi-n tnum">No. 01</span> <span class="subscribe__bi-w">Tide</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-1"><span class="subscribe__bi-n tnum">Nº 1</span> <span class="subscribe__bi-w">Tide</span></h4>
                 <p class="subscribe__bi-s"><span>Autumn 2023</span> <span class="subscribe__bi-st">Sold out</span></p>
                 <p class="subscribe__made-c">Pressed into wet sand at low water, photographed before the sea took it back.</p>
                 <p class="subscribe__gone">All gone. It keeps its place on the shelf.</p>
@@ -181,12 +211,12 @@
                   <span class="subscribe__cv-bg"></span>
                   <span class="subscribe__cv-mast">Fieldnote</span>
                   <span class="subscribe__cv-word">Frost</span>
-                  <span class="subscribe__cv-meta"><span>No. 2</span><span>Winter 2023</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 2</span><span>Winter 2023</span></span>
                   <span class="subscribe__stamp"><span>Sold out</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Cut from the ice of a frozen tarn.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-2"><span class="subscribe__bi-n tnum">No. 02</span> <span class="subscribe__bi-w">Frost</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-2"><span class="subscribe__bi-n tnum">Nº 2</span> <span class="subscribe__bi-w">Frost</span></h4>
                 <p class="subscribe__bi-s"><span>Winter 2023</span> <span class="subscribe__bi-st">Sold out</span></p>
                 <p class="subscribe__made-c">Cut from the ice of a frozen tarn.</p>
                 <p class="subscribe__gone">All gone. It keeps its place on the shelf.</p>
@@ -199,11 +229,11 @@
                   <span class="subscribe__cv-bg"></span>
                   <span class="subscribe__cv-mast">Fieldnote</span>
                   <span class="subscribe__cv-word">Bloom</span>
-                  <span class="subscribe__cv-meta"><span>No. 3</span><span>Spring 2024</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 3</span><span>Spring 2024</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Planted in tulips, a field of them, from the air.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-3"><span class="subscribe__bi-n tnum">No. 03</span> <span class="subscribe__bi-w">Bloom</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-3"><span class="subscribe__bi-n tnum">Nº 3</span> <span class="subscribe__bi-w">Bloom</span></h4>
                 <p class="subscribe__bi-s"><span>Spring 2024</span> <span class="subscribe__bi-st">In stock</span></p>
                 <p class="subscribe__made-c">Planted in tulips, a field of them, from the air.</p>
                 <button class="btn btn--sm subscribe__add" type="button" data-order="back" data-issue="3" aria-label="Add Issue 3, Bloom, to my order"><span class="roll"><span>Add to my order</span><span aria-hidden="true">Add to my order</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -216,11 +246,11 @@
                   <span class="subscribe__cv-bg"></span>
                   <span class="subscribe__cv-mast">Fieldnote</span>
                   <span class="subscribe__cv-word">Dusk</span>
-                  <span class="subscribe__cv-meta"><span>No. 4</span><span>Summer 2024</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 4</span><span>Summer 2024</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Lit lanterns along a barley field at dusk.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-4"><span class="subscribe__bi-n tnum">No. 04</span> <span class="subscribe__bi-w">Dusk</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-4"><span class="subscribe__bi-n tnum">Nº 4</span> <span class="subscribe__bi-w">Dusk</span></h4>
                 <p class="subscribe__bi-s"><span>Summer 2024</span> <span class="subscribe__bi-st">In stock</span></p>
                 <p class="subscribe__made-c">Lit lanterns along a barley field at dusk.</p>
                 <button class="btn btn--sm subscribe__add" type="button" data-order="back" data-issue="4" aria-label="Add Issue 4, Dusk, to my order"><span class="roll"><span>Add to my order</span><span aria-hidden="true">Add to my order</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -233,12 +263,12 @@
                   <span class="subscribe__cv-bg"></span>
                   <span class="subscribe__cv-mast">Fieldnote</span>
                   <span class="subscribe__cv-word">Fog</span>
-                  <span class="subscribe__cv-meta"><span>No. 5</span><span>Autumn 2024</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 5</span><span>Autumn 2024</span></span>
                   <span class="subscribe__stamp"><span>Sold out</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Clipped into a yew hedge, on a morning of fog.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-5"><span class="subscribe__bi-n tnum">No. 05</span> <span class="subscribe__bi-w">Fog</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-5"><span class="subscribe__bi-n tnum">Nº 5</span> <span class="subscribe__bi-w">Fog</span></h4>
                 <p class="subscribe__bi-s"><span>Autumn 2024</span> <span class="subscribe__bi-st">Sold out</span></p>
                 <p class="subscribe__made-c">Clipped into a yew hedge, on a morning of fog.</p>
                 <p class="subscribe__gone">All gone. It keeps its place on the shelf.</p>
@@ -251,11 +281,11 @@
                   <span class="subscribe__cv-bg"></span>
                   <span class="subscribe__cv-mast">Fieldnote</span>
                   <span class="subscribe__cv-word">Ember</span>
-                  <span class="subscribe__cv-meta"><span>No. 6</span><span>Winter 2024</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 6</span><span>Winter 2024</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Forged at a smithy and photographed still glowing.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-6"><span class="subscribe__bi-n tnum">No. 06</span> <span class="subscribe__bi-w">Ember</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-6"><span class="subscribe__bi-n tnum">Nº 6</span> <span class="subscribe__bi-w">Ember</span></h4>
                 <p class="subscribe__bi-s"><span>Winter 2024</span> <span class="subscribe__bi-st">In stock</span></p>
                 <p class="subscribe__made-c">Forged at a smithy and photographed still glowing.</p>
                 <button class="btn btn--sm subscribe__add" type="button" data-order="back" data-issue="6" aria-label="Add Issue 6, Ember, to my order"><span class="roll"><span>Add to my order</span><span aria-hidden="true">Add to my order</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -268,11 +298,11 @@
                   <span class="subscribe__cv-bg"></span>
                   <span class="subscribe__cv-mast">Fieldnote</span>
                   <span class="subscribe__cv-word">Moss</span>
-                  <span class="subscribe__cv-meta"><span>No. 7</span><span>Spring 2025</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 7</span><span>Spring 2025</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Grown in moss on a dry-stone wall, over a year.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-7"><span class="subscribe__bi-n tnum">No. 07</span> <span class="subscribe__bi-w">Moss</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-7"><span class="subscribe__bi-n tnum">Nº 7</span> <span class="subscribe__bi-w">Moss</span></h4>
                 <p class="subscribe__bi-s"><span>Spring 2025</span> <span class="subscribe__bi-st">In stock</span></p>
                 <p class="subscribe__made-c">Grown in moss on a dry-stone wall, over a year.</p>
                 <button class="btn btn--sm subscribe__add" type="button" data-order="back" data-issue="7" aria-label="Add Issue 7, Moss, to my order"><span class="roll"><span>Add to my order</span><span aria-hidden="true">Add to my order</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -285,11 +315,11 @@
                   <span class="subscribe__cv-bg"></span>
                   <span class="subscribe__cv-mast">Fieldnote</span>
                   <span class="subscribe__cv-word">Salt</span>
-                  <span class="subscribe__cv-meta"><span>No. 8</span><span>Summer 2025</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 8</span><span>Summer 2025</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Raked into a salt pan.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-8"><span class="subscribe__bi-n tnum">No. 08</span> <span class="subscribe__bi-w">Salt</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-8"><span class="subscribe__bi-n tnum">Nº 8</span> <span class="subscribe__bi-w">Salt</span></h4>
                 <p class="subscribe__bi-s"><span>Summer 2025</span> <span class="subscribe__bi-st">In stock</span></p>
                 <p class="subscribe__made-c">Raked into a salt pan.</p>
                 <button class="btn btn--sm subscribe__add" type="button" data-order="back" data-issue="8" aria-label="Add Issue 8, Salt, to my order"><span class="roll"><span>Add to my order</span><span aria-hidden="true">Add to my order</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -302,12 +332,12 @@
                   <span class="subscribe__cv-bg"></span>
                   <span class="subscribe__cv-mast">Fieldnote</span>
                   <span class="subscribe__cv-word">Night</span>
-                  <span class="subscribe__cv-meta"><span>No. 9</span><span>Autumn 2025</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 9</span><span>Autumn 2025</span></span>
                   <span class="subscribe__stamp"><span>Sold out</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Painted in light over a sleeping valley.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-9"><span class="subscribe__bi-n tnum">No. 09</span> <span class="subscribe__bi-w">Night</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-9"><span class="subscribe__bi-n tnum">Nº 9</span> <span class="subscribe__bi-w">Night</span></h4>
                 <p class="subscribe__bi-s"><span>Autumn 2025</span> <span class="subscribe__bi-st">Sold out</span></p>
                 <p class="subscribe__made-c">Painted in light over a sleeping valley.</p>
                 <p class="subscribe__gone">All gone. It keeps its place on the shelf.</p>
@@ -320,11 +350,11 @@
                   <span class="subscribe__cv-bg"></span>
                   <span class="subscribe__cv-mast">Fieldnote</span>
                   <span class="subscribe__cv-word">Stone</span>
-                  <span class="subscribe__cv-meta"><span>No. 10</span><span>Winter 2025</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 10</span><span>Winter 2025</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Built by a dry-stone waller.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-10"><span class="subscribe__bi-n tnum">No. 10</span> <span class="subscribe__bi-w">Stone</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-10"><span class="subscribe__bi-n tnum">Nº 10</span> <span class="subscribe__bi-w">Stone</span></h4>
                 <p class="subscribe__bi-s"><span>Winter 2025</span> <span class="subscribe__bi-st">In stock</span></p>
                 <p class="subscribe__made-c">Built by a dry-stone waller.</p>
                 <button class="btn btn--sm subscribe__add" type="button" data-order="back" data-issue="10" aria-label="Add Issue 10, Stone, to my order"><span class="roll"><span>Add to my order</span><span aria-hidden="true">Add to my order</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -337,11 +367,11 @@
                   <span class="subscribe__cv-bg"></span>
                   <span class="subscribe__cv-mast">Fieldnote</span>
                   <span class="subscribe__cv-word">Fern</span>
-                  <span class="subscribe__cv-meta"><span>No. 11</span><span>Spring 2026</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 11</span><span>Spring 2026</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Laid in pressed bracken.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-11"><span class="subscribe__bi-n tnum">No. 11</span> <span class="subscribe__bi-w">Fern</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-11"><span class="subscribe__bi-n tnum">Nº 11</span> <span class="subscribe__bi-w">Fern</span></h4>
                 <p class="subscribe__bi-s"><span>Spring 2026</span> <span class="subscribe__bi-st">In stock</span></p>
                 <p class="subscribe__made-c">Laid in pressed bracken.</p>
                 <button class="btn btn--sm subscribe__add" type="button" data-order="back" data-issue="11" aria-label="Add Issue 11, Fern, to my order"><span class="roll"><span>Add to my order</span><span aria-hidden="true">Add to my order</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -354,11 +384,11 @@
                   <span class="subscribe__cv-bg"></span>
                   <span class="subscribe__cv-mast">Fieldnote</span>
                   <span class="subscribe__cv-word">Drift</span>
-                  <span class="subscribe__cv-meta"><span>No. 12</span><span>Summer 2026</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 12</span><span>Summer 2026</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Driftwood, gathered for a month.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-12"><span class="subscribe__bi-n tnum">No. 12</span> <span class="subscribe__bi-w">Drift</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-12"><span class="subscribe__bi-n tnum">Nº 12</span> <span class="subscribe__bi-w">Drift</span></h4>
                 <p class="subscribe__bi-s"><span>Summer 2026</span> <span class="subscribe__bi-st">In stock</span></p>
                 <p class="subscribe__made-c">Driftwood, gathered for a month.</p>
                 <button class="btn btn--sm subscribe__add" type="button" data-order="back" data-issue="12" aria-label="Add Issue 12, Drift, to my order"><span class="roll"><span>Add to my order</span><span aria-hidden="true">Add to my order</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -371,11 +401,11 @@
                   <span class="subscribe__cv-bg"></span>
                   <span class="subscribe__cv-mast">Fieldnote</span>
                   <span class="subscribe__cv-word">Harvest</span>
-                  <span class="subscribe__cv-meta"><span>No. 13</span><span>Autumn 2026</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 13</span><span>Autumn 2026</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Stacked in straw bales.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-13"><span class="subscribe__bi-n tnum">No. 13</span> <span class="subscribe__bi-w">Harvest</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-13"><span class="subscribe__bi-n tnum">Nº 13</span> <span class="subscribe__bi-w">Harvest</span></h4>
                 <p class="subscribe__bi-s"><span>Autumn 2026</span> <span class="subscribe__bi-st">Last few</span></p>
                 <p class="subscribe__made-c">Stacked in straw bales.</p>
                 <button class="btn btn--sm subscribe__add" type="button" data-order="back" data-issue="13" aria-label="Add Issue 13, Harvest, to my order"><span class="roll"><span>Add to my order</span><span aria-hidden="true">Add to my order</span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -389,11 +419,11 @@
                   <span class="subscribe__cv-steel">Weather</span>
                   <img class="subscribe__cv-photo subscribe__cv-grass" src="assets/img/meadow-tall.jpg" width="900" height="1600" alt="" loading="lazy" decoding="async" />
                   <span class="subscribe__cv-mast">Fieldnote</span>
-                  <span class="subscribe__cv-meta"><span>No. 14</span><span>Winter 2026</span></span>
+                  <span class="subscribe__cv-meta"><span>Nº 14</span><span>Winter 2026</span></span>
                 </span>
                 <span class="subscribe__made"><span class="subscribe__made-k">How it was made</span> <span class="subscribe__made-t">Weathering steel in a hay meadow.</span></span>
                 </span>
-                <h4 class="subscribe__bi-t" id="subscribe-bi-14"><span class="subscribe__bi-n tnum">No. 14</span> <span class="subscribe__bi-w">Weather</span></h4>
+                <h4 class="subscribe__bi-t" id="subscribe-bi-14"><span class="subscribe__bi-n tnum">Nº 14</span> <span class="subscribe__bi-w">Weather</span></h4>
                 <p class="subscribe__bi-s"><span>Winter 2026</span> <span class="subscribe__bi-st">Pre-order</span></p>
                 <p class="subscribe__made-c">Weathering steel in a hay meadow.</p>
                 <button class="btn btn--sm subscribe__add" type="button" data-order="issue" aria-label="Pre-order Issue 14, Weather"><span class="roll"><span>Pre-order</span><span aria-hidden="true">Pre-order</span></span><svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
@@ -435,7 +465,7 @@
                 <div><dt>Postage</dt><dd class="tnum" data-bill-post>Free</dd></div>
                 <div class="subscribe__bill-total"><dt>Total</dt><dd class="tnum" data-bill-total aria-live="polite">£16</dd></div>
               </dl>
-              <p class="subscribe__sum-note">Nothing is taken today. Payment is taken when it ships; a design study, so nothing is sent at all.</p>
+              <p class="subscribe__sum-note">Nothing is taken today; payment is taken when it ships.</p>
               </div>
             </aside>
 

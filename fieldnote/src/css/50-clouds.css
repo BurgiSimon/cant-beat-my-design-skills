@@ -237,6 +237,10 @@
 .clouds.is-live .clouds__gl {
   display: block;
 }
+/* a lost WebGL context: the dead canvas is put away, and the painted plates show until it comes back */
+.clouds.is-lost .clouds__gl {
+  display: none;
+}
 .clouds__track {
   position: relative;
   z-index: 1;
@@ -920,9 +924,9 @@
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
-  /* the plates fade as they pass under the rail */
-  -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 34px), #000 calc(var(--cl-slot) - 2px));
-  mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 34px), #000 calc(var(--cl-slot) - 2px));
+  /* a soft left edge: a plate that has gone by (clouds.js fades it as it leaves its place) is never cut off hard */
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 64px), #000 calc(var(--cl-slot) - 4px));
+  mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 64px), #000 calc(var(--cl-slot) - 4px));
 }
 .clouds.is-journey .clouds__track {
   position: absolute;
@@ -1079,11 +1083,8 @@
 .clouds.is-journey .clouds__read {
   translate: 0 -24px;
 }
-/* the kettle's line breaks before its reading when the rail is narrow */
+/* the kettle's line stays one line: on a narrow rail it reaches on into the gap before the plates */
 .clouds.is-journey .clouds__kettle {
-  white-space: normal;
-}
-.clouds.is-journey .clouds__kettle b {
   white-space: nowrap;
 }
 .clouds.is-journey .clouds__index {

@@ -6,11 +6,13 @@
 // then slates and a chimney pot go downwind; the hawthorn, wind-shaped all its life, is uprooted at 10; and at 12 the
 // page goes white with spray. On a desktop the figure is pinned while the scroll carries the wind from 0 to 12 (a
 // plateau at every whole force, so each can be read); on a phone the scroll steps it through as the figure passes.
+// On a phone or a tablet the readout, its words and the figure stand still under the masthead (CSS sticky, not a
+// pin) while the scroll carries the wind through, so every force is seen with its words.
 // The range input under the numerals is always there (on a desktop it scrubs the pinned scroll to its force). With
-// the masthead's Sound on, a filtered-noise wind rises in level and pitch with the force, and the wire sings from 6.
+// the page's Sound on, a filtered-noise wind rises in level and pitch with the force, and the wire sings from 6.
 // Under reduced motion: one still frame at force 4 (the cover's wind), redrawn when the scale is set; nothing moves.
 // The table at the foot is the source of the words: the readout reads them from it.
-import { $, $$, calm, fine, gsap, ScrollTrigger, loopWhileVisible, onScreen, on, sound, clamp, lerp, smooth, damp, rnd, pointer, lenis, scramble } from "./core.js";
+import { $, $$, calm, fine, gsap, ScrollTrigger, loop, loopWhileVisible, onScreen, on, sound, clamp, lerp, smooth, damp, rnd, pointer, lenis } from "./core.js";
 
 const COVER = 4; // the cover was photographed at force 4, the wind west-south-west
 // where to look in Fig. 1 at each force
@@ -41,6 +43,14 @@ const knots = (f) => {
 const ss = (a, b, x) => smooth(clamp((x - a) / (b - a)));
 // the scroll's staircase: a plateau at every whole force, the wind getting up between them
 const stair = (x) => x - Math.sin(2 * Math.PI * x) / (2 * Math.PI);
+// a phone's steps hold longer (a third of each is still) and calm and hurricane a little longer still, so each force
+// can be read with its words
+const stepAt = (p) => {
+  const u = clamp(p, 0, 1) * 12.6 - 0.3;
+  const i = Math.floor(u);
+  const k = clamp((u - i - 0.17) / 0.66);
+  return clamp(i + k * k * (3 - 2 * k), 0, 12);
+};
 const TAU = Math.PI * 2;
 
 export default function init(root) {
@@ -62,8 +72,17 @@ export default function init(root) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   root.classList.add("is-live");
+  $(".beaufort__still", root)?.remove(); // the still for pages without scripts: the canvas draws the field here
+  // under reduced motion the scroll does not move the wind: the first way to read the figure goes, and the others
+  // are numbered again
+  if (calm) {
+    $(".beaufort__how-scroll", root)?.remove();
+    $$(".beaufort__how li > .tnum", root).forEach((n, i) => (n.textContent = String(i + 1).padStart(2, "0")));
+  }
 
-  const read = readout(root, data, input);
+  let hold = -1; // a value the reader has just set: the scroll does not argue with it until the wind gets there
+  let holdUntil = 0;
+  const read = readout(root, data, input, () => hold);
   const fig = scene(canvas, plate, ctx);
   const wind = windSound(stage);
 
@@ -73,8 +92,14 @@ export default function init(root) {
   let mode = "free"; // "pin" (desktop, scrubbed), "step" (phones: the scroll steps it), "free" (input only)
   let st = null;
   let manual = false; // a phone's reader has taken the scale: the scroll lets go of it
-  let hold = -1; // a value the reader has just set: the scroll does not argue with it until the wind gets there
-  let holdUntil = 0;
+  let step = null; // a phone's held figure: its scroll trigger, while the figure is held (sticky)
+  // where in a phone's held figure the scroll shows force v (the middle of its step)
+  const stepY = (v) => step.start + ((v + 0.3) / 12.6) * (step.end - step.start);
+  const goStep = (v, smooth) => {
+    const y = stepY(v);
+    if (lenis) lenis.scrollTo(y, { immediate: !smooth, duration: 1.2 });
+    else window.scrollTo({ top: y, behavior: smooth ? "smooth" : "instant" });
+  };
 
   read.set(shown, false);
   input.value = String(Math.round(shown));
@@ -91,11 +116,16 @@ export default function init(root) {
     }
     hold = v;
     holdUntil = performance.now() + 1600;
+    read.hold(v);
     if (mode === "pin" && st) {
       const y = st.start + (v / 12) * (st.end - st.start);
       const far = Math.abs(target - v);
       if (lenis) lenis.scrollTo(y, { duration: clamp(0.6 + far * 0.12, 0.6, 1.8) });
       else window.scrollTo({ top: y, behavior: "instant" });
+    } else if (step && scrollY > step.start - 2 && scrollY < step.end + 2) {
+      // the figure is held: the scale moves the scroll to its force (unseen: nothing on the screen moves but the wind)
+      manual = false;
+      goStep(v, false);
     } else {
       manual = true;
       target = v;
@@ -121,7 +151,14 @@ export default function init(root) {
     if (!dragging && +input.value !== i) input.value = String(i);
   };
 
-  // the numbers in the table show their force in the figure
+  // the numbers in the table show their force in the figure. Each is named by its force (the row's header is the
+  // force's name) and described once, by one line no one sees; the reader lands on the scale, under Fig. 1
+  const table = $(".beaufort__table", root);
+  const how = document.createElement("p");
+  how.className = "visually-hidden";
+  how.id = "beaufort-show-how";
+  how.textContent = "Shows this force in Fig. 1, above, and moves to the scale.";
+  table?.after(how);
   for (const tr of $$("tbody tr[data-force]", root)) {
     const f = +tr.dataset.force;
     const n = $(".beaufort__tf", tr);
@@ -130,18 +167,25 @@ export default function init(root) {
     b.type = "button";
     b.className = "beaufort__tf";
     b.textContent = n.textContent;
-    b.setAttribute("aria-label", `Show force ${f}, ${data[f].name.toLowerCase()}, in Fig. 1`);
+    b.setAttribute("aria-label", `Force ${f}`);
+    b.setAttribute("aria-describedby", how.id);
     b.dataset.cursor = "Show";
     n.replaceWith(b);
     b.addEventListener("click", () => {
-      if (mode === "pin" && st) {
-        setForce(f);
-        return;
+      if (step && !calm) {
+        // a phone: back up to the held figure, at this force
+        hold = f;
+        holdUntil = performance.now() + 2600;
+        read.hold(f);
+        manual = false;
+        goStep(f, true);
+      } else setForce(f);
+      if (!(mode === "pin" && st) && !(step && !calm)) {
+        const top = stage.getBoundingClientRect().top + scrollY - 72 - 8;
+        if (lenis) lenis.scrollTo(top, { duration: 1.4 });
+        else window.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
       }
-      setForce(f);
-      const top = stage.getBoundingClientRect().top + scrollY - 72 - 8;
-      if (lenis) lenis.scrollTo(top, { duration: 1.4 });
-      else window.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
+      input.value = String(f);
       input.focus({ preventScroll: true });
     });
   }
@@ -190,7 +234,32 @@ export default function init(root) {
       onToggle: (self) => root.classList.toggle("is-pinned", self.isActive),
     });
     target = clamp(stair(st.progress * 12), 0, 12);
+    // the readout keeps to the page. The note on the cover stands beside the numeral, over the barb, if it fits there;
+    // and where the longest words would still push the scale past the foot of the screen, the note goes, then the
+    // line on where to look
+    const scale = $(".beaufort__scale", root);
+    const box = $("[data-beaufort-read]", root);
+    const note = $("[data-beaufort-note]", root);
+    const plot = $(".beaufort__plot", root);
+    const num = $(".beaufort__num", root);
+    const fitRead = () => {
+      root.classList.remove("is-tight", "is-tighter", "is-note-up");
+      if (box && note && plot && num) {
+        const b = box.getBoundingClientRect();
+        box.style.setProperty("--bf-plot-x", `${Math.round(plot.getBoundingClientRect().left - b.left)}px`);
+        box.style.setProperty("--bf-note-y", `${Math.round(num.getBoundingClientRect().top - b.top + 2)}px`);
+        root.classList.add("is-note-up");
+        if (note.getBoundingClientRect().bottom > plot.getBoundingClientRect().top - 8) root.classList.remove("is-note-up");
+      }
+      const over = () => scale.getBoundingClientRect().bottom - (stage.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(stage).paddingBottom) || 0)) > 1;
+      if (over()) root.classList.add("is-tight");
+      if (over()) root.classList.add("is-tighter");
+    };
+    fitRead();
+    ScrollTrigger.addEventListener("refreshInit", fitRead);
     return () => {
+      ScrollTrigger.removeEventListener("refreshInit", fitRead);
+      root.classList.remove("is-tight", "is-tighter", "is-note-up");
       st = null;
       mode = "free";
       root.classList.remove("is-pinned", "is-pinmode");
@@ -198,19 +267,42 @@ export default function init(root) {
   });
   mm.add("(max-width: 999.98px)", () => {
     mode = "step";
+    // the readout and its words, then the figure, held under the masthead while the wind gets up: the figure takes what
+    // the screen has left (square on a phone, 4:3 on a tablet, never less than half as tall as it is wide). A screen
+    // too short for that (a phone on its side) lets it all go by in the flow, the wind rising as it passes.
+    let held = false;
+    const fit = () => {
+      root.classList.add("is-stepmode");
+      plate.style.removeProperty("--bf-plate-h");
+      const w = plate.clientWidth;
+      const hh = parseFloat(getComputedStyle(root).getPropertyValue("--header-h")) || 72;
+      const above = plate.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+      const room = Math.floor(innerHeight - hh - above - 14);
+      const most = w * (innerWidth > 720 ? 0.75 : 1);
+      held = room >= w * 0.5;
+      if (held) plate.style.setProperty("--bf-plate-h", `${Math.round(Math.min(room, most))}px`);
+      else root.classList.remove("is-stepmode");
+    };
+    fit();
+    ScrollTrigger.addEventListener("refreshInit", fit);
+    const hh = () => parseFloat(getComputedStyle(root).getPropertyValue("--header-h")) || 72;
     const s = ScrollTrigger.create({
-      // from the figure coming up the screen to the figure standing whole under the masthead, so a phone's reader
-      // sees the last of the scale, not just the first
-      trigger: plate,
-      start: "top 75%",
-      end: "bottom 55%",
+      trigger: pin,
+      start: () => (held ? `top ${hh()}px` : "top 70%"),
+      end: () => (held ? `+=${Math.max(1, pin.offsetHeight - stage.offsetHeight)}` : "bottom 35%"),
       invalidateOnRefresh: true,
       onUpdate: (self) => {
-        if (!manual) target = clamp(stair(self.progress * 12), 0, 12);
+        if (!manual) target = stepAt(self.progress);
       },
+      onRefresh: (self) => (step = held ? self : null),
     });
-    if (!manual) target = clamp(stair(s.progress * 12), 0, 12);
+    step = held ? s : null;
+    if (!manual) target = stepAt(s.progress);
     return () => {
+      step = null;
+      ScrollTrigger.removeEventListener("refreshInit", fit);
+      root.classList.remove("is-stepmode");
+      plate.style.removeProperty("--bf-plate-h");
       mode = "free";
     };
   });
@@ -218,7 +310,7 @@ export default function init(root) {
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // The readout: the numeral on its reel, the plotted barb, the name, the speeds, the words, the scale's needle.
-function readout(root, data, input) {
+function readout(root, data, input, held) {
   const reel = $("[data-beaufort-reel]", root);
   const marker = $("[data-beaufort-marker]", root);
   const el = {
@@ -232,6 +324,7 @@ function readout(root, data, input) {
     look: $("[data-beaufort-look]", root),
     status: $("[data-beaufort-status]", root),
     anemo: $("[data-beaufort-anemo]", root),
+    stamp: $("[data-beaufort-stamp]", root),
   };
   const bars = $$(".beaufort__bar", root);
   let whole = -1;
@@ -239,34 +332,57 @@ function readout(root, data, input) {
   let said = 0;
   let lastAnemo = "";
 
+  // the words for every force lie in one cell, so the readout keeps the room of the longest, and nothing under it
+  // moves as the wind gets up; only the one shown is seen, and read
+  const stack = (host, html) => {
+    if (!host) return [];
+    host.classList.add("beaufort__stack");
+    host.textContent = "";
+    return html.map((h) => {
+      const s = document.createElement("span");
+      s.innerHTML = h;
+      host.append(s);
+      return s;
+    });
+  };
+  const words = {
+    land: stack(el.land, data.map((d) => d.land)),
+    field: stack(el.field, data.map((d) => d.field)),
+    look: stack(el.look, LOOK),
+  };
+  const kn = ticker(el.kn);
+  const kmh = ticker(el.kmh);
+  const stamp = ticker(el.stamp);
+
   const unit = (v, u) => (v.includes(" and over") ? v.replace(" and over", ` ${u} and over`) : `${v} ${u}`);
-  const words = (i, animate, first) => {
+  // said aloud: "less than 1 knot", "1 to 3 knots", "64 knots and over"
+  const spoken = (v, one, many) => {
+    if (v.startsWith("<")) return `less than ${v.slice(1)} ${one}`;
+    if (v.includes(" and over")) return `${v.replace(" and over", "")} ${many} and over`;
+    return `${v.replace("\u2013", " to ")} ${many}`;
+  };
+  const valuetext = (i) => `Force ${i}, ${data[i].name.toLowerCase()}`;
+  const show = (i, animate, first) => {
     const d = data[i];
-    const kn = unit(d.kn, "kn");
-    const kmh = unit(d.kmh, "km/h");
     el.name.textContent = d.name;
-    el.land.innerHTML = d.land;
-    el.field.textContent = d.field;
-    if (el.look) el.look.textContent = LOOK[i];
+    for (const k of ["land", "field", "look"]) words[k].forEach((s, j) => s.classList.toggle("is-now", j === i));
     el.barb.innerHTML = d.barb;
     if (el.plot) el.plot.textContent = i === 0 ? "Plotted calm" : i === 1 ? "Plotted 1\u20132 kn" : `Plotted ${Math.round(MID[i] / 5) * 5} kn`;
-    if (animate) {
-      scramble(el.kn, kn, { duration: 0.45, chars: "0123456789" });
-      scramble(el.kmh, kmh, { duration: 0.55, chars: "0123456789" });
-    } else {
-      el.kn.textContent = kn;
-      el.kmh.textContent = kmh;
-    }
+    kn(unit(d.kn, "kn"), animate);
+    kmh(unit(d.kmh, "km/h"), animate);
+    stamp(`Force ${i}`, false); // one figure: it simply turns, as the numeral does
     root.classList.toggle("is-cover", i === COVER);
     bars.forEach((b, j) => {
       b.classList.toggle("is-on", j <= i);
       b.classList.toggle("is-now", j === i);
     });
-    input.setAttribute("aria-valuetext", `Force ${i}, ${d.name.toLowerCase()}`);
+    // while the wind is on its way to a force the reader set, the scale says where it is going, not every force it
+    // passes on the way
+    if (held() < 0) input.setAttribute("aria-valuetext", valuetext(i));
     // the words arrive on the wind: from the windward side, settling
     if (animate && gsap) {
       gsap.fromTo(
-        [el.name, el.land, el.field, el.barb, el.look],
+        [el.name, words.land[i], words.field[i], el.barb, words.look[i]].filter(Boolean),
         { opacity: 0.2, x: -12 },
         { opacity: 1, x: 0, duration: 0.55, ease: "power3.out", stagger: 0.03, overwrite: true },
       );
@@ -275,7 +391,7 @@ function readout(root, data, input) {
     clearTimeout(said);
     if (first) return;
     said = setTimeout(() => {
-      el.status.textContent = `Force ${i}, ${d.name}: ${d.kn} knots, ${d.kmh} kilometres an hour. ${d.landText}`;
+      el.status.textContent = `Force ${i}, ${d.name.toLowerCase()}: ${spoken(d.kn, "knot", "knots")}, ${spoken(d.kmh, "kilometre an hour", "kilometres an hour")}. ${d.landText}`;
     }, 900);
   };
 
@@ -293,13 +409,52 @@ function readout(root, data, input) {
         const first = whole < 0;
         whole = i;
         reel.style.setProperty("--f", i);
-        words(i, animate && !first, first);
+        show(i, animate && !first, first);
       }
+    },
+    hold(i) {
+      input.setAttribute("aria-valuetext", valuetext(i));
     },
     anemo(v) {
       const s = v.toFixed(1);
       if (s !== lastAnemo && el.anemo) el.anemo.textContent = lastAnemo = s;
     },
+  };
+}
+
+// A short reading that settles like a teleprinter's, but only once the wind has: while the scroll is still carrying
+// the force the line is simply set, and when it has rested a moment its figures turn over into place. Only the digits
+// turn (as digits), so the line never changes its length or reflows.
+function ticker(el) {
+  let text = el?.textContent || "";
+  let t = 0;
+  let stop = null;
+  return (next, animate) => {
+    if (!el || next === text) return;
+    text = next;
+    stop?.();
+    stop = null;
+    clearTimeout(t);
+    el.textContent = next;
+    if (!animate || calm || !/[0-9]/.test(next)) return;
+    t = setTimeout(() => {
+      const start = performance.now();
+      const run = loop(() => {
+        const p = Math.min(1, (performance.now() - start) / 360);
+        const fixed = Math.floor(p * text.length);
+        let out = "";
+        for (let i = 0; i < text.length; i++) {
+          const c = text[i];
+          out += i < fixed || c < "0" || c > "9" ? c : String((Math.random() * 10) | 0);
+        }
+        el.textContent = out;
+        if (p >= 1) {
+          run();
+          if (stop === run) stop = null;
+        }
+      });
+      stop = run;
+    }, 280);
   };
 }
 
@@ -1224,7 +1379,9 @@ const KIND = {
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // The wind, heard: pink noise through a band that rises with the force, and from force 6 a narrow band of it for the
-// wire's note. Only while the masthead's Sound is on and the figure is on screen; it fades in and out.
+// wire's note. Only while the page's Sound is on and the figure is on screen; it fades in and out. The sound is made
+// ready (silent) when the Sound switch is pressed, wherever the reader is, so the wind is there when the figure comes
+// up the page by wheel or trackpad, with no further click.
 function windSound(el) {
   let ac = null;
   let master, bed, band, low, wire, wireBand;
@@ -1296,17 +1453,20 @@ function windSound(el) {
     }
   };
 
-  // a sound may only start from a gesture: the switch itself, or the reader's next touch once it is on
+  // a sound may only start after a gesture: the switch itself (it builds the graph, silent, at once), or, when the
+  // switch was left on from earlier in this tab, any touch or key since the page loaded
+  const may = () => !!navigator.userActivation?.hasBeenActive;
   on("sound", (v) => {
-    if (v && visible) build();
+    if (v) build();
     apply();
   });
   const gesture = () => {
-    if (sound.on && visible && build()) apply();
+    if (sound.on && build()) apply();
   };
   for (const type of ["pointerdown", "keydown"]) addEventListener(type, gesture, { passive: true });
   onScreen(el, (v) => {
     visible = v;
+    if (v && sound.on && may()) build();
     apply();
   }, "0px");
 

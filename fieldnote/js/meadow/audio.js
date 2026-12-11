@@ -70,27 +70,53 @@ export const soundPref = {
 };
 
 const KICK = ['pointerdown', 'pointerup', 'click', 'keydown'];   // the events a browser lets sound start from
+// Has this page had a click or a key yet? Only then may an AudioContext be made: one made before (a choice of sound
+// remembered from earlier, switched on by code at load) is born suspended and the browser warns about it.
+let kicked = false;
+const activated = () => (navigator.userActivation ? navigator.userActivation.hasBeenActive : kicked);
 export function createSound(voices, { room } = {}) {
-  let ctx = null; let kit = null; let v = null; let on = false; let nap = 0;
-  const wake = () => { if (on && ctx?.state === 'suspended' && !document.hidden) ctx.resume(); };
+  let ctx = null; let kit = null; let v = null; let on = false; let held = false; let nap = 0;
+  const level = () => (on && !held ? 1 : 0);
+  const build = () => {
+    if (ctx || !window.AudioContext || !activated()) return;
+    ctx = new AudioContext(); kit = rig(ctx, room); kit.master.gain.value = 0; v = voices(kit);
+  };
+  // fade the master to where it should be (on, and not held), and let the context sleep once it is silent
+  const settle = () => {
+    if (!ctx) return;
+    clearTimeout(nap);
+    const want = level();
+    kit.master.gain.cancelScheduledValues(ctx.currentTime); kit.master.gain.setTargetAtTime(want, ctx.currentTime, want ? 0.5 : 0.12);
+    if (want) wake(); else nap = setTimeout(() => ctx?.suspend(), 700);
+  };
+  const wake = () => { if (level() && ctx?.state === 'suspended' && !document.hidden) ctx.resume(); };
+  // Switched on by code, not by a click: the next press makes the context and starts it. iOS lets sound start only
+  // from the end of a touch (pointerup, click), not its start; capture, so it is awake before a scene's own click
+  // plays its first voice.
+  const kick = () => {
+    kicked = true;
+    if (on && !ctx) { build(); if (ctx) settle(); } else wake();
+  };
   const hide = () => { if (document.hidden) ctx?.suspend(); else wake(); };
-  // Switched on by code, not by a click: the next press starts it. iOS lets sound start only from the end of a touch
-  // (pointerup, click), not its start; capture, so it is awake before a scene's own click plays its first voice.
-  for (const t of KICK) addEventListener(t, wake, true);
+  for (const t of KICK) addEventListener(t, kick, true);
   document.addEventListener('visibilitychange', hide);
   return {
     set(want) {
       if (want === on) return;
       on = want;
-      if (on && !ctx && window.AudioContext) { ctx = new AudioContext(); kit = rig(ctx, room); kit.master.gain.value = 0; v = voices(kit); }
-      if (!ctx) return; // a browser without Web Audio stays silent
-      clearTimeout(nap);
-      kit.master.gain.cancelScheduledValues(ctx.currentTime); kit.master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, on ? 0.5 : 0.12);
-      if (on) wake(); else nap = setTimeout(() => ctx?.suspend(), 700);
+      if (on) build();
+      settle(); // a browser without Web Audio, or no click yet, stays silent (the next click starts it)
     },
-    play(name, ...args) { if (on && v) v[name]?.(...args); },
+    // held: switched on, but nothing to hear for now (the scene is covered or off screen): faded out and asleep
+    hold(want) {
+      want = !!want;
+      if (want === held) return;
+      held = want;
+      settle();
+    },
+    play(name, ...args) { if (on && !held && v) v[name]?.(...args); },
     destroy() {
-      for (const t of KICK) removeEventListener(t, wake, true); document.removeEventListener('visibilitychange', hide);
+      for (const t of KICK) removeEventListener(t, kick, true); document.removeEventListener('visibilitychange', hide);
       clearTimeout(nap); on = false; v = null; ctx?.close(); ctx = null;
     },
   };

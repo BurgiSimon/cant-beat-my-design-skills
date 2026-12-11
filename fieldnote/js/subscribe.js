@@ -11,6 +11,8 @@ import { $, $$, calm, fine, loop, loopWhileVisible, damp, clamp, pointer, scramb
 export default function init(root) {
   if (!root) return;
   const state = { region: "uk" };
+  released(root);
+  photos(root);
   posting(root);
   issue(root);
   prices(root, state);
@@ -18,17 +20,54 @@ export default function init(root) {
   checkout(root, state);
 }
 
+// ── Issue 14 is out at 09:00 in London on the solstice (the moment the letter counts down to): from then on the
+// page sells it rather than pre-sells it ──
+const RELEASE = Date.UTC(2026, 11, 21, 9, 0, 0);
+const isOut = () => Date.now() >= RELEASE;
+
+function released(root) {
+  if (!isOut()) return;
+  const set = (sel, html) => $$(sel, root).forEach((el) => (el.innerHTML = html));
+  set("[data-out-lede]", "Issue 14 left the Old Station on the winter solstice");
+  set('[data-offer="issue"] .subscribe__offer-dek', "<i>Weather</i>, on its own: 176 pages.");
+  set('[data-offer="issue"] .subscribe__offer-meta', "In stock, posted now");
+  // every "Pre-order" (the offer, and No. 14 on the shelf) becomes "Order"
+  for (const b of $$('[data-order="issue"]', root)) {
+    $$(".roll > span", b).forEach((el) => (el.textContent = "Order"));
+    if (b.hasAttribute("aria-label")) b.setAttribute("aria-label", "Order Issue 14, Weather");
+  }
+  const st = $('.subscribe__bi[data-n="14"] .subscribe__bi-st', root);
+  if (st) st.textContent = "Out now";
+  OFFERS.issue.kind = "Out now";
+  OFFERS.issue.dek = "<i>Weather</i>, on its own: 176 pages, in the next post.";
+  OFFERS.year.dek = "Four issues from Issue 14, which goes in the next post; then 20 March, 21 June and 23 September.";
+}
+
+// ── the photographs of the cover: the cover's own colours wait underneath (CSS), and the picture settles in over them ──
+function photos(root) {
+  for (const img of $$(".subscribe__cv-photo", root)) {
+    if (img.complete && img.naturalWidth) continue;
+    img.classList.add("is-waiting");
+    const done = () => img.classList.remove("is-waiting");
+    img.addEventListener("load", done, { once: true });
+    img.addEventListener("error", done, { once: true });
+  }
+}
+
 // ── "Posting on Monday 21 December, in 10 days": counted from the reader's own calendar ──
 function posting(root) {
   const el = $("[data-when]", root);
   if (!el) return;
+  if (isOut()) {
+    el.textContent = "Out now, posted from the Old Station";
+    return;
+  }
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const days = Math.round((new Date(2026, 11, 21) - today) / 864e5);
   if (days > 1) el.textContent = `Posting on Monday 21 December, in ${days} days`;
   else if (days === 1) el.textContent = "Posting tomorrow, Monday 21 December";
-  else if (days === 0) el.textContent = "Posting today, on the solstice";
-  else el.textContent = "Out now, posted from the Old Station";
+  else el.textContent = "Posting today, on the solstice";
 }
 
 // ── Fig. 1: the issue ──
@@ -37,7 +76,7 @@ const RAD = Math.PI / 180;
 const VIEWS = { front: -14, spine: 78, back: 166 };
 const CAPTIONS = {
   front: "Issue 14, <i>Weather</i>, from the front: 240 × 300 mm, the cover photographed in a hay meadow above the Old Station.",
-  spine: "The spine: <i>Fieldnote · 14 · Weather · Winter 2026</i>, on about 11 mm of sewn pages, so it lies flat wherever you stop.",
+  spine: "The spine: <i>Fieldnote · 14 · Weather · Winter 2026</i>, on about 11 mm of sewn pages.",
   back: "The back page, p. 176: <i>Last light</i>, the field after the photograph, and the barcode. £16.",
 };
 // the low sun, from the left, a little above and in front (unit vector, CSS axes: y down, z toward you)
@@ -303,6 +342,12 @@ function shelf(root) {
     const to = clamp(left, 0, max);
     if (calm) {
       sc.scrollLeft = to;
+      return;
+    }
+    // on a touch screen the shelf snaps cover by cover, and a snap would pull each small step of our own glide back:
+    // let the browser glide there, snapping as it lands
+    if (getComputedStyle(sc).scrollSnapType.startsWith("x")) {
+      sc.scrollTo({ left: to, behavior: "smooth" });
       return;
     }
     stopGlide = loop((t, dt) => {
@@ -651,7 +696,19 @@ function checkout(root, state) {
     dlg.showModal();
     dlg.scrollTop = 0;
     stopScroll();
-    (order.gift ? f.to : f.name).focus({ preventScroll: true });
+    const first = order.gift ? f.to : f.name;
+    first.focus({ preventScroll: true });
+    // on a short window (a phone on its side, a page zoomed to 200%) the first field can sit below the fold of the
+    // slip: bring it, with its label, into view under the slip's sticky top
+    const top = q(".subscribe__slip-top");
+    const d = dlg.getBoundingClientRect();
+    const head = top ? top.getBoundingClientRect().height : 0;
+    const field = first.closest(".field") || first;
+    const group = first.closest("fieldset");
+    // its fieldset, with the legend, if that fits; else the field and its label
+    const box = group && group.getBoundingClientRect().height < d.height - head - 32 ? group : field;
+    const r = box.getBoundingClientRect();
+    if (field.getBoundingClientRect().bottom > d.bottom - 12 || r.top < d.top + head) dlg.scrollTop += r.top - d.top - head - 16;
   };
   const finish = () => {
     closing = false;
@@ -705,13 +762,15 @@ function checkout(root, state) {
     const to = f.to.value.trim();
     const email = f.email.value.trim();
     const ref = `FN-14-${String(Date.now()).slice(-5)}`;
-    let text = "Your copy leaves the Old Station on 21 December.";
-    if (order.gift) text = `The card for ${to} will be written by hand at the Old Station, and it leaves with Issue 14 on 21 December.`;
-    else if (order.issues > 1) text = "Your first copy leaves the Old Station on 21 December; the next follows on the spring equinox, 20 March.";
-    else if (order.back) text = `Your copy of ${order.word} leaves the Old Station on 21 December.`;
+    const out = isOut();
+    const when = out ? "in the next post from the Old Station" : "on 21 December";
+    let text = out ? "Your copy goes in the next post from the Old Station." : "Your copy leaves the Old Station on 21 December.";
+    if (order.gift) text = `The card for ${to} will be written by hand at the Old Station, and it goes with Issue 14 ${when}.`;
+    else if (order.issues > 1) text = `Your first copy goes ${when}; the next follows on the spring equinox, 20 March.`;
+    else if (order.back) text = `Your copy of ${order.word} goes ${when}.`;
     q("[data-done-text]").textContent = text;
     q("[data-done-ref]").textContent = ref;
-    q("[data-done-note]").textContent = `Thank you, ${name}. Nothing has been taken: payment would be taken when it ships, and as this page is a design study, nothing was sent, not even to ${email}.`;
+    q("[data-done-note]").textContent = `Thank you, ${name}. Nothing has been taken, and nothing was sent: not even to ${email}.`;
     submit.removeAttribute("aria-busy");
     busy.textContent = "";
     body.hidden = true;

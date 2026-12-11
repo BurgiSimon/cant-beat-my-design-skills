@@ -248,75 +248,101 @@ vec3 cumulus() {
   return land(col, hz, 0.035, vec3(0.64, 0.6, 0.55), 5.0);
 }
 
-// ── 3 Cumulonimbus: a mountain of cloud whose top has frozen into an anvil; rain under it; lightning inside ──
-// the anvil: ice spread flat along the ceiling of the weather, domed over the tower, thinning and rising downwind
-float anvilSd(vec2 q) {
-  float cx = 0.31 * asp;
-  float dx = q.x - cx;
-  float fib = fbm(vec2(q.x * 2.2 - t * 0.02, q.y * 24.0), 3);
-  float top = 0.925 + 0.035 * exp(-dx * dx / 0.006) - 0.015 * smoothstep(0.0, 0.9, dx) + 0.008 * fbm(vec2(q.x * 9.0 - t * 0.03, 4.0), 3);
-  float under = 0.83 - 0.1 * exp(-dx * dx / 0.02) + 0.035 * smoothstep(0.1, 0.9, dx) + 0.012 * fbm(vec2(q.x * 6.0 - t * 0.02, 8.0), 3);
-  float mid = (top + under) * 0.5, hh = (top - under) * 0.5;
-  // a slab with a rounded upwind end, overhanging the tower a little
-  float R = 0.04;
-  vec2 b = vec2(cx - 0.17 - q.x, abs(q.y - mid) - hh) + R;
-  float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - R;
-  return d + fib * 0.012;
-}
-float cbSd(vec2 q, float cut, int oct) {
-  float cx = 0.31 * asp;
-  // the tower: heaps on heaps, each climbing out of the one below
-  float d = heapSd((q - vec2(cx, 0.25)) / 0.2, 21.0, cut, oct) * 0.2;
-  d = smin(d, heapSd((q - vec2(cx + 0.02, 0.37)) / 0.215, 22.0, 0.0, oct) * 0.215, 0.05);
-  d = smin(d, heapSd((q - vec2(cx - 0.01, 0.5)) / 0.2, 23.0, 0.0, oct) * 0.2, 0.05);
-  d = smin(d, heapSd((q - vec2(cx + 0.025, 0.62)) / 0.17, 24.0, 0.0, oct) * 0.17, 0.05);
-  // fine turrets over the whole tower, so its flanks are not a stack of the same heap
-  d -= 0.012 * (billow(q * 22.0 + vec2(3.0, -t * 0.04), 3) - 0.5) * smoothstep(0.24, 0.32, q.y);
-  // and its top flares out into the anvil
-  d = smin(d, anvilSd(q), 0.07);
-  // a ragged flat base
-  if (cut > 0.0) d = max(d, 0.255 + 0.006 * gnoise(vec2(q.x * 40.0, 1.0)) - q.y);
+// ── 3 Cumulonimbus: a mountain of cloud on a broad, dark, flat base; its turrets lit gold on the side toward the low
+// sun, the rest in its own slate shade; its top frozen into an anvil of ice, flat along the ceiling of the weather and
+// combed out downwind; a shaft of rain under it; lightning inside ──
+const float CB_BASE = 0.27; // the flat base
+float cbX() { return max(0.3 * asp + 0.03, 0.29); }
+// the turrets of the tower: x from its middle, y up the plate, radius
+const vec3 CB_TURRETS[16] = vec3[16](
+  vec3(-0.13, 0.36, 0.11), vec3(0.0, 0.37, 0.14), vec3(0.14, 0.35, 0.1), vec3(-0.225, 0.31, 0.055),
+  vec3(0.225, 0.305, 0.06), vec3(-0.09, 0.5, 0.11), vec3(0.07, 0.49, 0.12), vec3(-0.175, 0.45, 0.06),
+  vec3(0.185, 0.44, 0.065), vec3(-0.04, 0.62, 0.1), vec3(0.09, 0.63, 0.085), vec3(-0.125, 0.585, 0.055),
+  vec3(0.0, 0.73, 0.08), vec3(0.1, 0.745, 0.065), vec3(-0.075, 0.71, 0.05), vec3(0.05, 0.81, 0.065));
+float cbTowerSd(vec2 q, int oct) {
+  vec2 r = q - vec2(cbX(), 0.0);
+  float v = clamp((q.y - CB_BASE) / 0.55, 0.0, 1.0);
+  r.x -= 0.05 * v * v; // leaning a little downwind as it climbs
+  float d = 1.0;
+  for (int i = 0; i < 16; i++) d = smin(d, length(r - CB_TURRETS[i].xy) - CB_TURRETS[i].z, 0.028);
+  // a broad flat shelf for it all to stand on
+  vec2 sb = abs(r - vec2(0.0, CB_BASE + 0.03)) - vec2(0.21, 0.035);
+  d = smin(d, length(max(sb, 0.0)) + min(max(sb.x, sb.y), 0.0) - 0.035, 0.04);
+  // cauliflower at two sizes: rounded heads, sharp creases between them
+  float tz = smoothstep(CB_BASE + 0.01, CB_BASE + 0.1, q.y);
+  d += tz * 0.045 * (billow(q * 6.0 + vec2(2.0, -t * 0.012), oct) - 0.55);
+  d += tz * 0.014 * (billow(q * 21.0 + vec2(7.0, -t * 0.02), max(oct - 2, 1)) - 0.55);
   return d;
+}
+// the anvil: thickest where the tower punches into it, its top flat, its underside rising and thinning downwind to the
+// edge of the plate; a short blunt overhang upwind
+float cbAnvilSd(vec2 q) {
+  float cx = cbX() + 0.04;
+  float dx = q.x - cx;
+  float run = clamp(dx / max(asp - cx, 0.35), 0.0, 1.3);
+  float hump = exp(-dx * dx / 0.012);
+  float top = 0.925 + 0.03 * hump - 0.015 * run + 0.006 * fbm(vec2(q.x * 7.0 - t * 0.02, 4.0), 3);
+  float under = 0.8 - 0.04 * hump + 0.075 * smoothstep(-0.05, 1.0, run) + 0.012 * fbm(vec2(q.x * 4.0 - t * 0.015, 8.0), 3);
+  float mid = (top + under) * 0.5;
+  float hh = max((top - under) * 0.5, 0.004);
+  float R = min(hh, 0.05);
+  vec2 b = vec2(cx - 0.21 - q.x, abs(q.y - mid) - hh) + R;
+  float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - R;
+  // lumpy where it is new, near the tower; smooth and fibrous where it has run out
+  return d + 0.02 * (1.0 - smoothstep(0.0, 0.6, run)) * (billow(q * 9.0 + vec2(-t * 0.01, 3.0), 3) - 0.55);
+}
+float cbSd(vec2 q, int oct) {
+  return smin(cbTowerSd(q, oct), cbAnvilSd(q), 0.06);
+}
+// the tower seen as a hill of light: a dome over its outline, turrets on the dome
+float cbHeight(vec2 q, int oct) {
+  return 0.28 * sqrt(max(-cbSd(q, oct), 0.0));
 }
 vec3 cumulonimbus() {
   float hz = 0.15;
-  vec3 col = sky(vec3(0.2, 0.25, 0.31), vec3(0.76, 0.6, 0.44), vec2(-0.12, 0.17), 0.95);
-  float cx = 0.31 * asp;
-  // the rain under the base: a dark curtain, slanting with the wind, streaked, thinning toward its edges
-  float rx = p.x - cx - (0.25 - p.y) * 0.35;
-  float curtain = smoothstep(0.17, 0.03, abs(rx - 0.02)) * smoothstep(0.27, 0.23, p.y);
-  float streak = 0.55 + 0.45 * fbm(vec2(rx * 42.0, p.y * 1.2 + t * 1.6), 3);
-  col = mix(col, vec3(0.22, 0.25, 0.29), curtain * streak * 0.8);
+  vec3 col = sky(vec3(0.21, 0.26, 0.32), vec3(0.78, 0.61, 0.45), vec2(-0.12, 0.17), 0.95);
+  float cx = cbX();
+  // the rain: a dark shaft under the base, carried a little downwind as it falls, in streaks, thinning to the ground
+  float rx = p.x - cx - 0.02 - (CB_BASE - p.y) * 0.4;
+  float shaft = smoothstep(0.19, 0.06, abs(rx + 0.03 * gnoise(vec2(p.y * 6.0, 2.0)))) * step(p.y, CB_BASE + 0.02);
+  shaft *= smoothstep(hz * 0.6, hz + 0.03, p.y);
+  float streak = 0.62 + 0.38 * gnoise(vec2((rx - p.y * 0.1) * 70.0, p.y * 1.5 + t * 1.6));
+  col = mix(col, mix(vec3(0.24, 0.26, 0.3), vec3(0.15, 0.17, 0.2), smoothstep(CB_BASE - 0.06, CB_BASE, p.y)), shaft * streak * 0.85);
   vec2 fp = vec2(uFlashAt.x * asp, uFlashAt.y);
   float glow = exp(-length((p - fp) * vec2(1.0, 0.75)) * 7.0);
-  // (only near the tower or up at the anvil is there any cloud to work out)
-  bool near = (abs(p.x - cx) < 0.33 && p.y > 0.2) || p.y > 0.64;
-  float sd = near ? cbSd(p, 1.0, 5) : 1.0;
-  float inAnvil = smoothstep(0.66, 0.8, p.y);
-  float a = smoothstep(0.003 + inAnvil * 0.008, -0.005 - inAnvil * 0.006, sd);
+  // (only near the tower, or up at the anvil, is there any cloud to work out)
+  bool near = (abs(p.x - cx) < 0.4 && p.y > CB_BASE - 0.02) || p.y > 0.72;
+  float d = near ? cbSd(p, 5) : 1.0;
+  float inAnvil = smoothstep(0.79, 0.88, p.y + 0.02 * smoothstep(cx, cx + 0.3, p.x));
+  float a = smoothstep(px * 1.2, -px * 1.5, d) * smoothstep(CB_BASE - px, CB_BASE + px, p.y + 0.0015 * gnoise(vec2(p.x * 30.0, 1.0)));
   if (a > 0.001) {
-    float d = cbSd(p, 0.0, 5);
-    // how much cloud lies between here and the low sun, marched toward it
+    // how much cloud lies between here and the low sun on the left, marched toward it
     vec2 L = normalize(vec2(-1.0, 0.2));
     float tau = 0.0;
-    for (int i = 1; i <= 5; i++) tau += clamp(-cbSd(p + L * 0.022 * float(i), 0.0, 2) * 10.0, 0.0, 1.0);
-    float light = exp(-tau * 0.55);
-    float e = 0.008;
-    float d3 = cbSd(p, 0.0, 3);
-    vec2 g = vec2(cbSd(p + vec2(e, 0.0), 0.0, 3) - d3, cbSd(p + vec2(0.0, e), 0.0, 3) - d3) / e;
-    float lam = clamp(dot(normalize(vec3(g, 0.55)), normalize(vec3(-1.0, 0.3, 0.45))) * 0.5 + 0.5, 0.0, 1.0);
-    float edge = smoothstep(-0.03, 0.0, d);
-    float hgt = smoothstep(0.25, 0.85, p.y);
-    vec3 shade = mix(vec3(0.2, 0.22, 0.26), vec3(0.36, 0.4, 0.48), hgt);
-    float l = light * mix(0.62, 1.22, lam) + edge * 0.18 * lam;
-    vec3 lit = mix(vec3(1.0, 0.82, 0.62), vec3(0.95, 0.9, 0.86), inAnvil * smoothstep(cx, asp, p.x));
-    vec3 cl = mix(shade, lit, clamp(l, 0.0, 1.0) * (0.7 + 0.3 * hgt));
-    // the anvil is ice: combed out along the wind, fraying downwind
-    float fib = fbm(vec2(p.x * 2.4 - t * 0.02, p.y * 40.0), 4);
-    float comb = fbm(vec2(p.x * 1.2 - t * 0.02, p.y * 90.0), 3);
-    cl *= 1.0 + inAnvil * (fib * 0.12 + comb * 0.08);
-    a *= 1.0 - inAnvil * 0.8 * smoothstep(cx + 0.25, asp + 0.3, p.x + fib * 0.3);
-    cl = mix(cl, vec3(0.16, 0.18, 0.21), smoothstep(0.33, 0.255, p.y) * 0.75); // the base, dark over the rain
+    for (int i = 1; i <= 6; i++) tau += clamp(-cbSd(p + L * 0.024 * float(i), 2) * 12.0, 0.0, 1.0);
+    float light = exp(-tau * 0.3);
+    // the turrets, each lit on its sunward side
+    float e = 0.004;
+    float h0 = cbHeight(p, 4);
+    vec2 g = vec2(cbHeight(p + vec2(e, 0.0), 4) - h0, cbHeight(p + vec2(0.0, e), 4) - h0) / e;
+    vec3 n = normalize(vec3(-g, 0.55));
+    float lam = clamp(dot(n, normalize(vec3(-1.0, 0.3, 0.45))), 0.0, 1.0);
+    float hgt = smoothstep(CB_BASE, 0.85, p.y);
+    vec3 shade = mix(vec3(0.2, 0.22, 0.27), vec3(0.4, 0.43, 0.5), hgt);
+    vec3 lit = mix(SUN * 0.98, WARMWHITE, hgt);
+    float l = clamp(light * (0.12 + 1.0 * lam) + 0.1 * lam, 0.0, 1.0);
+    vec3 cl = mix(shade, lit, l);
+    // the anvil is ice: lit warm on its top and upwind end, shaded under, cooling and thinning as it runs downwind
+    float down = smoothstep(cx, asp + 0.05, p.x);
+    float lift = smoothstep(0.82, 0.95, p.y);
+    float fib = fbm(vec2(p.x * 1.4 - t * 0.015, p.y * 34.0), 4);
+    vec3 under = mix(vec3(0.3, 0.32, 0.38), vec3(0.5, 0.52, 0.58), down);
+    vec3 top = mix(vec3(1.0, 0.85, 0.68), vec3(0.8, 0.81, 0.86), down);
+    vec3 ice = mix(under, top, lift * lift * (0.75 + 0.25 * lam)) * (1.0 + 0.1 * fib);
+    cl = mix(cl, ice, inAnvil);
+    a *= 1.0 - inAnvil * smoothstep(0.4, 1.15, down + 0.3 * fib) * 0.75;
+    // the base, dark over the rain
+    cl = mix(cl, vec3(0.13, 0.145, 0.17), smoothstep(CB_BASE + 0.1, CB_BASE + 0.005, p.y) * 0.85);
     cl += vec3(0.7, 0.77, 1.0) * uFlash * (glow * 1.5 + 0.1) * smoothstep(0.02, -0.08, d) * (1.0 - inAnvil * 0.5);
     col = mix(col, cl, a);
   }
@@ -512,8 +538,20 @@ void main() {
 const STILL = 12; // the moment every plate was composed at: stills are drawn here, and the live clock starts here
 // each genus's band of sky, km: [lo, hi] solid, then [lo, hi] dashed where it reaches past its level
 const BANDS = [[0, 2], [0, 2], [0, 2, 2, 13], [0, 13], [2, 7, 0, 2], [2, 7], [2, 7], [5, 13], [5, 13], [5, 13]];
-// the scroll's staircase: a gentle plateau at every plate, the climb between them
-const stairs = (f) => f - (0.72 * Math.sin(2 * Math.PI * f)) / (2 * Math.PI);
+// the scroll's staircase: every plate stands still in front of you for HOLD of its step, then the next comes in (eased
+// in and out); the first and last stand a little longer (LEAD of a step more), as the climb begins and ends
+const HOLD = 0.44;
+const LEAD = 0.3;
+const STEPS = 9 + 2 * LEAD;
+const stairs = (u) => {
+  const i = Math.floor(u);
+  const k = clamp((u - i - HOLD / 2) / (1 - HOLD));
+  return clamp(i + k * k * (3 - 2 * k), 0, 9);
+};
+const uAt = (progress) => clamp(progress) * STEPS - LEAD; // the pin's progress, in plates
+const progressAt = (i) => (i + LEAD) / STEPS; // where plate i stands still in the middle of its step
+// a plate that has gone by fades out over this much of a step, before the window's soft left edge can cut it
+const GONE = 0.2;
 const altAt = (pos) => {
   const i = clamp(Math.floor(pos), 0, CLIMB.length - 2);
   return lerp(CLIMB[i], CLIMB[i + 1], clamp(pos - i, 0, 1));
@@ -529,7 +567,7 @@ function isa(km) {
 }
 // where water boils at that pressure (Antoine's equation, good from 1 to 100 °C)
 const boil = (hPa) => 1730.63 / (8.07131 - Math.log10(hPa * 0.750062)) - 233.426;
-const minus = (v, d = 1) => (v < -0.05 ? "–" : "") + Math.abs(v).toFixed(d);
+const minus = (v, d = 1) => (v < -0.05 ? "\u2212" : "") + Math.abs(v).toFixed(d);
 
 export default function init(root) {
   const pin = $("[data-clouds-pin]", root);
@@ -727,7 +765,13 @@ export default function init(root) {
       ui.scale?.style.setProperty("--mx", `${((alt / TOP) * geo.scaleW).toFixed(1)}px`);
     }
     if (p > 0.35) root.classList.add("is-moved");
-    setCurrent(clamp(Math.round(p), 0, 9));
+    setCurrent(front(p));
+  }
+  // the plate in front of you: on the climb, the first that has not yet faded as it went by (a plate gone half way
+  // out is no longer the one you are reading; the next is on its way into its place); in a row, the nearest
+  function front(p) {
+    if (mode !== "journey") return clamp(Math.round(p), 0, 9);
+    return clamp(Math.ceil(p - GONE / 2 - 1e-6), 0, 9);
   }
   function setCurrent(i) {
     if (i === cur) return;
@@ -760,10 +804,10 @@ export default function init(root) {
       if (Math.abs(pos - target) < 0.0004) pos = target;
       x = -pos * geo.pitch;
       if (pos !== lastPos) track.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
-      // a plate that has gone by fades as it slides in under the rail
+      // a plate that has gone by fades as it slides out of its place, and has gone before the window's soft edge
       for (let i = 0; i < 10; i++) {
         const gone = geo.slot - (geo.rects[i].x + x);
-        let f = gone > 0 ? clamp(1 - gone / (geo.pitch * 0.62)) : 1;
+        let f = gone > 0 ? clamp(1 - gone / (geo.pitch * GONE)) : 1;
         f = Math.round(f * f * (3 - 2 * f) * 100) / 100;
         if (f !== fades[i]) {
           fades[i] = f;
@@ -788,6 +832,7 @@ export default function init(root) {
         if (slow / slowN > 26) {
           quality = Math.max(0.6, quality - 0.2);
           sizeCanvas();
+          render(); // a new size clears the canvas: draw it again at once, so no frame shows it empty
         }
         slow = slowN = 0;
       }
@@ -804,7 +849,7 @@ export default function init(root) {
   function go(i, { say = true, duration } = {}) {
     i = clamp(Math.round(i), 0, 9);
     if (mode === "journey" && st) {
-      const y = st.start + (i / 9) * (st.end - st.start);
+      const y = st.start + progressAt(i) * (st.end - st.start);
       setScroll(y, { duration: duration ?? clamp(0.7 + Math.abs(i - pos) * 0.14, 0.7, 2) });
     } else if (mode === "row") {
       const r = geo.rects[i];
@@ -831,7 +876,7 @@ export default function init(root) {
   });
   view.addEventListener("keydown", (e) => {
     if (mode === "grid" || e.target !== view) return;
-    const base = Math.round(pos);
+    const base = cur >= 0 ? cur : Math.round(pos);
     const k = { ArrowRight: base + 1, ArrowLeft: base - 1, Home: 0, End: 9 }[e.key];
     if (k == null) return;
     e.preventDefault();
@@ -842,13 +887,13 @@ export default function init(root) {
     if (mode !== "journey" || moved) return;
     const card = e.target.closest?.(".clouds__card");
     const i = cards.indexOf(card);
-    if (i >= 0 && i !== Math.round(pos)) go(i);
+    if (i >= 0 && i !== cur) go(i);
   });
 
   // ── drag (the climb): the plates follow the hand, and the page's scroll follows them ──
   let drag = null;
   let moved = false;
-  const perPx = () => (st ? (st.end - st.start) / (9 * geo.pitch) : 0);
+  const perPx = () => (st ? (st.end - st.start) / (STEPS * geo.pitch) : 0);
   view.addEventListener("pointerdown", (e) => {
     moved = false;
     if (mode !== "journey" || !st || (e.pointerType === "mouse" && e.button !== 0)) return;
@@ -883,7 +928,7 @@ export default function init(root) {
     if (drag.on && st) {
       root.classList.remove("is-dragging");
       // let it run on a little with the hand's speed (a flick turns at most one more plate), then settle
-      const at = clamp((scrollNow() - st.start) / (st.end - st.start)) * 9;
+      const at = uAt((scrollNow() - st.start) / (st.end - st.start));
       go(Math.round(at + clamp((-drag.v * 240) / geo.pitch, -0.6, 0.6)), { say: false, duration: 0.9 });
     }
     drag = null;
@@ -892,16 +937,21 @@ export default function init(root) {
   view.addEventListener("pointercancel", endDrag);
   view.addEventListener("dragstart", (e) => e.preventDefault());
 
-  // ── WebGL can go away (a lost context): the painted plates come back; it may return ──
+  // ── WebGL can go away (a lost context): the dead canvas is put away and each plate shows what it had before the
+  // canvas drew there (its still, if it was baked; else its painted gradient); when the context comes back, so do they ──
   canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
     glOk = false;
     drawn = false;
+    baking++; // a bake in progress stops
     root.classList.remove("is-gl");
+    root.classList.add("is-lost");
   });
   canvas.addEventListener("webglcontextrestored", () => {
     if (!G?.build()) return;
     glOk = true;
+    root.classList.remove("is-lost");
+    lastPos = NaN;
     if (live) sizeCanvas();
     else bake();
   });
@@ -932,17 +982,17 @@ export default function init(root) {
         trigger: pin,
         pin,
         start: "top top",
-        end: () => "+=" + Math.round(9 * Math.max(innerHeight * 0.5, pitchNow() * 0.9)),
+        end: () => "+=" + Math.round(STEPS * Math.max(innerHeight * 0.5, pitchNow() * 0.9)),
         pinSpacing: true,
         anticipatePin: 1,
         invalidateOnRefresh: true,
-        onUpdate: (self) => (target = stairs(self.progress * 9)),
+        onUpdate: (self) => (target = drag?.on ? clamp(uAt(self.progress), 0, 9) : stairs(uAt(self.progress))),
         onRefresh: (self) => {
           measure();
-          target = stairs(self.progress * 9);
+          target = stairs(uAt(self.progress));
         },
       });
-      pos = target = stairs(st.progress * 9);
+      pos = target = stairs(uAt(st.progress));
     } else pos = target = 0;
     read(pos);
   }

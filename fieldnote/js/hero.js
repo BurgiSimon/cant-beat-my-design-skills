@@ -36,6 +36,19 @@ export default function init(root) {
     report(1, "static");
     return;
   }
+  // the word on the photograph stands where the scene says the steel one does
+  const word = $(".cover__word", root);
+  if (word && frame && window.ResizeObserver) {
+    const measure = () => {
+      const cs = getComputedStyle(stage);
+      for (const k of ["--title-size", "--title-top"]) {
+        const v = cs.getPropertyValue(k).trim();
+        if (v) frame.style.setProperty(k, v);
+      }
+    };
+    measure();
+    new ResizeObserver(measure).observe(stage);
+  }
   // a context lost later (or restored) is the scene's to show; the cover follows its classes
   new MutationObserver(() => {
     const live = stage.classList.contains("is-live");
@@ -79,7 +92,20 @@ export default function init(root) {
   if (calm || !gsap || !ScrollTrigger) return;
   const veil = $(".cover__veil", root);
   const foot = [$(".cover__foot", root), $(".cover__lines", root)].filter(Boolean);
-  ScrollTrigger.create({ trigger: root, start: "top top", end: "bottom top", pin: true, pinSpacing: false, anticipatePin: 1 });
+  // once the contents lie over all of it, the cover is out of sight: the field stops drawing and its wind goes quiet
+  // until the page comes back down to it
+  const cover = (st) => hero.scene?.update({ paused: st.progress >= 1 });
+  ScrollTrigger.create({
+    trigger: root,
+    start: "top top",
+    end: "bottom top",
+    pin: true,
+    pinSpacing: false,
+    anticipatePin: 1,
+    onLeave: cover,
+    onEnterBack: cover,
+    onRefresh: cover,
+  });
   const tl = gsap.timeline({
     defaults: { ease: "none" },
     scrollTrigger: { trigger: root, start: "top top", end: "bottom top", scrub: true },

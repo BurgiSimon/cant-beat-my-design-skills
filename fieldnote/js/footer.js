@@ -189,7 +189,7 @@ function schedule(root, s) {
   if (four.length) {
     const [iso, kind] = four[0];
     const html = [
-      `<li class="footer__turn is-next"><p class="footer__turn-tag"><span>Next</span><span class="footer__turn-in" data-in></span></p>` +
+      `<li class="footer__turn is-next"><p class="footer__turn-tag"><span>Next</span> <span class="footer__turn-in" data-in></span></p>` +
         `<p class="footer__turn-date"><time datetime="${iso}"><span class="footer__turn-wd">${WEEKDAYS[parts(iso).wd]}</span> ${shortDate(iso, true)}</time></p>` +
         `<p class="footer__turn-what">The ${KINDS[kind]}, with the sky until ${UNTIL[kind]}.</p></li>`,
       ...four.slice(1).map(([d, k]) => `<li class="footer__turn"><time class="footer__turn-d" datetime="${d}">${shortDate(d)}</time><span class="footer__turn-n">${KINDS[k][0].toUpperCase() + KINDS[k].slice(1)}</span></li>`),
@@ -290,7 +290,9 @@ function mark(root) {
   const verge = $("[data-verge]", root);
   if (!el || !verge) return;
 
-  // fit the ink of the word to the page's width, a hair in from each edge
+  // fit the ink of the word to the page's width, a hair in from each edge, centred by eye: the F's foot serif is a
+  // hairline (and stands in the grass), so it hangs into the left margin and the F's stem lines up with the e
+  const HANG = 0.06; // em: how far that serif reaches out past the stem, less a little for the e's round side
   const fit = () => {
     const w = verge.clientWidth;
     if (!w) return;
@@ -304,7 +306,7 @@ function mark(root) {
     const ink = left + (m.actualBoundingBoxRight || m.width);
     if (!ink) return;
     const inset = clamp(w * 0.012, 6, 22);
-    const fs = (size * (w - inset * 2)) / ink;
+    const fs = (size * (w - inset * 2)) / (ink + HANG * size);
     el.style.setProperty("--mark-fs", `${fs.toFixed(2)}px`);
     root.style.setProperty("--mark-fs", `${fs.toFixed(2)}px`);
     el.style.setProperty("--mark-x", `${(inset + left * (fs / size)).toFixed(2)}px`);

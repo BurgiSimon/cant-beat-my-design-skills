@@ -166,9 +166,30 @@
   color: var(--fg-muted);
   text-wrap: pretty;
 }
-.contents__soon {
-  color: var(--fg);
-  white-space: nowrap;
+/* the figures rise into place, digit by digit, with their fact's reveal (js/contents.js splits them): out of the
+   line they stand on, never counted, so a figure is never shown wrong. Only the foot of the line is cut. */
+.contents__rise {
+  display: inline-block;
+  /* the cut: a hair under the baseline (the box itself ends 0.07em under it, at this line-height) */
+  padding-bottom: 0.04em;
+  margin-bottom: -0.04em;
+  clip-path: inset(-0.5em -0.5em 0 -0.5em);
+}
+.contents__digit {
+  --drop: 1.1em;
+  display: inline-block;
+  transition: transform 0.9s var(--ease-out) calc(var(--d, 0s) + 0.1s + var(--k, 0) * 0.07s);
+}
+.contents__fact-m.contents__digit {
+  --drop: 3.4em; /* set small, so it has further to come up from */
+}
+.contents__fact:not(.is-in) .contents__digit {
+  transform: translateY(var(--drop));
+  transition: none;
+}
+.is-calm .contents__digit {
+  transform: none;
+  transition: none;
 }
 
 /* ── the index: three parts, each a heading (held beside its lines while they pass) and its lines ── */
@@ -424,7 +445,8 @@ a.contents__row:focus-visible {
   outline-offset: 6px;
 }
 
-/* ── the print: a photograph on its paper, a strip of tape, a typed caption (it follows the pointer) ── */
+/* ── the print: a photograph on its paper, a strip of tape, a typed caption. It comes up in the margin under the
+   part's heading, level with the line pointed at (or, with no margin, above or below that line): never over it ── */
 .contents__plate {
   display: none;
 }

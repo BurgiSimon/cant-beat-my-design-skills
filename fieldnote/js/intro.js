@@ -10,7 +10,11 @@ import { hero, onProgress } from "./hero.js";
 import { D, CAP, SUN_SEEN, START, PETALS, CURVE } from "./meadow/config.js";
 import { META } from "./meadow/glyphs.js";
 
+// While it plays, the page under it is out of reach (it is under an opaque sheet): no focus, no screen-reader swipe.
+const under = () => [...document.querySelectorAll(".skip, [data-header], main, body > footer")];
+const release = () => under().forEach((el) => (el.inert = false));
 const done = () => {
+  release();
   html.classList.remove("is-intro");
   html.classList.add("is-ready");
   try {
@@ -59,7 +63,19 @@ const SPECIES = ["poppy", "cornflower", "scabious", "marigold"]; // the scene's 
 
 async function play(el) {
   html.classList.add("is-intro");
+  under().forEach((n) => (n.inert = true));
   stopScroll();
+  // A key, a click or a touch is a visitor who has seen enough: the gust comes at once (the photograph stands in for
+  // the field if it is not drawn yet).
+  let hurry = false;
+  let rush;
+  const rushed = new Promise((r) => (rush = r));
+  const skip = () => {
+    hurry = true;
+    rush();
+  };
+  const INPUT = ["keydown", "pointerdown", "wheel", "touchstart"];
+  for (const type of INPUT) addEventListener(type, skip, { passive: true });
   const canvas = $("[data-intro-canvas]", el);
   const ctx = canvas.getContext("2d");
   const countEl = $("[data-intro-count]", el);
@@ -73,6 +89,7 @@ async function play(el) {
   await Promise.race([
     Promise.all([document.fonts.load('500 14px "JetBrains Mono Variable"'), document.fonts.load('600 100px "Bodoni Moda"')]),
     new Promise((r) => setTimeout(r, 1500)),
+    rushed,
   ]);
 
   // ── the grid and what each cell is ──
@@ -186,24 +203,29 @@ async function play(el) {
   let leaving = null; // the moment the gust began
   const particles = [];
   let finished = false;
+  let wall = born; // the count runs on the clock on the wall: a slow device's clamped frames must not stretch it
 
   await new Promise((resolve) => {
     const cap = setTimeout(() => (target = 1), 11000); // a field that never comes: the photograph will do
     const stop = loop((t, dt) => {
-      const age = (performance.now() - born) / 1000;
+      const nowMs = performance.now();
+      const age = (nowMs - born) / 1000;
+      const real = Math.min(0.25, (nowMs - wall) / 1000);
+      wall = nowMs;
       if (!measured && stage && getComputedStyle(stage).getPropertyValue("--title-size")) {
         measured = true;
         build();
       }
       // shown follows the field, but takes at least a moment to fill, so a fast load still reads as a count
-      shown = Math.min(damp(shown, target, 3.2, dt), age / 1.6, 1);
-      if (shown > 0.999 && target >= 1) shown = 1;
+      if (hurry) target = 1;
+      shown = hurry ? 1 : Math.min(damp(shown, target, 3.2, real), age / 1.6, 1);
+      if (shown > 0.996 && target >= 1) shown = 1;
       countEl.textContent = Math.round(shown * blades).toLocaleString("en-GB");
       bar.style.setProperty("--p", shown.toFixed(4));
       whatEl.textContent = shown >= 1 ? "The field is planted" : stage_ === "compile" || target >= 0.78 ? "Waiting for the light" : "Planting the field";
 
-      if (!leaving && shown >= 1 && (hero.state !== "loading" || target >= 1)) {
-        leaving = t + 0.35; // a breath on the finished cover, then the gust
+      if (!leaving && shown >= 1 && (hero.state !== "loading" || target >= 1 || hurry)) {
+        leaving = t + (hurry ? 0 : 0.35); // a breath on the finished cover, then the gust
         clearTimeout(cap);
       }
       const lt = leaving ? t - leaving : -1; // seconds since the gust began
@@ -214,6 +236,7 @@ async function play(el) {
         if (hero.state === "live") hero.scene?.action("gust");
         // the masthead and the cover's furniture arrive as the front clears the screen
         setTimeout(() => {
+          release();
           html.classList.remove("is-intro");
           html.classList.add("is-ready");
         }, 450);
@@ -360,6 +383,7 @@ async function play(el) {
   });
 
   off();
+  for (const type of INPUT) removeEventListener(type, skip);
   removeEventListener("resize", onResize);
   el.remove();
   resumeScroll();

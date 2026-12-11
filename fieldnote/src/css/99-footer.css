@@ -284,6 +284,7 @@
 }
 .footer__turn-in::before {
   content: "·";
+  content: "·" / ""; /* a mark for the eye only: not read aloud */
   margin-right: 10px;
 }
 .footer__turn-date {
@@ -443,6 +444,7 @@
 }
 .footer__with-list li:not(:last-child)::after {
   content: " · ";
+  content: " · " / ""; /* the list is already a list: the dots are for the eye only */
   color: var(--fg-muted);
 }
 
@@ -503,6 +505,8 @@
 
 /* ── the bar above the name: the visitor's own time, and the way back ── */
 .footer__bar {
+  position: relative;
+  z-index: 3; /* above the name's tall line box, which reaches up into this row */
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -569,6 +573,8 @@
 
 /* ── the verge: the name, edge to edge, with the cover's sky in its letters, standing in grass ── */
 .footer__verge {
+  /* the container's right-hand edge, so the caption and the buttons line up with the page above on a wide screen */
+  --edge-r: max(var(--gutter), var(--safe-r) + 12px, (100% - var(--container)) / 2);
   position: relative;
   margin-top: clamp(28px, 4vw, 64px);
   /* the ground the name stands in, and the screen's own bottom edge under it */
@@ -587,6 +593,7 @@
   letter-spacing: -0.025em;
   white-space: nowrap;
   user-select: none;
+  pointer-events: none; /* a picture of a word: clicks go through it to the links above and the grass */
   color: var(--on-field-muted);
 }
 /* the sky: the cover's own clouds, their broad light divided out so they can drift (footer-sky.jpg), laid over that
@@ -608,7 +615,7 @@
 .footer__cap {
   position: absolute;
   top: calc(var(--mark-fs) * 0.085); /* level with the top of the F */
-  right: max(var(--gutter), var(--safe-r) + 12px);
+  right: var(--edge-r);
   z-index: 2;
   max-width: 30em;
   font: 500 10.5px/1.45 var(--mono);
@@ -649,7 +656,7 @@
 }
 .footer__acts {
   position: absolute;
-  right: max(var(--gutter), var(--safe-r) + 12px);
+  right: var(--edge-r);
   bottom: calc(var(--safe-b) + clamp(14px, 2vw, 28px));
   z-index: 2;
   display: flex;
@@ -680,6 +687,18 @@
 .footer__act.is-blowing {
   background: rgb(244 242 236 / 0.94);
   color: var(--field);
+}
+/* without scripts the verge is a still: blades leaning the way the wind goes, the ground dark under them */
+.no-js .footer__verge::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: calc(var(--verge-h) + var(--safe-b));
+  background:
+    url("../assets/img/footer-grass.svg") 0 0 / calc(var(--verge-h) * 3.6) var(--verge-h) repeat-x,
+    linear-gradient(rgb(11 13 12), rgb(11 13 12)) 0 100% / 100% var(--safe-b) no-repeat;
+  pointer-events: none;
 }
 /* no grass to move without scripts; under reduced motion the gust has nothing to show */
 .no-js .footer__acts,

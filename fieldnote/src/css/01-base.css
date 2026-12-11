@@ -10,9 +10,22 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--header-h) + 8px);
+  scroll-padding-top: calc(var(--header-h) + 8px); /* focus never comes to rest under the masthead */
   background: var(--field);
+  scrollbar-width: thin;
   scrollbar-color: rgb(162 83 46 / 0.6) var(--field);
+}
+/* the scrollbar's track takes the stock under the masthead (header.js mirrors it onto <html>) */
+html[data-under="paper"] {
+  scrollbar-color: rgb(143 70 38 / 0.55) var(--paper);
+}
+html[data-under="sky"] {
+  scrollbar-color: rgb(240 181 106 / 0.5) var(--storm);
+}
+/* One landing rule: a section lands with its top at the top of the screen (its own top margin clears the masthead),
+   whether a link, a deep link or Back takes you there; this undoes the scroll-padding above for the sections only. */
+[data-module][id] {
+  scroll-margin-top: calc(-1 * (var(--header-h) + 8px));
 }
 html.lenis,
 html.lenis body {
@@ -164,7 +177,15 @@ p {
 }
 .section {
   position: relative;
-  padding-block: var(--section-y);
+  padding-top: var(--section-y);
+  padding-bottom: var(--section-end);
+}
+/* The running head sits in the page's top margin, just under the masthead, as a printed page's does, so a new stock
+   arrives with its head at once; the opener keeps all its space below it. (Not the contents: it is a sheet laid over
+   the cover, with a top of its own.) */
+main > .section:not(:nth-child(2)) > .container > .runhead:first-child {
+  margin-top: min(0px, calc(var(--section-head) - var(--section-y)));
+  margin-bottom: calc(clamp(48px, 7vw, 104px) + max(0px, var(--section-y) - var(--section-head)));
 }
 /* a twelve-column page grid, as the printed issue's */
 .grid {
@@ -570,6 +591,10 @@ p {
   font-size: 16px;
   transition: box-shadow var(--dur) var(--ease-out);
 }
+.input,
+textarea {
+  caret-color: var(--accent);
+}
 .input::placeholder {
   color: var(--fg-muted);
   opacity: 0.8;
@@ -714,8 +739,19 @@ p {
 .has-cursor * {
   cursor: none !important;
 }
-.has-cursor :is(input, textarea, select, [contenteditable]) {
+.has-cursor :is(input:not([type="range"], [type="checkbox"], [type="radio"], [type="button"], [type="submit"]), textarea, select, [contenteditable]) {
   cursor: auto !important;
+}
+/* at rest the vane hunts a little about the wind, as a real one does (ui.js lets its loop sleep meanwhile) */
+.cursor.is-resting .cursor__vane svg {
+  animation: hunt 7.3s var(--ease-in-out) infinite;
+}
+@keyframes hunt {
+  0%, 100% { rotate: 0deg; }
+  22% { rotate: 6deg; }
+  41% { rotate: -2deg; }
+  63% { rotate: 4deg; }
+  80% { rotate: -5deg; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -730,4 +766,274 @@ p {
 }
 .is-calm .grain {
   animation: none;
+}
+
+/* ── the top of a sheet: a paper page laid over a dark one shows its deckled edge and casts a soft shadow up onto the
+   page above (the contents does it as it turns over the cover). A paper section that follows a dark one puts
+   <div class="sheet-edge" aria-hidden="true"></div> as its first child (the section must not clip its overflow).
+   A dark page that follows a paper one keeps a straight trim, and the paper's shadow falls on it from above. ── */
+.sheet-edge {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  pointer-events: none;
+}
+.sheet-edge::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 64px;
+  background: linear-gradient(to top, rgb(5 7 5 / 0.42), rgb(5 7 5 / 0.16) 22%, rgb(5 7 5 / 0.05) 60%, rgb(5 7 5 / 0));
+}
+.sheet-edge::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 6px;
+  background: var(--bg);
+  -webkit-mask: var(--deckle) 0 0 / 240px 6px repeat-x;
+  mask: var(--deckle) 0 0 / 240px 6px repeat-x;
+}
+/* a paper page's own shadow, falling onto the dark page that follows it */
+.sheet-foot {
+  position: relative;
+}
+.sheet-foot::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 40px;
+  pointer-events: none;
+  background: linear-gradient(rgb(5 7 5 / 0.34), rgb(5 7 5 / 0.1) 30%, rgb(5 7 5 / 0));
+}
+
+/* ── the end of a feature, the same way every time: a hairline; the feature's last line closed with the rust end mark
+   (<span class="end-mark" aria-hidden="true"></span>); one line on who made it; and where to turn next.
+   <footer class="endnote">
+     <p class="endnote__bio"><b>Tomas Brandt</b> is a writer …</p>
+     <a class="endnote__next" href="#clouds">Next, p. 030 · The cloud atlas <svg class="icon icon--arrow" …></svg></a>
+   </footer> ── */
+.end-mark {
+  display: inline-block;
+  width: 0.46em;
+  height: 0.46em;
+  margin-left: 0.4em;
+  background: var(--accent);
+  vertical-align: 0.02em;
+}
+.endnote {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-width: 680px;
+  margin-top: clamp(40px, 5vw, 72px);
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.endnote__bio {
+  font: 400 15px/1.55 var(--sans);
+  color: var(--fg-muted);
+}
+.endnote__bio b {
+  font-weight: 600;
+  color: var(--fg);
+}
+.endnote__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 6px;
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.endnote__next .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: transform var(--dur) var(--ease-out);
+}
+@media (hover: hover) {
+  .endnote__next:hover .icon {
+    transform: translateX(4px);
+  }
+}
+
+/* ── print: the website of a print quarterly prints as a pocket edition. Paper stock throughout, each section from a
+   new page under its running head, the cover as its photograph with the word on it; nothing that only works on a
+   screen (the masthead, the menu, the cursor, the grain, the intro, the live canvases). A section's text equivalent
+   of a canvas (a table, a log, a list of dates) that is hidden on screen takes .print-show; anything that should not
+   print takes .print-hide. ── */
+.print-only {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 18mm 16mm;
+  }
+  :root {
+    color-scheme: light; /* a dark scheme paints the page margins dark */
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: var(--ink);
+  }
+  .header,
+  .menu,
+  .cursor,
+  .grain,
+  .skip,
+  .intro,
+  canvas,
+  .print-hide,
+  .sheet-edge,
+  .contents__edge,
+  .cover__veil,
+  .cover__acts,
+  .cover__inside {
+    display: none !important;
+  }
+  .print-only {
+    display: revert;
+  }
+  .print-show {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    clip: auto !important;
+    clip-path: none !important;
+    white-space: normal !important;
+  }
+  /* paper stock, every page */
+  [data-tone] {
+    --bg: #fff;
+    --bg-2: #f6f4ee;
+    --bg-3: #ece8dd;
+    --fg: var(--ink);
+    --fg-soft: var(--ink-soft);
+    --fg-muted: var(--ink-muted);
+    --fg-faint: var(--ink-faint);
+    --line: var(--paper-line);
+    --line-strong: var(--paper-line-strong);
+    --accent: var(--rust-ink);
+    --tape-bg: #fff;
+    --tape-fg: var(--ink);
+    color-scheme: light;
+    background: #fff !important;
+    color: var(--ink) !important;
+  }
+  /* everything at rest and complete: what reveals itself on screen is simply there */
+  [data-reveal],
+  [data-split],
+  [data-cover-item],
+  .split-line,
+  .word {
+    opacity: 1 !important;
+    transform: none !important;
+    translate: none !important;
+  }
+  [data-draw] path {
+    stroke-dashoffset: 0 !important;
+  }
+  /* a pinned page lies flat on paper */
+  .pin-spacer {
+    padding: 0 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: 100% !important;
+  }
+  .pin-spacer > * {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+  /* one section, one page (or more): its running head at the top of the first */
+  .section,
+  .footer {
+    break-before: page;
+    padding-top: 0 !important;
+    padding-bottom: 12mm !important;
+  }
+  .runhead {
+    margin-bottom: 10mm !important;
+    margin-top: 0 !important;
+  }
+  :is(h1, h2, h3, h4) {
+    break-after: avoid;
+  }
+  figure,
+  table,
+  tr,
+  img,
+  svg,
+  blockquote,
+  .runhead {
+    break-inside: avoid;
+  }
+  a {
+    color: inherit;
+  }
+  /* the cover: its photograph, with the word where the steel stands */
+  .cover {
+    height: auto !important;
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+  .cover__frame {
+    position: relative;
+    height: auto;
+    aspect-ratio: 1600 / 1000;
+    transform: none !important;
+  }
+  .cover__scene {
+    position: absolute !important;
+    inset: 0;
+    z-index: 2;
+    height: auto !important;
+    min-height: 0 !important;
+    background: none !important;
+  }
+  .cover__poster {
+    opacity: 1 !important;
+  }
+  .cover__scene h1,
+  .mdw__title {
+    position: absolute !important;
+    inset: auto 0 !important;
+    top: 35.5% !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    clip: auto !important;
+    clip-path: none !important;
+    overflow: visible !important;
+    font: 600 18.6vw/0.8 "Bodoni Moda", var(--serif) !important;
+    letter-spacing: -0.03em !important;
+    text-align: center;
+    white-space: nowrap;
+    color: var(--rust) !important;
+    -webkit-text-stroke: 0.6pt rgb(40 18 8);
+  }
+  .cover__lines a,
+  .cover__pg {
+    color: #fff !important;
+  }
 }

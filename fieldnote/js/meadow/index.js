@@ -243,7 +243,11 @@ export default function mount(root, options = {}) {
     settled = rest;
     render();
   };
-  const start = () => { if (!stop && !still && !lost && !dead && parts) stop = loop(root, tick); };
+  // Fieldnote: paused while the next page lies over the cover (update({ paused })), and its wind is not heard then, nor
+  // while the cover is off screen: the loop stops with it, and the gains would otherwise hold their last values.
+  let paused = false; let inView = true;
+  const hush = () => snd.hold(paused || !inView);
+  const start = () => { if (!stop && !still && !lost && !dead && parts && !paused) stop = loop(root, tick); };
   const halt = () => { stop?.(); stop = null; };
 
   // The scene is multisampled and an integrated GPU cannot fill 2× of a large frame at 60 Hz, so 1.5 is the ceiling
@@ -288,6 +292,8 @@ export default function mount(root, options = {}) {
 
   const ro = new ResizeObserver(layout); ro.observe(root);
   off.push(() => ro.disconnect());
+  const seen = new IntersectionObserver(([e]) => { inView = e.isIntersecting; hush(); });
+  seen.observe(root); off.push(() => seen.disconnect());
 
   // A lost context takes the picture with it: the headline comes back as text until the context does.
   on(canvas, 'webglcontextlost', (e) => { e.preventDefault(); lost = true; fallBack(); });
@@ -355,6 +361,11 @@ export default function mount(root, options = {}) {
 
   return {
     update(next = {}) {
+      if ('paused' in next && !!next.paused !== paused) {
+        paused = !!next.paused;
+        if (paused) halt(); else { settled = false; start(); }
+        hush();
+      }
       const before = cfg; cfg = tidy({ ...cfg, ...next });
       if (cfg.petals !== before.petals) for (const f of flowers) f.species = species(f.n);
       snd.set(cfg.sound); if (still) snd.play('air', cfg.wind, 0, 0);

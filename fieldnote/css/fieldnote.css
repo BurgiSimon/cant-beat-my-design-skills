@@ -98,6 +98,8 @@
   --container-text: 680px;
   --gutter: clamp(20px, 4vw, 64px);
   --section-y: clamp(96px, 12vw, 192px);
+  --section-head: calc(var(--header-h) + 24px); /* where a section's running head sits: in its top margin, just clear of the masthead */
+  --section-end: clamp(72px, 6.7vw, 96px);      /* a section's foot, after its last line */
   --header-h: 72px;
 
   /* ── shape: a printed page has square corners ── */
@@ -121,6 +123,9 @@
   --wind-x: 0.905;
   --wind-y: -0.12;
 
+  /* the uncoated sheet's own soft, torn top edge (a mask: 240 × 6 px, repeated along the edge; opaque below the tear) */
+  --deckle: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%27240%27%20height=%276%27%3E%3Cpath%20d=%27M0%206V2.4L4.0%202.62L8.0%202.34L12.0%202.76L15.0%202.72L17.5%202.46L20.0%203.38L24.0%203.03L27.5%202.97L29.0%202.9L31.5%201.8L34.5%202.26L37.5%202.92L41.5%202.42L45.0%202.23L46.5%202.36L50.5%201.42L52.5%201.88L55.0%201.28L56.5%201.58L58.5%202.36L62.0%202.21L66.0%201.7L68.5%202.32L72.0%203.02L75.0%202.2L78.0%202.04L82.0%202.47L86.0%202.75L87.5%202.66L90.5%202.5L92.5%202.11L95.0%202.14L97.0%202.42L100.5%202.6L103.0%203.26L105.0%201.93L107.5%202.87L109.5%201.72L112.0%201.76L114.5%201.27L118.5%202.63L122.0%202.13L125.0%201.73L128.5%202.06L131.5%202.73L133.5%202.37L136.0%201.58L138.0%201.85L140.0%201.96L142.0%202.58L143.5%202.18L146.5%202.56L148.0%202.18L150.0%202.03L154.0%203.46L157.5%203.15L159.0%203.02L162.0%201.67L164.5%202.09L168.5%202.73L170.0%202.48L171.5%203.06L173.0%201.67L174.5%201.82L178.0%201.69L181.0%202.58L184.5%201.24L187.0%201.55L191.0%201.91L193.0%201.36L195.5%202.57L198.5%201.8L202.5%201.91L204.5%201.84L208.5%202.06L212.0%203.05L216.0%201.99L219.5%202.61L222.0%203.14L225.0%203.65L228.0%203.48L231.0%203.37L233.0%203.35L234.5%202.38L238.5%201.84L240%202.4V6z%27/%3E%3C/svg%3E");
+
   /* the screen's own edges (a notch, round corners, a home bar) */
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
@@ -143,6 +148,7 @@
   --accent: var(--rust-hi);
   --tape-bg: rgb(244 242 236 / 0.92);
   --tape-fg: var(--field);
+  --header-bg: var(--field);   /* the masthead's bar over this stock: printed, opaque (a section may set its own: header.js) */
   color-scheme: dark;
 }
 [data-tone="paper"] {
@@ -158,6 +164,7 @@
   --accent: var(--rust-ink);
   --tape-bg: rgb(11 13 12 / 0.88);
   --tape-fg: var(--on-field);
+  --header-bg: var(--paper);
   color-scheme: light;
 }
 /* the sky: storm slate over a band of low sun (the cloud atlas) */
@@ -174,6 +181,7 @@
   --accent: var(--sun);
   --tape-bg: rgb(244 242 236 / 0.92);
   --tape-fg: var(--storm);
+  --header-bg: var(--storm);
   color-scheme: dark;
 }
 
@@ -190,9 +198,22 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--header-h) + 8px);
+  scroll-padding-top: calc(var(--header-h) + 8px); /* focus never comes to rest under the masthead */
   background: var(--field);
+  scrollbar-width: thin;
   scrollbar-color: rgb(162 83 46 / 0.6) var(--field);
+}
+/* the scrollbar's track takes the stock under the masthead (header.js mirrors it onto <html>) */
+html[data-under="paper"] {
+  scrollbar-color: rgb(143 70 38 / 0.55) var(--paper);
+}
+html[data-under="sky"] {
+  scrollbar-color: rgb(240 181 106 / 0.5) var(--storm);
+}
+/* One landing rule: a section lands with its top at the top of the screen (its own top margin clears the masthead),
+   whether a link, a deep link or Back takes you there; this undoes the scroll-padding above for the sections only. */
+[data-module][id] {
+  scroll-margin-top: calc(-1 * (var(--header-h) + 8px));
 }
 html.lenis,
 html.lenis body {
@@ -344,7 +365,15 @@ p {
 }
 .section {
   position: relative;
-  padding-block: var(--section-y);
+  padding-top: var(--section-y);
+  padding-bottom: var(--section-end);
+}
+/* The running head sits in the page's top margin, just under the masthead, as a printed page's does, so a new stock
+   arrives with its head at once; the opener keeps all its space below it. (Not the contents: it is a sheet laid over
+   the cover, with a top of its own.) */
+main > .section:not(:nth-child(2)) > .container > .runhead:first-child {
+  margin-top: min(0px, calc(var(--section-head) - var(--section-y)));
+  margin-bottom: calc(clamp(48px, 7vw, 104px) + max(0px, var(--section-y) - var(--section-head)));
 }
 /* a twelve-column page grid, as the printed issue's */
 .grid {
@@ -750,6 +779,10 @@ p {
   font-size: 16px;
   transition: box-shadow var(--dur) var(--ease-out);
 }
+.input,
+textarea {
+  caret-color: var(--accent);
+}
 .input::placeholder {
   color: var(--fg-muted);
   opacity: 0.8;
@@ -894,8 +927,19 @@ p {
 .has-cursor * {
   cursor: none !important;
 }
-.has-cursor :is(input, textarea, select, [contenteditable]) {
+.has-cursor :is(input:not([type="range"], [type="checkbox"], [type="radio"], [type="button"], [type="submit"]), textarea, select, [contenteditable]) {
   cursor: auto !important;
+}
+/* at rest the vane hunts a little about the wind, as a real one does (ui.js lets its loop sleep meanwhile) */
+.cursor.is-resting .cursor__vane svg {
+  animation: hunt 7.3s var(--ease-in-out) infinite;
+}
+@keyframes hunt {
+  0%, 100% { rotate: 0deg; }
+  22% { rotate: 6deg; }
+  41% { rotate: -2deg; }
+  63% { rotate: 4deg; }
+  80% { rotate: -5deg; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -912,6 +956,276 @@ p {
   animation: none;
 }
 
+/* ── the top of a sheet: a paper page laid over a dark one shows its deckled edge and casts a soft shadow up onto the
+   page above (the contents does it as it turns over the cover). A paper section that follows a dark one puts
+   <div class="sheet-edge" aria-hidden="true"></div> as its first child (the section must not clip its overflow).
+   A dark page that follows a paper one keeps a straight trim, and the paper's shadow falls on it from above. ── */
+.sheet-edge {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  pointer-events: none;
+}
+.sheet-edge::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 64px;
+  background: linear-gradient(to top, rgb(5 7 5 / 0.42), rgb(5 7 5 / 0.16) 22%, rgb(5 7 5 / 0.05) 60%, rgb(5 7 5 / 0));
+}
+.sheet-edge::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 6px;
+  background: var(--bg);
+  -webkit-mask: var(--deckle) 0 0 / 240px 6px repeat-x;
+  mask: var(--deckle) 0 0 / 240px 6px repeat-x;
+}
+/* a paper page's own shadow, falling onto the dark page that follows it */
+.sheet-foot {
+  position: relative;
+}
+.sheet-foot::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 40px;
+  pointer-events: none;
+  background: linear-gradient(rgb(5 7 5 / 0.34), rgb(5 7 5 / 0.1) 30%, rgb(5 7 5 / 0));
+}
+
+/* ── the end of a feature, the same way every time: a hairline; the feature's last line closed with the rust end mark
+   (<span class="end-mark" aria-hidden="true"></span>); one line on who made it; and where to turn next.
+   <footer class="endnote">
+     <p class="endnote__bio"><b>Tomas Brandt</b> is a writer …</p>
+     <a class="endnote__next" href="#clouds">Next, p. 030 · The cloud atlas <svg class="icon icon--arrow" …></svg></a>
+   </footer> ── */
+.end-mark {
+  display: inline-block;
+  width: 0.46em;
+  height: 0.46em;
+  margin-left: 0.4em;
+  background: var(--accent);
+  vertical-align: 0.02em;
+}
+.endnote {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-width: 680px;
+  margin-top: clamp(40px, 5vw, 72px);
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.endnote__bio {
+  font: 400 15px/1.55 var(--sans);
+  color: var(--fg-muted);
+}
+.endnote__bio b {
+  font-weight: 600;
+  color: var(--fg);
+}
+.endnote__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 6px;
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.endnote__next .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: transform var(--dur) var(--ease-out);
+}
+@media (hover: hover) {
+  .endnote__next:hover .icon {
+    transform: translateX(4px);
+  }
+}
+
+/* ── print: the website of a print quarterly prints as a pocket edition. Paper stock throughout, each section from a
+   new page under its running head, the cover as its photograph with the word on it; nothing that only works on a
+   screen (the masthead, the menu, the cursor, the grain, the intro, the live canvases). A section's text equivalent
+   of a canvas (a table, a log, a list of dates) that is hidden on screen takes .print-show; anything that should not
+   print takes .print-hide. ── */
+.print-only {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 18mm 16mm;
+  }
+  :root {
+    color-scheme: light; /* a dark scheme paints the page margins dark */
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: var(--ink);
+  }
+  .header,
+  .menu,
+  .cursor,
+  .grain,
+  .skip,
+  .intro,
+  canvas,
+  .print-hide,
+  .sheet-edge,
+  .contents__edge,
+  .cover__veil,
+  .cover__acts,
+  .cover__inside {
+    display: none !important;
+  }
+  .print-only {
+    display: revert;
+  }
+  .print-show {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    clip: auto !important;
+    clip-path: none !important;
+    white-space: normal !important;
+  }
+  /* paper stock, every page */
+  [data-tone] {
+    --bg: #fff;
+    --bg-2: #f6f4ee;
+    --bg-3: #ece8dd;
+    --fg: var(--ink);
+    --fg-soft: var(--ink-soft);
+    --fg-muted: var(--ink-muted);
+    --fg-faint: var(--ink-faint);
+    --line: var(--paper-line);
+    --line-strong: var(--paper-line-strong);
+    --accent: var(--rust-ink);
+    --tape-bg: #fff;
+    --tape-fg: var(--ink);
+    color-scheme: light;
+    background: #fff !important;
+    color: var(--ink) !important;
+  }
+  /* everything at rest and complete: what reveals itself on screen is simply there */
+  [data-reveal],
+  [data-split],
+  [data-cover-item],
+  .split-line,
+  .word {
+    opacity: 1 !important;
+    transform: none !important;
+    translate: none !important;
+  }
+  [data-draw] path {
+    stroke-dashoffset: 0 !important;
+  }
+  /* a pinned page lies flat on paper */
+  .pin-spacer {
+    padding: 0 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: 100% !important;
+  }
+  .pin-spacer > * {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+  /* one section, one page (or more): its running head at the top of the first */
+  .section,
+  .footer {
+    break-before: page;
+    padding-top: 0 !important;
+    padding-bottom: 12mm !important;
+  }
+  .runhead {
+    margin-bottom: 10mm !important;
+    margin-top: 0 !important;
+  }
+  :is(h1, h2, h3, h4) {
+    break-after: avoid;
+  }
+  figure,
+  table,
+  tr,
+  img,
+  svg,
+  blockquote,
+  .runhead {
+    break-inside: avoid;
+  }
+  a {
+    color: inherit;
+  }
+  /* the cover: its photograph, with the word where the steel stands */
+  .cover {
+    height: auto !important;
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+  .cover__frame {
+    position: relative;
+    height: auto;
+    aspect-ratio: 1600 / 1000;
+    transform: none !important;
+  }
+  .cover__scene {
+    position: absolute !important;
+    inset: 0;
+    z-index: 2;
+    height: auto !important;
+    min-height: 0 !important;
+    background: none !important;
+  }
+  .cover__poster {
+    opacity: 1 !important;
+  }
+  .cover__scene h1,
+  .mdw__title {
+    position: absolute !important;
+    inset: auto 0 !important;
+    top: 35.5% !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    clip: auto !important;
+    clip-path: none !important;
+    overflow: visible !important;
+    font: 600 18.6vw/0.8 "Bodoni Moda", var(--serif) !important;
+    letter-spacing: -0.03em !important;
+    text-align: center;
+    white-space: nowrap;
+    color: var(--rust) !important;
+    -webkit-text-stroke: 0.6pt rgb(40 18 8);
+  }
+  .cover__lines a,
+  .cover__pg {
+    color: #fff !important;
+  }
+}
+
 /* ── 10-header.css ── */
 /* The masthead: clear over the cover; once the page moves, a printed bar in the stock of whatever is under it
    (data-under: field, paper, sky). Tucked while reading down. A folio rolls to the page you are on. */
@@ -919,8 +1233,12 @@ p {
 .header {
   --h-fg: var(--on-field);
   --h-muted: rgb(244 242 236 / 0.74);
-  --h-bg: rgb(11 13 12 / 0);
   --h-line: transparent;
+  /* the bar's stock, set by header.js from the --header-bg of the pages under it: the one at its top, and from
+     --hb-cut down, the one at its foot (the next page, wiping up into the bar as it arrives) */
+  --hb-top: transparent;
+  --hb-bot: transparent;
+  --hb-cut: 100%;
   position: fixed;
   z-index: 100;
   top: 0;
@@ -933,32 +1251,62 @@ p {
   align-items: center;
   gap: 24px;
   color: var(--h-fg);
-  background: var(--h-bg);
-  box-shadow: inset 0 -1px 0 var(--h-line);
-  transition: background-color 0.5s var(--ease-out), color 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out), transform 0.6s var(--ease-out), opacity 0.8s var(--ease-out);
+  background: var(--hb-top);
+  transition: color 0.5s var(--ease-out), transform 0.6s var(--ease-out), opacity 0.8s var(--ease-out);
+}
+.header::before,
+.header::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+/* the next page's stock, from the line where it begins */
+.header::before {
+  top: var(--hb-cut);
+  background: var(--hb-bot);
+}
+/* a sheet of paper arriving over a dark page keeps its deckle up into the bar */
+.header.is-deckle::before {
+  top: calc(var(--hb-cut) - 3px);
+  -webkit-mask: var(--deckle) 0 0 / 240px 6px repeat-x, linear-gradient(#000, #000) 0 6px / 100% 100% no-repeat;
+  mask: var(--deckle) 0 0 / 240px 6px repeat-x, linear-gradient(#000, #000) 0 6px / 100% 100% no-repeat;
+}
+/* the bar's hairline, once it is a bar */
+.header::after {
+  height: 1px;
+  background: var(--h-line);
+  transition: background-color 0.5s var(--ease-out);
 }
 .header.is-scrolled {
-  --h-bg: rgb(11 13 12 / 0.9);
   --h-line: var(--field-line);
-  -webkit-backdrop-filter: blur(12px) saturate(1.1);
-  backdrop-filter: blur(12px) saturate(1.1);
 }
-.header.is-scrolled[data-under="paper"] {
+.header[data-under="paper"]:not(.is-sheet) {
   --h-fg: var(--ink);
   --h-muted: var(--ink-muted);
-  --h-bg: rgb(244 242 236 / 0.92);
+}
+.header.is-scrolled[data-under="paper"]:not(.is-sheet) {
   --h-line: var(--paper-line);
 }
 .header.is-scrolled[data-under="sky"] {
-  --h-bg: rgb(39 50 61 / 0.9);
   --h-line: rgb(244 242 236 / 0.14);
 }
 .header.is-tucked {
   transform: translateY(-101%);
 }
-/* over the cover the masthead's type needs a little shade from the sky */
-.header:not(.is-scrolled) {
-  text-shadow: 0 1px 12px rgb(10 14 18 / 0.45);
+/* over the cover the masthead's type stands on the sky: full white, with a tight shade under each letter */
+.header.is-clear:not(.is-sheet) {
+  --h-muted: var(--on-field);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6), 0 0 10px rgb(8 10 12 / 0.35);
+}
+.header.is-clear:not(.is-sheet) :focus-visible {
+  outline-color: var(--on-field);
+}
+.header.is-clear .header__cta {
+  text-shadow: none;
 }
 
 /* ── the brand: the masthead word, and the issue number set small beside it ── */
@@ -1069,6 +1417,9 @@ p {
 .header__sound[aria-pressed="true"] {
   color: var(--h-fg);
 }
+.header__sound-label {
+  white-space: nowrap;
+}
 .header__wave {
   width: 18px;
   height: 18px;
@@ -1101,7 +1452,7 @@ p {
   --btn-fill: var(--rust);
   --btn-fill-fg: var(--paper);
 }
-.header.is-scrolled[data-under="paper"] .btn--solid {
+.header[data-under="paper"]:not(.is-sheet) .btn--solid {
   --header-btn-fg: var(--paper);
 }
 
@@ -1123,6 +1474,9 @@ p {
 }
 .header[data-under="paper"] .header__progress {
   background: var(--rust);
+}
+.header.is-sheet .header__progress {
+  opacity: 0;
 }
 
 /* ── the menu button (narrow windows) ── */
@@ -1170,11 +1524,14 @@ p {
   visibility: visible;
   transition: clip-path 0.8s var(--ease-out), visibility 0s;
 }
-.is-menu-open .header {
-  --h-bg: var(--field);
-  --h-fg: var(--on-field);
-  --h-muted: rgb(244 242 236 / 0.74);
+/* while the menu is open (and until the sheet has drawn back up past it) the masthead is the sheet's own top */
+.header.is-sheet {
   --h-line: var(--field-line);
+  background: var(--field);
+  text-shadow: none;
+}
+.header.is-sheet::before {
+  display: none;
 }
 .menu__nav {
   display: grid;
@@ -1221,6 +1578,33 @@ p {
 .is-menu-open .menu__nav a:nth-child(4) { transition-delay: 0.12s; }
 .is-menu-open .menu__nav a:nth-child(5) { transition-delay: 0.16s; }
 .is-menu-open .menu__nav a:nth-child(6) { transition-delay: 0.2s; }
+.is-menu-open .menu__nav a:nth-child(7) { transition-delay: 0.24s; }
+
+/* a narrower desktop window (to about 1180px): the sound switch keeps its name for a screen reader but shows only its
+   three lines of wind, and the nav draws in, so the masthead keeps to one line */
+@media (min-width: 1001px) and (max-width: 1180px) {
+  .header {
+    gap: 18px;
+  }
+  .header__nav {
+    gap: 18px;
+  }
+  .header__end > .header__sound .header__sound-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .header__end > .header__sound {
+    min-width: 40px;
+    justify-content: center;
+  }
+}
+.header__cta {
+  white-space: nowrap;
+}
 
 @media (max-width: 1000px) {
   .header {
@@ -1246,10 +1630,45 @@ p {
   }
 }
 
-/* entrance: the masthead comes down once the cover is there */
-.js:not(.is-calm):not(.is-ready) .header {
+/* entrance: the masthead comes down once the cover is there (at once for a keyboard: focus never lands on nothing) */
+.js:not(.is-calm):not(.is-ready) .header:not(:focus-within) {
   opacity: 0;
   transform: translateY(-16px);
+}
+
+/* the menu's lines on the cover's sky: a little shade, as the type has */
+.header.is-clear:not(.is-sheet) .header__menu-lines i {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+/* Without scripts: the masthead is printed at the top of the cover and scrolls away with it (a fixed bar would lie
+   clear over every page), its two switches (sound, the menu) do nothing, so they are not there, and on a narrow
+   screen the nav wraps under the name instead of hiding behind a menu. */
+.no-js .header {
+  position: absolute;
+  height: auto;
+  min-height: calc(var(--header-h) + var(--safe-t));
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6), 0 0 10px rgb(8 10 12 / 0.35);
+  --h-muted: var(--on-field);
+}
+.no-js .header [data-sound],
+.no-js .header__menu,
+.no-js .header__folio,
+.no-js .menu {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .no-js .header {
+    row-gap: 0;
+    padding-bottom: 10px;
+  }
+  .no-js .header__nav {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    gap: 0 18px;
+  }
 }
 
 /* ── 15-intro.css ── */
@@ -1504,9 +1923,30 @@ p {
   color: var(--fg-muted);
   text-wrap: pretty;
 }
-.contents__soon {
-  color: var(--fg);
-  white-space: nowrap;
+/* the figures rise into place, digit by digit, with their fact's reveal (js/contents.js splits them): out of the
+   line they stand on, never counted, so a figure is never shown wrong. Only the foot of the line is cut. */
+.contents__rise {
+  display: inline-block;
+  /* the cut: a hair under the baseline (the box itself ends 0.07em under it, at this line-height) */
+  padding-bottom: 0.04em;
+  margin-bottom: -0.04em;
+  clip-path: inset(-0.5em -0.5em 0 -0.5em);
+}
+.contents__digit {
+  --drop: 1.1em;
+  display: inline-block;
+  transition: transform 0.9s var(--ease-out) calc(var(--d, 0s) + 0.1s + var(--k, 0) * 0.07s);
+}
+.contents__fact-m.contents__digit {
+  --drop: 3.4em; /* set small, so it has further to come up from */
+}
+.contents__fact:not(.is-in) .contents__digit {
+  transform: translateY(var(--drop));
+  transition: none;
+}
+.is-calm .contents__digit {
+  transform: none;
+  transition: none;
 }
 
 /* ── the index: three parts, each a heading (held beside its lines while they pass) and its lines ── */
@@ -1762,7 +2202,8 @@ a.contents__row:focus-visible {
   outline-offset: 6px;
 }
 
-/* ── the print: a photograph on its paper, a strip of tape, a typed caption (it follows the pointer) ── */
+/* ── the print: a photograph on its paper, a strip of tape, a typed caption. It comes up in the margin under the
+   part's heading, level with the line pointed at (or, with no margin, above or below that line): never over it ── */
 .contents__plate {
   display: none;
 }
@@ -2120,6 +2561,7 @@ a.contents__row:focus-visible {
 
 /* ── the cover ── */
 .cover {
+  --header-bg: transparent; /* the masthead stays clear over the cover (header.js) */
   position: relative;
   z-index: 0;
   height: 100svh;
@@ -2160,6 +2602,51 @@ a.contents__row:focus-visible {
 .cover.is-drawn .cover__poster {
   opacity: 0;
 }
+/* the word on the photograph (which has none): Bodoni in the steel's rust, with a dark rim, exactly where the steel
+   word will stand (hero.js copies the scene's measures; without scripts, the same rule from the frame's shape). It
+   goes with the photograph once the field is drawn, and stays when the field cannot be drawn. */
+.cover__word {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: var(--title-top, calc(57% - 16.4vw));
+  margin: 0;
+  font-family: "Bodoni Moda", var(--serif);
+  font-weight: 600;
+  font-size: var(--title-size, 21.5vw);
+  line-height: 0.8;
+  letter-spacing: -0.03em;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--rust);
+  color: color-mix(in srgb, var(--rust) 76%, #1b0e07); /* the steel in the evening's backlight */
+  text-shadow: 0 0 1px rgb(38 17 8 / 0.9), 0 0.008em 0 rgb(38 17 8 / 0.6), 0 0.03em 0.08em rgb(5 7 5 / 0.45);
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.9s ease 0.5s;
+}
+@media (orientation: portrait) {
+  .cover__word {
+    top: var(--title-top, calc(48.5% - 16.8vw));
+    font-size: var(--title-size, 22vw);
+  }
+}
+.cover.is-drawn .cover__word {
+  opacity: 0;
+}
+/* the masthead and the cover lines stand on the sky: a little evening at the top of the frame, so they read */
+.cover__frame::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: max(34%, 220px);
+  pointer-events: none;
+  background: linear-gradient(rgb(8 10 12 / 0.56), rgb(8 10 12 / 0.36) 28%, rgb(8 10 12 / 0.12) 64%, rgb(8 10 12 / 0));
+}
 
 /* a shadow over the cover as the next page turns over it (scrubbed by hero.js) */
 .cover__veil {
@@ -2191,8 +2678,8 @@ a.contents__row:focus-visible {
   gap: 12px;
   font: 400 17px/1.3 var(--serif);
   letter-spacing: -0.005em;
-  color: rgb(244 242 236 / 0.92);
-  text-shadow: 0 1px 14px rgb(10 14 18 / 0.55);
+  color: rgb(244 242 236 / 0.96);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 1px 14px rgb(10 14 18 / 0.55);
   transition: color var(--dur) var(--ease-out), transform 0.5s var(--ease-out);
 }
 .cover__lines em {
@@ -2202,7 +2689,7 @@ a.contents__row:focus-visible {
   flex: none;
   font: 500 10px/1 var(--mono);
   letter-spacing: 0.1em;
-  color: rgb(244 242 236 / 0.75);
+  color: var(--on-field);
   transform: translateY(-2px);
 }
 @media (hover: hover) {
@@ -2374,12 +2861,17 @@ a.contents__row:focus-visible {
 .js:not(.is-calm) [data-cover-item] {
   transition: opacity 1s var(--ease-out) var(--d, 0s), transform 1.2s var(--ease-out) var(--d, 0s);
 }
-.js:not(.is-calm):not(.is-ready) [data-cover-item] {
+.js:not(.is-calm):not(.is-ready) [data-cover-item]:not(:focus-within) {
   opacity: 0;
   transform: translateY(14px);
 }
-.js:not(.is-calm):not(.is-ready) .cover__lines [data-cover-item] {
+.js:not(.is-calm):not(.is-ready) .cover__lines [data-cover-item]:not(:focus-within) {
   transform: translateX(14px);
+}
+/* without scripts, or without a field to draw, it cannot be sown or blown: its two buttons are not there */
+.no-js .cover__acts,
+.cover.is-still .cover__acts {
+  display: none;
 }
 .cover__lines [data-cover-item]:nth-child(1) { --d: 0.35s; }
 .cover__lines [data-cover-item]:nth-child(2) { --d: 0.45s; }
@@ -2390,6 +2882,7 @@ a.contents__row:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .mdw__canvas,
+  .cover__word,
   .cover__poster {
     transition: none;
   }
@@ -2402,8 +2895,9 @@ a.contents__row:focus-visible {
 /* ── 30-letter.css ── */
 /* Editor's letter (p. 008): "Look up.", by Ines Calloway. The letter is set large in Bodoni on the field and read word
    by word (each word lights from faint to white as it passes the reader's eye line, as the low sun came in under the
-   storm); a rust W drops into it like the cover's own; she signs it at the end. Beside it, Fig. 1: the weather at the
-   moment of the cover, on teleprinter paper, with a vane. Below it, the issue in numbers and a clock to the release. */
+   storm); a rust W drops into it like the cover's own; she signs it at the end, and a P.S. and one quiet mono
+   dateline (when it is out, to the minute) close it. Beside it, Fig. 1: the weather at the moment of the cover, on
+   teleprinter paper, with a vane. */
 
 .letter {
   --lt-gap: clamp(16px, 2vw, 32px);
@@ -2733,196 +3227,48 @@ a.contents__row:focus-visible {
   color: var(--fg-muted);
 }
 
-/* ── the foot: the issue in numbers, and the clock to the release ── */
-.letter__foot {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--lt-gap);
-  row-gap: 72px;
-  margin-top: clamp(96px, 11vw, 176px);
-  padding-top: clamp(28px, 3vw, 40px);
-  border-top: 1px solid var(--line);
-}
-.letter__k {
+/* ── the close: when it is out (and how long until then, to the minute), and the one way to have it ── */
+.letter__end {
+  grid-column: 6 / -1;
+  grid-row: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin-bottom: clamp(20px, 2.4vw, 32px);
-  font: 500 11px/1.2 var(--mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
-}
-.letter__k::before {
-  content: "";
-  width: 28px;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.7;
-}
-.letter__numbers {
-  grid-column: 1 / span 4;
-}
-.letter__nums {
-  display: grid;
-}
-.letter__num {
-  display: flex;
-  align-items: baseline;
-  gap: 18px;
-  padding: 12px 0 14px;
+  justify-content: space-between;
+  gap: 20px 32px;
+  margin-top: clamp(56px, 6vw, 96px);
+  padding-top: clamp(20px, 2vw, 28px);
   border-top: 1px solid var(--line);
 }
-.letter__num:last-child {
-  border-bottom: 1px solid var(--line);
-}
-.letter__num-v {
-  order: -1;
-  flex: none;
-  min-width: 1.85em;
-  font-family: var(--serif);
-  font-size: clamp(40px, 3.6vw, 56px);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  text-align: right;
-  color: var(--fg);
-}
-.letter__num-k {
-  font: 500 11px/1.4 var(--mono);
+.letter__date {
+  flex: 1 1 18em;
+  font: 500 11px/1.7 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
+  text-wrap: balance;
 }
-.letter__num-w {
-  margin-left: 0.4em;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 17px;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--accent);
-}
-
-.letter__count {
-  grid-column: 6 / -1;
-}
-.letter__count-after,
-.letter__count[data-state="out"] .letter__count-before {
-  display: none;
-}
-.letter__count[data-state="out"] .letter__count-after {
-  display: inline;
-}
-/* the clock only shows once it is running (no scripts: the date says it) */
-.letter__count:not(.is-live) .letter__clock,
-.letter__count:not(.is-live) .letter__count-before {
-  display: none;
-}
-.letter__count:not(.is-live) .letter__k::after {
-  content: "Out on the solstice";
-}
-.letter__clock {
-  display: flex;
-  flex-wrap: nowrap;
-}
-.letter__count[data-state="out"] .letter__clock {
-  display: none;
-}
-.letter__unit {
-  display: grid;
-  gap: 12px;
-  padding: 0 clamp(14px, 2.2vw, 36px);
-  border-left: 1px solid var(--line);
-}
-.letter__unit:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.letter__digits {
-  display: flex;
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: clamp(46px, 7.4vw, 112px);
-  letter-spacing: 0;
-  color: var(--fg);
-}
-/* one wheel of the odometer: a window a digit tall, the wheel's digits stacked inside it, fading at the window's lips */
-.letter__odo {
-  position: relative;
-  display: block;
-  width: 0.6em;
-  height: 1.1em;
-  overflow: hidden;
-  -webkit-mask: linear-gradient(transparent, #000 16%, #000 84%, transparent);
-  mask: linear-gradient(transparent, #000 16%, #000 84%, transparent);
-  line-height: 1.1;
-  text-align: center;
-}
-.letter__odo-col {
-  display: flex;
-  flex-direction: column;
-  transform: translateY(calc(var(--i, 1) * -1.1em));
-  transition: transform 0.75s var(--ease-out);
-  will-change: transform;
-}
-.letter__odo-col > span {
-  display: block;
-  height: 1.1em;
-}
-.letter__odo-col.is-snap {
-  transition: none;
-}
-.is-calm .letter__odo-col {
-  transition: none;
-}
-.letter__unit-k {
-  font: 500 10.5px/1.2 var(--mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
-}
-.letter__out {
-  display: none;
-  font-family: var(--serif);
-  font-size: clamp(56px, 8vw, 120px);
-  line-height: 1;
-  letter-spacing: -0.03em;
-}
-.letter__out em {
-  font-style: italic;
-  color: var(--accent);
-}
-.letter__count[data-state="out"] .letter__out {
-  display: block;
-}
-.letter__when {
-  max-width: 34em;
-  margin-top: clamp(22px, 2.4vw, 32px);
-  font-size: 15px;
-  line-height: 1.55;
+.letter__date time {
   color: var(--fg-soft);
 }
+.letter__left {
+  white-space: nowrap;
+}
+.letter__left b {
+  margin-left: 0.5em;
+  font-weight: inherit;
+}
+/* the units are the issue's own, set small, as on the tape (41 mm, 1006 hPa) */
+.letter__left i {
+  font-style: normal;
+  text-transform: none;
+}
 .letter__cta {
-  margin-top: 28px;
+  flex: none;
 }
 
 /* ── the hidden states (only once js/letter.js has armed them: without scripts and under calm, all is shown) ── */
-.letter.is-armed [data-wx-tape] dt {
-  opacity: 0;
-  transition: opacity 0.25s linear;
-}
-.letter.is-armed [data-wx-tape] .letter__row {
-  --lead: 0;
-}
-.letter.is-armed [data-wx-tape] .letter__row::after {
-  transition: transform 0.5s var(--ease-out);
-}
-.letter.is-armed [data-wx-tape] .is-on dt {
-  opacity: 1;
-}
-.letter.is-armed [data-wx-tape] .is-on {
-  --lead: 1;
-}
 .letter.is-armed .letter__name,
 .letter.is-armed .letter__ps {
   opacity: 0;
@@ -2970,30 +3316,9 @@ a.contents__row:focus-visible {
   .letter__wx {
     max-width: 520px;
   }
-  .letter__foot {
-    display: block;
-  }
-  .letter__count {
-    margin-top: 80px;
-  }
-  .letter__nums {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: var(--lt-gap);
-  }
-  .letter__num,
-  .letter__num:last-child {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    border-bottom: 0;
-  }
-  .letter__num-v {
-    min-width: 0;
-    text-align: left;
-  }
-  .letter__num-w {
-    display: block;
-    margin: 4px 0 0;
+  .letter__end {
+    max-width: 680px;
+    margin-top: clamp(64px, 10vw, 96px);
   }
 }
 @media (max-width: 720px) {
@@ -3007,9 +3332,6 @@ a.contents__row:focus-visible {
   .letter__prose p + p {
     text-indent: 1.2em;
   }
-  .letter__nums {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 560px) {
   .letter__from {
@@ -3020,20 +3342,10 @@ a.contents__row:focus-visible {
     padding-inline: 26px;
     font-size: 11px;
   }
-  .letter__unit {
-    padding: 0 clamp(10px, 3.4vw, 16px);
-  }
-  .letter__digits {
-    font-size: clamp(40px, 12.4vw, 60px);
-  }
 }
 @media (max-width: 400px) {
   .letter__wx-head {
     column-gap: 14px;
-  }
-  .letter__unit-k {
-    font-size: 10px;
-    letter-spacing: 0.1em;
   }
 }
 
@@ -3135,6 +3447,10 @@ a.contents__row:focus-visible {
   letter-spacing: 0.06em;
   color: var(--accent);
 }
+/* without scripts there is nothing to scroll, drag or hear (beaufort.js takes item 01 out under reduced motion) */
+.beaufort:not(.is-live) .beaufort__how {
+  display: none;
+}
 
 /* ── Fig. 1 and its readout ── */
 .beaufort__pin {
@@ -3166,9 +3482,55 @@ a.contents__row:focus-visible {
   width: 100%;
   height: 100%;
 }
-.beaufort:not(.is-live) .beaufort__fig,
-.beaufort:not(.is-live) .beaufort__scale {
+/* without scripts the figure is a still at force 4, set in the figure's own type (104 × 39 characters, a pre that
+   scales with the plate); the scale, which would set nothing, goes */
+.beaufort__still {
   display: none;
+}
+.beaufort:not(.is-live) .beaufort__scale,
+.beaufort:not(.is-live) .beaufort__canvas {
+  display: none;
+}
+.beaufort:not(.is-live) .beaufort__plate {
+  flex: none;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  container-type: inline-size;
+}
+.beaufort:not(.is-live) .beaufort__still {
+  display: block;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 1.2vw;
+  font-size: calc(100cqw / 62.4);
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: pre;
+  color: var(--ink);
+}
+.beaufort__still :is(b, i) {
+  font-weight: inherit;
+  font-style: normal;
+}
+.beaufort__still i { color: var(--ink-faint); }
+.beaufort__still .s { color: var(--ink-muted); }
+.beaufort__still .g { color: var(--grass); }
+.beaufort__still .r { color: var(--rust); }
+/* taped across the plate's top edge, as a print is to the page */
+.beaufort__stamp {
+  position: absolute;
+  top: -11px;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+.beaufort__stamp .tape {
+  font-variant-numeric: tabular-nums;
 }
 .beaufort__hint {
   position: absolute;
@@ -3206,7 +3568,7 @@ a.contents__row:focus-visible {
   0% { transform: translateY(-100%); }
   70%, 100% { transform: translateY(240%); }
 }
-.beaufort:not(.is-pinmode) .beaufort__hint,
+.beaufort:not(.is-pinmode):not(.is-stepmode) .beaufort__hint,
 .beaufort.is-blowing .beaufort__hint {
   opacity: 0;
   translate: 12px 0;
@@ -3399,7 +3761,6 @@ a.contents__row:focus-visible {
 .beaufort__dl dt span {
   margin-left: 8px;
   color: var(--fg-muted);
-  opacity: 0.85;
 }
 .beaufort__dl dt span::before {
   content: "· ";
@@ -3422,6 +3783,21 @@ a.contents__row:focus-visible {
   display: block;
   margin-top: 4px;
   color: var(--fg-muted);
+}
+/* the words that change with the force: all thirteen lie in one cell, so it keeps the room of the longest and
+   nothing under it moves as the wind gets up; only the one for the force shown is seen (and read) */
+.beaufort__stack {
+  display: grid;
+}
+.beaufort__stack > * {
+  grid-area: 1 / 1;
+}
+.beaufort__stack > :not(.is-now) {
+  visibility: hidden;
+}
+/* the hurricane's line from the sea scale is in the table below; the readout keeps to the land's */
+.beaufort__dl .beaufort__sea {
+  display: none;
 }
 .beaufort__look {
   display: grid;
@@ -3456,7 +3832,12 @@ a.contents__row:focus-visible {
   opacity: 1;
 }
 .beaufort.is-live:not(.is-cover) .beaufort__note {
-  display: none;
+  visibility: hidden;
+}
+/* without scripts the readout is at the cover's force 4, as the HTML has it */
+.beaufort:not(.is-live) :is(.beaufort__note, .beaufort__cover) {
+  opacity: 1;
+  translate: none;
 }
 
 /* the scale: thirteen hairlines, as tall as the top of each force's range; a rust needle rides the wind across them.
@@ -3638,7 +4019,7 @@ a.contents__row:focus-visible {
   vertical-align: top;
   font-weight: 400;
 }
-.beaufort__table tbody th {
+.beaufort__table tbody .beaufort__tforce {
   padding-left: 4px;
 }
 .beaufort__tfw {
@@ -3719,7 +4100,7 @@ th.beaufort__tnum {
   line-height: 1.42;
   color: var(--fg);
 }
-.beaufort__table tr.is-cover th .beaufort__tf {
+.beaufort__table tr.is-cover .beaufort__tf {
   color: var(--accent);
 }
 .beaufort__sign {
@@ -3749,6 +4130,11 @@ th.beaufort__tnum {
     height: 100svh;
     padding-top: calc(var(--header-h) + clamp(14px, 3.4vh, 40px));
     padding-bottom: clamp(18px, 3.6vh, 40px);
+  }
+  .beaufort:not(.is-live) .beaufort__stage {
+    height: auto;
+    padding-top: 12px;
+    padding-bottom: 0;
   }
 }
 /* a short desk (a laptop): the readout tightens so the scale stays on the page */
@@ -3794,8 +4180,41 @@ th.beaufort__tnum {
     display: none !important;
   }
 }
+/* on a desk the note on the cover stands beside the numeral, over the barb and its tape, where there is room for it
+   (beaufort.js measures the room); where the readout still runs past the foot of the page, the note goes (the tape by
+   the barb says as much), then the line on where to look */
+@media (min-width: 1000px) {
+  .beaufort__read {
+    position: relative;
+  }
+  .beaufort.is-note-up .beaufort__note {
+    position: absolute;
+    top: var(--bf-note-y, 0px);
+    left: var(--bf-plot-x, 50%);
+    right: 0;
+    max-width: 23em;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.42;
+  }
+  .beaufort.is-tight .beaufort__note,
+  .beaufort.is-tighter .beaufort__look {
+    display: none;
+  }
+}
+/* a narrow desk gives the readout a fifth column, so its words keep to fewer lines */
+@media (min-width: 1000px) and (max-width: 1199.98px) {
+  .beaufort__fig {
+    grid-column: 1 / span 7;
+  }
+  .beaufort__read {
+    grid-column: 8 / -1;
+  }
+}
 
-/* ── tablets and phones: no pin; the figure in the flow, the readout round it ── */
+/* ── tablets and phones: no pin; the readout, its words, then the figure. While the wind gets up the whole of it stands
+   still under the masthead (sticky, beaufort.js .is-stepmode), the figure sized to what is left of the screen, so
+   every force is seen with its words; then it goes on up the page ── */
 @media (max-width: 999.98px) {
   .beaufort__open {
     row-gap: 36px;
@@ -3814,9 +4233,9 @@ th.beaufort__tnum {
     grid-template-areas:
       "force name"
       "force speeds"
+      "dl dl"
       "fig fig"
       "scale scale"
-      "dl dl"
       "look look"
       "note note";
     column-gap: 22px;
@@ -3850,7 +4269,7 @@ th.beaufort__tnum {
   }
   .beaufort__fig {
     grid-area: fig;
-    margin-top: 22px;
+    margin-top: 30px;
   }
   .beaufort__plate {
     flex: none;
@@ -3865,7 +4284,23 @@ th.beaufort__tnum {
     grid-area: dl;
     grid-template-columns: 1fr 1fr;
     column-gap: var(--bf-gap);
-    margin-top: 28px;
+    margin-top: 6px;
+  }
+  /* the held figure */
+  .beaufort.is-stepmode .beaufort__stage {
+    position: sticky;
+    top: var(--header-h);
+    padding-top: 12px;
+  }
+  .beaufort.is-stepmode .beaufort__pin::after {
+    content: "";
+    display: block;
+    height: 260vh;
+    height: 260svh;
+  }
+  .beaufort.is-stepmode .beaufort__plate {
+    aspect-ratio: auto;
+    height: var(--bf-plate-h, auto);
   }
   .beaufort__look {
     grid-area: look;
@@ -3888,9 +4323,9 @@ th.beaufort__tnum {
     grid-template-areas:
       "force name plot"
       "force speeds plot"
+      "dl dl dl"
       "fig fig fig"
       "scale scale scale"
-      "dl dl dl"
       "look look look"
       "note note note";
   }
@@ -3958,7 +4393,7 @@ th.beaufort__tnum {
     display: block;
     padding: 0;
   }
-  .beaufort__table tbody th {
+  .beaufort__table tbody .beaufort__tforce {
     grid-area: f;
     padding-left: 0;
   }
@@ -4252,6 +4687,10 @@ th.beaufort__tnum {
 }
 .clouds.is-live .clouds__gl {
   display: block;
+}
+/* a lost WebGL context: the dead canvas is put away, and the painted plates show until it comes back */
+.clouds.is-lost .clouds__gl {
+  display: none;
 }
 .clouds__track {
   position: relative;
@@ -4936,9 +5375,9 @@ th.beaufort__tnum {
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
-  /* the plates fade as they pass under the rail */
-  -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 34px), #000 calc(var(--cl-slot) - 2px));
-  mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 34px), #000 calc(var(--cl-slot) - 2px));
+  /* a soft left edge: a plate that has gone by (clouds.js fades it as it leaves its place) is never cut off hard */
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 64px), #000 calc(var(--cl-slot) - 4px));
+  mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 64px), #000 calc(var(--cl-slot) - 4px));
 }
 .clouds.is-journey .clouds__track {
   position: absolute;
@@ -5095,11 +5534,8 @@ th.beaufort__tnum {
 .clouds.is-journey .clouds__read {
   translate: 0 -24px;
 }
-/* the kettle's line breaks before its reading when the rail is narrow */
+/* the kettle's line stays one line: on a narrow rail it reaches on into the gap before the plates */
 .clouds.is-journey .clouds__kettle {
-  white-space: normal;
-}
-.clouds.is-journey .clouds__kettle b {
   white-space: nowrap;
 }
 .clouds.is-journey .clouds__index {
@@ -5323,6 +5759,15 @@ th.beaufort__tnum {
   letter-spacing: 0.06em;
   color: var(--accent);
 }
+/* the how-to is for the live figure; under reduced motion the week stands drawn, so its first line says that */
+.barograph:not(.is-live) .barograph__how,
+.barograph__how li.barograph__how-calm,
+.is-calm .barograph__how li.barograph__how-scroll {
+  display: none;
+}
+.is-calm .barograph__how li.barograph__how-calm {
+  display: grid;
+}
 
 /* ── the spread: two columns of Bodoni and a margin of notes, each level with the line that calls it ── */
 .barograph__spread {
@@ -5469,9 +5914,60 @@ th.beaufort__tnum {
   -webkit-tap-highlight-color: transparent;
 }
 .barograph:not(.is-live) .barograph__plate,
-.barograph:not(.is-live) .barograph__scrub,
-.barograph:not(.is-live) .barograph__bar {
+.barograph:not(.is-live) .barograph__scrub {
   display: none;
+}
+/* without scripts: the week as a still, all drawn */
+.barograph__still {
+  display: none;
+  width: 100%;
+  height: auto;
+  background: var(--baro-stock);
+  box-shadow: var(--shadow-paper), inset 0 0 0 1px var(--line);
+}
+.barograph:not(.is-live) .barograph__still {
+  display: block;
+}
+.barograph__still .barograph__labels text {
+  font-size: 11px;
+}
+.barograph__still-low {
+  fill: var(--baro-stock);
+  stroke: var(--baro-ink);
+  stroke-width: 1.5;
+}
+.barograph__still-t {
+  font: 600 10.5px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  fill: var(--baro-ink);
+  dominant-baseline: central;
+}
+/* the still scales with the column: on a narrow one its labels are set larger, to read at nine pixels or so */
+@media (max-width: 760px) {
+  .barograph__still .barograph__labels text {
+    font-size: 14px;
+    letter-spacing: 0.06em;
+  }
+  .barograph__still-t {
+    font-size: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .barograph__still .barograph__labels text {
+    font-size: 18px;
+    letter-spacing: 0.03em;
+  }
+  .barograph__still-t {
+    font-size: 17px;
+    letter-spacing: 0.04em;
+  }
+  .barograph__still .barograph__labels .l-hpa {
+    font-size: 16px;
+  }
+  .barograph__still .barograph__labels .l-unit {
+    transform: translate(-8px, -3px);
+  }
 }
 .barograph__chart {
   position: absolute;
@@ -5558,26 +6054,41 @@ th.beaufort__tnum {
   stroke-width: 4;
 }
 
-/* the pen */
-.barograph__pen {
-  color: var(--ink);
-}
-.barograph__pen .pen-arm {
-  stroke-width: 1.6;
+/* the pen: a steel rod (ink, with a bright edge where the light from the left catches it) and its faint shadow on the
+   paper; the hub it swings on; the nib, a small V of a reservoir in the violet ink */
+.barograph__pen .pen-shadow {
+  stroke: rgb(21 23 15 / 0.07);
+  stroke-width: 3.2;
   stroke-linecap: round;
 }
-.barograph__pen .pen-pivot {
+.barograph__pen .pen-shadow-hub {
+  fill: rgb(21 23 15 / 0.07);
+}
+.barograph__pen .pen-arm {
+  stroke: rgb(21 23 15 / 0.7);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.barograph__pen .pen-arm-hi {
+  stroke: rgb(255 255 255 / 0.6);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+}
+.barograph__pen .pen-hub {
+  fill: rgb(21 23 15 / 0.82);
+}
+.barograph__pen .pen-screw {
   fill: var(--baro-stock);
-  stroke: var(--ink);
-  stroke-width: 1.4;
+  opacity: 0.85;
 }
-.barograph__pen .pen-nib path {
-  fill: var(--ink);
+.barograph__pen .pen-cup {
+  fill: rgb(91 62 142 / 0.28);
 }
-.barograph__pen .pen-nib .pen-nib-slit {
+.barograph__pen .pen-cup-edge {
   fill: none;
-  stroke: var(--baro-stock);
-  stroke-width: 0.8;
+  stroke: var(--baro-ink);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
 }
 .barograph__pen .pen-tip {
   fill: var(--baro-ink);
@@ -5747,7 +6258,8 @@ th.beaufort__tnum {
   align-items: baseline;
   opacity: 0;
   translate: 0 6px;
-  transition: opacity 0.45s var(--ease-out), translate 0.6s var(--ease-out);
+  /* the note going out goes first and quickly; the one coming in waits for it */
+  transition: opacity 0.15s var(--ease-out), translate 0.15s var(--ease-out);
 }
 .barograph__notes.is-slot .barograph__note::before {
   content: counter(baro-note);
@@ -5758,6 +6270,7 @@ th.beaufort__tnum {
 .barograph__notes.is-slot .barograph__note.is-current {
   opacity: 1;
   translate: none;
+  transition: opacity 0.45s var(--ease-out) 0.2s, translate 0.6s var(--ease-out) 0.2s;
 }
 .barograph__slot::after {
   content: "Ruth\2019s notes pin themselves to the line as the pen passes them.";
@@ -5767,11 +6280,12 @@ th.beaufort__tnum {
   font: italic 400 14px/1.3 var(--serif);
   color: var(--fg-muted);
   opacity: 0;
-  transition: opacity 0.45s var(--ease-out);
+  transition: opacity 0.15s var(--ease-out);
   pointer-events: none;
 }
 .barograph__slot.is-empty::after {
   opacity: 1;
+  transition: opacity 0.45s var(--ease-out) 0.2s;
 }
 
 /* the first moment: the drum is still, the pen at Monday */
@@ -5851,7 +6365,7 @@ th.beaufort__tnum {
 .barograph__track::after {
   content: "";
   position: absolute;
-  left: 0;
+  left: var(--s0, 4.76%); /* the line starts where the chart went on, Monday 08:00 */
   right: 0;
   top: 3px;
   height: 1px;
@@ -5862,7 +6376,7 @@ th.beaufort__tnum {
 .barograph__input {
   --thumb: 22px;
   position: absolute;
-  left: calc(var(--x0, 50px) - var(--thumb) / 2);
+  left: calc(var(--xs, var(--x0, 50px)) - var(--thumb) / 2);
   right: calc(var(--xr, 100px) - var(--thumb) / 2);
   top: 0;
   height: 34px;
@@ -5935,11 +6449,36 @@ th.beaufort__tnum {
   min-width: 0;
 }
 .barograph__dial {
+  display: block;
   width: 100%;
   max-width: 320px;
   height: auto;
   overflow: visible;
   filter: drop-shadow(0 12px 18px rgb(21 23 15 / 0.08));
+}
+/* the dial is a button: tap the glass */
+.barograph__glass {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: scale var(--dur-fast) var(--ease-out);
+}
+.barograph__glass:active {
+  scale: 0.992;
+}
+.barograph__glass:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.is-calm .barograph__glass:active {
+  scale: none;
 }
 .barograph__dial-face {
   fill: var(--baro-stock);
@@ -6084,6 +6623,12 @@ th.beaufort__tnum {
   display: block;
   height: 1.1em;
   line-height: 1.1;
+}
+.barograph__reel--k {
+  transition: width 0.4s var(--ease-out);
+}
+.barograph__reel--k.is-folded {
+  width: 0;
 }
 .barograph__reel--k .barograph__reel-in > span:first-child,
 .barograph__reel--k .barograph__reel-in > span:last-child {
@@ -7168,6 +7713,15 @@ td.barograph__tn {
   letter-spacing: 0.04em;
   fill: var(--fg);
 }
+/* each date's dot on the line over the plot, and the short leader up to its number (or a bracket, for a run of them) */
+.sky__ch-lead {
+  fill: none;
+  stroke: var(--fg-muted);
+  stroke-width: 1;
+}
+.sky__ch-dot {
+  fill: var(--fg);
+}
 .sky__ch-len {
   font-family: var(--serif);
   font-style: italic;
@@ -7190,14 +7744,14 @@ td.barograph__tn {
   stroke-dashoffset: var(--len, 2000);
   transition: stroke-dashoffset 2.4s var(--ease-in-out);
 }
-.js:not(.is-calm) .sky__chart-svg :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len) {
+.js:not(.is-calm) .sky__chart-svg :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len, .sky__ch-lead, .sky__ch-dot) {
   opacity: 0;
   transition: opacity 1.2s var(--ease-out) 0.9s;
 }
 .js:not(.is-calm) .sky__chart-svg.is-drawn .sky__ch-line {
   stroke-dashoffset: 0;
 }
-.js:not(.is-calm) .sky__chart-svg.is-drawn :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len) {
+.js:not(.is-calm) .sky__chart-svg.is-drawn :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len, .sky__ch-lead, .sky__ch-dot) {
   opacity: 1;
 }
 
@@ -7277,7 +7831,7 @@ td.barograph__tn {
 }
 .sky__ev.is-next .sky__ev-state {
   background: var(--accent);
-  color: var(--paper);
+  color: var(--field); /* 5.2:1 on the lit rust */
 }
 .sky__ev.is-past .sky__ev-state {
   background: transparent;
@@ -7751,6 +8305,18 @@ td.barograph__tn {
   max-width: none;
   object-fit: cover;
   object-position: 50% 42%;
+  transition: opacity 0.6s var(--ease-out);
+}
+/* still on its way (js/subscribe.js): the colours below stand in for it, and it settles in over them */
+.subscribe__cv-photo.is-waiting {
+  opacity: 0;
+}
+.subscribe__cv--weather {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 34cqw 34cqw,
+    radial-gradient(60% 18% at 22% 54%, rgb(226 160 92 / 0.7), transparent 70%),
+    linear-gradient(180deg, #4f5965 0%, #6f7378 32%, #9c8f7e 49%, #c59a62 53.5%, #6e6a3a 56%, #4b4c27 70%, #2f3219 100%);
+  background-blend-mode: overlay, normal, normal;
 }
 /* the steel word in the meadow: Bodoni 600 (the cover's own cut), back-lit, a lit edge on the sun's side */
 .subscribe__cv-steel {
@@ -8588,68 +9154,180 @@ td.barograph__tn {
   }
 }
 
-/* ── the covers of the back issues, each drawn in CSS: how its word was made ── */
-.subscribe__cv-bg {
+/* ── the covers of the back issues: each word built at full size and photographed where it belongs, drawn in CSS.
+   One light for all of them (low and warm from the left, as on the cover): the stuff of each is a lit texture (an SVG
+   turbulence under a distant light), the word is lit or pressed by an SVG filter (#subscribe-raised / #subscribe-pressed
+   in the section's defs), and every cover goes through one grade: warm, a little faded, with the film's grain. ── */
+.subscribe__cv-bg,
+.subscribe__cv-bg::before,
+.subscribe__cv-bg::after {
   position: absolute;
   inset: 0;
 }
+.subscribe__cv-bg::before,
+.subscribe__cv-bg::after {
+  content: "";
+}
+.subscribe__cv:not(.subscribe__cv--weather) {
+  filter: saturate(0.8) sepia(0.1) contrast(0.95);
+}
+/* the grade: grain, the warm light falling in from the left, and the far side a little darker */
+.subscribe__cv:not(.subscribe__cv--weather)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='1' seed='3' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='50'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.9' intercept='-0.189'/%3E%3CfeFuncG type='linear' slope='0.9' intercept='-0.189'/%3E%3CfeFuncB type='linear' slope='0.9' intercept='-0.189'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 34cqw 34cqw,
+    radial-gradient(120% 70% at -8% 72%, rgb(255 206 140 / 0.55), transparent 70%),
+    linear-gradient(90deg, transparent 45%, rgb(30 20 10 / 0.38)),
+    radial-gradient(140% 100% at 35% 55%, transparent 55%, rgb(20 14 8 / 0.5));
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
 .subscribe__cv:not(.subscribe__cv--weather) .subscribe__cv-mast {
   font-size: 10.5cqw;
+  z-index: 2;
 }
-/* 1 · Tide: pressed into wet sand at low water */
+.subscribe__cv:not(.subscribe__cv--weather) .subscribe__cv-meta {
+  z-index: 2;
+  color: rgb(244 240 230 / 0.92);
+}
+.subscribe__cv:not(.subscribe__cv--weather) .subscribe__cv-meta::before {
+  content: "";
+  position: absolute;
+  inset: auto -6cqw -5cqw;
+  z-index: -1;
+  height: 24cqw;
+  background: linear-gradient(0deg, rgb(11 13 12 / 0.42), rgb(11 13 12 / 0));
+}
+.subscribe__cv.subscribe__cv--salt .subscribe__cv-meta {
+  color: #4f4d46;
+}
+.subscribe__cv.subscribe__cv--salt .subscribe__cv-meta::before {
+  display: none;
+}
+/* a word that lies on the ground, seen from a person's height */
+.subscribe__cv--tide .subscribe__cv-word,
+.subscribe__cv--dusk .subscribe__cv-word,
+.subscribe__cv--salt .subscribe__cv-word,
+.subscribe__cv--fern .subscribe__cv-word,
+.subscribe__cv--drift .subscribe__cv-word {
+  transform: perspective(70cqw) rotateX(52deg);
+  transform-origin: 50% 60%;
+}
+/* the textured words: their stuff shows through the letters */
+.subscribe__cv:not(.subscribe__cv--weather) .subscribe__cv-word {
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding: 0.06em 0;
+}
+
+/* 1 · Tide: pressed into wet sand at low water, the sea coming back at the top */
+.subscribe__cv--tide {
+  color: #f1ece2;
+}
 .subscribe__cv--tide .subscribe__cv-bg {
   background:
-    repeating-linear-gradient(174deg, transparent 0 3.4cqw, rgb(255 250 235 / 0.08) 3.4cqw 3.8cqw, rgb(78 60 38 / 0.07) 3.8cqw 4.4cqw),
-    radial-gradient(120% 40% at 50% 31%, rgb(230 232 226 / 0.5), transparent 60%),
-    linear-gradient(180deg, #7d8987 0%, #9ba4a1 27%, #dcd8cc 29.5%, #bba887 32%, #a99168 60%, #95794f 100%);
+    linear-gradient(180deg, transparent 27.4%, rgb(236 232 220 / 0.85) 27.8%, rgb(236 232 220 / 0) 29.5%),
+    linear-gradient(180deg, #8d9491 0%, #a4a9a4 16%, #6c7773 16.4%, #7d8884 26%, #b3ab96 28%, #a99470 40%, #9b8360 100%);
+}
+.subscribe__cv--tide .subscribe__cv-bg::before {
+  top: 28%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.005 0.06' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='3' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.55' intercept='0.192'/%3E%3CfeFuncG type='linear' slope='0.55' intercept='0.192'/%3E%3CfeFuncB type='linear' slope='0.55' intercept='0.192'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 70cqw 50cqw;
+  mix-blend-mode: overlay;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%);
+  mask-image: linear-gradient(180deg, transparent, #000 18%);
+}
+/* the wet: the sky, faintly, in the sand by the water */
+.subscribe__cv--tide .subscribe__cv-bg::after {
+  top: 28%;
+  bottom: 50%;
+  background: linear-gradient(180deg, rgb(200 206 202 / 0.45), transparent);
 }
 .subscribe__cv--tide .subscribe__cv-word {
-  top: 63%;
-  color: #8b7350;
-  text-shadow: 0 0.018em 0 rgb(255 245 225 / 0.42), 0 -0.016em 0 rgb(66 46 24 / 0.5);
+  top: 64%;
+  --cv-size: 31cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.35' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.6' intercept='0.164'/%3E%3CfeFuncG type='linear' slope='0.6' intercept='0.164'/%3E%3CfeFuncB type='linear' slope='0.6' intercept='0.164'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 30cqw 30cqw, #7e6848;
+  background-blend-mode: overlay;
+  filter: url(#subscribe-pressed);
 }
-.subscribe__cv--tide .subscribe__cv-meta {
-  color: #2f2616;
-}
-/* 2 · Frost: cut from the ice of a frozen tarn */
+/* 2 · Frost: cut from the ice of a frozen tarn, standing on it */
 .subscribe__cv--frost {
-  color: #22404d;
+  color: #223640;
 }
 .subscribe__cv--frost .subscribe__cv-bg {
   background:
-    linear-gradient(115deg, transparent 0 46%, rgb(255 255 255 / 0.5) 46.3%, transparent 46.8%),
-    linear-gradient(62deg, transparent 0 63%, rgb(255 255 255 / 0.45) 63.2%, transparent 63.6%),
-    linear-gradient(150deg, transparent 0 28%, rgb(255 255 255 / 0.4) 28.2%, transparent 28.6%),
-    radial-gradient(120% 80% at 30% 20%, #f2f7f8, transparent 60%),
-    linear-gradient(170deg, #e6eff2, #c4d8e0 55%, #a3c0cb);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.02' numOctaves='4' seed='2' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.2' intercept='-0.171'/%3E%3CfeFuncG type='linear' slope='1.2' intercept='-0.171'/%3E%3CfeFuncB type='linear' slope='1.2' intercept='-0.171'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 90cqw 90cqw,
+    linear-gradient(180deg, #c8cfcf 0%, #b7c0c0 34%, #5b625b 35%, #6c716a 39%, #b4c1c3 39.6%, #9fb0b4 62%, #879aa0 100%);
+  background-blend-mode: soft-light, normal;
+}
+.subscribe__cv--frost .subscribe__cv-bg::before {
+  top: 39.6%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.012 0.018' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -22 0 0 0 1.25'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 80cqw 80cqw;
+  opacity: 0.55;
 }
 .subscribe__cv--frost .subscribe__cv-word {
-  color: rgb(255 255 255 / 0.9);
-  text-shadow: 0 0 0.03em rgb(120 160 176 / 0.9), 0.02em 0.03em 0.05em rgb(60 100 118 / 0.35);
+  top: 51%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.02' numOctaves='4' seed='2' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.2' intercept='-0.171'/%3E%3CfeFuncG type='linear' slope='1.2' intercept='-0.171'/%3E%3CfeFuncB type='linear' slope='1.2' intercept='-0.171'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 40cqw 40cqw, linear-gradient(180deg, #e3ecec, #c4d5d9 60%, #a9c0c6);
+  background-blend-mode: overlay;
+  filter: url(#subscribe-raised);
 }
-/* 3 · Bloom: planted in tulips, a field of them, from the air */
+.subscribe__cv--frost .subscribe__cv-mast {
+  color: #1f3039;
+}
+/* 3 · Bloom: planted in tulips, from the air: the word is a block of white ones in a field of red */
+.subscribe__cv--bloom .subscribe__cv-bg,
+.subscribe__cv--bloom .subscribe__cv-word {
+  --rows: repeating-linear-gradient(98deg, var(--t) 0 2.3cqw, #4a5132 2.3cqw 3.1cqw);
+}
 .subscribe__cv--bloom .subscribe__cv-bg {
-  background:
-    repeating-linear-gradient(97deg, transparent 0 1.5cqw, rgb(46 70 30 / 0.55) 1.5cqw 2cqw),
-    linear-gradient(97deg, #c3302a 0 31%, #d9607a 31% 47%, #c3302a 47% 71%, #e2803a 71% 84%, #c3302a 84%);
+  --t: #9b4a3f;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5 0.16' numOctaves='1' seed='6' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncG type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncB type='linear' slope='0.7' intercept='0.109'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 26cqw 26cqw, var(--rows);
+  background-blend-mode: overlay, normal;
+}
+/* a band of pink ones, further down the field */
+.subscribe__cv--bloom .subscribe__cv-bg::before {
+  --t: #a87473;
+  left: 64%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5 0.16' numOctaves='1' seed='6' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncG type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncB type='linear' slope='0.7' intercept='0.109'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 26cqw 26cqw, repeating-linear-gradient(98deg, var(--t) 0 2.3cqw, #4a5132 2.3cqw 3.1cqw);
+  background-blend-mode: overlay, normal;
+  -webkit-mask-image: linear-gradient(98deg, transparent 18%, #000 18.2%, #000 40%, transparent 40.2%);
+  mask-image: linear-gradient(98deg, transparent 18%, #000 18.2%, #000 40%, transparent 40.2%);
 }
 .subscribe__cv--bloom .subscribe__cv-word {
-  color: #f3d36f;
-  text-shadow: 0 0.02em 0.05em rgb(70 20 12 / 0.45);
+  --t: #dcd3c1;
+  inset: 0;
+  translate: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  --cv-size: 30cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5 0.16' numOctaves='1' seed='6' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncG type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncB type='linear' slope='0.7' intercept='0.109'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 26cqw 26cqw, var(--rows);
+  background-blend-mode: overlay, normal;
+  filter: url(#subscribe-raised);
 }
-/* 4 · Dusk: lanterns along a barley field */
+/* 4 · Dusk: lanterns lit along a barley field at dusk: the word is their points of light */
 .subscribe__cv--dusk .subscribe__cv-bg {
-  background:
-    radial-gradient(4cqw 1.2cqw at 20% 70.5%, rgb(255 214 140 / 0.9), transparent),
-    radial-gradient(4cqw 1.2cqw at 42% 70.5%, rgb(255 214 140 / 0.8), transparent),
-    radial-gradient(4cqw 1.2cqw at 64% 70.5%, rgb(255 214 140 / 0.85), transparent),
-    radial-gradient(4cqw 1.2cqw at 84% 70.5%, rgb(255 214 140 / 0.75), transparent),
-    linear-gradient(180deg, #2f2a55 0%, #574274 38%, #9a6a77 62%, #d7a35a 70%, #c49a49 72%, #8e6b2f 100%);
+  background: linear-gradient(180deg, #3c4253 0%, #5c5a66 30%, #8e7a72 48%, #b4936c 54.5%, #2a2b22 55%, #23251c 58%, #2f2d1f 100%);
+}
+.subscribe__cv--dusk .subscribe__cv-bg::before {
+  top: 57%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01 0.22' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.5' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.8' intercept='0.053'/%3E%3CfeFuncG type='linear' slope='0.8' intercept='0.053'/%3E%3CfeFuncB type='linear' slope='0.8' intercept='0.053'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 60cqw 30cqw, linear-gradient(180deg, rgb(150 120 70 / 0.25), transparent 60%);
+  mix-blend-mode: overlay;
 }
 .subscribe__cv--dusk .subscribe__cv-word {
-  top: 46%;
-  color: #ffdc94;
-  text-shadow: 0 0 0.05em rgb(255 190 90 / 0.9), 0 0 0.22em rgb(255 150 60 / 0.55);
+  top: 70%;
+  --cv-size: 31cqw;
+  background:
+    radial-gradient(circle, #ffe7b8 0 16%, rgb(255 196 112 / 0.55) 30%, transparent 52%) 0 0 / 2.4cqw 2.4cqw,
+    rgb(150 104 56 / 0.28);
+  transform-origin: 50% 40%;
+}
+.subscribe__cv--dusk .subscribe__cv-mast {
+  color: rgb(244 238 226 / 0.9);
 }
 /* 5 · Fog: clipped into a yew hedge, on a morning of fog */
 .subscribe__cv--fog {
@@ -8657,124 +9335,183 @@ td.barograph__tn {
 }
 .subscribe__cv--fog .subscribe__cv-bg {
   background:
-    linear-gradient(180deg, rgb(236 236 232 / 0.85), rgb(220 221 216 / 0.2) 50%, rgb(230 230 226 / 0.7)),
-    linear-gradient(180deg, #cfd1cc, #b8bbb5 70%, #a6aaa3);
+    linear-gradient(180deg, #d0d1cb 0%, #c3c6bf 58%, #9da496 66%, #8e978a 100%);
+}
+.subscribe__cv--fog .subscribe__cv-bg::before {
+  top: 64%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.02 0.3' numOctaves='3' seed='51' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.6' intercept='0.164'/%3E%3CfeFuncG type='linear' slope='0.6' intercept='0.164'/%3E%3CfeFuncB type='linear' slope='0.6' intercept='0.164'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 50cqw 30cqw;
+  mix-blend-mode: overlay;
+  opacity: 0.6;
 }
 .subscribe__cv--fog .subscribe__cv-word {
-  --cv-size: 31cqw;
-  color: rgb(56 72 56 / 0.62);
-  filter: blur(0.5cqw);
+  top: 50%;
+  --cv-size: 33cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.09' numOctaves='4' seed='12' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1' intercept='-0.059'/%3E%3CfeFuncG type='linear' slope='1' intercept='-0.059'/%3E%3CfeFuncB type='linear' slope='1' intercept='-0.059'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 34cqw 34cqw, #2d3a2a;
+  background-blend-mode: overlay;
+  /* lit and shaded, then the fog between it and the lens */
+  filter: url(#subscribe-raised) contrast(0.52) brightness(1.62) blur(0.18cqw);
 }
-/* 6 · Ember: forged at a smithy, still glowing */
+/* 6 · Ember: forged at a smithy and photographed still hot: dull red iron under its own dark scale */
 .subscribe__cv--ember .subscribe__cv-bg {
   background:
-    radial-gradient(0.8cqw 0.8cqw at 72% 30%, #ffb45c, transparent),
-    radial-gradient(0.6cqw 0.6cqw at 30% 34%, #ff9a3c, transparent),
-    radial-gradient(0.5cqw 0.5cqw at 60% 22%, #ffc078, transparent),
-    radial-gradient(70% 40% at 50% 54%, rgb(255 98 20 / 0.22), transparent 70%),
-    #0d0a08;
+    radial-gradient(90% 50% at 0% 85%, rgb(120 70 40 / 0.35), transparent 70%),
+    linear-gradient(180deg, #16120f 0%, #1c1713 60%, #2a221b 61%, #1f1a15 100%);
+}
+.subscribe__cv--ember .subscribe__cv-bg::before {
+  top: 61%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.03' numOctaves='5' seed='31' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.75' intercept='0.081'/%3E%3CfeFuncG type='linear' slope='0.75' intercept='0.081'/%3E%3CfeFuncB type='linear' slope='0.75' intercept='0.081'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 50cqw 50cqw;
+  mix-blend-mode: overlay;
+  opacity: 0.5;
 }
 .subscribe__cv--ember .subscribe__cv-word {
-  color: #ff8a2a;
-  text-shadow: 0 0 0.03em #ffd08a, 0 0 0.12em rgb(255 96 10 / 0.8), 0 0 0.4em rgb(255 70 0 / 0.4);
+  top: 52%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.05' numOctaves='4' seed='21' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.05 0 0 0 0 0.04 7 0 0 0 -3.15'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 46cqw 46cqw, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.05' numOctaves='4' seed='14' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncG type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncB type='linear' slope='0.7' intercept='0.109'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 30cqw 30cqw, linear-gradient(180deg, #973f1f, #b24f25 55%, #86351b);
+  background-blend-mode: normal, overlay, normal;
+  filter: url(#subscribe-raised);
 }
-.subscribe__cv--ember .subscribe__cv-mast,
-.subscribe__cv--ember .subscribe__cv-meta {
-  color: rgb(244 242 236 / 0.82);
+.subscribe__cv--ember .subscribe__cv-mast {
+  color: rgb(244 242 236 / 0.86);
 }
-/* 7 · Moss: grown in moss on a dry-stone wall */
+/* 7 · Moss: grown in moss on a dry-stone wall, over a year */
+.subscribe__cv--moss {
+  color: #f1eee6;
+}
 .subscribe__cv--moss .subscribe__cv-bg {
-  /* two noises: cushions of moss, and the dark seams between the stones of the wall */
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 300' preserveAspectRatio='none'%3E%3Cfilter id='m' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.06' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .54 0 0 0 0 .2 1.9 0 0 0 -.86'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .05' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .09 0 0 0 0 .04 0 -9 0 0 4.7'/%3E%3C/filter%3E%3Crect width='240' height='300' filter='url(%23s)' opacity='.55'/%3E%3Crect width='240' height='300' filter='url(%23m)' opacity='.7'/%3E%3C/svg%3E") 0 0 / 100% 100%,
-    radial-gradient(ellipse 70% 50% at 50% 48%, rgb(132 170 66 / 0.28), transparent 70%),
-    linear-gradient(180deg, #2c4521, #1b3016);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.03' numOctaves='5' seed='31' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.75' intercept='0.081'/%3E%3CfeFuncG type='linear' slope='0.75' intercept='0.081'/%3E%3CfeFuncB type='linear' slope='0.75' intercept='0.081'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 50cqw 50cqw, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='160'%3E%3Crect width='200' height='160' fill='%2334312b'/%3E%3Cpolygon points='-27 3 -2 3 16 3 17 5 16 7 15 9 -12 9 -26 9 -27 7 -28 5' fill='%23625e56'/%3E%3Cpolygon points='174 3 202 2 216 3 217 5 216 8 216 9 193 9 174 9 173 7 172 5' fill='%23625e56'/%3E%3Cpolygon points='22 3 35 2 40 3 42 4 41 8 40 11 29 11 22 11 22 9 21 4' fill='%2379746a'/%3E%3Cpolygon points='48 4 71 4 89 4 91 5 89 8 90 10 72 10 47 10 46 9 45 5' fill='%23807b70'/%3E%3Cpolygon points='95 2 115 0 150 2 153 3 151 8 151 9 126 8 96 9 96 6 94 4' fill='%23746e62'/%3E%3Cpolygon points='157 2 175 2 218 2 220 5 219 9 218 12 198 12 158 12 158 11 156 4' fill='%23625e56'/%3E%3Cpolygon points='-43 2 -2 2 16 2 20 3 18 11 16 12 -10 13 -42 12 -44 11 -44 4' fill='%23625e56'/%3E%3Cpolygon points='2 16 38 15 50 16 56 23 56 29 49 36 39 38 6 36 1 33 0 22' fill='%23625e56'/%3E%3Cpolygon points='207 16 226 15 252 16 256 23 255 33 251 36 233 36 206 36 201 34 200 20' fill='%23625e56'/%3E%3Cpolygon points='63 20 98 19 123 20 128 25 126 32 123 39 86 39 63 39 62 34 60 25' fill='%23746e62'/%3E%3Cpolygon points='135 16 154 15 169 16 175 19 175 30 171 36 146 37 138 36 133 29 131 21' fill='%23625e56'/%3E%3Cpolygon points='186 18 200 17 243 18 245 21 245 36 240 38 224 37 182 38 180 32 179 21' fill='%236f6b62'/%3E%3Cpolygon points='-17 18 25 18 39 18 45 25 44 34 43 38 5 39 -14 38 -20 31 -21 23' fill='%236f6b62'/%3E%3Cpolygon points='1 43 12 42 21 43 26 44 25 55 25 57 6 57 -2 57 -3 52 -3 47' fill='%23807b70'/%3E%3Cpolygon points='201 43 211 43 221 43 226 47 225 54 223 57 210 57 200 57 198 53 197 47' fill='%23807b70'/%3E%3Cpolygon points='32 48 54 48 76 48 79 49 79 55 76 57 59 57 33 57 32 55 30 49' fill='%23625e56'/%3E%3Cpolygon points='86 46 113 46 138 46 141 48 139 54 138 55 111 55 85 55 85 54 84 49' fill='%236f6b62'/%3E%3Cpolygon points='147 44 185 42 203 44 204 45 204 50 201 53 167 53 149 53 147 52 145 45' fill='%2367635b'/%3E%3Cpolygon points='-52 44 -37 44 2 44 4 46 4 51 1 53 -15 53 -52 53 -53 50 -55 46' fill='%2367635b'/%3E%3Cpolygon points='-20 62 -13 62 -2 62 1 66 1 69 0 73 -9 74 -18 73 -21 70 -22 63' fill='%236f6b62'/%3E%3Cpolygon points='182 62 190 62 199 62 201 66 199 70 197 73 193 73 182 73 178 72 178 66' fill='%236f6b62'/%3E%3Cpolygon points='9 62 50 61 70 62 71 63 71 71 70 75 33 75 6 75 5 73 5 63' fill='%236f6b62'/%3E%3Cpolygon points='78 63 97 63 121 63 124 66 122 69 122 72 106 71 76 72 77 70 75 65' fill='%2367635b'/%3E%3Cpolygon points='130 61 148 60 172 61 174 64 173 72 173 74 157 75 129 74 130 71 128 63' fill='%2367635b'/%3E%3Cpolygon points='179 61 207 60 240 61 242 64 240 69 238 71 217 71 179 71 177 69 177 65' fill='%23625e56'/%3E%3Cpolygon points='-20 61 14 61 38 61 42 64 40 68 38 71 14 70 -20 71 -22 68 -23 63' fill='%23625e56'/%3E%3Cpolygon points='-30 81 -12 80 18 81 19 85 18 93 14 97 1 98 -30 97 -31 94 -32 84' fill='%23625e56'/%3E%3Cpolygon points='172 81 199 81 216 81 219 85 219 93 214 97 189 97 172 97 169 92 168 85' fill='%23625e56'/%3E%3Cpolygon points='25 80 36 79 54 80 57 84 55 92 54 97 38 97 25 97 23 95 23 84' fill='%23807b70'/%3E%3Cpolygon points='63 79 84 78 95 79 98 81 97 93 95 97 81 97 66 97 63 93 61 85' fill='%236f6b62'/%3E%3Cpolygon points='106 81 138 81 148 81 154 83 154 95 148 98 136 98 106 98 102 94 102 86' fill='%236f6b62'/%3E%3Cpolygon points='161 81 166 81 181 81 185 85 184 93 184 98 174 99 164 98 159 94 158 83' fill='%23625e56'/%3E%3Cpolygon points='195 78 223 77 233 78 239 85 238 93 236 98 209 98 193 98 189 93 189 84' fill='%23807b70'/%3E%3Cpolygon points='-4 78 6 77 34 78 39 82 38 95 37 98 11 98 -5 98 -10 93 -11 82' fill='%23807b70'/%3E%3Cpolygon points='-19 106 6 106 39 106 40 108 40 115 39 119 2 120 -21 119 -23 117 -23 110' fill='%23746e62'/%3E%3Cpolygon points='179 106 212 106 239 106 240 110 238 115 235 119 198 119 178 119 179 116 177 108' fill='%23746e62'/%3E%3Cpolygon points='46 102 68 103 87 102 88 104 87 111 84 115 68 114 49 115 46 112 44 106' fill='%23746e62'/%3E%3Cpolygon points='95 103 105 104 115 103 119 107 117 117 117 119 102 120 95 119 94 115 92 105' fill='%23746e62'/%3E%3Cpolygon points='125 104 138 102 161 104 165 107 165 114 163 119 150 120 127 119 123 115 121 109' fill='%23807b70'/%3E%3Cpolygon points='170 102 178 102 198 102 200 104 199 114 197 119 181 120 173 119 169 113 168 104' fill='%23625e56'/%3E%3Cpolygon points='-29 102 -15 101 -4 102 0 105 -1 113 -6 119 -17 119 -26 119 -31 113 -32 104' fill='%23625e56'/%3E%3Cpolygon points='-35 126 -5 125 24 126 28 129 26 135 27 138 -10 139 -34 138 -36 135 -36 130' fill='%23625e56'/%3E%3Cpolygon points='165 126 207 126 225 126 228 130 226 133 227 138 202 138 167 138 164 135 164 127' fill='%23625e56'/%3E%3Cpolygon points='34 123 47 123 61 123 65 124 64 133 62 136 43 136 34 136 32 134 31 127' fill='%2367635b'/%3E%3Cpolygon points='72 124 85 123 93 124 96 126 95 134 95 135 80 136 72 135 69 131 69 125' fill='%23746e62'/%3E%3Cpolygon points='104 125 108 124 122 125 123 127 123 135 122 136 109 137 105 136 101 134 100 128' fill='%23625e56'/%3E%3Cpolygon points='131 127 136 126 149 127 152 128 152 135 148 138 141 138 131 138 129 135 128 127' fill='%23746e62'/%3E%3Cpolygon points='158 126 177 126 188 126 191 127 190 136 188 137 173 137 157 137 157 136 156 129' fill='%23746e62'/%3E%3Cpolygon points='199 125 208 126 214 125 218 128 216 135 216 137 202 136 197 137 195 134 195 129' fill='%236f6b62'/%3E%3Cpolygon points='-3 125 2 124 15 125 18 130 16 133 14 137 9 138 -2 137 -4 135 -5 128' fill='%236f6b62'/%3E%3Cpolygon points='-17 144 9 142 23 144 25 148 23 155 24 157 -2 156 -16 157 -18 154 -19 147' fill='%23807b70'/%3E%3Cpolygon points='186 144 195 144 220 144 225 147 224 155 221 157 196 157 185 157 181 154 181 149' fill='%23807b70'/%3E%3Cpolygon points='33 142 39 141 44 142 48 144 47 153 43 155 41 157 33 155 28 153 28 145' fill='%23746e62'/%3E%3Cpolygon points='56 142 80 142 95 142 97 144 96 156 91 157 78 158 57 157 52 153 52 148' fill='%236f6b62'/%3E%3Cpolygon points='105 144 108 143 121 144 126 149 124 156 123 157 112 158 104 157 101 156 100 146' fill='%2367635b'/%3E%3Cpolygon points='133 146 153 145 165 146 168 149 167 155 165 158 152 158 131 158 131 154 129 148' fill='%23746e62'/%3E%3Cpolygon points='178 143 194 143 207 143 209 147 207 156 205 157 189 156 174 157 173 154 173 148' fill='%236f6b62'/%3E%3Cpolygon points='-23 143 -7 141 6 143 9 145 7 155 7 157 -7 157 -22 157 -27 155 -27 147' fill='%236f6b62'/%3E%3C/svg%3E") 0 0 / 56cqw 45cqw;
+  background-blend-mode: overlay, normal;
+}
+.subscribe__cv--moss .subscribe__cv-bg::before {
+  background: linear-gradient(180deg, rgb(20 18 14 / 0.25), transparent 30%, transparent 70%, rgb(20 18 14 / 0.3));
 }
 .subscribe__cv--moss .subscribe__cv-word {
-  color: #b4d066;
-  text-shadow: 0 0 0.03em rgb(180 208 102 / 0.6), 0.012em 0.024em 0 #14240e, 0 0 0.3em rgb(12 24 8 / 0.55);
+  --cv-size: 30cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.08' numOctaves='5' seed='41' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.1' intercept='-0.115'/%3E%3CfeFuncG type='linear' slope='1.1' intercept='-0.115'/%3E%3CfeFuncB type='linear' slope='1.1' intercept='-0.115'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 30cqw 30cqw, #9aab4c;
+  background-blend-mode: overlay;
+  filter: url(#subscribe-raised);
 }
-/* 8 · Salt: raked into a salt pan, white on white */
+/* 8 · Salt: raked into a salt pan: the pan raked one way, the word the other */
 .subscribe__cv--salt {
-  color: #6e6d66;
+  color: #5c5a52;
 }
 .subscribe__cv--salt .subscribe__cv-bg {
   background:
-    repeating-linear-gradient(0deg, transparent 0 2.2cqw, rgb(150 146 132 / 0.13) 2.2cqw 2.5cqw),
-    linear-gradient(180deg, #f7f6f2, #ecebe5);
+    repeating-linear-gradient(180deg, transparent 0 1.6cqw, rgb(120 112 96 / 0.2) 1.6cqw 1.9cqw, rgb(255 255 255 / 0.55) 1.9cqw 2.2cqw) 0 100% / 100% 76% no-repeat,
+    linear-gradient(180deg, #d3d4cf 0%, #c6c8c2 22%, #8f8e83 22.4%, #b5b2a6 23.4%, #e3ded2 24%, #ebe7dc 60%, #e2ddd0 100%);
+}
+.subscribe__cv--salt .subscribe__cv-bg::before {
+  top: 24%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.04' numOctaves='4' seed='101' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.5' intercept='0.220'/%3E%3CfeFuncG type='linear' slope='0.5' intercept='0.220'/%3E%3CfeFuncB type='linear' slope='0.5' intercept='0.220'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 40cqw 40cqw;
+  mix-blend-mode: overlay;
+  opacity: 0.8;
 }
 .subscribe__cv--salt .subscribe__cv-word {
-  color: #fdfdfb;
-  text-shadow: 0 0.015em 0 rgb(120 116 104 / 0.35), 0 -0.012em 0 #fff, 0.02em 0.04em 0.06em rgb(120 116 104 / 0.22);
+  top: 62%;
+  --cv-size: 32cqw;
+  background: repeating-linear-gradient(90deg, #8f8676 0 0.35cqw, #c9c2b2 0.35cqw 0.8cqw, #fbf9f3 0.8cqw 1.25cqw);
+  filter: url(#subscribe-pressed);
 }
-/* 9 · Night: painted in light over a sleeping valley */
+/* 9 · Night: painted in light over a sleeping valley: a long exposure, the word in thin trails */
 .subscribe__cv--night .subscribe__cv-bg {
   background:
-    radial-gradient(0.45cqw 0.45cqw at 14% 18%, #fff, transparent),
-    radial-gradient(0.35cqw 0.35cqw at 36% 12%, #fff, transparent),
-    radial-gradient(0.5cqw 0.5cqw at 66% 20%, #fff, transparent),
-    radial-gradient(0.35cqw 0.35cqw at 84% 32%, #fff, transparent),
-    radial-gradient(0.3cqw 0.3cqw at 52% 30%, #fff, transparent),
-    radial-gradient(0.35cqw 0.35cqw at 22% 36%, #e9f0ff, transparent),
-    radial-gradient(0.6cqw 0.6cqw at 30% 80%, #ffd88f, transparent),
-    radial-gradient(0.5cqw 0.5cqw at 62% 84%, #ffd88f, transparent),
-    radial-gradient(0.45cqw 0.45cqw at 76% 78%, #ffd88f, transparent),
-    linear-gradient(180deg, #161a45 0%, #1f2457 60%, #0f1128 74%, #0b0c1c);
+    radial-gradient(0.4cqw 0.4cqw at 14% 16%, rgb(255 255 255 / 0.8), transparent),
+    radial-gradient(0.3cqw 0.3cqw at 36% 10%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(0.4cqw 0.4cqw at 66% 18%, rgb(255 255 255 / 0.75), transparent),
+    radial-gradient(0.3cqw 0.3cqw at 84% 28%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(0.3cqw 0.3cqw at 52% 27%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(0.5cqw 0.5cqw at 30% 81%, #e6c48a, transparent),
+    radial-gradient(0.4cqw 0.4cqw at 62% 85%, #e6c48a, transparent),
+    radial-gradient(0.4cqw 0.4cqw at 76% 79%, #e6c48a, transparent),
+    linear-gradient(180deg, #1b2030 0%, #2a3040 58%, #3b3f48 66%, #181b20 66.6%, #14171b 100%);
+}
+.subscribe__cv--night .subscribe__cv-bg::before {
+  top: 60%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01 0.05' numOctaves='3' seed='111' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='3' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.2' intercept='-0.171'/%3E%3CfeFuncG type='linear' slope='1.2' intercept='-0.171'/%3E%3CfeFuncB type='linear' slope='1.2' intercept='-0.171'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 100cqw 40cqw;
+  mix-blend-mode: soft-light;
+  -webkit-mask-image: linear-gradient(170deg, transparent 12%, #000 12.4%);
+  mask-image: linear-gradient(170deg, transparent 12%, #000 12.4%);
 }
 .subscribe__cv--night .subscribe__cv-word {
-  color: #f8eccd;
   font-style: italic;
-  text-shadow: 0 0 0.04em #fff3d6, 0 0 0.18em rgb(255 226 160 / 0.55);
+  font-weight: 400;
+  background: none;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.34cqw rgb(248 236 208 / 0.92);
 }
-/* 10 · Stone: built by a dry-stone waller */
+/* 10 · Stone: built by a dry-stone waller, out on the moor */
 .subscribe__cv--stone {
-  color: #34322b;
+  color: #2f2d26;
 }
 .subscribe__cv--stone .subscribe__cv-bg {
-  background:
-    repeating-linear-gradient(180deg, transparent 0 9cqw, rgb(70 66 56 / 0.2) 9cqw 9.4cqw),
-    linear-gradient(90deg, rgb(255 255 255 / 0.1), transparent 30%, rgb(0 0 0 / 0.05) 70%, transparent),
-    linear-gradient(180deg, #c3beb1, #aea89a);
+  background: linear-gradient(180deg, #c4c3ba 0%, #b3b3a9 50%, #433f2c 50.4%, #4d4b33 56%, #57543a 100%);
+}
+.subscribe__cv--stone .subscribe__cv-bg::before {
+  top: 50.4%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.02 0.3' numOctaves='3' seed='51' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.6' intercept='0.164'/%3E%3CfeFuncG type='linear' slope='0.6' intercept='0.164'/%3E%3CfeFuncB type='linear' slope='0.6' intercept='0.164'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 40cqw 26cqw;
+  mix-blend-mode: overlay;
 }
 .subscribe__cv--stone .subscribe__cv-word {
-  color: #5a554a;
-  text-shadow: 0 0.016em 0 rgb(255 255 255 / 0.35);
+  top: 55%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.03' numOctaves='5' seed='31' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.75' intercept='0.081'/%3E%3CfeFuncG type='linear' slope='0.75' intercept='0.081'/%3E%3CfeFuncB type='linear' slope='0.75' intercept='0.081'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 40cqw 40cqw, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='160'%3E%3Crect width='200' height='160' fill='%234a463d'/%3E%3Cpolygon points='-14 2 3 2 14 2 15 4 14 9 13 11 -1 11 -15 11 -15 11 -17 4' fill='%23b5b0a4'/%3E%3Cpolygon points='186 2 202 1 213 2 215 6 214 10 213 11 205 11 186 11 183 9 183 5' fill='%23b5b0a4'/%3E%3Cpolygon points='21 5 65 6 84 5 85 6 84 12 83 12 61 12 21 12 19 10 19 8' fill='%23b5b0a4'/%3E%3Cpolygon points='91 4 120 3 132 4 134 5 134 9 134 10 117 9 90 10 90 9 89 5' fill='%23aca79b'/%3E%3Cpolygon points='141 3 146 4 159 3 162 6 161 10 159 11 151 11 139 11 139 10 138 6' fill='%23b5b0a4'/%3E%3Cpolygon points='168 2 185 3 210 2 212 6 211 10 211 12 181 13 168 12 165 9 165 4' fill='%23bdb8ac'/%3E%3Cpolygon points='-32 2 -13 1 12 2 12 3 11 11 9 12 -15 13 -31 12 -34 9 -35 4' fill='%23bdb8ac'/%3E%3Cpolygon points='-21 17 -6 17 16 17 19 19 18 27 16 31 -2 31 -20 31 -24 30 -25 21' fill='%23b5b0a4'/%3E%3Cpolygon points='178 17 192 17 214 17 219 20 219 27 214 31 201 31 178 31 176 29 175 22' fill='%23b5b0a4'/%3E%3Cpolygon points='27 17 39 17 71 17 75 18 74 28 72 31 38 32 28 31 24 29 22 19' fill='%23cbc6ba'/%3E%3Cpolygon points='81 18 98 18 111 18 115 20 115 27 111 30 102 29 83 30 81 26 80 21' fill='%23cbc6ba'/%3E%3Cpolygon points='123 17 135 17 151 17 155 18 154 25 152 29 142 28 122 29 121 25 120 18' fill='%23c2bdb1'/%3E%3Cpolygon points='162 17 178 16 209 17 214 22 213 26 209 31 184 33 163 31 161 27 160 22' fill='%23bdb8ac'/%3E%3Cpolygon points='-39 17 -5 15 11 17 14 22 12 26 9 31 -24 30 -37 31 -40 28 -40 20' fill='%23bdb8ac'/%3E%3Cpolygon points='-18 36 10 36 21 36 24 38 24 43 23 47 2 47 -17 47 -17 44 -19 37' fill='%23b5b0a4'/%3E%3Cpolygon points='184 36 205 36 223 36 224 37 224 46 221 47 206 46 184 47 182 44 181 40' fill='%23b5b0a4'/%3E%3Cpolygon points='29 39 39 40 49 39 51 41 50 46 50 48 44 48 31 48 29 46 28 41' fill='%23aca79b'/%3E%3Cpolygon points='59 36 75 36 84 36 88 39 87 45 86 50 67 50 59 50 57 47 56 39' fill='%23b5b0a4'/%3E%3Cpolygon points='97 36 113 36 144 36 145 41 145 45 142 49 117 50 94 49 94 47 93 38' fill='%23aca79b'/%3E%3Cpolygon points='151 36 169 37 182 36 185 39 183 44 181 48 161 48 150 48 149 47 149 38' fill='%23cbc6ba'/%3E%3Cpolygon points='189 37 233 36 249 37 253 41 251 45 250 49 215 51 192 49 189 47 188 41' fill='%23aca79b'/%3E%3Cpolygon points='-10 37 19 38 49 37 53 41 51 48 49 49 9 49 -8 49 -10 45 -12 39' fill='%23aca79b'/%3E%3Cpolygon points='-13 57 8 56 16 57 18 59 17 64 15 65 3 65 -11 65 -12 63 -13 60' fill='%23bdb8ac'/%3E%3Cpolygon points='188 57 203 56 217 57 218 60 216 63 217 65 198 66 188 65 188 63 187 59' fill='%23bdb8ac'/%3E%3Cpolygon points='22 54 49 53 81 54 83 56 81 62 81 64 57 63 24 64 22 61 21 56' fill='%23bdb8ac'/%3E%3Cpolygon points='89 55 99 55 104 55 108 58 106 63 105 64 101 66 88 64 87 63 86 57' fill='%23cbc6ba'/%3E%3Cpolygon points='115 57 122 55 129 57 130 58 129 63 128 64 121 64 114 64 114 61 112 58' fill='%23c2bdb1'/%3E%3Cpolygon points='136 55 157 54 177 55 178 56 177 63 176 64 158 63 138 64 135 61 135 57' fill='%23b5b0a4'/%3E%3Cpolygon points='183 55 194 55 211 55 214 57 213 62 211 65 198 66 185 65 183 64 182 58' fill='%23b5b0a4'/%3E%3Cpolygon points='-15 55 -6 54 11 55 14 56 13 62 11 65 1 65 -15 65 -17 62 -18 56' fill='%23b5b0a4'/%3E%3Cpolygon points='-4 70 1 69 7 70 12 73 12 83 6 88 6 87 -5 88 -7 82 -8 75' fill='%23aca79b'/%3E%3Cpolygon points='194 70 199 69 209 70 212 76 211 85 208 88 204 89 198 88 192 82 192 72' fill='%23aca79b'/%3E%3Cpolygon points='20 69 43 68 57 69 63 74 61 87 55 91 43 92 23 91 17 85 16 71' fill='%23aca79b'/%3E%3Cpolygon points='71 73 79 73 90 73 93 78 92 88 90 91 77 92 72 91 68 87 67 79' fill='%23bdb8ac'/%3E%3Cpolygon points='100 71 126 71 150 71 157 75 156 87 154 91 127 90 102 91 98 84 97 77' fill='%23c2bdb1'/%3E%3Cpolygon points='165 70 183 71 199 70 201 73 200 85 193 90 188 90 167 90 162 88 161 76' fill='%23bdb8ac'/%3E%3Cpolygon points='-35 70 -15 69 -1 70 1 76 0 87 -4 90 -16 90 -37 90 -38 87 -39 72' fill='%23bdb8ac'/%3E%3Cpolygon points='-11 95 15 96 42 95 45 99 44 106 40 111 16 110 -11 111 -12 107 -13 97' fill='%23aca79b'/%3E%3Cpolygon points='188 95 219 96 241 95 245 98 243 106 242 111 204 112 191 111 187 109 187 97' fill='%23aca79b'/%3E%3Cpolygon points='54 96 79 95 102 96 103 98 102 106 100 110 73 111 51 110 49 109 49 99' fill='%23b5b0a4'/%3E%3Cpolygon points='108 96 138 96 159 96 161 98 159 105 160 109 137 108 111 109 108 107 107 99' fill='%23b5b0a4'/%3E%3Cpolygon points='166 95 193 95 207 95 210 101 209 109 209 111 184 110 168 111 165 107 165 99' fill='%23cbc6ba'/%3E%3Cpolygon points='-32 95 -11 96 5 95 10 97 10 109 5 111 -7 110 -32 111 -34 106 -35 99' fill='%23cbc6ba'/%3E%3Cpolygon points='-8 116 1 117 21 116 25 121 24 127 23 131 3 131 -7 131 -10 129 -11 119' fill='%23b5b0a4'/%3E%3Cpolygon points='193 116 214 117 223 116 225 121 224 126 223 131 205 132 194 131 190 129 189 120' fill='%23b5b0a4'/%3E%3Cpolygon points='32 117 47 116 66 117 69 120 69 127 65 129 52 130 33 129 30 125 29 121' fill='%23b5b0a4'/%3E%3Cpolygon points='79 115 105 114 125 115 131 120 129 128 128 131 94 130 77 131 74 126 73 119' fill='%23cbc6ba'/%3E%3Cpolygon points='140 116 149 117 159 116 165 119 163 127 160 132 149 131 140 132 135 130 134 119' fill='%23aca79b'/%3E%3Cpolygon points='171 118 187 118 201 118 202 119 201 129 198 131 183 132 171 131 170 130 168 120' fill='%23aca79b'/%3E%3Cpolygon points='-28 118 -12 118 0 118 2 123 1 128 0 131 -21 132 -30 131 -31 129 -32 119' fill='%23aca79b'/%3E%3Cpolygon points='2 137 10 137 18 137 21 140 20 151 16 155 10 154 -1 155 -3 150 -3 143' fill='%23aca79b'/%3E%3Cpolygon points='203 137 206 136 217 137 221 144 220 153 218 155 211 155 200 155 197 150 197 139' fill='%23aca79b'/%3E%3Cpolygon points='27 139 38 138 49 139 51 144 49 155 48 158 34 158 27 158 25 151 24 146' fill='%23cbc6ba'/%3E%3Cpolygon points='59 136 70 136 79 136 87 141 87 153 83 159 66 158 57 159 55 155 54 143' fill='%23cbc6ba'/%3E%3Cpolygon points='92 138 110 138 117 138 120 141 119 156 118 158 109 159 94 158 91 153 90 145' fill='%23c2bdb1'/%3E%3Cpolygon points='126 137 135 137 140 137 146 144 144 154 143 158 136 157 128 158 124 151 123 143' fill='%23c2bdb1'/%3E%3Cpolygon points='153 138 162 137 171 138 176 142 176 156 172 158 167 157 153 158 150 151 150 142' fill='%23aca79b'/%3E%3Cpolygon points='182 136 194 137 201 136 202 143 200 151 199 156 192 156 183 156 181 150 180 141' fill='%23b5b0a4'/%3E%3Cpolygon points='-17 136 -11 137 -2 136 2 142 1 153 -2 156 -8 156 -17 156 -20 151 -20 141' fill='%23b5b0a4'/%3E%3C/svg%3E") 0 0 / 38cqw 30cqw;
+  background-blend-mode: overlay, normal;
+  filter: url(#subscribe-raised);
 }
-/* 11 · Fern: laid in pressed bracken */
+/* 11 · Fern: laid in pressed bracken, last year's russet fronds on this year's green */
+.subscribe__cv--fern {
+  color: #f1ede2;
+}
 .subscribe__cv--fern .subscribe__cv-bg {
-  background:
-    repeating-linear-gradient(62deg, transparent 0 4cqw, rgb(40 46 18 / 0.2) 4cqw 4.4cqw),
-    linear-gradient(170deg, #6f5c2c, #56592b 60%, #44502a);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.2 0.03' numOctaves='3' seed='61' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.5' intercept='0.220'/%3E%3CfeFuncG type='linear' slope='0.5' intercept='0.220'/%3E%3CfeFuncB type='linear' slope='0.5' intercept='0.220'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 60cqw 70cqw, linear-gradient(180deg, #46512c, #3e4925 60%, #343e1f);
+  background-blend-mode: overlay, normal;
 }
 .subscribe__cv--fern .subscribe__cv-word {
-  color: #d1924a;
-  text-shadow: 0.01em 0.02em 0 rgb(40 30 10 / 0.5);
+  top: 55%;
+  --cv-size: 31cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.2 0.03' numOctaves='3' seed='61' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.5' intercept='0.220'/%3E%3CfeFuncG type='linear' slope='0.5' intercept='0.220'/%3E%3CfeFuncB type='linear' slope='0.5' intercept='0.220'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 18cqw 22cqw, #a8703f;
+  background-blend-mode: overlay;
+  filter: url(#subscribe-raised);
 }
-/* 12 · Drift: driftwood, gathered for a month */
+/* 12 · Drift: driftwood, gathered for a month, laid on the shingle */
+.subscribe__cv--drift {
+  color: #2d2921;
+}
 .subscribe__cv--drift .subscribe__cv-bg {
-  background:
-    repeating-linear-gradient(178deg, transparent 0 1.6cqw, rgb(60 50 36 / 0.12) 1.6cqw 1.8cqw, transparent 1.8cqw 3.4cqw, rgb(255 255 255 / 0.06) 3.4cqw 3.7cqw),
-    linear-gradient(180deg, #9a8e7a, #85786a 70%, #776a5b);
+  background: linear-gradient(180deg, #b9bbb4 0%, #a9aca5 26%, #737d79 26.4%, #85908b 33%, #958d7a 34%, #857c69 60%, #776e5c 100%);
+}
+.subscribe__cv--drift .subscribe__cv-bg::before {
+  top: 34%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.005 0.06' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='3' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.55' intercept='0.192'/%3E%3CfeFuncG type='linear' slope='0.55' intercept='0.192'/%3E%3CfeFuncB type='linear' slope='0.55' intercept='0.192'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 60cqw 36cqw;
+  opacity: 0.9;
+  mix-blend-mode: overlay;
 }
 .subscribe__cv--drift .subscribe__cv-word {
-  color: #ece6d8;
-  text-shadow: 0.01em 0.02em 0.02em rgb(50 40 28 / 0.45);
+  top: 62%;
+  --cv-size: 31cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.1' numOctaves='4' seed='71' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='3' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.9' intercept='-0.003'/%3E%3CfeFuncG type='linear' slope='0.9' intercept='-0.003'/%3E%3CfeFuncB type='linear' slope='0.9' intercept='-0.003'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 70cqw 26cqw, #d6cdb9;
+  background-blend-mode: overlay;
+  filter: url(#subscribe-raised);
 }
-/* 13 · Harvest: stacked in straw bales */
+/* 13 · Harvest: stacked in straw bales on the stubble, an evening in September */
 .subscribe__cv--harvest {
-  color: #3d2c0b;
+  color: #2f2510;
 }
 .subscribe__cv--harvest .subscribe__cv-bg {
-  background:
-    repeating-linear-gradient(90deg, transparent 0 15cqw, rgb(110 76 20 / 0.18) 15cqw 15.6cqw),
-    repeating-linear-gradient(180deg, transparent 0 11cqw, rgb(110 76 20 / 0.22) 11cqw 11.6cqw),
-    repeating-linear-gradient(80deg, transparent 0 0.7cqw, rgb(255 236 170 / 0.12) 0.7cqw 0.9cqw),
-    linear-gradient(180deg, #dcb764, #c89c43);
+  background: linear-gradient(180deg, #bdbcab 0%, #cbc29f 44%, #d6bf8c 52%, #6f5e35 52.4%, #7f6b3e 60%, #7a663c 100%);
+}
+.subscribe__cv--harvest .subscribe__cv-bg::before {
+  top: 52.4%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.4 0.03' numOctaves='2' seed='92' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncG type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncB type='linear' slope='0.7' intercept='0.109'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 30cqw 24cqw;
+  mix-blend-mode: overlay;
 }
 .subscribe__cv--harvest .subscribe__cv-word {
-  --cv-size: 22cqw;
-  color: #7a581c;
-  text-shadow: 0 0.016em 0 rgb(255 240 190 / 0.4);
+  top: 58%;
+  --cv-size: 23cqw;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 7.6cqw, rgb(70 50 18 / 0.5) 7.6cqw 7.9cqw),
+    repeating-linear-gradient(180deg, transparent 0 5.4cqw, rgb(70 50 18 / 0.45) 5.4cqw 5.7cqw),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.02 0.35' numOctaves='3' seed='91' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.5' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.9' intercept='-0.003'/%3E%3CfeFuncG type='linear' slope='0.9' intercept='-0.003'/%3E%3CfeFuncB type='linear' slope='0.9' intercept='-0.003'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 22cqw 22cqw,
+    #d4b670;
+  background-blend-mode: normal, normal, overlay, normal;
+  filter: url(#subscribe-raised);
 }
 /* 14 · Weather, on the shelf: the photograph, small */
 .subscribe__bi .subscribe__cv--weather .subscribe__cv-steel {
@@ -9389,7 +10126,7 @@ td.barograph__tn {
   }
   .subscribe__dialog {
     width: 100vw;
-    max-height: 94dvh;
+    max-height: calc(100dvh - var(--header-h, 72px));
     margin: auto 0 0;
   }
   .subscribe__pair {
@@ -9421,6 +10158,24 @@ td.barograph__tn {
     font: italic 400 16px/1.35 var(--serif);
     color: var(--fg-soft);
   }
+}
+
+/* without scripts: no slip to open, no issue to turn, no prices to switch; the shelf still scrolls by itself */
+.no-js .subscribe__views,
+.no-js .subscribe__region,
+.no-js .subscribe__arrow,
+.no-js .subscribe__buy,
+.no-js .subscribe__add,
+.no-js .subscribe__keys {
+  display: none;
+}
+.subscribe__noscript {
+  margin-top: 26px;
+  padding: 12px 0 12px 16px;
+  max-width: 40em;
+  border-left: 2px solid var(--accent);
+  font: italic 400 17px/1.45 var(--serif);
+  color: var(--fg-soft);
 }
 
 /* reduced motion: everything rests where it ends; nothing rolls, lifts or slides */
@@ -9718,6 +10473,7 @@ td.barograph__tn {
 }
 .footer__turn-in::before {
   content: "·";
+  content: "·" / ""; /* a mark for the eye only: not read aloud */
   margin-right: 10px;
 }
 .footer__turn-date {
@@ -9877,6 +10633,7 @@ td.barograph__tn {
 }
 .footer__with-list li:not(:last-child)::after {
   content: " · ";
+  content: " · " / ""; /* the list is already a list: the dots are for the eye only */
   color: var(--fg-muted);
 }
 
@@ -9937,6 +10694,8 @@ td.barograph__tn {
 
 /* ── the bar above the name: the visitor's own time, and the way back ── */
 .footer__bar {
+  position: relative;
+  z-index: 3; /* above the name's tall line box, which reaches up into this row */
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -10003,6 +10762,8 @@ td.barograph__tn {
 
 /* ── the verge: the name, edge to edge, with the cover's sky in its letters, standing in grass ── */
 .footer__verge {
+  /* the container's right-hand edge, so the caption and the buttons line up with the page above on a wide screen */
+  --edge-r: max(var(--gutter), var(--safe-r) + 12px, (100% - var(--container)) / 2);
   position: relative;
   margin-top: clamp(28px, 4vw, 64px);
   /* the ground the name stands in, and the screen's own bottom edge under it */
@@ -10021,6 +10782,7 @@ td.barograph__tn {
   letter-spacing: -0.025em;
   white-space: nowrap;
   user-select: none;
+  pointer-events: none; /* a picture of a word: clicks go through it to the links above and the grass */
   color: var(--on-field-muted);
 }
 /* the sky: the cover's own clouds, their broad light divided out so they can drift (footer-sky.jpg), laid over that
@@ -10042,7 +10804,7 @@ td.barograph__tn {
 .footer__cap {
   position: absolute;
   top: calc(var(--mark-fs) * 0.085); /* level with the top of the F */
-  right: max(var(--gutter), var(--safe-r) + 12px);
+  right: var(--edge-r);
   z-index: 2;
   max-width: 30em;
   font: 500 10.5px/1.45 var(--mono);
@@ -10083,7 +10845,7 @@ td.barograph__tn {
 }
 .footer__acts {
   position: absolute;
-  right: max(var(--gutter), var(--safe-r) + 12px);
+  right: var(--edge-r);
   bottom: calc(var(--safe-b) + clamp(14px, 2vw, 28px));
   z-index: 2;
   display: flex;
@@ -10114,6 +10876,18 @@ td.barograph__tn {
 .footer__act.is-blowing {
   background: rgb(244 242 236 / 0.94);
   color: var(--field);
+}
+/* without scripts the verge is a still: blades leaning the way the wind goes, the ground dark under them */
+.no-js .footer__verge::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: calc(var(--verge-h) + var(--safe-b));
+  background:
+    url("../assets/img/footer-grass.svg") 0 0 / calc(var(--verge-h) * 3.6) var(--verge-h) repeat-x,
+    linear-gradient(rgb(11 13 12), rgb(11 13 12)) 0 100% / 100% var(--safe-b) no-repeat;
+  pointer-events: none;
 }
 /* no grass to move without scripts; under reduced motion the gust has nothing to show */
 .no-js .footer__acts,

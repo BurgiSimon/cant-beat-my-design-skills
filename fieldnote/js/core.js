@@ -114,7 +114,8 @@ addEventListener(
   },
   { passive: true },
 );
-document.addEventListener("pointerleave", () => (pointer.active = false));
+// out of the window (pointerout with nowhere to go): the pointer is not on the page any more
+addEventListener("pointerout", (e) => !e.relatedTarget && (pointer.active = false), { passive: true });
 
 // ── smooth scroll (Lenis) where there is a wheel; native everywhere else ──
 export let lenis = null;
@@ -134,12 +135,32 @@ export function startScroll() {
   }
   return lenis;
 }
-/** Scroll to an element, a selector or a y position (glides with Lenis, jumps under reduced motion). */
+/** Where a section lands: its top at the top of the screen (its own opening margin clears the masthead). The same
+ *  rule for a click, a deep link and Back (CSS gives the sections a scroll-margin that undoes the scroll-padding
+ *  kept for focus); anything else lands below the masthead, as the browser would put it. Document y, px. */
+export function landing(el) {
+  const cs = getComputedStyle(html);
+  const pad = (parseFloat(cs.scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+  return Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - pad));
+}
+/** Scroll to an element, a selector or a y position (glides with Lenis, jumps under reduced motion). An element is
+ *  looked for again when the glide ends: a page that changed length on the way (a late image, a pin measured again)
+ *  is put right with a short second glide. */
 export function scrollTo(target, opts = {}) {
-  const el = typeof target === "string" ? document.querySelector(target) : target;
-  if (lenis) lenis.scrollTo(el ?? target, { offset: opts.offset ?? 0, duration: opts.duration ?? 1.6 });
-  else if (typeof target === "number") window.scrollTo({ top: target, behavior: calm ? "auto" : "smooth" });
-  else el?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  const el = typeof target === "string" ? document.querySelector(target) : typeof target === "number" ? null : target;
+  const offset = opts.offset ?? 0;
+  const y = () => (el ? landing(el) - offset : target);
+  if (lenis) {
+    lenis.resize(); // its limit is measured on a debounced observer, and may be short of a page that just grew
+    let checked = false;
+    const check = () => {
+      if (checked || !el) return;
+      checked = true;
+      lenis.resize();
+      if (Math.abs(y() - lenis.scroll) > 2) lenis.scrollTo(y(), { duration: 0.6 });
+    };
+    lenis.scrollTo(y(), { duration: opts.duration ?? 1.6, onComplete: check });
+  } else window.scrollTo({ top: y(), behavior: calm ? "auto" : "smooth" });
 }
 export const stopScroll = () => lenis?.stop();
 export const resumeScroll = () => lenis?.start();
@@ -193,23 +214,48 @@ export async function run(name, root) {
   }
 }
 
-/** Event bus between modules ("intro:done", "hero:gust", "hero:sow", "sound", "scroll:jump"). */
+/** Event bus between modules ("intro:done", "hero:gust", "hero:sow", "sound", "scroll:jump", "wind:gust"). */
 const bus = new EventTarget();
 export const emit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));
 export const on = (type, fn) => bus.addEventListener(type, (e) => fn(e.detail));
 
-// ── sound: off until the visitor switches it on (header); the choice is kept for the tab's next visit ──
+// ── sound: off until the visitor switches it on (header); the choice is kept for this tab (sessionStorage): a visit
+// weeks later starts quiet, and even in this tab nothing sounds before a click or a key (see meadow/audio.js) ──
 // Sections may make their own sounds with WebAudio, but only while sound.on, and they listen to on("sound", fn).
 export const sound = {
   on: false,
   set(v) {
     this.on = !!v;
     try {
-      localStorage.setItem("fieldnote:sound", this.on ? "on" : "off");
+      sessionStorage.setItem("fieldnote:sound", this.on ? "on" : "off");
     } catch {}
     emit("sound", this.on);
   },
 };
 try {
-  sound.on = localStorage.getItem("fieldnote:sound") === "on";
+  sound.on = sessionStorage.getItem("fieldnote:sound") === "on";
 } catch {}
+
+// ── one quiet wind for the whole page: the cover's "force 4, gusting 5" ──
+// Every 25 to 70 seconds (the same rhythm on every visit) a gust goes down the page, and with every gust the cover
+// sends: on("wind:gust", ({ strength }) => …), strength 0.4 to 1. Whatever is on screen may answer it, briefly (under a
+// second, easing out, through loopWhileVisible), and no more than one thing a screen. Never under reduced motion, never
+// while the tab is hidden.
+if (!calm) {
+  let n = 0;
+  let timer = 0;
+  const next = () => {
+    clearTimeout(timer);
+    timer = setTimeout(blow, (25 + 45 * rnd(n * 3 + 11)) * 1000);
+  };
+  const blow = () => {
+    if (!document.hidden) emit("wind:gust", { strength: 0.4 + 0.45 * rnd(n * 3 + 12), n });
+    n++;
+    next();
+  };
+  on("hero:gust", () => {
+    emit("wind:gust", { strength: 1, n: n++, from: "cover" });
+    next();
+  });
+  next();
+}

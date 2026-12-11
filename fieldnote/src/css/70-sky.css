@@ -687,6 +687,15 @@
   letter-spacing: 0.04em;
   fill: var(--fg);
 }
+/* each date's dot on the line over the plot, and the short leader up to its number (or a bracket, for a run of them) */
+.sky__ch-lead {
+  fill: none;
+  stroke: var(--fg-muted);
+  stroke-width: 1;
+}
+.sky__ch-dot {
+  fill: var(--fg);
+}
 .sky__ch-len {
   font-family: var(--serif);
   font-style: italic;
@@ -709,14 +718,14 @@
   stroke-dashoffset: var(--len, 2000);
   transition: stroke-dashoffset 2.4s var(--ease-in-out);
 }
-.js:not(.is-calm) .sky__chart-svg :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len) {
+.js:not(.is-calm) .sky__chart-svg :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len, .sky__ch-lead, .sky__ch-dot) {
   opacity: 0;
   transition: opacity 1.2s var(--ease-out) 0.9s;
 }
 .js:not(.is-calm) .sky__chart-svg.is-drawn .sky__ch-line {
   stroke-dashoffset: 0;
 }
-.js:not(.is-calm) .sky__chart-svg.is-drawn :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len) {
+.js:not(.is-calm) .sky__chart-svg.is-drawn :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len, .sky__ch-lead, .sky__ch-dot) {
   opacity: 1;
 }
 
@@ -796,7 +805,7 @@
 }
 .sky__ev.is-next .sky__ev-state {
   background: var(--accent);
-  color: var(--paper);
+  color: var(--field); /* 5.2:1 on the lit rust */
 }
 .sky__ev.is-past .sky__ev-state {
   background: transparent;
