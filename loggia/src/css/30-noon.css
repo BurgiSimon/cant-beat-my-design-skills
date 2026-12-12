@@ -503,8 +503,9 @@
   }
 }
 
-/* ── small paintings (a phone, either way up): smaller words on the slips, and the branch's word only its figure ── */
-@media (max-width: 699px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+/* ── small paintings (a phone either way up, a squat window): smaller words on the slips, and the branch's word only
+   its figure ── */
+@media (max-width: 699px) and (orientation: portrait), (orientation: landscape) and (max-height: 560px) {
   .noon__tag {
     gap: 6px;
     padding: 5px 7px 4px;
@@ -576,7 +577,7 @@
 /* ── too short to show the painting and the gauge's track one above the other (a phone on its side, a squat window):
    the painting whole, as tall as the screen allows under the header, and the gauge standing beside it, so the air
    can be turned with the whole valley in view; the branch's button and its line wait under the painting ── */
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 560px) {
   .noon {
     /* the gauge's column: never narrower than its scale can be read at */
     --noon-side: 196px;
@@ -604,6 +605,10 @@
     /* its name on the painting's top edge */
     margin-top: -2px;
   }
+  /* the readout runs over the mark here: the mark's reach up into the air stops short of it */
+  .noon__dial {
+    margin-top: 16px;
+  }
   .noon__branch {
     grid-area: 2 / 1;
     padding-top: 20px;
@@ -630,11 +635,38 @@
   .noon__callout--river .callout__line {
     transform-origin: 0 50%;
   }
-  /* the smallest of these paintings: the branch's word would reach the far ridge's, which is pinned further along it */
-  @container noon-stage (max-width: 400px) {
+  /* the smaller of these paintings: the branch's word would reach the far ridge's, which is pinned further along it */
+  @container noon-stage (max-width: 470px) {
     .noon__callout--up {
       --u: 0.46;
       --v: 0.588;
+    }
+  }
+  /* the smallest (an old phone on its side): the river's word to the left of its pin and the pines' to the right of
+     theirs, and the far ridge's a little higher */
+  @container noon-stage (max-width: 340px) {
+    .noon__callout--up {
+      --rise: 8px;
+    }
+    .noon__callout--river {
+      flex-direction: row-reverse;
+      transform: translate(-100%, -50%);
+    }
+    .noon__callout--river::before {
+      margin: 0 -3.5px 0 0;
+    }
+    .noon__callout--river .callout__line {
+      transform-origin: 100% 50%;
+    }
+    .noon__callout--left {
+      flex-direction: row;
+      transform: translateY(-50%);
+    }
+    .noon__callout--left::before {
+      margin: 0 0 0 -3.5px;
+    }
+    .noon__callout--left .callout__line {
+      transform-origin: 0 50%;
     }
   }
 }

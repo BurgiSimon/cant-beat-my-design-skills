@@ -489,8 +489,13 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-@media (max-width: 520px) {
-  .print {
+/* a small sheet (a phone's, held either way): a deeper foot, so the seal and the pencilled number, which never get
+   smaller than they can be read, still sit inside it. Asked of the sheet itself, not of the screen: a phone held
+   sideways has a wide screen and a small sheet */
+@container (max-width: 480px) {
+  .print__stage.stage,
+  .print__seal,
+  .print__pencil {
     --sheet-side: 3.6cqw;
     --sheet-foot: 8.5cqw;
   }

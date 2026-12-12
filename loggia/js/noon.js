@@ -370,12 +370,13 @@ export default function init(root) {
     c.el.style.translate = c.shown;
   }
 
-  // ── the words kept clear: each is measured where it rests, as the stylesheet sets it; where a word would cross
-  // another or its leader, cover another's pin, or run off the painting, the one that can give way does: the far
-  // ridge's moves along the ridge, or stands higher on its upright; a word turns to the other side of its pin, or goes
-  // to its other anchor; last of all, the branch's word is cut to its figure. (In that order: the first arrangement
-  // that is clear wins, and where the stylesheet's own is clear, nothing moves.) ──
+  // ── the words kept clear: each is measured where it rests, as the stylesheet sets it. A word may turn to the other
+  // side of its pin, go to its other anchor, stand higher on its upright (the far ridge's), or say only its figure
+  // (the branch's); of every way of hanging the four, the one where no word crosses another or its leader, covers a
+  // pin or runs off the painting is taken, and of those the one that moves least from the stylesheet's own (so where
+  // that is clear, nothing moves). Four words, a few ways each: a few hundred arrangements, tried once per resize. ──
   const CLEAR = 6; // px between two words
+  const RISES = [0, 8, 16, 24, 32, 44, 56, 72]; // px, the far ridge's upright drawn taller
   function unlay(c) {
     c.el.classList.remove("is-to-left", "is-to-right", "is-terse");
     c.el.style.removeProperty("--rise");
@@ -401,62 +402,53 @@ export default function init(root) {
         c.terse = b[2] - b[0];
         c.el.classList.remove("is-terse");
       }
-      // what it may do, in the order it would rather
+      // every way it may hang, with what each costs in moving from the stylesheet's (a little to stand higher, more
+      // to turn, more to change anchor, most to lose words)
       c.options = [];
-      for (const cut of c.terse ? [false, true] : [false])
-        for (const uv of c.choices)
-          for (const turn of c.side === "up" ? [false] : [false, true])
-            for (const rise of c.side === "up" ? [0, 8, 16, 24, 32, 44, 56, 72] : [0]) c.options.push({ uv, turn, cut, rise });
-      c.pick = c.options[0];
+      c.choices.forEach((uv, n) => {
+        for (const turn of c.side === "up" ? [false] : [false, true])
+          for (const cut of c.terse ? [false, true] : [false])
+            for (const rise of c.side === "up" ? RISES : [0])
+              c.options.push({ ...parts(c, { uv, turn, cut, rise }), uv, turn, cut, rise, moves: rise / 8 + (turn ? 3 : 0) + n * 5 + (cut ? 12 : 0) });
+      });
     }
-    // where a callout's word and its leader would be (stage px)
-    const parts = (c, o) => {
-      let [l, t, rr, b] = c.box;
-      if (o.cut) c.side === "left" ? (l = rr - c.terse) : (rr = l + c.terse);
-      if (o.turn) [l, rr] = [-rr, -l];
-      const [x, y] = at(o.uv);
-      const word = [x + l, y + t - o.rise, x + rr, y + b - o.rise];
-      const lead =
-        c.side === "up" ? [x - 1, word[3], x + 1, y] : rr <= 0 ? [word[2], y - 1, x, y + 1] : [x, y - 1, word[0], y + 1];
-      return { word, lead, pin: [x - 4, y - 4, x + 4, y + 4] };
-    };
     const meet = (a, b, pad = 0) =>
       Math.max(0, Math.min(a[2], b[2]) + pad - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) + pad - Math.max(a[1], b[1]));
     const area = (a) => (a[2] - a[0]) * (a[3] - a[1]);
-    const cost = (c, o) => {
-      const p = parts(c, o);
-      let k = (area(p.word) - meet(p.word, [2, 2, W - 2, H - 2])) * 100; // off the painting
-      for (const e of callouts) {
-        if (e === c) continue;
-        const q = parts(e, e.pick);
-        k += meet(p.word, q.word, CLEAR) + meet(p.word, q.lead) + meet(p.word, q.pin) + meet(q.word, p.lead) + meet(q.word, p.pin);
+    const inside = [2, 2, W - 2, H - 2];
+    const alone = (o) => (area(o.word) - meet(o.word, inside)) * 100; // off the painting
+    const between = (o, q) => meet(o.word, q.word, CLEAR) + meet(o.word, q.lead) + meet(o.word, q.pin) + meet(q.word, o.lead) + meet(q.word, o.pin);
+    let best = null;
+    let least = Infinity;
+    const pick = [];
+    (function hang(i, crossed, moved) {
+      if (crossed * 1000 + moved >= least) return;
+      if (i === callouts.length) return void ([least, best] = [crossed * 1000 + moved, [...pick]]);
+      for (const o of callouts[i].options) {
+        let k = alone(o);
+        for (let j = 0; j < i; j++) k += between(o, pick[j]);
+        pick[i] = o;
+        hang(i + 1, crossed + k, moved + o.moves);
       }
-      return k;
-    };
-    // the far ridge's gives way first; the branch's last (its word is the last to be cut)
-    const order = [...callouts].sort((a, b) => (b.side === "up") - (a.side === "up") || (a.terse > 0) - (b.terse > 0));
-    for (let pass = 0; pass < 3; pass++) {
-      let moved = false;
-      for (const c of order) {
-        let least = cost(c, c.pick);
-        if (!least) continue;
-        for (const o of c.options) {
-          const k = cost(c, o);
-          if (k < least) {
-            [c.pick, least, moved] = [o, k, true];
-            if (!k) break;
-          }
-        }
-      }
-      if (!moved) break;
-    }
-    for (const c of callouts) {
-      const o = c.pick;
+    })(0, 0, 0);
+    callouts.forEach((c, i) => {
+      const o = best[i];
       c.uv = o.uv;
       if (o.turn) c.el.classList.add(c.side === "left" ? "is-to-right" : "is-to-left");
       if (o.cut) c.el.classList.add("is-terse");
       if (o.rise) c.el.style.setProperty("--rise", `${o.rise}px`);
       rest(c, at(c.uv));
+    });
+
+    // where a callout's word, its leader and its pin would be, hung so (stage px)
+    function parts(c, o) {
+      let [l, t, rr, b] = c.box;
+      if (o.cut) c.side === "left" ? (l = rr - c.terse) : (rr = l + c.terse);
+      if (o.turn) [l, rr] = [-rr, -l];
+      const [x, y] = at(o.uv);
+      const word = [x + l, y + t - o.rise, x + rr, y + b - o.rise];
+      const lead = c.side === "up" ? [x - 1, word[3], x + 1, y] : rr <= 0 ? [word[2], y - 1, x, y + 1] : [x, y - 1, word[0], y + 1];
+      return { word, lead, pin: [x - 4, y - 4, x + 4, y + 4] };
     }
   }
 
