@@ -5,7 +5,7 @@
 // brings it back. Readouts beside it are set like a printed almanac. Then the almanac itself, until the spring
 // equinox, with Fig. 2 (the light coming back) and a countdown to the solstice. Under calm nothing moves: it draws
 // once, and again on input.
-import { calm, gsap, loopWhileVisible, onScreen, once, clamp, lerp, rnd, scramble, scrollTo, $, $$ } from "./core.js";
+import { calm, gsap, loopWhileVisible, onScreen, once, on, clamp, lerp, rnd, scramble, scrollTo, $, $$ } from "./core.js";
 
 // ── ASTRO START ──
 // The almanac's arithmetic, done here in the page (no network): the sun after NOAA's spreadsheet formulae, the moon
@@ -391,6 +391,7 @@ function moonPhaseName(ms, tz) {
 // ── ALMANAC START ── (words and numbers: formatting, Hal's lines, the season's dates)
 const pad2 = (n) => String(n).padStart(2, "0");
 const MINUS = "−";
+const NB = "\u00a0"; // a time and its zone, a day and its month, a figure and its unit: never parted at a line's end
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MON = MONTHS.map((m) => m.slice(0, 3));
 const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
@@ -402,30 +403,41 @@ function clock(ms, tz, round = true) {
 }
 function longDate(ms, tz) {
   const p = tzParts(ms, tz);
-  return `${p.weekday} ${p.day} ${MONTHS[p.month - 1]} ${p.year}`;
+  return `${p.weekday} ${p.day}${NB}${MONTHS[p.month - 1]}${NB}${p.year}`;
 }
 function shortDate(ms, tz, weekday = false) {
   const p = tzParts(ms, tz);
-  return `${weekday ? p.weekday.slice(0, 3) + " " : ""}${p.day} ${MON[p.month - 1]}`;
+  return `${weekday ? p.weekday.slice(0, 3) + " " : ""}${p.day}${NB}${MON[p.month - 1]}`;
 }
 function zoneName(ms, tz) {
+  let z = tz;
   try {
-    return fmt(tz, { timeZoneName: "short" }).formatToParts(ms).find((x) => x.type === "timeZoneName")?.value || tz;
-  } catch {
-    return tz;
-  }
+    z = fmt(tz, { timeZoneName: "short" }).formatToParts(ms).find((x) => x.type === "timeZoneName")?.value || tz;
+  } catch {}
+  return z.replace(/^(GMT|UTC)-/, `$1${MINUS}`); // GMT−5, with a true minus
 }
 function hoursMins(ms) {
   const m = Math.round(ms / MIN);
-  return `${Math.floor(m / 60)} h ${pad2(m % 60)} m`;
+  return `${Math.floor(m / 60)}${NB}h${NB}${pad2(m % 60)}${NB}m`;
 }
-function signedMinSec(ms) {
-  const s = Math.round(ms / 1000);
-  const a = Math.abs(s);
-  return `${s > 0 ? "+" : s < 0 ? MINUS : "±"}${Math.floor(a / 60)} m ${pad2(a % 60)} s`;
+/** A day's change in length, unsigned (the word beside it, longer or shorter, carries the direction): 1 m 20 s, 7 s */
+function dayDelta(ms) {
+  const a = Math.abs(Math.round(ms / 1000));
+  const m = Math.floor(a / 60);
+  return m ? `${m}${NB}m${NB}${pad2(a % 60)}${NB}s` : `${a}${NB}s`;
 }
+const ordinal = (n) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
+// the compass points, as they are said (for the screen reader's sentence)
+const SAID = { N: "north", S: "south", E: "east", W: "west" };
+const saidPoint = (p) => p.split("").map((c) => SAID[c]).join("-");
+/** A zone's own city, from its name: America/New_York, New York */
+const zoneCity = (tz) => (tz.includes("/") ? tz.slice(tz.lastIndexOf("/") + 1).replace(/_/g, " ") : tz);
 const degrees = (v, d = 1) => `${v < 0 && Math.abs(v) >= 0.5 * 10 ** -d ? MINUS : ""}${Math.abs(v).toFixed(d)}°`;
-const coords = (lat, lon, d = 2) => `${Math.abs(lat).toFixed(d)}° ${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(d)}° ${lon >= 0 ? "E" : "W"}`;
+const coords = (lat, lon, d = 2) => `${Math.abs(lat).toFixed(d)}°${NB}${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(d)}°${NB}${lon >= 0 ? "E" : "W"}`;
+/** 08:15 GMT: a time with its zone */
+const zoned = (time, zone) => `${time}${NB}${zone}`;
+/** 132° SE: a bearing with its point */
+const bearing = (az) => `${Math.round(az)}°${NB}${compass(az)}`;
 const span = (a, b, tz) => (a == null || b == null ? "—" : `${clock(a, tz)}–${clock(b, tz)}`);
 
 /** What the light is called, and a line of Hal's for it. */
@@ -438,7 +450,7 @@ function lightWords(sun) {
   if (kind === "golden")
     return sun.alt > LEVELS.rise
       ? ["Golden hour", "The light comes in sideways, and every tussock has a shadow to call its own."]
-      : ["Golden hour", "The sun is just under the moor; the sky over it hasn't heard yet."];
+      : ["Golden hour", "The sun is just under the moor; the sky over it hasn’t heard yet."];
   if (sun.app < 20) return ["Day, a low one", "A low sun, and the moor is all texture: every wall and wheel rut picked out."];
   if (sun.app < 45) return ["Day", "Plain daylight, the most of it there is. The best is either side of noon."];
   return ["Day, a high one", "A high sun, and a shadow shorter than you are."];
@@ -459,9 +471,10 @@ function almanacFor(place) {
     return { d: String(p.day), m: MON[p.month - 1], wd: p.weekday.slice(0, 3), iso: `${p.year}-${pad2(p.month)}-${pad2(p.day)}` };
   };
   const endOf = (t) => dayOf(t, tz).end;
-  const highest = (t) => {
-    let best = { t, alt: -90 };
-    for (let s = t - 13 * 3600e3; s <= t + 13 * 3600e3; s += 10 * MIN) {
+  // the moon's highest between two instants, to the minute
+  const highest = (t0, t1) => {
+    let best = { t: t0, alt: -90 };
+    for (let s = t0; s <= t1; s += 10 * MIN) {
       const a = moonAlt(s);
       if (a > best.alt) best = { t: s, alt: a };
     }
@@ -475,7 +488,7 @@ function almanacFor(place) {
   const eq = season(2027, 0);
   const solDay = sunDay(dayOf(sol, tz), lat, lon);
   const eqDay = sunDay(dayOf(eq, tz), lat, lon);
-  const daylight = (sd) => (sd.polar === "night" ? "no daylight" : sd.polar === "day" ? "24 h of daylight" : `${hoursMins(sd.above)} of daylight`);
+  const daylight = (sd) => (sd.polar === "night" ? "no daylight" : sd.polar === "day" ? `24${NB}h of daylight` : `${hoursMins(sd.above)} of daylight`);
   const events = [];
 
   // Geminids: the night of 13–14 December
@@ -491,7 +504,7 @@ function almanacFor(place) {
   // the winter solstice, and Issue 14 out
   events.push({
     id: "solstice", t: sol, date: dateOf(sol), end: endOf(sol),
-    facts: `Solstice ${clock(sol, tz)} ${zone(sol)} · ${daylight(solDay)}${lat < 0 && !solDay.polar ? ", your longest day" : ""}`,
+    facts: `Solstice ${zoned(clock(sol, tz), zone(sol))} · ${daylight(solDay)}${lat < 0 && !solDay.polar ? ", your longest day" : ""}`,
     see: solDay.polar ? local(2026, 12, 21, 12) : solDay.noon,
   });
   // Ursids, around 22 December
@@ -507,17 +520,34 @@ function almanacFor(place) {
   }
   // the full moons until the equinox (computed)
   const fulls = moonPhases(Date.UTC(2026, 11, 12), eq).filter((p) => p.kind === 2);
-  // each shown on its own date: the moon at its highest that night, kept inside the day the almanac gives it
+  // each on its night: the evening nearest the instant of full (a full moon rises about sunset), the moonrise that goes
+  // with it, and the moon at its highest after that. The night is dated like a shower's when it runs past midnight
+  // into the full moon's own date (23–24 Dec), or the moon only climbs to its highest after midnight (22–23 Jan).
+  const sunAlt = (t) => sunAt(t, lat, lon).alt;
+  const nearest = (list, t) => (list.length ? list.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a)).t : null);
   const fullMoons = fulls.map((f, i) => {
-    const day = dayOf(f.t, tz);
-    const top = highest(f.t);
-    const see = top.alt > 0 ? clamp(top.t, day.start + 20 * MIN, day.end - 2 * MIN) : f.t;
-    const rise = moonDay(day, lat, lon).rise;
-    const up = moonAlt(see);
-    const bits = [`Full ${clock(f.t, tz)} ${zone(f.t)}`];
-    if (rise) bits.push(`rises ${clock(rise, tz)}`);
-    if (up > 0) bits.push(`${Math.round(up)}° up at ${clock(see, tz)}`);
-    return { id: `full-${i + 1}`, t: f.t, date: dateOf(f.t), end: day.end, facts: bits.join(" · "), see, top };
+    const dusk = nearest(crossingsOf(sunAlt, f.t - DAY, f.t + DAY, [LEVELS.rise], 10 * MIN).events.filter((e) => !e.up), f.t);
+    const eve = dusk ?? f.t;
+    const rise = nearest(moonCross(eve - 8 * 3600e3, eve + 8 * 3600e3).filter((e) => e.up), eve);
+    const [t0, t1] = rise != null ? [rise, rise + 15 * 3600e3] : [eve - 3 * 3600e3, eve + 14 * 3600e3];
+    // at its highest: where it crosses the meridian (the hour angle going up through 0), else the highest sample
+    const south = crossingsOf((t) => moonAt(t, lat, lon).ha, t0, t1, [0], 10 * MIN).events.find((e) => e.up);
+    const top = south ? { t: Math.round(south.t / MIN) * MIN, alt: moonAlt(south.t) } : highest(t0, t1);
+    const see = top.alt > 0 ? top.t : f.t;
+    const first = dateOf(Math.min(eve, see));
+    const lastT = Math.max(f.t, see);
+    const last = dateOf(lastT);
+    const date =
+      last.iso === first.iso
+        ? first
+        : { d: `${first.d}–${last.d}`, m: first.m === last.m ? first.m : `${first.m}–${last.m}`, wd: `${first.wd}–${last.wd}`, iso: first.iso };
+    const bits = [`Full ${zoned(clock(f.t, tz), zone(f.t))}`];
+    if (rise != null) {
+      const rd = dateOf(rise);
+      bits.push(`rises ${clock(rise, tz)}${rd.iso === first.iso || rd.iso === last.iso ? "" : ` on the ${ordinal(+rd.d)}`}`);
+    }
+    if (top.alt > 0) bits.push(`${Math.round(top.alt)}° up at ${clock(see, tz)}`);
+    return { id: `full-${i + 1}`, t: f.t, date, end: endOf(lastT), facts: bits.join(" · "), see };
   });
   events.push(fullMoons[0]);
   // Quadrantids: the night of 3–4 January
@@ -534,7 +564,7 @@ function almanacFor(place) {
   // the spring equinox, and Issue 15
   events.push({
     id: "equinox", t: eq, date: dateOf(eq), end: endOf(eq),
-    facts: `Equinox ${clock(eq, tz)} ${zone(eq)} · ${daylight(eqDay)}${lat < 0 ? " · your autumn one" : ""}`,
+    facts: `Equinox ${zoned(clock(eq, tz), zone(eq))} · ${daylight(eqDay)}${lat < 0 ? " · your autumn one" : ""}`,
     see: eqDay.set ? eqDay.set - 12 * MIN : local(2027, 3, 20, 12),
   });
   events.sort((a, b) => a.end - b.end);
@@ -657,6 +687,7 @@ export default function init(root) {
   const tip = $("[data-sky-tip]", root);
   const marks = $("[data-sky-marks]", root);
   const summary = $("[data-sky-summary]", root);
+  const sayEl = $("[data-sky-say]", root);
   const locate = $("[data-sky-locate]", root);
   const statusEl = $("[data-sky-status]", root);
   const phaseCanvas = $("[data-sky-phase]", root);
@@ -888,8 +919,6 @@ export default function init(root) {
     const moonLift = clamp(moon.alt / 15) * moon.k * night;
     const zen = mix(col.z, [26, 34, 46], 0.3 * moonLift);
     const hor = mix(col.h, [44, 54, 66], 0.28 * moonLift);
-    const p = intro;
-    const reveal = clamp((p - 0.62) / 0.38);
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.globalCompositeOperation = "source-over";
     c.globalAlpha = 1;
@@ -923,7 +952,7 @@ export default function init(root) {
 
     // 3 · the low sun's glow, toward its azimuth
     const sx = xOf(sun.az);
-    const glow = glowOf(sa) * (0.4 + 0.6 * p);
+    const glow = glowOf(sa);
     if (glow > 0.01) {
       c.globalCompositeOperation = "screen";
       const gy = sa > 0 ? Math.min(yOf(sa), hy) : hy;
@@ -941,7 +970,7 @@ export default function init(root) {
       c.fillRect(-Rg, -Rg, Rg * 2, Rg * 2);
       c.restore();
       // a warm band all along the horizon at sunrise and sunset
-      const band = clamp(1 - Math.abs(sa + 1.5) / 6) * 0.22 * p;
+      const band = clamp(1 - Math.abs(sa + 1.5) / 6) * 0.22;
       if (band > 0) {
         const hb = c.createLinearGradient(0, hy - skyH * 0.32, 0, hy);
         hb.addColorStop(0, "rgb(214 150 100 / 0)");
@@ -967,7 +996,7 @@ export default function init(root) {
         const y = yOf(h.alt);
         const ext = clamp(h.alt / 10, 0.2, 1);
         const tw = calm ? 0.9 : 0.74 + 0.26 * Math.sin(time * s.w + s.p);
-        let a = s.a * night * ext * tw * wash * p;
+        let a = s.a * night * ext * tw * wash;
         if (moon.alt > 0) a *= clamp(Math.hypot(x - mxp, y - myp) / 70, 0.25, 1);
         if (a < 0.02) continue;
         c.fillStyle = rgb(s.c, Math.min(1, a));
@@ -996,9 +1025,9 @@ export default function init(root) {
           named.push({ x, y, name: s.name });
           if (named.length >= 6) break;
         }
-        for (const n of named) label(n.name, n.x + 7, n.y + 9, { font: SERIF, size: 11.5, weight: 400, alpha: 0.5 * night * p, track: 0.01 });
+        for (const n of named) label(n.name, n.x + 7, n.y + 9, { font: SERIF, size: 11.5, weight: 400, alpha: 0.5 * night, track: 0.01 });
       }
-      spawnMeteor(time, t, night * p);
+      spawnMeteor(time, t, night);
     }
     // meteors
     for (let i = meteors.length - 1; i >= 0; i--) {
@@ -1032,23 +1061,23 @@ export default function init(root) {
     const mx = xOf(moon.az);
     const my = yOf(moon.app);
     const moonIn = moon.app > -1.5 && mx > -mr && mx < W + mr;
-    if (moonIn && reveal > 0) drawMoon(c, mx, my, mr, moon, { alpha: reveal * (0.55 + 0.45 * clamp((-sa + 8) / 14)), night });
+    if (moonIn) drawMoon(c, mx, my, mr, moon, { alpha: 0.55 + 0.45 * clamp((-sa + 8) / 14), night });
 
     // 6 · the sun's disc
     const sy = yOf(sa);
     const sr = mr * 1.05;
-    if (sa > -2 && reveal > 0) {
+    if (sa > -2) {
       c.globalCompositeOperation = "screen";
       const halo = c.createRadialGradient(sx, sy, 0, sx, sy, sr * 5);
-      halo.addColorStop(0, rgb([255, 238, 206], 0.55 * reveal));
+      halo.addColorStop(0, rgb([255, 238, 206], 0.55));
       halo.addColorStop(1, "rgb(255 220 170 / 0)");
       c.fillStyle = halo;
       c.fillRect(sx - sr * 5, sy - sr * 5, sr * 10, sr * 10);
       c.globalCompositeOperation = "source-over";
       const disc = c.createRadialGradient(sx, sy, 0, sx, sy, sr);
-      disc.addColorStop(0, rgb([255, 249, 236], reveal));
-      disc.addColorStop(0.75, rgb(sa < 8 ? [252, 214, 160] : [255, 242, 220], reveal));
-      disc.addColorStop(1, rgb(sa < 8 ? [240, 181, 106] : [250, 226, 190], reveal));
+      disc.addColorStop(0, rgb([255, 249, 236]));
+      disc.addColorStop(0.75, rgb(sa < 8 ? [252, 214, 160] : [255, 242, 220]));
+      disc.addColorStop(1, rgb(sa < 8 ? [240, 181, 106] : [250, 226, 190]));
       c.fillStyle = disc;
       c.beginPath();
       c.arc(sx, sy, sr, 0, Math.PI * 2);
@@ -1080,13 +1109,13 @@ export default function init(root) {
     c.fillRect(0, hy, W, H - hy);
 
     // 8 · the figure's furniture: altitudes up the side, the horizon, the twilight limits below it
-    const fur = 0.6 * p;
+    const fur = 0.6;
     c.lineWidth = 1;
     for (const a of [10, 20, 30, 45, 60]) {
       const y = yOf(a);
       if (y < 18) continue;
       const ink = lum(skyAtY(y)) > 0.48 ? [21, 23, 15] : [244, 242, 236];
-      c.strokeStyle = rgb(ink, 0.1 * p);
+      c.strokeStyle = rgb(ink, 0.1);
       c.setLineDash([1, 5]);
       c.beginPath();
       c.moveTo(34, Math.round(y) + 0.5);
@@ -1095,14 +1124,14 @@ export default function init(root) {
       c.setLineDash([]);
       label(`${a}°`, 10, y, { alpha: 0.7 * fur + 0.15, ink, size: 9 });
     }
-    c.strokeStyle = `rgb(244 242 236 / ${(0.22 * p).toFixed(3)})`;
+    c.strokeStyle = "rgb(244 242 236 / 0.22)";
     c.setLineDash([2, 4]);
     c.beginPath();
     c.moveTo(34, hy + 0.5);
     c.lineTo(W, hy + 0.5);
     c.stroke();
     const limits = [[-6, "civil twilight"], [-12, "nautical"], [-18, "astronomical"]];
-    c.strokeStyle = `rgb(244 242 236 / ${(0.1 * p).toFixed(3)})`;
+    c.strokeStyle = "rgb(244 242 236 / 0.1)";
     // the names sit under the culmination, unless the path runs there (a sun that never rises): then off to a side
     const clear = (x, y) => !pathPts.some((q) => Math.abs(q.x - x) < 62 && Math.abs(q.y - y) < 16);
     const nameX = [0.5, 0.36, 0.64, 0.24, 0.76].map((f) => W * f).find((x) => limits.every(([a]) => clear(x, yOf(a) - 8)));
@@ -1120,7 +1149,7 @@ export default function init(root) {
     label("0°", 10, hy, { alpha: 0.6 * fur + 0.1, size: 9 });
 
     // 9 · the sun's path for the day: drawn above the horizon, dotted below it
-    const nDraw = Math.floor(pathPts.length * clamp(p / 0.85));
+    const nDraw = Math.floor(pathPts.length * clamp(intro));
     const pathInk = lum(hor) > 0.5 ? [255, 252, 244] : [244, 242, 236];
     c.lineWidth = 1.25;
     c.lineCap = "round";
@@ -1186,8 +1215,7 @@ export default function init(root) {
     }
 
     // 11 · where the sun and moon are, on tape (or at the edge, if they are out of the frame)
-    if (reveal > 0) {
-      c.globalAlpha = reveal;
+    {
       const hidden = sa < skyline(sun.az);
       const sunIn = sx > 0 && sx < W;
       if (sunIn && hidden && sa > -88) {
@@ -1236,7 +1264,6 @@ export default function init(root) {
           tape(text, mx + side * (mr + 9), ty, side);
         } else edge(moon.az, moon.app, `Moon ${degrees(moon.app, 0)}`);
       }
-      c.globalAlpha = 1;
     }
   }
   function edge(az, alt, text) {
@@ -1252,7 +1279,22 @@ export default function init(root) {
     c.fill();
     tape(text, left ? x + 10 : x - 10, y, left ? 1 : -1);
   }
-  // a hawthorn on the near ridge, grown bent away from the west-south-west wind (so it leans east: left, facing south)
+  // a hawthorn on the near ridge, grown bent away from the west-south-west wind (so it leans east: left, facing south).
+  // A gust of the page's wind (from the same quarter) bows it further the way it has grown, downwind, and it stands
+  // again: in at once, out easing, all in under a second
+  let gustAt = -1;
+  let gustK = 0;
+  const lean = () => {
+    if (gustAt < 0) return 0;
+    const u = (performance.now() - gustAt) / 900;
+    if (u >= 1) {
+      gustAt = -1;
+      return 0;
+    }
+    // bowed in a fifth of a second (easing out), then back up, quick at first and slow into rest
+    const v = u < 0.18 ? 1 - Math.pow(1 - u / 0.18, 3) : Math.pow(1 - (u - 0.18) / 0.82, 2);
+    return gustK * 0.34 * v * (1 + 0.08 * Math.sin(u * 38));
+  };
   function drawThorn(az, colour) {
     const x = xOf(az);
     if (x < -40 || x > W + 40) return;
@@ -1261,6 +1303,8 @@ export default function init(root) {
     c.save();
     c.translate(x, base);
     c.scale(s, s);
+    const k = lean();
+    if (k) c.transform(1, 0, k, 1, 0, 0); // a shear from the root: the crown moves most
     c.fillStyle = rgb(colour);
     c.beginPath();
     c.moveTo(-1.8, 0);
@@ -1294,6 +1338,8 @@ export default function init(root) {
 
   // ── the readouts ──
   let summaryTimer = 0;
+  let sayClear = 0;
+  let saying = null; // what the next sentence answers: "scrub" (a step of the strip), "jump", or nothing (the clock)
   function renderMoment() {
     const t = instant();
     const { lat, lon, tz } = st.place;
@@ -1313,11 +1359,11 @@ export default function init(root) {
     }
     set("line", line);
     set("sunAlt", degrees(sun.app));
-    set("sunAz", `${Math.round(sun.az)}° ${compass(sun.az)}`);
+    set("sunAz", bearing(sun.az));
     set("shadow", sun.app > 0.4 ? (1 / tan(sun.app)).toFixed(1) : "—");
     set("shadowU", sun.app > 0.4 ? "× your height" : "no sun, no shadow");
     set("moonAlt", moon.alt > LEVELS.rise ? degrees(moon.app) : "Down");
-    set("moonAz", moon.alt > LEVELS.rise ? `${Math.round(moon.az)}° ${compass(moon.az)}` : "below the horizon");
+    set("moonAz", moon.alt > LEVELS.rise ? bearing(moon.az) : "below the horizon");
     // the moon's phase, now
     const ph = moonPhaseName(t, tz);
     set("phase", ph.name);
@@ -1332,22 +1378,44 @@ export default function init(root) {
     set("nextNewT", nn ? clock(nn.t, tz) : "");
     drawPhase(moon);
     // the stamp on the plate, the range, its tape
-    set("stamp", `${shortDate(t, tz, true)} · ${time} ${zone}`);
+    set("stamp", `${shortDate(t, tz, true)} · ${zoned(time, zone)}`);
     const v = Math.round(st.mins);
     if (+range.value !== v) range.value = String(v);
-    range.setAttribute("aria-valuetext", `${time} ${zone}, ${name.toLowerCase()}, sun ${sun.app >= 0 ? `${Math.round(sun.app)}° up` : `${Math.round(-sun.app)}° below the horizon`}`);
+    range.setAttribute("aria-valuetext", `${zoned(time, zone)}, ${name.toLowerCase()}, sun ${sun.app >= 0 ? `${Math.round(sun.app)}° up` : `${Math.round(-sun.app)}° below the horizon`}`);
     root.style.setProperty("--sky-p", (st.mins / maxMins()).toFixed(4));
     if (tip) tip.textContent = time;
     nowBtn?.setAttribute("aria-pressed", String(st.live));
     root.classList.toggle("is-live", st.live);
+    // in words: the figure's text (never announced), and, only after the reader's own input, a polite sentence. After a
+    // step of the strip it leaves out what the strip's value has just said (the time, the light, the sun's height);
+    // after a jump (Now, See that sky, Use where I am) it says it all, starting with the date when that is not today
+    const cause = saying;
     clearTimeout(summaryTimer);
     summaryTimer = setTimeout(() => {
-      if (!summary) return;
-      const moonSay = moon.alt > LEVELS.rise ? `The moon, ${ph.name.toLowerCase()} and ${Math.round(moon.k * 100)}% lit, is ${Math.round(moon.app)}° up in the ${compass(moon.az)}.` : "The moon is below the horizon.";
-      const sunSay = sun.alt > LEVELS.rise ? `The sun is ${Math.round(sun.app)}° up in the ${compass(sun.az)}.` : `The sun is ${Math.round(-sun.app)}° below the horizon.`;
-      summary.textContent = `${time} ${zone}. ${name}. ${sunSay} ${moonSay}`;
+      const today = dayOf(Date.now(), tz).start === st.day.start;
+      const p = tzParts(t, tz);
+      const date = `${p.weekday} ${p.day}${NB}${MONTHS[p.month - 1]}`;
+      const up = sun.alt > LEVELS.rise;
+      const lit = `${Math.round(moon.k * 100)}% lit`;
+      // a full moon that falls on the next day, or fell on the last, is still the full moon to anyone looking up
+      const near = ph.kind == null ? moonPhases(t - 12 * 3600e3, t + 12 * 3600e3).find((e) => e.kind === 2) : null;
+      const which = ph.kind === 0 || ph.kind === 2 ? `The ${ph.name.toLowerCase()}, ${lit},` : ph.kind != null ? `The moon, at ${ph.name.toLowerCase()} and ${lit},` : near ? `The moon, ${near.t > t ? "all but full" : "just past full"} and ${lit},` : `The moon, ${ph.name.toLowerCase()} and ${lit},`;
+      const moonSay = moon.alt > LEVELS.rise ? `${which} is ${Math.round(moon.app)}° up in the ${saidPoint(compass(moon.az))}.` : "The moon is below the horizon.";
+      const sunSay = up ? `The sun is ${Math.round(sun.app)}° up in the ${saidPoint(compass(sun.az))}.` : `The sun is ${Math.round(-sun.app)}° below the horizon.`;
+      const whole = `${today ? "" : `${date}, `}${zoned(time, zone)}. ${name}. ${sunSay} ${moonSay}`;
+      if (summary) summary.textContent = whole;
+      if (!cause || !sayEl) return;
+      saying = null;
+      const text = cause === "jump" ? whole : `${up ? `The sun is in the ${saidPoint(compass(sun.az))}. ` : ""}${moonSay}`;
+      clearTimeout(sayClear);
+      sayEl.textContent = "";
+      setTimeout(() => {
+        sayEl.textContent = text;
+        sayClear = setTimeout(() => (sayEl.textContent = ""), 8000);
+      }, 60);
     }, 700);
     dirty = true;
+    paperSoon();
   }
   function drawPhase(moon) {
     if (!phaseCanvas) return;
@@ -1370,14 +1438,15 @@ export default function init(root) {
     set("date", longDate(t0, tz));
     set("tzName", `Times in ${zoneName(t0, tz)}`);
     set("rise", sd.rise ? clock(sd.rise, tz) : "—");
-    set("riseAz", sd.rise ? `${Math.round(sd.riseAz)}° ${compass(sd.riseAz)}` : sd.polar === "day" ? "it doesn't set" : "it doesn't rise");
+    set("riseAz", sd.rise ? bearing(sd.riseAz) : sd.polar === "day" ? "it doesn’t set" : "it doesn’t rise");
     set("set", sd.set ? clock(sd.set, tz) : "—");
-    set("setAz", sd.set ? `${Math.round(sd.setAz)}° ${compass(sd.setAz)}` : sd.polar === "day" ? "midnight sun" : "polar night");
+    set("setAz", sd.set ? bearing(sd.setAz) : sd.polar === "day" ? "midnight sun" : "polar night");
     set("noon", clock(sd.noon, tz));
     set("noonAlt", `${degrees(sd.noonAlt + refraction(sd.noonAlt))} up`);
-    set("len", sd.polar === "night" ? "0 h 00 m" : hoursMins(sd.above));
-    set("delta", signedMinSec(sd.above - st.prev));
-    set("deltaU", sd.above - st.prev > 0 ? "longer" : sd.above - st.prev < 0 ? "shorter" : "the same");
+    set("len", sd.polar === "night" ? hoursMins(0) : hoursMins(sd.above));
+    const dl = Math.round((sd.above - st.prev) / 1000);
+    set("delta", dayDelta(dl * 1000));
+    set("deltaU", dl > 0 ? "longer" : dl < 0 ? "shorter" : "the same");
     set("dawn", sd.dawn ? clock(sd.dawn, tz) : "—");
     set("dusk", sd.dusk ? clock(sd.dusk, tz) : "—");
     const am = (list) => list.filter((s) => s.am);
@@ -1427,11 +1496,12 @@ export default function init(root) {
     const p = st.place;
     const coord = coords(p.lat, p.lon, p.own ? 2 : 1);
     set("placeName", p.own ? "Our field" : "Where you are");
-    set("placeSub", p.own ? "The Old Station, North York Moors" : `Your own clocks: ${p.tz}`);
+    set("placeSub", p.own ? "The Old Station, North York Moors" : `Your own clocks: ${zoneCity(p.tz)}`);
+    set("capLead", p.own ? "The sky from our field" : "The sky from where you are");
     const el = R("coords")[0];
     if (el) animate ? scramble(el, coord, { duration: 0.8 }) : (el.textContent = coord);
     for (const e of R("coords").slice(1)) e.textContent = coord;
-    set("horizon", p.own ? "The horizon is our moor, with its one thorn tree." : "The horizon is a level one: we can't see your hills from here.");
+    set("horizon", p.own ? "The horizon is our moor, with its one thorn tree." : "The horizon is a level one: we can’t see your hills from here.");
     set("placeShort", p.own ? "our field" : "where you are");
     set("chartLead", p.lat < 0 ? "The light going, where you are" : "The light coming back");
     set("chartEnd", p.lat < 0 ? "widest" : "narrowest");
@@ -1505,9 +1575,10 @@ export default function init(root) {
     const { tz } = st.place;
     const what = next.which === 3 || next.which === 1 ? "solstice" : "equinox";
     set("cdWhat", what);
-    set("cdWhen", `${longDate(next.t, tz)}, ${clock(next.t, tz)} ${zoneName(next.t, tz)}`);
+    set("cdWhen", `${longDate(next.t, tz)}, ${zoned(clock(next.t, tz), zoneName(next.t, tz))}`);
     const sr = $("[data-cd-sr]", root);
-    if (sr) sr.textContent = `${d} days, ${h} hours and ${m} minutes until the ${what}.`;
+    const n = (v, w) => `${v}${NB}${w}${v === 1 ? "" : "s"}`;
+    if (sr) sr.textContent = `${n(d, "day")}, ${n(h, "hour")} and ${n(m, "minute")} until the ${what} itself.`;
   }
 
   // Fig. 2: the light coming back. Sunrise to sunset, day by day, December to the equinox, the dates marked on it
@@ -1527,11 +1598,11 @@ export default function init(root) {
     }
     chartData = rows;
   }
-  function chartRender() {
+  function chartRender(forWidth) {
     if (!chart || !chartData) return;
     const svg = $("svg", chart);
     const box = chart.getBoundingClientRect();
-    const w = Math.max(300, Math.round(box.width));
+    const w = forWidth || Math.max(300, Math.round(box.width));
     const h = w < 560 ? 220 : Math.round(clamp(w * 0.2, 260, 330));
     const padL = 34;
     const padR = 8;
@@ -1586,20 +1657,74 @@ export default function init(root) {
       out += `<line class="sky__ch-tick" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${h - padB + 2}" y2="${h - padB + 7}"/>`;
       out += `<text class="sky__ch-t" x="${(X(i) + 4).toFixed(1)}" y="${h - 8}">${MON[r.day.m - 1]}</text>`;
     });
-    // the almanac's dates, numbered as in the list
-    const evs = st.alm?.events || [];
-    let lastX = -1e9;
-    let row = 0;
-    evs.forEach((ev, n) => {
-      const i = idx(ev.t);
-      if (i < 0) return;
-      const xv = X(i);
-      row = xv - lastX < 20 ? row + 1 : 0;
-      lastX = xv;
-      const x = xv.toFixed(1);
-      const ty = padT - 18 - row * 13;
-      out += `<line class="sky__ch-ev" x1="${x}" x2="${x}" y1="${ty + 5}" y2="${h - padB}"/>`;
-      out += `<text class="sky__ch-n" x="${x}" y="${ty}" text-anchor="middle">${pad2(n + 1)}</text>`;
+    // the almanac's dates, numbered as in the list, on one row over the plot. Where dates crowd (the solstice week, on a
+    // narrow page), their numbers step aside on short leaders; where even that will not fit, they share one label (02–04)
+    // over a bracket, with a dot on it for each date
+    const NW = 13; // a number's width, px (10px mono)
+    const GAP = 6;
+    const ty = padT - 22; // the numbers' baseline
+    const ay = padT - 9; // the line the dots sit on
+    const marks = (st.alm?.events || [])
+      .map((ev, n) => ({ n: n + 1, i: idx(ev.t) }))
+      .filter((m) => m.i >= 0)
+      .map((m) => ({ ...m, x: X(m.i) }))
+      .sort((a, b) => a.x - b.x || a.n - b.n);
+    const place = (g) => {
+      if (g.length === 1) return [{ text: pad2(g[0].n), cx: g[0].x, w: NW, xs: [g[0].x] }];
+      const pos = [];
+      g.forEach((m, k) => pos.push(k ? Math.max(m.x, pos[k - 1] + NW + GAP) : m.x));
+      const shift = pos.reduce((a, q, k) => a + q - g[k].x, 0) / g.length;
+      const cx = pos.map((q) => q - shift);
+      if (cx.every((c, k) => Math.abs(c - g[k].x) <= 11)) return g.map((m, k) => ({ text: pad2(m.n), cx: cx[k], w: NW, xs: [m.x] }));
+      const nums = g.map((m) => m.n).sort((a, b) => a - b);
+      const run = nums.every((v, k) => !k || v === nums[k - 1] + 1);
+      const text = run ? `${pad2(nums[0])}–${pad2(nums[nums.length - 1])}` : nums.map(pad2).join(",");
+      return [{ text, cx: (g[0].x + g[g.length - 1].x) / 2, w: text.length * 6.4, xs: g.map((m) => m.x), range: true }];
+    };
+    // crowded neighbours first step apart a little (up to 6px each, on their leaders); only if that is not enough do
+    // they share a label
+    let groups = marks.map((m) => [m]);
+    let laid = groups.map(place);
+    let shift = laid.map(() => 0);
+    const lEdge = (k) => laid[k][0].cx + shift[k] - laid[k][0].w / 2;
+    const rEdge = (k) => laid[k][laid[k].length - 1].cx + shift[k] + laid[k][laid[k].length - 1].w / 2;
+    for (let k = 0; k < groups.length - 1; ) {
+      const ov = rEdge(k) + GAP - lEdge(k + 1);
+      if (ov <= 0) {
+        k++;
+        continue;
+      }
+      const roomL = Math.max(0, Math.min(6 + shift[k], k ? lEdge(k) - rEdge(k - 1) - GAP : 6 + shift[k]));
+      const roomR = Math.max(0, 6 - shift[k + 1]);
+      if (ov <= roomL + roomR) {
+        const dl = Math.min(roomL, Math.max(ov / 2, ov - roomR));
+        shift[k] -= dl;
+        shift[k + 1] += ov - dl;
+        k++;
+      } else {
+        groups.splice(k, 2, [...groups[k], ...groups[k + 1]]);
+        laid = groups.map(place);
+        shift.splice(k, 2, 0);
+        k = Math.max(0, k - 1);
+      }
+    }
+    laid.forEach((items, k) => {
+      // inside the figure, left and right
+      const l = items[0].cx + shift[k] - items[0].w / 2;
+      const r = items[items.length - 1].cx + shift[k] + items[items.length - 1].w / 2;
+      const dx = shift[k] + (l < 2 ? 2 - l : r > w - 2 ? w - 2 - r : 0);
+      for (const it of items) {
+        const cx = it.cx + dx;
+        for (const x of it.xs) out += `<line class="sky__ch-ev" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${ay}" y2="${h - padB}"/>`;
+        if (it.range) {
+          const x0 = Math.min(...it.xs);
+          const x1 = Math.max(...it.xs);
+          const foot = cx < x0 || cx > x1 ? `H${clamp(cx, x0, x1).toFixed(1)}` : "";
+          out += `<path class="sky__ch-lead" d="M${cx.toFixed(1)} ${ty + 4}V${ay}${foot}M${x0.toFixed(1)} ${ay}H${x1.toFixed(1)}"/>`;
+        } else out += `<line class="sky__ch-lead" x1="${cx.toFixed(1)}" x2="${it.xs[0].toFixed(1)}" y1="${ty + 4}" y2="${ay - 2}"/>`;
+        for (const x of it.xs) out += `<circle class="sky__ch-dot" cx="${x.toFixed(1)}" cy="${ay}" r="1.6"/>`;
+        out += `<text class="sky__ch-n" x="${cx.toFixed(1)}" y="${ty}" text-anchor="middle">${it.text}</text>`;
+      }
     });
     // the shortest day and the equinox's, written in
     if (st.alm) {
@@ -1659,8 +1784,9 @@ export default function init(root) {
   }
 
   // ── time: live, scrubbed, or carried to a date by the almanac ──
-  function goTo(t, { live = false, animate = !calm } = {}) {
+  function goTo(t, { live = false, animate = !calm, done = null } = {}) {
     const { tz } = st.place;
+    saying = "jump";
     st.tween?.kill?.();
     st.tween = null;
     const day = dayOf(t, tz);
@@ -1682,11 +1808,13 @@ export default function init(root) {
           st.tween = null;
           if (live) st.mins = (Date.now() - st.day.start) / MIN;
           renderMoment();
+          done?.();
         },
       });
     } else {
       st.mins = target;
       renderMoment();
+      done?.();
     }
     if (calm || !visible) draw(performance.now() / 1000);
   }
@@ -1698,11 +1826,15 @@ export default function init(root) {
     renderMoment();
     if (calm || !visible) draw(performance.now() / 1000);
   }
-  range.addEventListener("input", () => scrubTo(+range.value));
+  range.addEventListener("input", () => {
+    saying = "scrub";
+    scrubTo(+range.value);
+  });
   range.addEventListener("keydown", (e) => {
     const step = { PageUp: 60, PageDown: -60 }[e.key] || (e.shiftKey && { ArrowRight: 15, ArrowUp: 15, ArrowLeft: -15, ArrowDown: -15 }[e.key]);
     if (!step) return;
     e.preventDefault();
+    saying = "scrub";
     scrubTo(Math.round(st.mins) + step);
   });
   nowBtn?.addEventListener("click", () => goTo(Date.now(), { live: true }));
@@ -1740,8 +1872,13 @@ export default function init(root) {
       const glide = r.top < 60 || r.bottom > innerHeight;
       // an absolute target (the page may have moved under the smooth scroller's feet, by keyboard or find)
       if (glide) scrollTo(Math.max(0, r.top + window.scrollY - Math.max(84, (innerHeight - r.height) / 2)), { duration: 1.4 });
-      // the sky turns to the date once it is back in view
-      setTimeout(() => goTo(ev.see, { animate: !calm }), glide && !calm ? 650 : 0);
+      // the sky turns to the date once it is back in view; then the strip under it takes the focus, so the keys go on
+      // from there (and Shift+Tab is Now), and a screen reader hears the date and the sky
+      const focus = () => {
+        const a = document.activeElement;
+        if (a === btn || a === document.body || !a) range.focus({ preventScroll: true });
+      };
+      setTimeout(() => goTo(ev.see, { animate: !calm, done: focus }), glide && !calm ? 650 : 0);
     });
   }
 
@@ -1752,6 +1889,7 @@ export default function init(root) {
     st.day = null;
     setDay(dayOf(t, place.tz));
     st.mins = (t - st.day.start) / MIN;
+    if (say) saying = "jump";
     renderPlace(true);
     renderMoment();
     renderAlmanac();
@@ -1766,7 +1904,7 @@ export default function init(root) {
   locate?.addEventListener("click", () => {
     if (!st.place.own) return setPlace(FIELD, "Back over our field, the Old Station, in its own time.");
     if (!("geolocation" in navigator)) {
-      if (statusEl) statusEl.textContent = "This browser can't say where it is, so the sky stays over our field.";
+      if (statusEl) statusEl.textContent = "This browser can’t say where it is, so the sky stays over our field.";
       return;
     }
     locate.setAttribute("aria-busy", "true");
@@ -1792,12 +1930,188 @@ export default function init(root) {
             ? "No matter: you said no, so the sky stays over our field."
             : err.code === 3
               ? "Your device took too long to answer. The sky stays over our field; try again in a moment."
-              : "Your device couldn't tell where it is just now. The sky stays over our field.";
+              : "Your device couldn’t tell where it is just now. The sky stays over our field.";
         if (statusEl) statusEl.textContent = say;
       },
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60000 },
     );
   });
+
+  // ── Fig. 1 on paper: the canvas does not print (and its night would print as a black block), so the figure keeps a
+  //    line drawing of itself for the printout, on the page's own stock: the altitudes and the twilight limits, the
+  //    moor and its thorn, the sun's path with its hours, the sun and the moon where they are, the compass along the
+  //    foot. Drawn a moment after the sky settles, and again just before printing. The same sums, at a printed size ──
+  const NS = "http://www.w3.org/2000/svg";
+  const paper = document.createElementNS(NS, "svg");
+  paper.setAttribute("class", "sky__print");
+  paper.setAttribute("aria-hidden", "true");
+  paper.setAttribute("focusable", "false");
+  plate.appendChild(paper);
+  const THORN = "M-1.8 0C-1.5 -6 -3 -11 -7 -15.5L-5.2 -16.2C-1.6 -12 0.3 -6 1.8 0ZM-3.5 -14.8C-2 -18.5 -6 -21.5 -10 -21C-13 -23.5 -18 -23 -21 -21.2C-25 -22 -29 -19.5 -31 -17.2C-33 -16.6 -32.5 -14.8 -30 -14.6C-27 -13 -23 -14.2 -20.5 -13.4C-17 -12 -12 -13.2 -9.5 -12.4C-7 -11.6 -4.5 -12.8 -3.5 -14.8Z";
+  const f1 = (v) => (Math.round(v * 10) / 10).toString();
+  let paperDue = 0;
+  function drawPaper() {
+    clearTimeout(paperDue);
+    if (!st.day || !st.path) return;
+    const w = 640;
+    const h = 330;
+    const hz = Math.round(h * 0.62); // a little more under the horizon than on screen: room for the twilight's names
+    const up = hz - 14;
+    const down = h - hz - 30;
+    const X = (az) => w / 2 + (wrap180(az - st.view.c) / st.view.span) * w;
+    const Y = (alt) => (alt >= 0 ? hz - up * Math.pow(Math.min(alt, 90) / 90, 0.6) : hz + down * Math.min(1.2, -alt / DEEP));
+    const AZ = (x) => st.view.c + ((x - w / 2) / w) * st.view.span;
+    const t = instant();
+    const { lat, lon } = st.place;
+    const sun = sunAt(t, lat, lon);
+    const moon = moonAt(t, lat, lon);
+    const near = st.place.own ? moorNear : levelNear;
+    const foot = h - 28;
+    let o = "";
+    const text = (x, y, words, cls, anchor = "start") => (o += `<text class="${cls}" x="${f1(x)}" y="${f1(y)}" text-anchor="${anchor}">${words}</text>`);
+    const rule = (y, cls = "p-rule") => (o += `<path class="${cls}" d="M30 ${f1(y)}H${w}"/>`);
+    // the moor first (or a level horizon), down to the foot; its thorn
+    let ridge = `M-2 ${h}`;
+    for (let x = -2; x <= w + 2; x += 4) ridge += `L${x} ${f1(Y(near(AZ(x))))}`;
+    o += `<path class="p-moor" d="${ridge}L${w + 2} ${h}Z"/>`;
+    if (st.place.own) {
+      const x = X(206);
+      if (x > -40 && x < w + 40) o += `<g transform="translate(${f1(x)} ${f1(Y(moorNear(206)) + 3)}) scale(0.62)"><path class="p-thorn" d="${THORN}"/><path class="p-twig" d="M-4.5 -15.5L-1.5 -19M-5.5 -14L-2 -15.5"/></g>`;
+    }
+    // the altitudes over the horizon, and the twilight limits under it
+    const pts = st.path.map((q) => ({ x: X(q.az), y: Y(q.alt), alt: q.alt }));
+    for (const a of [10, 20, 30, 45, 60]) {
+      const y = Y(a);
+      if (y < 16) continue;
+      rule(y);
+      text(4, y, `${a}°`, "p-k");
+    }
+    rule(hz, "p-rule p-rule--h");
+    text(4, hz, "0°", "p-k");
+    const limits = [[-6, "civil twilight"], [-12, "nautical"], [-18, "astronomical"]];
+    const clear = (x, y) => !pts.some((q) => Math.abs(q.x - x) < 56 && Math.abs(q.y - y) < 14);
+    const nameX = [0.5, 0.36, 0.64, 0.24, 0.76].map((f) => w * f).find((x) => limits.every(([a]) => clear(x, Y(a) - 7)));
+    for (const [a, name] of limits) {
+      const y = Y(a);
+      if (y > foot - 6) continue;
+      rule(y);
+      text(4, y, `${MINUS}${-a}°`, "p-k");
+      if (nameX != null) text(nameX, y - 6, name, "p-name", "middle");
+    }
+    // the sun's path: a line over the horizon, dots under it
+    let above = "";
+    let under = "";
+    let aOn = false;
+    let uOn = false;
+    pts.forEach((q, i) => {
+      const p0 = pts[i - 1];
+      const jump = p0 && Math.abs(q.x - p0.x) > w / 2;
+      if (jump) aOn = uOn = false;
+      const cross = () => `${f1(lerp(p0.x, q.x, p0.alt / (p0.alt - q.alt)))} ${hz}`;
+      if (q.alt >= 0) {
+        if (!aOn && p0 && !jump && p0.alt < 0) {
+          above += `M${cross()}`;
+          aOn = true;
+        }
+        above += `${aOn ? "L" : "M"}${f1(q.x)} ${f1(q.y)}`;
+        aOn = true;
+      } else if (aOn) {
+        above += `L${cross()}`;
+        aOn = false;
+      }
+      if (q.alt < 0 && q.y < foot - 2) {
+        under += `${uOn ? "L" : "M"}${f1(q.x)} ${f1(q.y)}`;
+        uOn = true;
+      } else uOn = false;
+    });
+    o += `<path class="p-under" d="${under}"/><path class="p-path" d="${above}"/>`;
+    // its hours
+    let lastX = -1e9;
+    for (const hr of st.hours) {
+      const x = X(hr.az);
+      const y = Y(hr.alt);
+      if (x < 26 || x > w - 14) continue;
+      const over = hr.alt >= 0;
+      if (!over && (y > foot - 6 || y < hz + 6)) continue;
+      o += `<circle class="p-hr${over ? "" : " p-hr--under"}" cx="${f1(x)}" cy="${f1(y)}" r="${over ? 1.9 : 1.3}"/>`;
+      if (+hr.label % 2 || Math.abs(x - lastX) < 22) continue;
+      lastX = x;
+      text(x, over ? y - 9 : y + 10, hr.label, "p-h", "middle");
+    }
+    // the compass along the foot
+    for (let az = 0; az < 360; az += 15) {
+      const x = X(az);
+      if (x < 4 || x > w - 4) continue;
+      const big = az % 45 === 0;
+      o += `<path class="p-tick" d="M${f1(x)} ${foot + 1}v${big ? 6 : 3}"/>`;
+      if (big) text(x, h - 9, POINTS[az / 22.5], "p-k", "middle");
+    }
+    // the sun (or where it is, under the moor) and the moon at its phase, turned as it hangs; each named beside
+    // itself, clear of the path and of the other's name (as on the screen)
+    const boxes = [];
+    const onPath = (b) => pts.some((q) => q.alt > -1 && q.x > b.l - 4 && q.x < b.r + 4 && q.y > b.t - 4 && q.y < b.b + 4);
+    const hits = (b) => boxes.some((a) => a.l < b.r + 4 && b.l < a.r + 4 && a.t < b.b + 3 && b.t < a.b + 3);
+    const label = (x, y, r, words, tries) => {
+      const tw = words.length * 6.1;
+      const box = ([side, dy]) => {
+        const l = clamp(side > 0 ? x + r + 6 : x - r - 6 - tw, 2, w - tw - 2);
+        const cy = y + dy * (r + 9);
+        return { l, r: l + tw, t: cy - 5, b: cy + 5, cy };
+      };
+      const cost = (c) => (hits(box(c)) ? 2 : 0) + (onPath(box(c)) ? 1 : 0);
+      const best = box(tries.reduce((a, c) => (cost(c) < cost(a) ? c : a)));
+      boxes.push(best);
+      text(best.l, best.cy, words, "p-lab");
+    };
+    // out of the frame to the left or right: a pointer at that edge, at its height
+    const edge = (az, alt, words) => {
+      const left = wrap180(az - st.view.c) < 0;
+      const x = left ? 34 : w - 3;
+      const y = clamp(Y(alt), 18, foot - 10);
+      o += `<path class="p-edge" d="M${x} ${f1(y)}l${left ? 6 : -6} -4v8z"/>`;
+      text(left ? x + 10 : x - 10, y, words, "p-lab", left ? "start" : "end");
+      boxes.push({ l: left ? x : x - 10 - words.length * 6.1, r: left ? x + 10 + words.length * 6.1 : x, t: y - 5, b: y + 5 });
+    };
+    const sx = X(sun.az);
+    const sunIn = sx > 0 && sx < w && sun.app > -88;
+    const hidden = sun.app < near(sun.az);
+    const sy = hidden ? Math.min(Y(sun.app), foot - 8) : Y(sun.app);
+    if (sunIn) {
+      if (hidden) o += `<circle class="p-sun-ring" cx="${f1(sx)}" cy="${f1(sy)}" r="5"/><circle class="p-sun" cx="${f1(sx)}" cy="${f1(sy)}" r="1.6"/>`;
+      else o += `<circle class="p-sun" cx="${f1(sx)}" cy="${f1(sy)}" r="6"/>`;
+      // the path climbs to the right in the morning and falls to the right after noon: under it on its open side if
+      // there is room above the moor, else over it on the other
+      const am = t < st.sd.noon;
+      const room = !hidden && sy + 36 < Y(near(sun.az));
+      const side = room === am ? 1 : -1;
+      label(sx, sy, hidden ? 5 : 6, `Sun ${degrees(sun.app)}`, hidden ? [[side, 0], [-side, 0]] : [[side, room ? 1 : -1], [-side, room ? 1 : -1], [side, room ? -1 : 1]]);
+    } else if (sun.app > -88) edge(sun.az, sun.app, `Sun ${degrees(sun.app, 0)}`);
+    const mx = X(moon.az);
+    const my = Y(moon.app);
+    if (moon.app > -0.6 && mx > 6 && mx < w - 6) {
+      const r = 6;
+      const tx = r * (1 - 2 * moon.k);
+      const rot = Math.atan2(-Math.cos(moon.limb * RAD), -Math.sin(moon.limb * RAD)) * DEG;
+      o += `<g transform="translate(${f1(mx)} ${f1(my)})"><circle class="p-moon" r="${r}"/><path class="p-moon-lit" transform="rotate(${rot.toFixed(1)})" d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${Math.max(0.01, Math.abs(tx)).toFixed(2)} ${r} 0 0 ${tx > 0 ? 0 : 1} 0 ${-r}Z"/><circle class="p-moon-edge" r="${r}"/></g>`;
+      const first = mx > w - 100 ? -1 : 1;
+      label(mx, my, r, `Moon ${Math.round(moon.k * 100)}%`, [[first, -1], [-first, -1], [first, 1], [-first, 1]]);
+    } else if (moon.app > -0.6) edge(moon.az, moon.app, `Moon ${degrees(moon.app, 0)}`);
+    paper.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    paper.innerHTML = o;
+  }
+  const paperSoon = () => {
+    clearTimeout(paperDue);
+    paperDue = setTimeout(drawPaper, 600);
+  };
+  // printing: the paper figure for this very minute, and Fig. 2 set at the printed page's width, so its type prints at
+  // its own size; the screen's own again after
+  addEventListener("beforeprint", () => {
+    drawPaper();
+    if (!chart) return;
+    if (!chartData) chartCompute();
+    chartRender(620);
+  });
+  addEventListener("afterprint", () => chartData && chartRender());
 
   // ── start ──
   const now = Date.now();
@@ -1846,17 +2160,19 @@ export default function init(root) {
     document.fonts?.ready.then(still);
     still();
   } else {
-    once(plate, () => (introStart = -2), "0px 0px -18% 0px");
+    // the sun, the moon, the horizon and the figure's scales are there from the first frame; only the day's path draws
+    // itself in, once the plate is a little way into view
+    once(plate, () => (introStart = -2), "0px 0px -15% 0px");
     loopWhileVisible(root, tick, "200px 0px");
     loopWhileVisible(plate, (time) => {
       if (st.live && !st.tween) st.mins = (Date.now() - st.day.start) / MIN;
       if (introStart === -2) introStart = time;
       if (introStart >= 0 && intro < 1) {
-        const k = clamp((time - introStart) / 2.8);
-        intro = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        const k = clamp((time - introStart) / 1.6);
+        intro = 1 - Math.pow(1 - k, 3);
         dirty = true;
       }
-      const due = dirty || meteors.length || (twinkling && time - lastDraw > 1 / 30) || time - lastDraw > 1;
+      const due = dirty || gustAt >= 0 || meteors.length || (twinkling && time - lastDraw > 1 / 30) || time - lastDraw > 1;
       if (due) {
         draw(time);
         lastDraw = time;
@@ -1865,11 +2181,24 @@ export default function init(root) {
     }, "120px 0px");
     onScreen(plate, (vis) => (visible = vis), "120px 0px");
     document.fonts?.ready.then(() => (dirty = true));
+    // a gust of the page's wind: the thorn answers it, if the plate is on screen and the tree in it (our field only)
+    let plateOn = false;
+    onScreen(plate, (vis) => (plateOn = vis), "0px");
+    on("wind:gust", ({ strength = 0.6 } = {}) => {
+      if (!plateOn || document.hidden || !st.place.own) return;
+      const x = xOf(206);
+      if (x < 0 || x > W) return;
+      gustAt = performance.now();
+      gustK = clamp(strength, 0.3, 1);
+    });
   }
   let rz = 0;
+  const printing = matchMedia("print");
   const ro = new ResizeObserver(() => {
+    if (printing.matches) return; // the printout's pages are counted before this could run: nothing may change height
     cancelAnimationFrame(rz);
     rz = requestAnimationFrame(() => {
+      if (printing.matches) return;
       geometry();
       if (calm || !visible) draw(0);
       if (chartData) chartRender();

@@ -9,8 +9,11 @@
   padding-top: var(--section-y);
   overflow: clip;
 }
+/* the running head in the page's top margin, just under the masthead, where every page of the issue has it; the
+   opener keeps all its space below it (as main > .section's do, 01-base.css) */
 .footer .runhead {
-  margin-bottom: clamp(56px, 7vw, 112px);
+  margin-top: min(0px, calc(var(--section-head) - var(--section-y)));
+  margin-bottom: calc(clamp(56px, 7vw, 112px) + max(0px, var(--section-y) - var(--section-head)));
 }
 
 /* the small heads of the colophon's parts: mono, tracked, above a hairline */
@@ -57,6 +60,17 @@
 }
 .footer__form[hidden] {
   display: none;
+}
+/* without scripts nothing can sign you up: the form goes, and a line says so, as the order slip's does (80-subscribe) */
+.no-js .footer__form {
+  display: none;
+}
+.footer__noscript {
+  max-width: 34em;
+  padding: 12px 0 12px 16px;
+  border-left: 2px solid var(--accent);
+  font: italic 400 17px/1.45 var(--serif);
+  color: var(--fg-soft);
 }
 .footer__row {
   display: flex;
@@ -272,19 +286,10 @@
   border-top: 0;
 }
 .footer__turn-tag {
-  display: flex;
-  gap: 10px;
   font: 500 11px/1.2 var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
-}
-.footer__turn-in:empty {
-  display: none;
-}
-.footer__turn-in::before {
-  content: "·";
-  margin-right: 10px;
 }
 .footer__turn-date {
   margin-top: 14px;
@@ -443,25 +448,17 @@
 }
 .footer__with-list li:not(:last-child)::after {
   content: " · ";
+  content: " · " / ""; /* the list is already a list: the dots are for the eye only */
   color: var(--fg-muted);
 }
 
-/* the colophon proper: each face named in itself, ending on the issue's end mark */
+/* the colophon proper: each face named in itself, ending on the issue's end mark (.end-mark, 01-base.css) */
 .footer__colo-text {
   font-family: var(--serif);
   font-size: clamp(18px, 1.35vw, 20px);
   line-height: 1.6;
   color: var(--fg-soft);
   hanging-punctuation: first;
-}
-.footer__colo-text::after {
-  content: "";
-  display: inline-block;
-  width: 0.46em;
-  height: 0.46em;
-  margin-left: 0.4em;
-  background: var(--accent);
-  vertical-align: 0.02em;
 }
 .footer__face {
   color: var(--fg);
@@ -503,6 +500,8 @@
 
 /* ── the bar above the name: the visitor's own time, and the way back ── */
 .footer__bar {
+  position: relative;
+  z-index: 3; /* above the name's tall line box, which reaches up into this row */
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -569,6 +568,8 @@
 
 /* ── the verge: the name, edge to edge, with the cover's sky in its letters, standing in grass ── */
 .footer__verge {
+  /* the container's right-hand edge, so the caption and the buttons line up with the page above on a wide screen */
+  --edge-r: max(var(--gutter), var(--safe-r) + 12px, (100% - var(--container)) / 2);
   position: relative;
   margin-top: clamp(28px, 4vw, 64px);
   /* the ground the name stands in, and the screen's own bottom edge under it */
@@ -587,6 +588,7 @@
   letter-spacing: -0.025em;
   white-space: nowrap;
   user-select: none;
+  pointer-events: none; /* a picture of a word: clicks go through it to the links above and the grass */
   color: var(--on-field-muted);
 }
 /* the sky: the cover's own clouds, their broad light divided out so they can drift (footer-sky.jpg), laid over that
@@ -608,7 +610,7 @@
 .footer__cap {
   position: absolute;
   top: calc(var(--mark-fs) * 0.085); /* level with the top of the F */
-  right: max(var(--gutter), var(--safe-r) + 12px);
+  right: var(--edge-r);
   z-index: 2;
   max-width: 30em;
   font: 500 10.5px/1.45 var(--mono);
@@ -649,7 +651,7 @@
 }
 .footer__acts {
   position: absolute;
-  right: max(var(--gutter), var(--safe-r) + 12px);
+  right: var(--edge-r);
   bottom: calc(var(--safe-b) + clamp(14px, 2vw, 28px));
   z-index: 2;
   display: flex;
@@ -680,6 +682,18 @@
 .footer__act.is-blowing {
   background: rgb(244 242 236 / 0.94);
   color: var(--field);
+}
+/* without scripts the verge is a still: blades leaning the way the wind goes, the ground dark under them */
+.no-js .footer__verge::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: calc(var(--verge-h) + var(--safe-b));
+  background:
+    url("../assets/img/footer-grass.svg") 0 0 / calc(var(--verge-h) * 3.6) var(--verge-h) repeat-x,
+    linear-gradient(rgb(11 13 12), rgb(11 13 12)) 0 100% / 100% var(--safe-b) no-repeat;
+  pointer-events: none;
 }
 /* no grass to move without scripts; under reduced motion the gust has nothing to show */
 .no-js .footer__acts,
@@ -781,5 +795,48 @@
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--line-strong);
     text-decoration: none;
+  }
+}
+
+/* ── print: the inside back cover on paper. The name set edge to edge of the paper, in ink (the sky in its letters
+   is a background, which a printer may leave out), sized from the ratio js/footer.js measured on screen, against the
+   width of the printed page (container units), so it fits without waiting for a script (the fallback is the ratio
+   of Bodoni Moda's italic, without scripts). No grass, no form, nothing to press or follow. ── */
+@media print {
+  .footer__verge {
+    container-type: inline-size;
+    margin-top: 12mm;
+    padding-bottom: 0;
+    break-inside: avoid;
+  }
+  .footer__mark {
+    margin-left: calc(1.2cqw + var(--mark-l, 0.05) * 1em) !important;
+    font-size: calc(var(--mark-k, 0.2555) * 97.6cqw) !important;
+    line-height: 1.05; /* the whole of its italic inside its line: an overhang past the last line begins a blank page */
+    padding: 0;
+    background: none !important;
+    -webkit-text-fill-color: currentColor !important;
+    color: var(--ink) !important;
+  }
+  /* one block under another, none split across two pages (a grid that breaks round a kept-whole item leaves Chrome
+     a blank page at the end) */
+  .footer__info {
+    display: block;
+  }
+  .footer__block {
+    break-inside: avoid;
+  }
+  .footer__block + .footer__block {
+    margin-top: 10mm;
+  }
+  .footer__post,
+  .footer__cap,
+  .footer__acts,
+  .footer__links,
+  .no-js .footer__verge::after {
+    display: none !important;
+  }
+  .footer__bar {
+    margin-top: 10mm;
   }
 }

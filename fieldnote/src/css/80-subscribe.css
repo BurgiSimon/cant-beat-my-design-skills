@@ -1,5 +1,6 @@
 /* ── Subscribe (p. 176): the last page. The issue in the hand (CSS 3D), four ways to have it posted, the shelf of
-   back issues (every cover drawn in CSS but this one), and an order slip. Paper stock. ── */
+   back issues (every cover drawn in CSS but this one), and an order slip. Paper stock, laid over the dark page
+   before it with the sheet's deckled edge (.sheet-edge, 01-base.css); it ends on the issue's end mark. ── */
 
 .subscribe {
   --bw: clamp(236px, 27vw, 392px); /* the issue: 240 mm wide … */
@@ -260,6 +261,18 @@
   max-width: none;
   object-fit: cover;
   object-position: 50% 42%;
+  transition: opacity 0.6s var(--ease-out);
+}
+/* still on its way (js/subscribe.js): the colours below stand in for it, and it settles in over them */
+.subscribe__cv-photo.is-waiting {
+  opacity: 0;
+}
+.subscribe__cv--weather {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 34cqw 34cqw,
+    radial-gradient(60% 18% at 22% 54%, rgb(226 160 92 / 0.7), transparent 70%),
+    linear-gradient(180deg, #4f5965 0%, #6f7378 32%, #9c8f7e 49%, #c59a62 53.5%, #6e6a3a 56%, #4b4c27 70%, #2f3219 100%);
+  background-blend-mode: overlay, normal, normal;
 }
 /* the steel word in the meadow: Bodoni 600 (the cover's own cut), back-lit, a lit edge on the sun's side */
 .subscribe__cv-steel {
@@ -523,14 +536,25 @@
   margin: 22px auto 0;
   padding-top: 14px;
   border-top: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--fg-muted);
 }
+/* Fig. 1 taped to the page at the figure's corner, as every figure in the issue is, with the side it shows */
+.subscribe__tapes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  pointer-events: none;
+}
 .subscribe__fig {
   flex: none;
-  font: 500 11px/1.9 var(--mono);
-  letter-spacing: 0.1em;
+  font: 500 10.5px/1.9 var(--mono);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--fg);
 }
@@ -1067,19 +1091,14 @@
   color: var(--fg-soft);
 }
 .subscribe__fin {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
   font: 500 11px/1 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--fg-muted);
 }
-/* the end mark: a small square of rust, the way every piece in the issue ends */
-.subscribe__endmark {
-  width: 9px;
-  height: 9px;
-  background: var(--rust);
+/* the issue's end mark (01-base.css), the way every piece in it ends; on a line of capitals it stands as tall as they do */
+.subscribe__fin .end-mark {
+  font-size: 1.6em;
 }
 .subscribe__keys {
   margin-top: 4px;
@@ -1097,68 +1116,180 @@
   }
 }
 
-/* ── the covers of the back issues, each drawn in CSS: how its word was made ── */
-.subscribe__cv-bg {
+/* ── the covers of the back issues: each word built at full size and photographed where it belongs, drawn in CSS.
+   One light for all of them (low and warm from the left, as on the cover): the stuff of each is a lit texture (an SVG
+   turbulence under a distant light), the word is lit or pressed by an SVG filter (#subscribe-raised / #subscribe-pressed
+   in the section's defs), and every cover goes through one grade: warm, a little faded, with the film's grain. ── */
+.subscribe__cv-bg,
+.subscribe__cv-bg::before,
+.subscribe__cv-bg::after {
   position: absolute;
   inset: 0;
 }
+.subscribe__cv-bg::before,
+.subscribe__cv-bg::after {
+  content: "";
+}
+.subscribe__cv:not(.subscribe__cv--weather) {
+  filter: saturate(0.8) sepia(0.1) contrast(0.95);
+}
+/* the grade: grain, the warm light falling in from the left, and the far side a little darker */
+.subscribe__cv:not(.subscribe__cv--weather)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='1' seed='3' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='50'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.9' intercept='-0.189'/%3E%3CfeFuncG type='linear' slope='0.9' intercept='-0.189'/%3E%3CfeFuncB type='linear' slope='0.9' intercept='-0.189'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 34cqw 34cqw,
+    radial-gradient(120% 70% at -8% 72%, rgb(255 206 140 / 0.55), transparent 70%),
+    linear-gradient(90deg, transparent 45%, rgb(30 20 10 / 0.38)),
+    radial-gradient(140% 100% at 35% 55%, transparent 55%, rgb(20 14 8 / 0.5));
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
 .subscribe__cv:not(.subscribe__cv--weather) .subscribe__cv-mast {
   font-size: 10.5cqw;
+  z-index: 2;
 }
-/* 1 · Tide: pressed into wet sand at low water */
+.subscribe__cv:not(.subscribe__cv--weather) .subscribe__cv-meta {
+  z-index: 2;
+  color: rgb(244 240 230 / 0.92);
+}
+.subscribe__cv:not(.subscribe__cv--weather) .subscribe__cv-meta::before {
+  content: "";
+  position: absolute;
+  inset: auto -6cqw -5cqw;
+  z-index: -1;
+  height: 24cqw;
+  background: linear-gradient(0deg, rgb(11 13 12 / 0.42), rgb(11 13 12 / 0));
+}
+.subscribe__cv.subscribe__cv--salt .subscribe__cv-meta {
+  color: #4f4d46;
+}
+.subscribe__cv.subscribe__cv--salt .subscribe__cv-meta::before {
+  display: none;
+}
+/* a word that lies on the ground, seen from a person's height */
+.subscribe__cv--tide .subscribe__cv-word,
+.subscribe__cv--dusk .subscribe__cv-word,
+.subscribe__cv--salt .subscribe__cv-word,
+.subscribe__cv--fern .subscribe__cv-word,
+.subscribe__cv--drift .subscribe__cv-word {
+  transform: perspective(70cqw) rotateX(52deg);
+  transform-origin: 50% 60%;
+}
+/* the textured words: their stuff shows through the letters */
+.subscribe__cv:not(.subscribe__cv--weather) .subscribe__cv-word {
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding: 0.06em 0;
+}
+
+/* 1 · Tide: pressed into wet sand at low water, the sea coming back at the top */
+.subscribe__cv--tide {
+  color: #f1ece2;
+}
 .subscribe__cv--tide .subscribe__cv-bg {
   background:
-    repeating-linear-gradient(174deg, transparent 0 3.4cqw, rgb(255 250 235 / 0.08) 3.4cqw 3.8cqw, rgb(78 60 38 / 0.07) 3.8cqw 4.4cqw),
-    radial-gradient(120% 40% at 50% 31%, rgb(230 232 226 / 0.5), transparent 60%),
-    linear-gradient(180deg, #7d8987 0%, #9ba4a1 27%, #dcd8cc 29.5%, #bba887 32%, #a99168 60%, #95794f 100%);
+    linear-gradient(180deg, transparent 27.4%, rgb(236 232 220 / 0.85) 27.8%, rgb(236 232 220 / 0) 29.5%),
+    linear-gradient(180deg, #8d9491 0%, #a4a9a4 16%, #6c7773 16.4%, #7d8884 26%, #b3ab96 28%, #a99470 40%, #9b8360 100%);
+}
+.subscribe__cv--tide .subscribe__cv-bg::before {
+  top: 28%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.005 0.06' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='3' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.55' intercept='0.192'/%3E%3CfeFuncG type='linear' slope='0.55' intercept='0.192'/%3E%3CfeFuncB type='linear' slope='0.55' intercept='0.192'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 70cqw 50cqw;
+  mix-blend-mode: overlay;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%);
+  mask-image: linear-gradient(180deg, transparent, #000 18%);
+}
+/* the wet: the sky, faintly, in the sand by the water */
+.subscribe__cv--tide .subscribe__cv-bg::after {
+  top: 28%;
+  bottom: 50%;
+  background: linear-gradient(180deg, rgb(200 206 202 / 0.45), transparent);
 }
 .subscribe__cv--tide .subscribe__cv-word {
-  top: 63%;
-  color: #8b7350;
-  text-shadow: 0 0.018em 0 rgb(255 245 225 / 0.42), 0 -0.016em 0 rgb(66 46 24 / 0.5);
+  top: 64%;
+  --cv-size: 31cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.35' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.6' intercept='0.164'/%3E%3CfeFuncG type='linear' slope='0.6' intercept='0.164'/%3E%3CfeFuncB type='linear' slope='0.6' intercept='0.164'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 30cqw 30cqw, #7e6848;
+  background-blend-mode: overlay;
+  filter: url(#subscribe-pressed);
 }
-.subscribe__cv--tide .subscribe__cv-meta {
-  color: #2f2616;
-}
-/* 2 · Frost: cut from the ice of a frozen tarn */
+/* 2 · Frost: cut from the ice of a frozen tarn, standing on it */
 .subscribe__cv--frost {
-  color: #22404d;
+  color: #223640;
 }
 .subscribe__cv--frost .subscribe__cv-bg {
   background:
-    linear-gradient(115deg, transparent 0 46%, rgb(255 255 255 / 0.5) 46.3%, transparent 46.8%),
-    linear-gradient(62deg, transparent 0 63%, rgb(255 255 255 / 0.45) 63.2%, transparent 63.6%),
-    linear-gradient(150deg, transparent 0 28%, rgb(255 255 255 / 0.4) 28.2%, transparent 28.6%),
-    radial-gradient(120% 80% at 30% 20%, #f2f7f8, transparent 60%),
-    linear-gradient(170deg, #e6eff2, #c4d8e0 55%, #a3c0cb);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.02' numOctaves='4' seed='2' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.2' intercept='-0.171'/%3E%3CfeFuncG type='linear' slope='1.2' intercept='-0.171'/%3E%3CfeFuncB type='linear' slope='1.2' intercept='-0.171'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 90cqw 90cqw,
+    linear-gradient(180deg, #c8cfcf 0%, #b7c0c0 34%, #5b625b 35%, #6c716a 39%, #b4c1c3 39.6%, #9fb0b4 62%, #879aa0 100%);
+  background-blend-mode: soft-light, normal;
+}
+.subscribe__cv--frost .subscribe__cv-bg::before {
+  top: 39.6%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.012 0.018' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -22 0 0 0 1.25'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 80cqw 80cqw;
+  opacity: 0.55;
 }
 .subscribe__cv--frost .subscribe__cv-word {
-  color: rgb(255 255 255 / 0.9);
-  text-shadow: 0 0 0.03em rgb(120 160 176 / 0.9), 0.02em 0.03em 0.05em rgb(60 100 118 / 0.35);
+  top: 51%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.02' numOctaves='4' seed='2' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.2' intercept='-0.171'/%3E%3CfeFuncG type='linear' slope='1.2' intercept='-0.171'/%3E%3CfeFuncB type='linear' slope='1.2' intercept='-0.171'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 40cqw 40cqw, linear-gradient(180deg, #e3ecec, #c4d5d9 60%, #a9c0c6);
+  background-blend-mode: overlay;
+  filter: url(#subscribe-raised);
 }
-/* 3 · Bloom: planted in tulips, a field of them, from the air */
+.subscribe__cv--frost .subscribe__cv-mast {
+  color: #1f3039;
+}
+/* 3 · Bloom: planted in tulips, from the air: the word is a block of white ones in a field of red */
+.subscribe__cv--bloom .subscribe__cv-bg,
+.subscribe__cv--bloom .subscribe__cv-word {
+  --rows: repeating-linear-gradient(98deg, var(--t) 0 2.3cqw, #4a5132 2.3cqw 3.1cqw);
+}
 .subscribe__cv--bloom .subscribe__cv-bg {
-  background:
-    repeating-linear-gradient(97deg, transparent 0 1.5cqw, rgb(46 70 30 / 0.55) 1.5cqw 2cqw),
-    linear-gradient(97deg, #c3302a 0 31%, #d9607a 31% 47%, #c3302a 47% 71%, #e2803a 71% 84%, #c3302a 84%);
+  --t: #9b4a3f;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5 0.16' numOctaves='1' seed='6' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncG type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncB type='linear' slope='0.7' intercept='0.109'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 26cqw 26cqw, var(--rows);
+  background-blend-mode: overlay, normal;
+}
+/* a band of pink ones, further down the field */
+.subscribe__cv--bloom .subscribe__cv-bg::before {
+  --t: #a87473;
+  left: 64%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5 0.16' numOctaves='1' seed='6' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncG type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncB type='linear' slope='0.7' intercept='0.109'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 26cqw 26cqw, repeating-linear-gradient(98deg, var(--t) 0 2.3cqw, #4a5132 2.3cqw 3.1cqw);
+  background-blend-mode: overlay, normal;
+  -webkit-mask-image: linear-gradient(98deg, transparent 18%, #000 18.2%, #000 40%, transparent 40.2%);
+  mask-image: linear-gradient(98deg, transparent 18%, #000 18.2%, #000 40%, transparent 40.2%);
 }
 .subscribe__cv--bloom .subscribe__cv-word {
-  color: #f3d36f;
-  text-shadow: 0 0.02em 0.05em rgb(70 20 12 / 0.45);
+  --t: #dcd3c1;
+  inset: 0;
+  translate: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  --cv-size: 30cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5 0.16' numOctaves='1' seed='6' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncG type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncB type='linear' slope='0.7' intercept='0.109'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 26cqw 26cqw, var(--rows);
+  background-blend-mode: overlay, normal;
+  filter: url(#subscribe-raised);
 }
-/* 4 · Dusk: lanterns along a barley field */
+/* 4 · Dusk: lanterns lit along a barley field at dusk: the word is their points of light */
 .subscribe__cv--dusk .subscribe__cv-bg {
-  background:
-    radial-gradient(4cqw 1.2cqw at 20% 70.5%, rgb(255 214 140 / 0.9), transparent),
-    radial-gradient(4cqw 1.2cqw at 42% 70.5%, rgb(255 214 140 / 0.8), transparent),
-    radial-gradient(4cqw 1.2cqw at 64% 70.5%, rgb(255 214 140 / 0.85), transparent),
-    radial-gradient(4cqw 1.2cqw at 84% 70.5%, rgb(255 214 140 / 0.75), transparent),
-    linear-gradient(180deg, #2f2a55 0%, #574274 38%, #9a6a77 62%, #d7a35a 70%, #c49a49 72%, #8e6b2f 100%);
+  background: linear-gradient(180deg, #3c4253 0%, #5c5a66 30%, #8e7a72 48%, #b4936c 54.5%, #2a2b22 55%, #23251c 58%, #2f2d1f 100%);
+}
+.subscribe__cv--dusk .subscribe__cv-bg::before {
+  top: 57%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01 0.22' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.5' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.8' intercept='0.053'/%3E%3CfeFuncG type='linear' slope='0.8' intercept='0.053'/%3E%3CfeFuncB type='linear' slope='0.8' intercept='0.053'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 60cqw 30cqw, linear-gradient(180deg, rgb(150 120 70 / 0.25), transparent 60%);
+  mix-blend-mode: overlay;
 }
 .subscribe__cv--dusk .subscribe__cv-word {
-  top: 46%;
-  color: #ffdc94;
-  text-shadow: 0 0 0.05em rgb(255 190 90 / 0.9), 0 0 0.22em rgb(255 150 60 / 0.55);
+  top: 70%;
+  --cv-size: 31cqw;
+  background:
+    radial-gradient(circle, #ffe7b8 0 16%, rgb(255 196 112 / 0.55) 30%, transparent 52%) 0 0 / 2.4cqw 2.4cqw,
+    rgb(150 104 56 / 0.28);
+  transform-origin: 50% 40%;
+}
+.subscribe__cv--dusk .subscribe__cv-mast {
+  color: rgb(244 238 226 / 0.9);
 }
 /* 5 · Fog: clipped into a yew hedge, on a morning of fog */
 .subscribe__cv--fog {
@@ -1166,124 +1297,183 @@
 }
 .subscribe__cv--fog .subscribe__cv-bg {
   background:
-    linear-gradient(180deg, rgb(236 236 232 / 0.85), rgb(220 221 216 / 0.2) 50%, rgb(230 230 226 / 0.7)),
-    linear-gradient(180deg, #cfd1cc, #b8bbb5 70%, #a6aaa3);
+    linear-gradient(180deg, #d0d1cb 0%, #c3c6bf 58%, #9da496 66%, #8e978a 100%);
+}
+.subscribe__cv--fog .subscribe__cv-bg::before {
+  top: 64%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.02 0.3' numOctaves='3' seed='51' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.6' intercept='0.164'/%3E%3CfeFuncG type='linear' slope='0.6' intercept='0.164'/%3E%3CfeFuncB type='linear' slope='0.6' intercept='0.164'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 50cqw 30cqw;
+  mix-blend-mode: overlay;
+  opacity: 0.6;
 }
 .subscribe__cv--fog .subscribe__cv-word {
-  --cv-size: 31cqw;
-  color: rgb(56 72 56 / 0.62);
-  filter: blur(0.5cqw);
+  top: 50%;
+  --cv-size: 33cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.09' numOctaves='4' seed='12' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1' intercept='-0.059'/%3E%3CfeFuncG type='linear' slope='1' intercept='-0.059'/%3E%3CfeFuncB type='linear' slope='1' intercept='-0.059'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 34cqw 34cqw, #2d3a2a;
+  background-blend-mode: overlay;
+  /* lit and shaded, then the fog between it and the lens */
+  filter: url(#subscribe-raised) contrast(0.52) brightness(1.62) blur(0.18cqw);
 }
-/* 6 · Ember: forged at a smithy, still glowing */
+/* 6 · Ember: forged at a smithy and photographed still hot: dull red iron under its own dark scale */
 .subscribe__cv--ember .subscribe__cv-bg {
   background:
-    radial-gradient(0.8cqw 0.8cqw at 72% 30%, #ffb45c, transparent),
-    radial-gradient(0.6cqw 0.6cqw at 30% 34%, #ff9a3c, transparent),
-    radial-gradient(0.5cqw 0.5cqw at 60% 22%, #ffc078, transparent),
-    radial-gradient(70% 40% at 50% 54%, rgb(255 98 20 / 0.22), transparent 70%),
-    #0d0a08;
+    radial-gradient(90% 50% at 0% 85%, rgb(120 70 40 / 0.35), transparent 70%),
+    linear-gradient(180deg, #16120f 0%, #1c1713 60%, #2a221b 61%, #1f1a15 100%);
+}
+.subscribe__cv--ember .subscribe__cv-bg::before {
+  top: 61%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.03' numOctaves='5' seed='31' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.75' intercept='0.081'/%3E%3CfeFuncG type='linear' slope='0.75' intercept='0.081'/%3E%3CfeFuncB type='linear' slope='0.75' intercept='0.081'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 50cqw 50cqw;
+  mix-blend-mode: overlay;
+  opacity: 0.5;
 }
 .subscribe__cv--ember .subscribe__cv-word {
-  color: #ff8a2a;
-  text-shadow: 0 0 0.03em #ffd08a, 0 0 0.12em rgb(255 96 10 / 0.8), 0 0 0.4em rgb(255 70 0 / 0.4);
+  top: 52%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.05' numOctaves='4' seed='21' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.05 0 0 0 0 0.04 7 0 0 0 -3.15'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 46cqw 46cqw, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.05' numOctaves='4' seed='14' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncG type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncB type='linear' slope='0.7' intercept='0.109'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 30cqw 30cqw, linear-gradient(180deg, #973f1f, #b24f25 55%, #86351b);
+  background-blend-mode: normal, overlay, normal;
+  filter: url(#subscribe-raised);
 }
-.subscribe__cv--ember .subscribe__cv-mast,
-.subscribe__cv--ember .subscribe__cv-meta {
-  color: rgb(244 242 236 / 0.82);
+.subscribe__cv--ember .subscribe__cv-mast {
+  color: rgb(244 242 236 / 0.86);
 }
-/* 7 · Moss: grown in moss on a dry-stone wall */
+/* 7 · Moss: grown in moss on a dry-stone wall, over a year */
+.subscribe__cv--moss {
+  color: #f1eee6;
+}
 .subscribe__cv--moss .subscribe__cv-bg {
-  /* two noises: cushions of moss, and the dark seams between the stones of the wall */
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 300' preserveAspectRatio='none'%3E%3Cfilter id='m' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.06' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .54 0 0 0 0 .2 1.9 0 0 0 -.86'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .05' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .09 0 0 0 0 .04 0 -9 0 0 4.7'/%3E%3C/filter%3E%3Crect width='240' height='300' filter='url(%23s)' opacity='.55'/%3E%3Crect width='240' height='300' filter='url(%23m)' opacity='.7'/%3E%3C/svg%3E") 0 0 / 100% 100%,
-    radial-gradient(ellipse 70% 50% at 50% 48%, rgb(132 170 66 / 0.28), transparent 70%),
-    linear-gradient(180deg, #2c4521, #1b3016);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.03' numOctaves='5' seed='31' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.75' intercept='0.081'/%3E%3CfeFuncG type='linear' slope='0.75' intercept='0.081'/%3E%3CfeFuncB type='linear' slope='0.75' intercept='0.081'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 50cqw 50cqw, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='160'%3E%3Crect width='200' height='160' fill='%2334312b'/%3E%3Cpolygon points='-27 3 -2 3 16 3 17 5 16 7 15 9 -12 9 -26 9 -27 7 -28 5' fill='%23625e56'/%3E%3Cpolygon points='174 3 202 2 216 3 217 5 216 8 216 9 193 9 174 9 173 7 172 5' fill='%23625e56'/%3E%3Cpolygon points='22 3 35 2 40 3 42 4 41 8 40 11 29 11 22 11 22 9 21 4' fill='%2379746a'/%3E%3Cpolygon points='48 4 71 4 89 4 91 5 89 8 90 10 72 10 47 10 46 9 45 5' fill='%23807b70'/%3E%3Cpolygon points='95 2 115 0 150 2 153 3 151 8 151 9 126 8 96 9 96 6 94 4' fill='%23746e62'/%3E%3Cpolygon points='157 2 175 2 218 2 220 5 219 9 218 12 198 12 158 12 158 11 156 4' fill='%23625e56'/%3E%3Cpolygon points='-43 2 -2 2 16 2 20 3 18 11 16 12 -10 13 -42 12 -44 11 -44 4' fill='%23625e56'/%3E%3Cpolygon points='2 16 38 15 50 16 56 23 56 29 49 36 39 38 6 36 1 33 0 22' fill='%23625e56'/%3E%3Cpolygon points='207 16 226 15 252 16 256 23 255 33 251 36 233 36 206 36 201 34 200 20' fill='%23625e56'/%3E%3Cpolygon points='63 20 98 19 123 20 128 25 126 32 123 39 86 39 63 39 62 34 60 25' fill='%23746e62'/%3E%3Cpolygon points='135 16 154 15 169 16 175 19 175 30 171 36 146 37 138 36 133 29 131 21' fill='%23625e56'/%3E%3Cpolygon points='186 18 200 17 243 18 245 21 245 36 240 38 224 37 182 38 180 32 179 21' fill='%236f6b62'/%3E%3Cpolygon points='-17 18 25 18 39 18 45 25 44 34 43 38 5 39 -14 38 -20 31 -21 23' fill='%236f6b62'/%3E%3Cpolygon points='1 43 12 42 21 43 26 44 25 55 25 57 6 57 -2 57 -3 52 -3 47' fill='%23807b70'/%3E%3Cpolygon points='201 43 211 43 221 43 226 47 225 54 223 57 210 57 200 57 198 53 197 47' fill='%23807b70'/%3E%3Cpolygon points='32 48 54 48 76 48 79 49 79 55 76 57 59 57 33 57 32 55 30 49' fill='%23625e56'/%3E%3Cpolygon points='86 46 113 46 138 46 141 48 139 54 138 55 111 55 85 55 85 54 84 49' fill='%236f6b62'/%3E%3Cpolygon points='147 44 185 42 203 44 204 45 204 50 201 53 167 53 149 53 147 52 145 45' fill='%2367635b'/%3E%3Cpolygon points='-52 44 -37 44 2 44 4 46 4 51 1 53 -15 53 -52 53 -53 50 -55 46' fill='%2367635b'/%3E%3Cpolygon points='-20 62 -13 62 -2 62 1 66 1 69 0 73 -9 74 -18 73 -21 70 -22 63' fill='%236f6b62'/%3E%3Cpolygon points='182 62 190 62 199 62 201 66 199 70 197 73 193 73 182 73 178 72 178 66' fill='%236f6b62'/%3E%3Cpolygon points='9 62 50 61 70 62 71 63 71 71 70 75 33 75 6 75 5 73 5 63' fill='%236f6b62'/%3E%3Cpolygon points='78 63 97 63 121 63 124 66 122 69 122 72 106 71 76 72 77 70 75 65' fill='%2367635b'/%3E%3Cpolygon points='130 61 148 60 172 61 174 64 173 72 173 74 157 75 129 74 130 71 128 63' fill='%2367635b'/%3E%3Cpolygon points='179 61 207 60 240 61 242 64 240 69 238 71 217 71 179 71 177 69 177 65' fill='%23625e56'/%3E%3Cpolygon points='-20 61 14 61 38 61 42 64 40 68 38 71 14 70 -20 71 -22 68 -23 63' fill='%23625e56'/%3E%3Cpolygon points='-30 81 -12 80 18 81 19 85 18 93 14 97 1 98 -30 97 -31 94 -32 84' fill='%23625e56'/%3E%3Cpolygon points='172 81 199 81 216 81 219 85 219 93 214 97 189 97 172 97 169 92 168 85' fill='%23625e56'/%3E%3Cpolygon points='25 80 36 79 54 80 57 84 55 92 54 97 38 97 25 97 23 95 23 84' fill='%23807b70'/%3E%3Cpolygon points='63 79 84 78 95 79 98 81 97 93 95 97 81 97 66 97 63 93 61 85' fill='%236f6b62'/%3E%3Cpolygon points='106 81 138 81 148 81 154 83 154 95 148 98 136 98 106 98 102 94 102 86' fill='%236f6b62'/%3E%3Cpolygon points='161 81 166 81 181 81 185 85 184 93 184 98 174 99 164 98 159 94 158 83' fill='%23625e56'/%3E%3Cpolygon points='195 78 223 77 233 78 239 85 238 93 236 98 209 98 193 98 189 93 189 84' fill='%23807b70'/%3E%3Cpolygon points='-4 78 6 77 34 78 39 82 38 95 37 98 11 98 -5 98 -10 93 -11 82' fill='%23807b70'/%3E%3Cpolygon points='-19 106 6 106 39 106 40 108 40 115 39 119 2 120 -21 119 -23 117 -23 110' fill='%23746e62'/%3E%3Cpolygon points='179 106 212 106 239 106 240 110 238 115 235 119 198 119 178 119 179 116 177 108' fill='%23746e62'/%3E%3Cpolygon points='46 102 68 103 87 102 88 104 87 111 84 115 68 114 49 115 46 112 44 106' fill='%23746e62'/%3E%3Cpolygon points='95 103 105 104 115 103 119 107 117 117 117 119 102 120 95 119 94 115 92 105' fill='%23746e62'/%3E%3Cpolygon points='125 104 138 102 161 104 165 107 165 114 163 119 150 120 127 119 123 115 121 109' fill='%23807b70'/%3E%3Cpolygon points='170 102 178 102 198 102 200 104 199 114 197 119 181 120 173 119 169 113 168 104' fill='%23625e56'/%3E%3Cpolygon points='-29 102 -15 101 -4 102 0 105 -1 113 -6 119 -17 119 -26 119 -31 113 -32 104' fill='%23625e56'/%3E%3Cpolygon points='-35 126 -5 125 24 126 28 129 26 135 27 138 -10 139 -34 138 -36 135 -36 130' fill='%23625e56'/%3E%3Cpolygon points='165 126 207 126 225 126 228 130 226 133 227 138 202 138 167 138 164 135 164 127' fill='%23625e56'/%3E%3Cpolygon points='34 123 47 123 61 123 65 124 64 133 62 136 43 136 34 136 32 134 31 127' fill='%2367635b'/%3E%3Cpolygon points='72 124 85 123 93 124 96 126 95 134 95 135 80 136 72 135 69 131 69 125' fill='%23746e62'/%3E%3Cpolygon points='104 125 108 124 122 125 123 127 123 135 122 136 109 137 105 136 101 134 100 128' fill='%23625e56'/%3E%3Cpolygon points='131 127 136 126 149 127 152 128 152 135 148 138 141 138 131 138 129 135 128 127' fill='%23746e62'/%3E%3Cpolygon points='158 126 177 126 188 126 191 127 190 136 188 137 173 137 157 137 157 136 156 129' fill='%23746e62'/%3E%3Cpolygon points='199 125 208 126 214 125 218 128 216 135 216 137 202 136 197 137 195 134 195 129' fill='%236f6b62'/%3E%3Cpolygon points='-3 125 2 124 15 125 18 130 16 133 14 137 9 138 -2 137 -4 135 -5 128' fill='%236f6b62'/%3E%3Cpolygon points='-17 144 9 142 23 144 25 148 23 155 24 157 -2 156 -16 157 -18 154 -19 147' fill='%23807b70'/%3E%3Cpolygon points='186 144 195 144 220 144 225 147 224 155 221 157 196 157 185 157 181 154 181 149' fill='%23807b70'/%3E%3Cpolygon points='33 142 39 141 44 142 48 144 47 153 43 155 41 157 33 155 28 153 28 145' fill='%23746e62'/%3E%3Cpolygon points='56 142 80 142 95 142 97 144 96 156 91 157 78 158 57 157 52 153 52 148' fill='%236f6b62'/%3E%3Cpolygon points='105 144 108 143 121 144 126 149 124 156 123 157 112 158 104 157 101 156 100 146' fill='%2367635b'/%3E%3Cpolygon points='133 146 153 145 165 146 168 149 167 155 165 158 152 158 131 158 131 154 129 148' fill='%23746e62'/%3E%3Cpolygon points='178 143 194 143 207 143 209 147 207 156 205 157 189 156 174 157 173 154 173 148' fill='%236f6b62'/%3E%3Cpolygon points='-23 143 -7 141 6 143 9 145 7 155 7 157 -7 157 -22 157 -27 155 -27 147' fill='%236f6b62'/%3E%3C/svg%3E") 0 0 / 56cqw 45cqw;
+  background-blend-mode: overlay, normal;
+}
+.subscribe__cv--moss .subscribe__cv-bg::before {
+  background: linear-gradient(180deg, rgb(20 18 14 / 0.25), transparent 30%, transparent 70%, rgb(20 18 14 / 0.3));
 }
 .subscribe__cv--moss .subscribe__cv-word {
-  color: #b4d066;
-  text-shadow: 0 0 0.03em rgb(180 208 102 / 0.6), 0.012em 0.024em 0 #14240e, 0 0 0.3em rgb(12 24 8 / 0.55);
+  --cv-size: 30cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.08' numOctaves='5' seed='41' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.1' intercept='-0.115'/%3E%3CfeFuncG type='linear' slope='1.1' intercept='-0.115'/%3E%3CfeFuncB type='linear' slope='1.1' intercept='-0.115'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 30cqw 30cqw, #9aab4c;
+  background-blend-mode: overlay;
+  filter: url(#subscribe-raised);
 }
-/* 8 · Salt: raked into a salt pan, white on white */
+/* 8 · Salt: raked into a salt pan: the pan raked one way, the word the other */
 .subscribe__cv--salt {
-  color: #6e6d66;
+  color: #5c5a52;
 }
 .subscribe__cv--salt .subscribe__cv-bg {
   background:
-    repeating-linear-gradient(0deg, transparent 0 2.2cqw, rgb(150 146 132 / 0.13) 2.2cqw 2.5cqw),
-    linear-gradient(180deg, #f7f6f2, #ecebe5);
+    repeating-linear-gradient(180deg, transparent 0 1.6cqw, rgb(120 112 96 / 0.2) 1.6cqw 1.9cqw, rgb(255 255 255 / 0.55) 1.9cqw 2.2cqw) 0 100% / 100% 76% no-repeat,
+    linear-gradient(180deg, #d3d4cf 0%, #c6c8c2 22%, #8f8e83 22.4%, #b5b2a6 23.4%, #e3ded2 24%, #ebe7dc 60%, #e2ddd0 100%);
+}
+.subscribe__cv--salt .subscribe__cv-bg::before {
+  top: 24%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.04' numOctaves='4' seed='101' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.5' intercept='0.220'/%3E%3CfeFuncG type='linear' slope='0.5' intercept='0.220'/%3E%3CfeFuncB type='linear' slope='0.5' intercept='0.220'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 40cqw 40cqw;
+  mix-blend-mode: overlay;
+  opacity: 0.8;
 }
 .subscribe__cv--salt .subscribe__cv-word {
-  color: #fdfdfb;
-  text-shadow: 0 0.015em 0 rgb(120 116 104 / 0.35), 0 -0.012em 0 #fff, 0.02em 0.04em 0.06em rgb(120 116 104 / 0.22);
+  top: 62%;
+  --cv-size: 32cqw;
+  background: repeating-linear-gradient(90deg, #8f8676 0 0.35cqw, #c9c2b2 0.35cqw 0.8cqw, #fbf9f3 0.8cqw 1.25cqw);
+  filter: url(#subscribe-pressed);
 }
-/* 9 · Night: painted in light over a sleeping valley */
+/* 9 · Night: painted in light over a sleeping valley: a long exposure, the word in thin trails */
 .subscribe__cv--night .subscribe__cv-bg {
   background:
-    radial-gradient(0.45cqw 0.45cqw at 14% 18%, #fff, transparent),
-    radial-gradient(0.35cqw 0.35cqw at 36% 12%, #fff, transparent),
-    radial-gradient(0.5cqw 0.5cqw at 66% 20%, #fff, transparent),
-    radial-gradient(0.35cqw 0.35cqw at 84% 32%, #fff, transparent),
-    radial-gradient(0.3cqw 0.3cqw at 52% 30%, #fff, transparent),
-    radial-gradient(0.35cqw 0.35cqw at 22% 36%, #e9f0ff, transparent),
-    radial-gradient(0.6cqw 0.6cqw at 30% 80%, #ffd88f, transparent),
-    radial-gradient(0.5cqw 0.5cqw at 62% 84%, #ffd88f, transparent),
-    radial-gradient(0.45cqw 0.45cqw at 76% 78%, #ffd88f, transparent),
-    linear-gradient(180deg, #161a45 0%, #1f2457 60%, #0f1128 74%, #0b0c1c);
+    radial-gradient(0.4cqw 0.4cqw at 14% 16%, rgb(255 255 255 / 0.8), transparent),
+    radial-gradient(0.3cqw 0.3cqw at 36% 10%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(0.4cqw 0.4cqw at 66% 18%, rgb(255 255 255 / 0.75), transparent),
+    radial-gradient(0.3cqw 0.3cqw at 84% 28%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(0.3cqw 0.3cqw at 52% 27%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(0.5cqw 0.5cqw at 30% 81%, #e6c48a, transparent),
+    radial-gradient(0.4cqw 0.4cqw at 62% 85%, #e6c48a, transparent),
+    radial-gradient(0.4cqw 0.4cqw at 76% 79%, #e6c48a, transparent),
+    linear-gradient(180deg, #1b2030 0%, #2a3040 58%, #3b3f48 66%, #181b20 66.6%, #14171b 100%);
+}
+.subscribe__cv--night .subscribe__cv-bg::before {
+  top: 60%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01 0.05' numOctaves='3' seed='111' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='3' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.2' intercept='-0.171'/%3E%3CfeFuncG type='linear' slope='1.2' intercept='-0.171'/%3E%3CfeFuncB type='linear' slope='1.2' intercept='-0.171'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 100cqw 40cqw;
+  mix-blend-mode: soft-light;
+  -webkit-mask-image: linear-gradient(170deg, transparent 12%, #000 12.4%);
+  mask-image: linear-gradient(170deg, transparent 12%, #000 12.4%);
 }
 .subscribe__cv--night .subscribe__cv-word {
-  color: #f8eccd;
   font-style: italic;
-  text-shadow: 0 0 0.04em #fff3d6, 0 0 0.18em rgb(255 226 160 / 0.55);
+  font-weight: 400;
+  background: none;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.34cqw rgb(248 236 208 / 0.92);
 }
-/* 10 · Stone: built by a dry-stone waller */
+/* 10 · Stone: built by a dry-stone waller, out on the moor */
 .subscribe__cv--stone {
-  color: #34322b;
+  color: #2f2d26;
 }
 .subscribe__cv--stone .subscribe__cv-bg {
-  background:
-    repeating-linear-gradient(180deg, transparent 0 9cqw, rgb(70 66 56 / 0.2) 9cqw 9.4cqw),
-    linear-gradient(90deg, rgb(255 255 255 / 0.1), transparent 30%, rgb(0 0 0 / 0.05) 70%, transparent),
-    linear-gradient(180deg, #c3beb1, #aea89a);
+  background: linear-gradient(180deg, #c4c3ba 0%, #b3b3a9 50%, #433f2c 50.4%, #4d4b33 56%, #57543a 100%);
+}
+.subscribe__cv--stone .subscribe__cv-bg::before {
+  top: 50.4%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.02 0.3' numOctaves='3' seed='51' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.6' intercept='0.164'/%3E%3CfeFuncG type='linear' slope='0.6' intercept='0.164'/%3E%3CfeFuncB type='linear' slope='0.6' intercept='0.164'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 40cqw 26cqw;
+  mix-blend-mode: overlay;
 }
 .subscribe__cv--stone .subscribe__cv-word {
-  color: #5a554a;
-  text-shadow: 0 0.016em 0 rgb(255 255 255 / 0.35);
+  top: 55%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.03' numOctaves='5' seed='31' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.75' intercept='0.081'/%3E%3CfeFuncG type='linear' slope='0.75' intercept='0.081'/%3E%3CfeFuncB type='linear' slope='0.75' intercept='0.081'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 40cqw 40cqw, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='160'%3E%3Crect width='200' height='160' fill='%234a463d'/%3E%3Cpolygon points='-14 2 3 2 14 2 15 4 14 9 13 11 -1 11 -15 11 -15 11 -17 4' fill='%23b5b0a4'/%3E%3Cpolygon points='186 2 202 1 213 2 215 6 214 10 213 11 205 11 186 11 183 9 183 5' fill='%23b5b0a4'/%3E%3Cpolygon points='21 5 65 6 84 5 85 6 84 12 83 12 61 12 21 12 19 10 19 8' fill='%23b5b0a4'/%3E%3Cpolygon points='91 4 120 3 132 4 134 5 134 9 134 10 117 9 90 10 90 9 89 5' fill='%23aca79b'/%3E%3Cpolygon points='141 3 146 4 159 3 162 6 161 10 159 11 151 11 139 11 139 10 138 6' fill='%23b5b0a4'/%3E%3Cpolygon points='168 2 185 3 210 2 212 6 211 10 211 12 181 13 168 12 165 9 165 4' fill='%23bdb8ac'/%3E%3Cpolygon points='-32 2 -13 1 12 2 12 3 11 11 9 12 -15 13 -31 12 -34 9 -35 4' fill='%23bdb8ac'/%3E%3Cpolygon points='-21 17 -6 17 16 17 19 19 18 27 16 31 -2 31 -20 31 -24 30 -25 21' fill='%23b5b0a4'/%3E%3Cpolygon points='178 17 192 17 214 17 219 20 219 27 214 31 201 31 178 31 176 29 175 22' fill='%23b5b0a4'/%3E%3Cpolygon points='27 17 39 17 71 17 75 18 74 28 72 31 38 32 28 31 24 29 22 19' fill='%23cbc6ba'/%3E%3Cpolygon points='81 18 98 18 111 18 115 20 115 27 111 30 102 29 83 30 81 26 80 21' fill='%23cbc6ba'/%3E%3Cpolygon points='123 17 135 17 151 17 155 18 154 25 152 29 142 28 122 29 121 25 120 18' fill='%23c2bdb1'/%3E%3Cpolygon points='162 17 178 16 209 17 214 22 213 26 209 31 184 33 163 31 161 27 160 22' fill='%23bdb8ac'/%3E%3Cpolygon points='-39 17 -5 15 11 17 14 22 12 26 9 31 -24 30 -37 31 -40 28 -40 20' fill='%23bdb8ac'/%3E%3Cpolygon points='-18 36 10 36 21 36 24 38 24 43 23 47 2 47 -17 47 -17 44 -19 37' fill='%23b5b0a4'/%3E%3Cpolygon points='184 36 205 36 223 36 224 37 224 46 221 47 206 46 184 47 182 44 181 40' fill='%23b5b0a4'/%3E%3Cpolygon points='29 39 39 40 49 39 51 41 50 46 50 48 44 48 31 48 29 46 28 41' fill='%23aca79b'/%3E%3Cpolygon points='59 36 75 36 84 36 88 39 87 45 86 50 67 50 59 50 57 47 56 39' fill='%23b5b0a4'/%3E%3Cpolygon points='97 36 113 36 144 36 145 41 145 45 142 49 117 50 94 49 94 47 93 38' fill='%23aca79b'/%3E%3Cpolygon points='151 36 169 37 182 36 185 39 183 44 181 48 161 48 150 48 149 47 149 38' fill='%23cbc6ba'/%3E%3Cpolygon points='189 37 233 36 249 37 253 41 251 45 250 49 215 51 192 49 189 47 188 41' fill='%23aca79b'/%3E%3Cpolygon points='-10 37 19 38 49 37 53 41 51 48 49 49 9 49 -8 49 -10 45 -12 39' fill='%23aca79b'/%3E%3Cpolygon points='-13 57 8 56 16 57 18 59 17 64 15 65 3 65 -11 65 -12 63 -13 60' fill='%23bdb8ac'/%3E%3Cpolygon points='188 57 203 56 217 57 218 60 216 63 217 65 198 66 188 65 188 63 187 59' fill='%23bdb8ac'/%3E%3Cpolygon points='22 54 49 53 81 54 83 56 81 62 81 64 57 63 24 64 22 61 21 56' fill='%23bdb8ac'/%3E%3Cpolygon points='89 55 99 55 104 55 108 58 106 63 105 64 101 66 88 64 87 63 86 57' fill='%23cbc6ba'/%3E%3Cpolygon points='115 57 122 55 129 57 130 58 129 63 128 64 121 64 114 64 114 61 112 58' fill='%23c2bdb1'/%3E%3Cpolygon points='136 55 157 54 177 55 178 56 177 63 176 64 158 63 138 64 135 61 135 57' fill='%23b5b0a4'/%3E%3Cpolygon points='183 55 194 55 211 55 214 57 213 62 211 65 198 66 185 65 183 64 182 58' fill='%23b5b0a4'/%3E%3Cpolygon points='-15 55 -6 54 11 55 14 56 13 62 11 65 1 65 -15 65 -17 62 -18 56' fill='%23b5b0a4'/%3E%3Cpolygon points='-4 70 1 69 7 70 12 73 12 83 6 88 6 87 -5 88 -7 82 -8 75' fill='%23aca79b'/%3E%3Cpolygon points='194 70 199 69 209 70 212 76 211 85 208 88 204 89 198 88 192 82 192 72' fill='%23aca79b'/%3E%3Cpolygon points='20 69 43 68 57 69 63 74 61 87 55 91 43 92 23 91 17 85 16 71' fill='%23aca79b'/%3E%3Cpolygon points='71 73 79 73 90 73 93 78 92 88 90 91 77 92 72 91 68 87 67 79' fill='%23bdb8ac'/%3E%3Cpolygon points='100 71 126 71 150 71 157 75 156 87 154 91 127 90 102 91 98 84 97 77' fill='%23c2bdb1'/%3E%3Cpolygon points='165 70 183 71 199 70 201 73 200 85 193 90 188 90 167 90 162 88 161 76' fill='%23bdb8ac'/%3E%3Cpolygon points='-35 70 -15 69 -1 70 1 76 0 87 -4 90 -16 90 -37 90 -38 87 -39 72' fill='%23bdb8ac'/%3E%3Cpolygon points='-11 95 15 96 42 95 45 99 44 106 40 111 16 110 -11 111 -12 107 -13 97' fill='%23aca79b'/%3E%3Cpolygon points='188 95 219 96 241 95 245 98 243 106 242 111 204 112 191 111 187 109 187 97' fill='%23aca79b'/%3E%3Cpolygon points='54 96 79 95 102 96 103 98 102 106 100 110 73 111 51 110 49 109 49 99' fill='%23b5b0a4'/%3E%3Cpolygon points='108 96 138 96 159 96 161 98 159 105 160 109 137 108 111 109 108 107 107 99' fill='%23b5b0a4'/%3E%3Cpolygon points='166 95 193 95 207 95 210 101 209 109 209 111 184 110 168 111 165 107 165 99' fill='%23cbc6ba'/%3E%3Cpolygon points='-32 95 -11 96 5 95 10 97 10 109 5 111 -7 110 -32 111 -34 106 -35 99' fill='%23cbc6ba'/%3E%3Cpolygon points='-8 116 1 117 21 116 25 121 24 127 23 131 3 131 -7 131 -10 129 -11 119' fill='%23b5b0a4'/%3E%3Cpolygon points='193 116 214 117 223 116 225 121 224 126 223 131 205 132 194 131 190 129 189 120' fill='%23b5b0a4'/%3E%3Cpolygon points='32 117 47 116 66 117 69 120 69 127 65 129 52 130 33 129 30 125 29 121' fill='%23b5b0a4'/%3E%3Cpolygon points='79 115 105 114 125 115 131 120 129 128 128 131 94 130 77 131 74 126 73 119' fill='%23cbc6ba'/%3E%3Cpolygon points='140 116 149 117 159 116 165 119 163 127 160 132 149 131 140 132 135 130 134 119' fill='%23aca79b'/%3E%3Cpolygon points='171 118 187 118 201 118 202 119 201 129 198 131 183 132 171 131 170 130 168 120' fill='%23aca79b'/%3E%3Cpolygon points='-28 118 -12 118 0 118 2 123 1 128 0 131 -21 132 -30 131 -31 129 -32 119' fill='%23aca79b'/%3E%3Cpolygon points='2 137 10 137 18 137 21 140 20 151 16 155 10 154 -1 155 -3 150 -3 143' fill='%23aca79b'/%3E%3Cpolygon points='203 137 206 136 217 137 221 144 220 153 218 155 211 155 200 155 197 150 197 139' fill='%23aca79b'/%3E%3Cpolygon points='27 139 38 138 49 139 51 144 49 155 48 158 34 158 27 158 25 151 24 146' fill='%23cbc6ba'/%3E%3Cpolygon points='59 136 70 136 79 136 87 141 87 153 83 159 66 158 57 159 55 155 54 143' fill='%23cbc6ba'/%3E%3Cpolygon points='92 138 110 138 117 138 120 141 119 156 118 158 109 159 94 158 91 153 90 145' fill='%23c2bdb1'/%3E%3Cpolygon points='126 137 135 137 140 137 146 144 144 154 143 158 136 157 128 158 124 151 123 143' fill='%23c2bdb1'/%3E%3Cpolygon points='153 138 162 137 171 138 176 142 176 156 172 158 167 157 153 158 150 151 150 142' fill='%23aca79b'/%3E%3Cpolygon points='182 136 194 137 201 136 202 143 200 151 199 156 192 156 183 156 181 150 180 141' fill='%23b5b0a4'/%3E%3Cpolygon points='-17 136 -11 137 -2 136 2 142 1 153 -2 156 -8 156 -17 156 -20 151 -20 141' fill='%23b5b0a4'/%3E%3C/svg%3E") 0 0 / 38cqw 30cqw;
+  background-blend-mode: overlay, normal;
+  filter: url(#subscribe-raised);
 }
-/* 11 · Fern: laid in pressed bracken */
+/* 11 · Fern: laid in pressed bracken, last year's russet fronds on this year's green */
+.subscribe__cv--fern {
+  color: #f1ede2;
+}
 .subscribe__cv--fern .subscribe__cv-bg {
-  background:
-    repeating-linear-gradient(62deg, transparent 0 4cqw, rgb(40 46 18 / 0.2) 4cqw 4.4cqw),
-    linear-gradient(170deg, #6f5c2c, #56592b 60%, #44502a);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.2 0.03' numOctaves='3' seed='61' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.5' intercept='0.220'/%3E%3CfeFuncG type='linear' slope='0.5' intercept='0.220'/%3E%3CfeFuncB type='linear' slope='0.5' intercept='0.220'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 60cqw 70cqw, linear-gradient(180deg, #46512c, #3e4925 60%, #343e1f);
+  background-blend-mode: overlay, normal;
 }
 .subscribe__cv--fern .subscribe__cv-word {
-  color: #d1924a;
-  text-shadow: 0.01em 0.02em 0 rgb(40 30 10 / 0.5);
+  top: 55%;
+  --cv-size: 31cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.2 0.03' numOctaves='3' seed='61' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.5' intercept='0.220'/%3E%3CfeFuncG type='linear' slope='0.5' intercept='0.220'/%3E%3CfeFuncB type='linear' slope='0.5' intercept='0.220'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 18cqw 22cqw, #a8703f;
+  background-blend-mode: overlay;
+  filter: url(#subscribe-raised);
 }
-/* 12 · Drift: driftwood, gathered for a month */
+/* 12 · Drift: driftwood, gathered for a month, laid on the shingle */
+.subscribe__cv--drift {
+  color: #2d2921;
+}
 .subscribe__cv--drift .subscribe__cv-bg {
-  background:
-    repeating-linear-gradient(178deg, transparent 0 1.6cqw, rgb(60 50 36 / 0.12) 1.6cqw 1.8cqw, transparent 1.8cqw 3.4cqw, rgb(255 255 255 / 0.06) 3.4cqw 3.7cqw),
-    linear-gradient(180deg, #9a8e7a, #85786a 70%, #776a5b);
+  background: linear-gradient(180deg, #b9bbb4 0%, #a9aca5 26%, #737d79 26.4%, #85908b 33%, #958d7a 34%, #857c69 60%, #776e5c 100%);
+}
+.subscribe__cv--drift .subscribe__cv-bg::before {
+  top: 34%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.005 0.06' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='3' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.55' intercept='0.192'/%3E%3CfeFuncG type='linear' slope='0.55' intercept='0.192'/%3E%3CfeFuncB type='linear' slope='0.55' intercept='0.192'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 60cqw 36cqw;
+  opacity: 0.9;
+  mix-blend-mode: overlay;
 }
 .subscribe__cv--drift .subscribe__cv-word {
-  color: #ece6d8;
-  text-shadow: 0.01em 0.02em 0.02em rgb(50 40 28 / 0.45);
+  top: 62%;
+  --cv-size: 31cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.1' numOctaves='4' seed='71' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='3' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.9' intercept='-0.003'/%3E%3CfeFuncG type='linear' slope='0.9' intercept='-0.003'/%3E%3CfeFuncB type='linear' slope='0.9' intercept='-0.003'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 70cqw 26cqw, #d6cdb9;
+  background-blend-mode: overlay;
+  filter: url(#subscribe-raised);
 }
-/* 13 · Harvest: stacked in straw bales */
+/* 13 · Harvest: stacked in straw bales on the stubble, an evening in September */
 .subscribe__cv--harvest {
-  color: #3d2c0b;
+  color: #2f2510;
 }
 .subscribe__cv--harvest .subscribe__cv-bg {
-  background:
-    repeating-linear-gradient(90deg, transparent 0 15cqw, rgb(110 76 20 / 0.18) 15cqw 15.6cqw),
-    repeating-linear-gradient(180deg, transparent 0 11cqw, rgb(110 76 20 / 0.22) 11cqw 11.6cqw),
-    repeating-linear-gradient(80deg, transparent 0 0.7cqw, rgb(255 236 170 / 0.12) 0.7cqw 0.9cqw),
-    linear-gradient(180deg, #dcb764, #c89c43);
+  background: linear-gradient(180deg, #bdbcab 0%, #cbc29f 44%, #d6bf8c 52%, #6f5e35 52.4%, #7f6b3e 60%, #7a663c 100%);
+}
+.subscribe__cv--harvest .subscribe__cv-bg::before {
+  top: 52.4%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.4 0.03' numOctaves='2' seed='92' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncG type='linear' slope='0.7' intercept='0.109'/%3E%3CfeFuncB type='linear' slope='0.7' intercept='0.109'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 30cqw 24cqw;
+  mix-blend-mode: overlay;
 }
 .subscribe__cv--harvest .subscribe__cv-word {
-  --cv-size: 22cqw;
-  color: #7a581c;
-  text-shadow: 0 0.016em 0 rgb(255 240 190 / 0.4);
+  top: 58%;
+  --cv-size: 23cqw;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 7.6cqw, rgb(70 50 18 / 0.5) 7.6cqw 7.9cqw),
+    repeating-linear-gradient(180deg, transparent 0 5.4cqw, rgb(70 50 18 / 0.45) 5.4cqw 5.7cqw),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.02 0.35' numOctaves='3' seed='91' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.5' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='196' elevation='34'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.9' intercept='-0.003'/%3E%3CfeFuncG type='linear' slope='0.9' intercept='-0.003'/%3E%3CfeFuncB type='linear' slope='0.9' intercept='-0.003'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 22cqw 22cqw,
+    #d4b670;
+  background-blend-mode: normal, normal, overlay, normal;
+  filter: url(#subscribe-raised);
 }
 /* 14 · Weather, on the shelf: the photograph, small */
 .subscribe__bi .subscribe__cv--weather .subscribe__cv-steel {
@@ -1772,6 +1962,11 @@
     position: relative;
     top: auto;
   }
+  /* a shorter stage over the offers: the tape goes up into the margin above it, clear of the cover's top edge as
+     the issue leans */
+  .subscribe__tapes {
+    top: -16px;
+  }
   .subscribe__offers {
     grid-column: 1 / -1;
     padding-left: 0;
@@ -1898,7 +2093,7 @@
   }
   .subscribe__dialog {
     width: 100vw;
-    max-height: 94dvh;
+    max-height: calc(100dvh - var(--header-h, 72px));
     margin: auto 0 0;
   }
   .subscribe__pair {
@@ -1932,10 +2127,190 @@
   }
 }
 
+/* without scripts: no slip to open, no issue to turn, no prices to switch; the shelf still scrolls by itself */
+.no-js .subscribe__views,
+.no-js .subscribe__region,
+.no-js .subscribe__arrow,
+.no-js .subscribe__buy,
+.no-js .subscribe__add,
+.no-js .subscribe__keys {
+  display: none;
+}
+.subscribe__noscript {
+  margin-top: 26px;
+  padding: 12px 0 12px 16px;
+  max-width: 40em;
+  border-left: 2px solid var(--accent);
+  font: italic 400 17px/1.45 var(--serif);
+  color: var(--fg-soft);
+}
+
 /* reduced motion: everything rests where it ends; nothing rolls, lifts or slides */
 .is-calm .subscribe *,
 .is-calm .subscribe *::before,
 .is-calm .subscribe *::after {
   transition: none !important;
   animation: none !important;
+}
+
+/* ── print: the last page of the pocket edition. Fig. 1 is the issue lying flat, front up, with its tape across its
+   top edge (a 3D book prints whichever face the printer meets last, and mirrored: the back); the prices are set as
+   text and the region they are for named; the shelf becomes the list of back issues, every one of the fourteen with
+   its cover, its season, whether it is in stock and how its word was made. Nothing that only works on a screen. ── */
+@media print {
+  .subscribe {
+    --bw: 200px;
+    overflow: visible;
+  }
+  .subscribe__head {
+    margin-bottom: 8mm;
+  }
+  .subscribe__grid {
+    display: block;
+  }
+  .subscribe__issue {
+    position: static;
+    margin: 0;
+    break-inside: avoid;
+  }
+  .subscribe__stage {
+    width: var(--bw);
+    height: var(--bh);
+    margin: 11px auto 0;
+    perspective: none;
+    cursor: auto;
+  }
+  .subscribe__stage::before,
+  .subscribe__floor,
+  .subscribe__sheen,
+  .subscribe__views,
+  .subscribe__face::after,
+  .subscribe__face:not(.subscribe__face--front) {
+    display: none !important;
+  }
+  .subscribe__book {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    transform: none !important;
+    transform-style: flat;
+    will-change: auto;
+    box-shadow: var(--shadow-paper);
+  }
+  .subscribe__face--front {
+    transform: none;
+  }
+  /* across the cover's top edge; it lies front up, as its caption says, so the tape need only say which figure */
+  .subscribe__tapes {
+    top: -11px;
+  }
+  .subscribe__tapes .tape + .tape {
+    display: none;
+  }
+  .subscribe__cap {
+    margin-top: 6mm;
+  }
+  .subscribe__offers {
+    margin-top: 9mm;
+    padding-left: 0;
+  }
+  /* the region the prices are for, named; the switch itself is for a screen */
+  .subscribe__post {
+    display: block;
+    padding-bottom: 4mm;
+  }
+  .subscribe__region-l {
+    width: auto;
+    margin: 0 10px 0 0;
+  }
+  .subscribe__seg {
+    display: block;
+    clear: none;
+    box-shadow: none;
+    font: 500 11px/1.2 var(--mono);
+  }
+  .subscribe__seg-mark,
+  .subscribe__seg-o:not(:has(input:checked)) {
+    display: none;
+  }
+  .subscribe__seg-o {
+    display: inline;
+    min-height: 0;
+    padding: 0;
+    color: var(--fg) !important;
+  }
+  .subscribe__postage {
+    margin-top: 6px;
+  }
+  .subscribe__offer {
+    padding: 5mm 0;
+    break-inside: avoid;
+  }
+  .subscribe__buy,
+  .subscribe__add,
+  .subscribe__gone,
+  .subscribe__nav,
+  .subscribe__track,
+  .subscribe__keys,
+  .subscribe__made,
+  .subscribe__noscript {
+    display: none !important;
+  }
+  /* the back issues, as a list in two columns */
+  .subscribe__backs {
+    margin-top: 10mm;
+    break-after: avoid;
+  }
+  .subscribe__backs-head {
+    margin-top: 6mm;
+  }
+  .subscribe__shelf {
+    margin-top: 7mm;
+    overflow: visible;
+  }
+  .subscribe__shelf .subscribe__rail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5mm 8mm;
+    width: auto;
+    padding: 0 max(var(--gutter), var(--safe-r) + 12px) 0 max(var(--gutter), var(--safe-l) + 12px);
+    background: none;
+  }
+  .subscribe__bi {
+    width: auto;
+    break-inside: avoid;
+  }
+  .subscribe__bi-card {
+    display: grid;
+    grid-template-columns: 15mm minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 4mm;
+    align-items: start;
+  }
+  .subscribe__bi-frame {
+    grid-row: 1 / span 3;
+    box-shadow: 0 0 0 0.5px var(--line-strong);
+    transform: none !important;
+  }
+  .subscribe__bi-t {
+    margin-top: 0;
+  }
+  .subscribe__bi-w {
+    font-size: 17px;
+  }
+  .subscribe__bi-s {
+    justify-content: flex-start;
+    gap: 14px;
+    margin-top: 5px;
+    font-size: 9px;
+  }
+  .subscribe__made-c {
+    display: block;
+    margin-top: 5px;
+    font: italic 400 13px/1.35 var(--serif);
+    color: var(--fg-soft);
+  }
+  .subscribe__end {
+    margin-top: 9mm;
+  }
 }

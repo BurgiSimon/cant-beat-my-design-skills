@@ -2,6 +2,14 @@
 <html lang="en">
 <head>
   <base href="{{BASE}}" />
+  <script>
+    // Pages has one 404 for the whole site. A lost address under /fieldnote/
+    // goes to Fieldnote's own page, which shows the path it was sent from.
+    (() => {
+      const p = location.pathname, m = p.match(/^(.*\/fieldnote\/)(.+)$/);
+      if (m && m[2] !== "404.html") location.replace(m[1] + "404.html?from=" + encodeURIComponent(p));
+    })();
+  </script>
 <!-- @include head-common.html -->
   <title>Page not found — Mist</title>
   <meta name="description" content="This page drifted away — or never existed. Head back to the Mist home page or see our plans and pricing." />

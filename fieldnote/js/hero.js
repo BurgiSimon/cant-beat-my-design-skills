@@ -1,13 +1,25 @@
 // The cover (p. 001): Lifelike Heroes' Meadow, mounted live. The photograph of it stands until the field is drawn
 // (and for good without WebGL). The cover's foot sows a flower and sends a gust; the masthead's Sound switch is the
 // wind's. As the contents page turns over the cover, the cover is held still under it and goes into its shadow.
+// A deep link far down the page leaves the field unbuilt until the reader comes back up to it.
 import mount from "./meadow/index.js";
-import { $, calm, gsap, ScrollTrigger, emit, on, sound } from "./core.js";
+import { $, html, calm, gsap, ScrollTrigger, emit, on, onScreen, sound } from "./core.js";
 
-// what the intro waits on: progress 0..1 (textures, then compiling), and ready (resolves "live" or "static")
+// what the intro waits on: progress 0..1 (textures, then compiling), and ready (resolves "live" or "static"). state is
+// "deferred" while a deep link keeps the field unbuilt; ready waits on until it is built.
 const listeners = new Set();
 let resolveReady;
 export const hero = { scene: null, progress: 0, state: "loading", ready: new Promise((r) => (resolveReady = r)) };
+
+// What holds the field still (it draws nothing then, and its wind is not heard): the contents lying over it ("under"),
+// the intro's sheet over it ("intro"). It runs again when nothing holds it, so one never lets go of another's hold.
+const holds = new Set();
+export const hold = (why, held = true) => {
+  const was = holds.size > 0;
+  if (held) holds.add(why);
+  else holds.delete(why);
+  if ((holds.size > 0) !== was) hero.scene?.update({ paused: !was });
+};
 export const onProgress = (fn) => {
   listeners.add(fn);
   fn(hero.progress, hero.state);
@@ -29,12 +41,48 @@ export default function init(root) {
     }
     listeners.forEach((fn) => fn(hero.progress, what));
   };
-  try {
-    hero.scene = mount(stage, { sound: sound.on, onProgress: report });
-  } catch (err) {
-    console.error("[fieldnote] the cover could not start; the photograph stands.", err);
-    report(1, "static");
-    return;
+  const build = () => {
+    hero.state = "loading";
+    try {
+      hero.scene = mount(stage, { sound: sound.on, onProgress: report });
+    } catch (err) {
+      console.error("[fieldnote] the cover could not start; the photograph stands.", err);
+      report(1, "static");
+      return;
+    }
+    if (holds.size) hero.scene.update({ paused: true });
+  };
+  // A page that opens far below the cover (a deep link to #clouds, a reload far down) does not load, compile and draw
+  // the field first, ahead of the pages in view: the photograph stands until the reader comes within a screen of it.
+  // Where the reader lands is measured from the link's target (the browser may not have gone there yet), and from
+  // the page's own place otherwise.
+  let target = null;
+  if (html.classList.contains("is-deep")) {
+    try {
+      target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    } catch {}
+  }
+  const base = stage.getBoundingClientRect().bottom;
+  const away = target && !root.contains(target) ? target.getBoundingClientRect().top - base : -base;
+  if (away > innerHeight) {
+    hero.state = "deferred";
+    const off = onScreen(stage, (near) => near && (off(), build()), "100% 0px");
+  } else {
+    build();
+    if (!hero.scene) return;
+  }
+  // the word on the photograph stands where the scene says the steel one does
+  const word = $(".cover__word", root);
+  if (word && frame && window.ResizeObserver) {
+    const measure = () => {
+      const cs = getComputedStyle(stage);
+      for (const k of ["--title-size", "--title-top"]) {
+        const v = cs.getPropertyValue(k).trim();
+        if (v) frame.style.setProperty(k, v);
+      }
+    };
+    measure();
+    new ResizeObserver(measure).observe(stage);
   }
   // a context lost later (or restored) is the scene's to show; the cover follows its classes
   new MutationObserver(() => {
@@ -79,7 +127,20 @@ export default function init(root) {
   if (calm || !gsap || !ScrollTrigger) return;
   const veil = $(".cover__veil", root);
   const foot = [$(".cover__foot", root), $(".cover__lines", root)].filter(Boolean);
-  ScrollTrigger.create({ trigger: root, start: "top top", end: "bottom top", pin: true, pinSpacing: false, anticipatePin: 1 });
+  // once the contents lie over all of it, the cover is out of sight: the field stops drawing and its wind goes quiet
+  // until the page comes back down to it
+  const cover = (st) => hold("under", st.progress >= 1);
+  ScrollTrigger.create({
+    trigger: root,
+    start: "top top",
+    end: "bottom top",
+    pin: true,
+    pinSpacing: false,
+    anticipatePin: 1,
+    onLeave: cover,
+    onEnterBack: cover,
+    onRefresh: cover,
+  });
   const tl = gsap.timeline({
     defaults: { ease: "none" },
     scrollTrigger: { trigger: root, start: "top top", end: "bottom top", scrub: true },

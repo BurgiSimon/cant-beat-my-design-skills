@@ -1,12 +1,12 @@
 /* p. 014 — The Beaufort scale, read in a field. A feature opener (title, dek, byline, standfirst), then Fig. 1: the
    hay meadow drawn in type (a canvas), pinned on a desktop while the scroll carries the wind from force 0 to 12, with
    the force beside it as a Bodoni numeral on a reel, the plotted barb, the words for it, and the scale itself as a
-   range control. Then the whole scale as a printed table. */
+   range control. Then the whole scale as a printed table, the feature's end mark on its last line, and the endnote.
+   A paper page over the dark letter: it arrives with the sheet's deckled edge (.sheet-edge). */
 
 .beaufort {
   --bf-gap: clamp(16px, 2vw, 32px);
   --bf-reel: 0.94; /* one numeral's height on the reel, in em */
-  padding-bottom: clamp(96px, 10vw, 160px);
 }
 
 /* ── the opener ── */
@@ -95,6 +95,10 @@
   letter-spacing: 0.06em;
   color: var(--accent);
 }
+/* without scripts there is nothing to scroll, drag or hear (beaufort.js takes item 01 out under reduced motion) */
+.beaufort:not(.is-live) .beaufort__how {
+  display: none;
+}
 
 /* ── Fig. 1 and its readout ── */
 .beaufort__pin {
@@ -126,9 +130,55 @@
   width: 100%;
   height: 100%;
 }
-.beaufort:not(.is-live) .beaufort__fig,
-.beaufort:not(.is-live) .beaufort__scale {
+/* without scripts the figure is a still at force 4, set in the figure's own type (104 × 39 characters, a pre that
+   scales with the plate); the scale, which would set nothing, goes */
+.beaufort__still {
   display: none;
+}
+.beaufort:not(.is-live) .beaufort__scale,
+.beaufort:not(.is-live) .beaufort__canvas {
+  display: none;
+}
+.beaufort:not(.is-live) .beaufort__plate {
+  flex: none;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  container-type: inline-size;
+}
+.beaufort:not(.is-live) .beaufort__still {
+  display: block;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 1.2vw;
+  font-size: calc(100cqw / 62.4);
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: pre;
+  color: var(--ink);
+}
+.beaufort__still :is(b, i) {
+  font-weight: inherit;
+  font-style: normal;
+}
+.beaufort__still i { color: var(--ink-faint); }
+.beaufort__still .s { color: var(--ink-muted); }
+.beaufort__still .g { color: var(--grass); }
+.beaufort__still .r { color: var(--rust); }
+/* taped across the plate's top edge, as a print is to the page */
+.beaufort__stamp {
+  position: absolute;
+  top: -11px;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+.beaufort__stamp .tape {
+  font-variant-numeric: tabular-nums;
 }
 .beaufort__hint {
   position: absolute;
@@ -166,7 +216,7 @@
   0% { transform: translateY(-100%); }
   70%, 100% { transform: translateY(240%); }
 }
-.beaufort:not(.is-pinmode) .beaufort__hint,
+.beaufort:not(.is-pinmode):not(.is-stepmode) .beaufort__hint,
 .beaufort.is-blowing .beaufort__hint {
   opacity: 0;
   translate: 12px 0;
@@ -298,6 +348,7 @@
   stroke: currentColor;
   stroke-width: 1.5;
   stroke-linecap: square;
+  transform-origin: 86.67% 32.35%; /* the station circle: a gust shakes the barb about it (beaufort.js) */
 }
 .beaufort__barb path,
 .beaufort__barb circle {
@@ -359,7 +410,6 @@
 .beaufort__dl dt span {
   margin-left: 8px;
   color: var(--fg-muted);
-  opacity: 0.85;
 }
 .beaufort__dl dt span::before {
   content: "· ";
@@ -382,6 +432,21 @@
   display: block;
   margin-top: 4px;
   color: var(--fg-muted);
+}
+/* the words that change with the force: all thirteen lie in one cell, so it keeps the room of the longest and
+   nothing under it moves as the wind gets up; only the one for the force shown is seen (and read) */
+.beaufort__stack {
+  display: grid;
+}
+.beaufort__stack > * {
+  grid-area: 1 / 1;
+}
+.beaufort__stack > :not(.is-now) {
+  visibility: hidden;
+}
+/* the hurricane's line from the sea scale is in the table below; the readout keeps to the land's */
+.beaufort__dl .beaufort__sea {
+  display: none;
 }
 .beaufort__look {
   display: grid;
@@ -416,7 +481,12 @@
   opacity: 1;
 }
 .beaufort.is-live:not(.is-cover) .beaufort__note {
-  display: none;
+  visibility: hidden;
+}
+/* without scripts the readout is at the cover's force 4, as the HTML has it */
+.beaufort:not(.is-live) :is(.beaufort__note, .beaufort__cover) {
+  opacity: 1;
+  translate: none;
 }
 
 /* the scale: thirteen hairlines, as tall as the top of each force's range; a rust needle rides the wind across them.
@@ -598,7 +668,7 @@
   vertical-align: top;
   font-weight: 400;
 }
-.beaufort__table tbody th {
+.beaufort__table tbody .beaufort__tforce {
   padding-left: 4px;
 }
 .beaufort__tfw {
@@ -679,18 +749,8 @@ th.beaufort__tnum {
   line-height: 1.42;
   color: var(--fg);
 }
-.beaufort__table tr.is-cover th .beaufort__tf {
+.beaufort__table tr.is-cover .beaufort__tf {
   color: var(--accent);
-}
-.beaufort__sign {
-  max-width: 44em;
-  margin-top: 28px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--fg-muted);
-}
-.beaufort__sign span {
-  color: var(--fg);
 }
 
 /* ── narrower desks ── */
@@ -709,6 +769,11 @@ th.beaufort__tnum {
     height: 100svh;
     padding-top: calc(var(--header-h) + clamp(14px, 3.4vh, 40px));
     padding-bottom: clamp(18px, 3.6vh, 40px);
+  }
+  .beaufort:not(.is-live) .beaufort__stage {
+    height: auto;
+    padding-top: 12px;
+    padding-bottom: 0;
   }
 }
 /* a short desk (a laptop): the readout tightens so the scale stays on the page */
@@ -754,8 +819,41 @@ th.beaufort__tnum {
     display: none !important;
   }
 }
+/* on a desk the note on the cover stands beside the numeral, over the barb and its tape, where there is room for it
+   (beaufort.js measures the room); where the readout still runs past the foot of the page, the note goes (the tape by
+   the barb says as much), then the line on where to look */
+@media (min-width: 1000px) {
+  .beaufort__read {
+    position: relative;
+  }
+  .beaufort.is-note-up .beaufort__note {
+    position: absolute;
+    top: var(--bf-note-y, 0px);
+    left: var(--bf-plot-x, 50%);
+    right: 0;
+    max-width: 23em;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.42;
+  }
+  .beaufort.is-tight .beaufort__note,
+  .beaufort.is-tighter .beaufort__look {
+    display: none;
+  }
+}
+/* a narrow desk gives the readout a fifth column, so its words keep to fewer lines */
+@media (min-width: 1000px) and (max-width: 1199.98px) {
+  .beaufort__fig {
+    grid-column: 1 / span 7;
+  }
+  .beaufort__read {
+    grid-column: 8 / -1;
+  }
+}
 
-/* ── tablets and phones: no pin; the figure in the flow, the readout round it ── */
+/* ── tablets and phones: no pin; the readout, its words, then the figure. While the wind gets up the whole of it stands
+   still under the masthead (sticky, beaufort.js .is-stepmode), the figure sized to what is left of the screen, so
+   every force is seen with its words; then it goes on up the page ── */
 @media (max-width: 999.98px) {
   .beaufort__open {
     row-gap: 36px;
@@ -774,9 +872,9 @@ th.beaufort__tnum {
     grid-template-areas:
       "force name"
       "force speeds"
+      "dl dl"
       "fig fig"
       "scale scale"
-      "dl dl"
       "look look"
       "note note";
     column-gap: 22px;
@@ -810,7 +908,7 @@ th.beaufort__tnum {
   }
   .beaufort__fig {
     grid-area: fig;
-    margin-top: 22px;
+    margin-top: 30px;
   }
   .beaufort__plate {
     flex: none;
@@ -825,7 +923,23 @@ th.beaufort__tnum {
     grid-area: dl;
     grid-template-columns: 1fr 1fr;
     column-gap: var(--bf-gap);
-    margin-top: 28px;
+    margin-top: 6px;
+  }
+  /* the held figure */
+  .beaufort.is-stepmode .beaufort__stage {
+    position: sticky;
+    top: var(--header-h);
+    padding-top: 12px;
+  }
+  .beaufort.is-stepmode .beaufort__pin::after {
+    content: "";
+    display: block;
+    height: 260vh;
+    height: 260svh;
+  }
+  .beaufort.is-stepmode .beaufort__plate {
+    aspect-ratio: auto;
+    height: var(--bf-plate-h, auto);
   }
   .beaufort__look {
     grid-area: look;
@@ -848,9 +962,9 @@ th.beaufort__tnum {
     grid-template-areas:
       "force name plot"
       "force speeds plot"
+      "dl dl dl"
       "fig fig fig"
       "scale scale scale"
-      "dl dl dl"
       "look look look"
       "note note note";
   }
@@ -918,7 +1032,7 @@ th.beaufort__tnum {
     display: block;
     padding: 0;
   }
-  .beaufort__table tbody th {
+  .beaufort__table tbody .beaufort__tforce {
     grid-area: f;
     padding-left: 0;
   }
@@ -970,5 +1084,79 @@ th.beaufort__tnum {
   }
   .beaufort__bar b {
     font-size: 9.5px;
+  }
+}
+
+/* ── print: the opener; Fig. 1 as the still the page has without scripts (the field at force 4, the cover's wind, in
+   type: the canvas does not print); and the whole scale, complete. What only works on a screen stays there: the
+   readout that the scroll and the scale drive, the scale itself, the hint, how to read it, the live anemometer. ── */
+@media print {
+  .beaufort__how,
+  .beaufort__hint,
+  .beaufort__stamp,
+  .beaufort__anemo,
+  .beaufort__read {
+    display: none !important;
+  }
+  /* the room above Fig. 1. Pinned (a desktop), it is the pin-spacer's, and fixed here: ScrollTrigger copies the pin's
+     margin onto its spacer, and measures again (its own orientation query) after Chrome has counted the pages from a
+     landscape window, so a margin it copied would change under the count and leave a blank last page. Unpinned (a
+     phone, without scripts), it is the figure's own. */
+  .beaufort__pin {
+    margin-top: 10mm;
+  }
+  .beaufort .pin-spacer {
+    margin: 10mm 0 0 !important;
+  }
+  .beaufort .pin-spacer > .beaufort__pin {
+    margin-top: 0 !important;
+  }
+  .beaufort__pin::after {
+    content: none !important;
+  }
+  .beaufort__stage {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    padding-block: 0 !important;
+  }
+  .beaufort__fig {
+    break-inside: avoid;
+  }
+  .beaufort__plate {
+    flex: none !important;
+    height: auto !important;
+    aspect-ratio: auto !important;
+    container-type: inline-size;
+  }
+  .beaufort .beaufort__still {
+    display: block;
+    height: auto;
+    margin: 0;
+    overflow: hidden;
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: calc(100cqw / 62.4);
+    line-height: 1.2;
+    letter-spacing: 0;
+    white-space: pre;
+    color: var(--ink);
+  }
+  .beaufort__cap {
+    grid-template-columns: auto 1fr;
+  }
+  .beaufort__whole {
+    margin-top: 12mm;
+  }
+  /* the scale runs on over the page, its head repeated; a force is never split */
+  .beaufort__table {
+    break-inside: auto;
+  }
+  .beaufort__whole-head {
+    display: block;
+  }
+  .beaufort__whole-note {
+    max-width: none;
+    margin-top: 4mm;
   }
 }

@@ -95,6 +95,8 @@
   --container-text: 680px;
   --gutter: clamp(20px, 4vw, 64px);
   --section-y: clamp(96px, 12vw, 192px);
+  --section-head: calc(var(--header-h) + 24px); /* where a section's running head sits: in its top margin, just clear of the masthead */
+  --section-end: clamp(72px, 6.7vw, 96px);      /* a section's foot, after its last line */
   --header-h: 72px;
 
   /* ── shape: a printed page has square corners ── */
@@ -118,6 +120,9 @@
   --wind-x: 0.905;
   --wind-y: -0.12;
 
+  /* the uncoated sheet's own soft, torn top edge (a mask: 240 × 6 px, repeated along the edge; opaque below the tear) */
+  --deckle: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%27240%27%20height=%276%27%3E%3Cpath%20d=%27M0%206V2.4L4.0%202.62L8.0%202.34L12.0%202.76L15.0%202.72L17.5%202.46L20.0%203.38L24.0%203.03L27.5%202.97L29.0%202.9L31.5%201.8L34.5%202.26L37.5%202.92L41.5%202.42L45.0%202.23L46.5%202.36L50.5%201.42L52.5%201.88L55.0%201.28L56.5%201.58L58.5%202.36L62.0%202.21L66.0%201.7L68.5%202.32L72.0%203.02L75.0%202.2L78.0%202.04L82.0%202.47L86.0%202.75L87.5%202.66L90.5%202.5L92.5%202.11L95.0%202.14L97.0%202.42L100.5%202.6L103.0%203.26L105.0%201.93L107.5%202.87L109.5%201.72L112.0%201.76L114.5%201.27L118.5%202.63L122.0%202.13L125.0%201.73L128.5%202.06L131.5%202.73L133.5%202.37L136.0%201.58L138.0%201.85L140.0%201.96L142.0%202.58L143.5%202.18L146.5%202.56L148.0%202.18L150.0%202.03L154.0%203.46L157.5%203.15L159.0%203.02L162.0%201.67L164.5%202.09L168.5%202.73L170.0%202.48L171.5%203.06L173.0%201.67L174.5%201.82L178.0%201.69L181.0%202.58L184.5%201.24L187.0%201.55L191.0%201.91L193.0%201.36L195.5%202.57L198.5%201.8L202.5%201.91L204.5%201.84L208.5%202.06L212.0%203.05L216.0%201.99L219.5%202.61L222.0%203.14L225.0%203.65L228.0%203.48L231.0%203.37L233.0%203.35L234.5%202.38L238.5%201.84L240%202.4V6z%27/%3E%3C/svg%3E");
+
   /* the screen's own edges (a notch, round corners, a home bar) */
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
@@ -140,6 +145,7 @@
   --accent: var(--rust-hi);
   --tape-bg: rgb(244 242 236 / 0.92);
   --tape-fg: var(--field);
+  --header-bg: var(--field);   /* the masthead's bar over this stock: printed, opaque (a section may set its own: header.js) */
   color-scheme: dark;
 }
 [data-tone="paper"] {
@@ -155,6 +161,7 @@
   --accent: var(--rust-ink);
   --tape-bg: rgb(11 13 12 / 0.88);
   --tape-fg: var(--on-field);
+  --header-bg: var(--paper);
   color-scheme: light;
 }
 /* the sky: storm slate over a band of low sun (the cloud atlas) */
@@ -171,5 +178,6 @@
   --accent: var(--sun);
   --tape-bg: rgb(244 242 236 / 0.92);
   --tape-fg: var(--storm);
+  --header-bg: var(--storm);
   color-scheme: dark;
 }

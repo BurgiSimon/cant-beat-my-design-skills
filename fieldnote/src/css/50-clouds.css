@@ -2,23 +2,26 @@
    Latin in the margin), then the ten plates. On a desktop they are pinned and climb past from the ground to 13 km, an
    altitude rail rolling beside them and the slate deepening to a colder blue as you go; on a phone they are a row to
    swipe; under reduced motion (and without scripts on a desktop) they lie on the page as an atlas, two to a row.
-   Each plate is a window onto one WebGL canvas behind the cards; its painted gradient stays if there is none. */
+   Each plate is a window onto one WebGL canvas behind the cards; its painted gradient stays if there is none.
+   The feature ends at 13 km with its end mark; then a word from Dr Fenwick, a note on the heights, and the endnote. */
 
 .clouds {
   --cl-deep: #121c30;           /* the sky at 13 km: the slate gone cold */
+  --cl-deep-2: #17233a;
+  --cl-deep-3: #1b2a40;
   --cl-gap: clamp(16px, 2.2vw, 40px);
   --cl-card: min(82vw, 380px);
   --cl-cell: 34px;
   isolation: isolate;
-  padding-bottom: clamp(88px, 10vw, 160px);
 }
-/* the deeper sky, laid over the slate as you climb (clouds.js sets its opacity) */
+/* the deeper sky, laid over the slate as you climb (clouds.js sets its opacity, from the scroll, and gives the masthead
+   the colour it shows just under the bar) */
 .clouds__sky {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(180deg, var(--cl-deep), #17233a 70%, #1b2a40);
+  background: linear-gradient(180deg, var(--cl-deep), var(--cl-deep-2) 70%, var(--cl-deep-3));
   opacity: 0;
 }
 
@@ -237,6 +240,10 @@
 .clouds.is-live .clouds__gl {
   display: block;
 }
+/* a lost WebGL context: the dead canvas is put away, and the painted plates show until it comes back */
+.clouds.is-lost .clouds__gl {
+  display: none;
+}
 .clouds__track {
   position: relative;
   z-index: 1;
@@ -262,12 +269,23 @@
   aspect-ratio: 5 / 4;
   overflow: hidden;
   container-type: size;
-  background: var(--pl, linear-gradient(180deg, #4a5560, #8a8a86 78%, #1a1d18 78.5%, #0d0f0c));
   box-shadow: inset 0 0 0 1px rgb(244 242 236 / 0.08);
 }
-/* the canvas draws here: the painted plate steps aside (it comes back if WebGL is lost) */
-.clouds.is-gl .clouds__plate {
-  background: transparent;
+/* the plate's painting: what it shows without WebGL, and until its own shader is built. Then the canvas (or a still
+   baked from it) has drawn the plate, and the painting steps aside: the first time with a short crossfade (clouds.js
+   adds .is-fading; never under reduced motion), else at once. It comes back if WebGL is lost */
+.clouds__plate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--pl, linear-gradient(180deg, #4a5560, #8a8a86 78%, #1a1d18 78.5%, #0d0f0c));
+  box-shadow: inherit;
+}
+.clouds__card.is-drawn .clouds__plate::before {
+  opacity: 0;
+}
+.clouds__card.is-fading .clouds__plate::before {
+  transition: opacity 0.7s cubic-bezier(0.33, 0, 0.2, 1);
 }
 /* each plate's own painting, for when there is no WebGL: the same sky, in a few stops */
 .clouds__card[data-genus="0"] { --pl: linear-gradient(180deg, #4f565c 0%, #6f7579 55%, #8b8c89 61%, #5a605f 72%, #121510 80%); }
@@ -920,9 +938,9 @@
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
-  /* the plates fade as they pass under the rail */
-  -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 34px), #000 calc(var(--cl-slot) - 2px));
-  mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 34px), #000 calc(var(--cl-slot) - 2px));
+  /* a soft left edge: a plate that has gone by (clouds.js fades it as it leaves its place) is never cut off hard */
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 64px), #000 calc(var(--cl-slot) - 4px));
+  mask-image: linear-gradient(90deg, transparent calc(var(--cl-slot) - 64px), #000 calc(var(--cl-slot) - 4px));
 }
 .clouds.is-journey .clouds__track {
   position: absolute;
@@ -1079,11 +1097,8 @@
 .clouds.is-journey .clouds__read {
   translate: 0 -24px;
 }
-/* the kettle's line breaks before its reading when the rail is narrow */
+/* the kettle's line stays one line: on a narrow rail it reaches on into the gap before the plates */
 .clouds.is-journey .clouds__kettle {
-  white-space: normal;
-}
-.clouds.is-journey .clouds__kettle b {
   white-space: nowrap;
 }
 .clouds.is-journey .clouds__index {
@@ -1200,12 +1215,95 @@
   line-height: 1.55;
   color: var(--fg-muted);
 }
+.clouds__endnote {
+  grid-column: 2 / span 7;
+  margin-top: clamp(12px, 2.4vw, 44px);
+}
 @media (max-width: 900px) {
   .clouds__quote,
-  .clouds__note {
+  .clouds__note,
+  .clouds__endnote {
     grid-column: 1 / -1;
   }
   .clouds__note {
     max-width: 34em;
+  }
+}
+
+/* ── print: the ten genera in words, two to a row, each with its level, its height and how to tell it (the plates are
+   drawn on screen and do not print); the end of the climb at 13 km; the close. Nothing that only works on a screen:
+   the bar and its hint, the altitude rail, the index, the deeper sky. Whatever mode the page was in, it lies flat. ── */
+@media print {
+  .clouds__sky,
+  .clouds__bar,
+  .clouds__rail,
+  .clouds__index,
+  .clouds__plate {
+    display: none !important;
+  }
+  .clouds__pin {
+    margin-top: 10mm;
+    height: auto !important;
+  }
+  .clouds__stage {
+    height: auto !important;
+  }
+  .clouds__view {
+    position: static !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+  .clouds__track {
+    position: static !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10mm;
+    row-gap: 8mm;
+    width: 100% !important;
+    max-width: calc(var(--container) + var(--gutter) * 2);
+    margin-inline: auto;
+    padding-inline: max(var(--gutter), var(--safe-l) + 12px) max(var(--gutter), var(--safe-r) + 12px) !important;
+    transform: none !important;
+  }
+  .clouds__card {
+    width: auto !important;
+    height: auto !important;
+    opacity: 1 !important;
+    break-inside: avoid;
+  }
+  .clouds__art {
+    display: block !important;
+  }
+  .clouds__txt {
+    height: auto !important;
+    padding-top: 0 !important;
+  }
+  .clouds__name {
+    font-size: 28px !important;
+  }
+  .clouds__sym {
+    margin-top: 0;
+  }
+  .clouds__end {
+    grid-column: 1 / -1;
+    display: grid !important;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    column-gap: 8mm;
+    width: auto !important;
+    height: auto !important;
+    padding: 4mm 0 0 !important;
+    border-top: 1px solid var(--line-strong) !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .clouds__end-km {
+    padding-top: 0;
+    font-size: 48px;
+  }
+  .clouds__close {
+    margin-top: 10mm;
   }
 }
