@@ -1452,6 +1452,14 @@ input[type="range"].range__input {
 .doorway--lights {
   background: var(--door-wall, var(--gesso));
 }
+/* under forced colours every wall is the system's Canvas: there is no other room's wall to walk through, and a fixed
+   colour (and the arch's) must not be laid over the visitor's own colours or the room's words. Not drawn at all */
+@media (forced-colors: active) {
+  .doorway,
+  .js:not(.is-calm) .doorway.is-on {
+    display: none;
+  }
+}
 
 /* ── hold to part: a painting that can be parted keeps its press to itself (no callout, no selection) ── */
 .is-holdable {
@@ -1584,7 +1592,7 @@ html.js:not(.is-ready) .header.is-handed .header__brand {
 }
 .miniplan {
   position: relative;
-  width: 112px;
+  width: 158px;
   height: 20px;
   flex: none;
 }
@@ -1634,22 +1642,17 @@ html.js:not(.is-ready) .header.is-handed .header__brand {
 .miniplan__room {
   position: relative;
   display: block;
-  width: 19px;
+  width: 26px;
   height: 44px;
 }
-/* the rooms are not all one size (the plan's proportions): Room II is the long one, Room IV the small dark one */
-.miniplan__rooms > li:nth-child(2) .miniplan__room,
-.miniplan__rooms > li:nth-child(4) .miniplan__room {
-  width: 20px;
-}
+/* the rooms are not all one size (the plan's proportions): Room II is the long one, Room IV the small dark one. Each
+   is still a pointer's target of 24 px and more (WCAG 2.5.8): the smallest, Room IV and the way on, are 24 wide */
 .miniplan__rooms > li:nth-child(3) .miniplan__room {
-  width: 24px;
+  width: 32px;
 }
-.miniplan__rooms > li:nth-child(5) .miniplan__room {
-  width: 15px;
-}
+.miniplan__rooms > li:nth-child(5) .miniplan__room,
 .miniplan__rooms > li:nth-child(6) .miniplan__room {
-  width: 13px;
+  width: 24px;
 }
 /* a room under the pointer: its floor shows faintly */
 .miniplan__room::before {
@@ -3002,7 +3005,7 @@ html.is-plan {
   }
   .entrance__lede {
     margin-top: 18px;
-    font-size: clamp(18px, 4.6cqw, 22px);
+    font-size: clamp(1.125rem, 4.6cqw, 1.375rem); /* 18–22 px */
   }
   .entrance__actions {
     margin-top: 22px;
@@ -3031,7 +3034,7 @@ html.is-plan {
     mask-image: linear-gradient(to bottom, transparent, #000 6%);
   }
   .entrance__through-lead {
-    font-size: 11px;
+    font-size: 0.6875rem; /* 11 px */
   }
   .entrance__label {
     right: max(var(--margin), var(--safe-r) + 12px);
@@ -3396,7 +3399,7 @@ html.is-plan {
 .hang__where {
   grid-column: 2;
   white-space: nowrap;
-  font: 600 11.5px / 1.2 var(--f-text);
+  font: 600 0.71875rem / 1.2 var(--f-text); /* 11.5 px */
   font-stretch: 82%;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -3484,7 +3487,7 @@ html.is-plan {
   margin-top: -9px;
   background: var(--wall);
   white-space: nowrap;
-  font: 600 12px / 14px var(--f-text);
+  font: 600 0.75rem / 0.875rem var(--f-text); /* 12/14 px; the rows they stand in (ROW, js/hang.js) grow with them */
   font-stretch: 82%;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -3495,7 +3498,7 @@ html.is-plan {
   right: 8px;
 }
 .hang__tag-pct {
-  font: 500 11px / 14px var(--f-mono);
+  font: 500 0.6875rem / 0.875rem var(--f-mono); /* 11/14 px */
   letter-spacing: 0.02em;
   text-transform: none;
   font-variant-numeric: tabular-nums;
@@ -3611,12 +3614,12 @@ html.is-plan {
   .hang {
     /* the room the names need over a stack drawn out of the rack, which rises 0.281 of its width above its flat top
        (turned, lifted, nearer the eye): their rows above that, in js/hang.js (CLEAR 22 + 3 × ROW 22 + half a name: 97
-       px for four planes), and 20 px of wall left under the head. A stack's width is a 5.46th of the row's, written
+       px for four planes, at the default type size: in rem, as the names grow with it), and 20 px of wall left under the head. A stack's width is a 5.46th of the row's, written
        as a percentage, which both places that use the room (the row's top padding, the rack's margin) take of the
        row's width. Half the room is lent by the head's margin (below), so it is at least twice what that margin can't
        give: the names never rise into the wall text, however wide the dock */
-    --hang-names: calc(100% / 5.46 * 0.281 + 117px);
-    --hang-top: max(132px, 2 * (var(--hang-names) - var(--hang-gap)));
+    --hang-names: calc(100% / 5.46 * 0.281 + 7.3125rem); /* + 117 px */
+    --hang-top: max(8.25rem, 2 * (var(--hang-names) - var(--hang-gap))); /* 132 px at the least */
     --hang-rx: -11deg; /* the row is long and low: look down on it a little more, so the ground planes show */
     --hang-eye: 3.2;
     --hang-rise: 0.09;
@@ -4051,6 +4054,12 @@ html.is-plan {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   color: var(--muted);
+  /* on one line wherever it fits, taking a line of its own rather than shrinking beside the name; where even that is
+     too short (large type on a narrow screen) it breaks between its figures, never past the measure */
+  flex: none;
+  max-width: 100%;
+}
+.noon__readout > * {
   white-space: nowrap;
 }
 .noon__readout b {
@@ -4772,24 +4781,24 @@ html.is-plan {
     position: relative;
     max-width: calc(100% - 2 * var(--above-gap));
     width: fit-content;
-    min-height: 31px;
+    min-height: calc(16.15px + 1.35em); /* a line and its padding: 31 px at 11 px */
     margin: -1px var(--above-gap) 0;
     padding: 8px 11px 7px 10px;
     box-shadow: inset 0 0 0 1px var(--ink);
-    font-size: 11px;
+    font-size: 0.6875rem; /* 11 px */
     letter-spacing: 0.08em;
   }
   .js .above__caption:empty {
     box-shadow: none;
   }
   .above__caption .mono {
-    font-size: 10.5px;
+    font-size: 0.65625rem; /* 10.5 px */
   }
   .above__ring {
     margin-top: 6px;
   }
   .above__readout {
-    font-size: 11.5px;
+    font-size: 0.71875rem; /* 11.5 px */
     gap: 2px 8px;
   }
   .above__stops {
@@ -4813,7 +4822,7 @@ html.is-plan {
 }
 @media (max-width: 380px) {
   .above__readout {
-    font-size: 11px;
+    font-size: 0.6875rem; /* 11 px */
     gap: 2px 6px;
   }
 }
@@ -5674,7 +5683,7 @@ html.is-plan {
 .behind__label .label__no {
   font-family: var(--f-text);
   font-weight: 600;
-  font-size: 11px;
+  font-size: 0.6875rem; /* 11 px */
   font-stretch: 82%;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -5684,7 +5693,7 @@ html.is-plan {
   align-items: center;
   gap: 10px;
   font-family: var(--f-text);
-  font-size: 13px;
+  font-size: 0.8125rem; /* 13 px */
   letter-spacing: 0;
   color: var(--ink);
 }
@@ -5932,11 +5941,11 @@ html.is-plan {
 }
 .behind__deg {
   min-width: 3.5ch;
-  font-size: 13px;
+  font-size: 0.8125rem; /* 13 px */
 }
 .behind__cap {
   grid-column: 2;
-  font-size: 13px;
+  font-size: 0.8125rem; /* 13 px */
   line-height: 1.4;
   color: var(--muted);
 }
@@ -5952,7 +5961,7 @@ html.is-plan {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  font-size: 13px;
+  font-size: 0.8125rem; /* 13 px */
   line-height: 1.3;
   color: var(--muted);
 }
@@ -6005,7 +6014,7 @@ html.is-plan {
 }
 .behind__table thead th {
   padding: 0 0 8px;
-  font: 600 11px / 1 var(--f-text);
+  font: 600 0.6875rem / 1 var(--f-text); /* 11 px */
   font-stretch: 82%;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -6038,7 +6047,7 @@ html.is-plan {
 .behind__front {
   display: none;
   margin-left: 8px;
-  font: 600 10.5px / 1 var(--f-text);
+  font: 600 0.65625rem / 1 var(--f-text); /* 10.5 px */
   font-stretch: 82%;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -6075,13 +6084,13 @@ html.is-plan {
 }
 .behind__n {
   font: 500 var(--t-mono) / 1 var(--f-mono);
-  font-size: 12.5px;
+  font-size: 0.78125rem; /* 12.5 px */
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
 .behind__foot {
   padding-top: 12px;
-  font-size: 13px;
+  font-size: 0.8125rem; /* 13 px */
   line-height: 1.45;
   color: var(--muted);
 }
@@ -6179,7 +6188,7 @@ html.is-plan {
   shape-rendering: crispEdges;
 }
 .behind__section-note {
-  font-size: 13px;
+  font-size: 0.8125rem; /* 13 px */
   line-height: 1.45;
   color: var(--muted);
   max-width: 26em;
@@ -6517,7 +6526,7 @@ html.is-plan {
   .behind__tag-size {
     display: block;
     margin-top: 3px;
-    font: 500 11px / 1.2 var(--f-mono);
+    font: 500 0.6875rem / 1.2 var(--f-mono); /* 11 px */
     letter-spacing: 0.02em;
     text-transform: none;
     color: var(--muted);
@@ -6733,7 +6742,7 @@ html.is-plan {
 .take__note {
   margin-top: 10px;
   max-width: 36em;
-  font-size: 13.5px;
+  font-size: 0.84375rem; /* 13.5 px */
   line-height: 1.5;
   color: var(--muted);
 }
@@ -6780,7 +6789,7 @@ html.is-plan {
 .take__status {
   margin-top: 10px;
   max-width: 36em;
-  font-size: 13.5px;
+  font-size: 0.84375rem; /* 13.5 px */
   line-height: 1.5;
   color: var(--ink);
 }
@@ -6989,7 +6998,7 @@ html.is-plan {
   background: var(--gesso);
   color: var(--ink-black);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink-black) 12%, transparent);
-  font: 600 11px / 1 var(--f-text);
+  font: 600 0.6875rem / 1 var(--f-text); /* 11 px */
   font-stretch: 82%;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -7251,7 +7260,7 @@ html.is-plan {
   grid-column: 11 / span 2;
 }
 .take__guide {
-  font: 500 13px / 1 var(--f-mono);
+  font: 500 0.8125rem / 1 var(--f-mono); /* 13 px */
   letter-spacing: 0.02em;
 }
 /* the work: its title (a room title's face, at the least size it is ever set), its red dot on the title's line. The
@@ -8383,7 +8392,7 @@ html:not(.js) .edition__dims {
   border-radius: 0;
   background: transparent;
   box-shadow: inset 1px 0 0 var(--line), inset -1px 0 0 var(--line);
-  font: 500 15px / 1 var(--f-mono);
+  font: 500 0.9375rem / 1 var(--f-mono); /* 15 px */
   font-variant-numeric: tabular-nums;
   text-align: center;
   -moz-appearance: textfield;
@@ -8579,7 +8588,7 @@ html:not(.js) .edition__submit:not(.edition__submit--plain) {
   width: 100%;
   min-height: 40px;
   padding: 0;
-  font-size: 15px;
+  font-size: 0.9375rem; /* 15 px */
   line-height: 1.3;
   text-align: left;
   color: var(--ink);

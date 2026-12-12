@@ -357,6 +357,14 @@
 .doorway--lights {
   background: var(--door-wall, var(--gesso));
 }
+/* under forced colours every wall is the system's Canvas: there is no other room's wall to walk through, and a fixed
+   colour (and the arch's) must not be laid over the visitor's own colours or the room's words. Not drawn at all */
+@media (forced-colors: active) {
+  .doorway,
+  .js:not(.is-calm) .doorway.is-on {
+    display: none;
+  }
+}
 
 /* ── hold to part: a painting that can be parted keeps its press to itself (no callout, no selection) ── */
 .is-holdable {

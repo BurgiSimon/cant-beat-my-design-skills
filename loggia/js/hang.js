@@ -20,7 +20,8 @@ const PIN = "+=120%";
 const TURNING = [0.1, 0.84]; // the part of the pin over which the dock turns: a beat flat before it, held after
 const FACE = 0.06; // below this the dock is face on: the sheets' cut edges are not drawn
 const FAN_RATE = 6.5; // how fast a stack comes out of the rack and goes back (1/s)
-// (the wall kept clear for the names under the head, --hang-names in 25-hang.css, is reckoned from these two)
+// (the wall kept clear for the names under the head, --hang-names in 25-hang.css, is reckoned from these two; both are
+// at the default type size, and grow with the names when the visitor has asked for larger type: G.em)
 const ROW = 22; // px between the lines of names
 const CLEAR = 22; // px from the highest sheet to the lowest name
 const APART = 18; // px at least between two hairlines
@@ -47,13 +48,15 @@ export default function init(root) {
 
   const wide = matchMedia(WIDE);
   // the geometry the CSS builds: its angles and depths (read from 25-hang.css), the eye, each stack's frame
-  const G = { P: 0, ox: 0, oy: 0, dx: 0, dy: 0, ry: 0, rx: 0, depth: 0, fry: 0, frx: 0, fdepth: 0, pull: 0, lift: 0, rise: 0, aisle: 0, push: 0, shift: 0, ryDeg: 0, names: false };
+  const G = { P: 0, ox: 0, oy: 0, dx: 0, dy: 0, ry: 0, rx: 0, depth: 0, fry: 0, frx: 0, fdepth: 0, pull: 0, lift: 0, rise: 0, aisle: 0, push: 0, shift: 0, ryDeg: 0, names: false, em: 1 };
   let turn = 1; // 0 flat … 1 the three-quarter view
   const shown = { turn: NaN, deg: NaN };
   let stopFan = null;
 
   function measure() {
     const cs = getComputedStyle(root);
+    // the names are set in rem: the visitor's type size, against the 16 px they were drawn at
+    G.em = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
     G.ryDeg = prop(cs, "--hang-ry");
     G.ry = rad(G.ryDeg);
     G.rx = rad(prop(cs, "--hang-rx"));
@@ -158,12 +161,12 @@ export default function init(root) {
     // the names stand clear of the stack's highest corner
     let top = Infinity;
     s.panes.forEach((_, k) => (top = Math.min(top, onTop(s, k, 0)[1], onTop(s, k, 1)[1])));
-    top -= CLEAR;
+    top -= CLEAR * G.em;
     const last = order.length - 1;
     order.forEach((t, i) => {
       const [x, y] = t.at;
       const row = flip ? i : last - i; // rows up from the lowest: the name that reaches across the others' lines is highest
-      const len = Math.max(0, y - (top - row * ROW)) * e;
+      const len = Math.max(0, y - (top - row * ROW * G.em)) * e;
       t.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
       t.el.style.opacity = fade.toFixed(3);
       t.line.style.transform = `scaleY(${(len / 100).toFixed(4)})`;

@@ -150,9 +150,13 @@ function doorway(el) {
       // wide screens' pins anew, at the end of ScrollTrigger's list) would otherwise be measured after this, and the
       // doorway would open a long way above its room. (A priority also has every refresh sort the list by page order.)
       refreshPriority: -1,
-      onRefresh: (self) => {
+      // drawn again at the new size, as the scrub holds it (state.p), never at the trigger's own progress: a change of
+      // screen refreshes while the page still stands at the old scroll (a rotated phone: Room III's top a screen below
+      // the fold), and the visitor is put back a moment later (main.js), where the scrub already was. Drawn from the
+      // trigger's progress the doorway shut there, and the scrub, with nothing to move, never drew it open again
+      onRefresh: () => {
         measure();
-        draw(self.progress);
+        draw(state.p);
       },
     },
   });
