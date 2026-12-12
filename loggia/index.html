@@ -1,0 +1,1525 @@
+<!doctype html>
+<html lang="en-GB" class="no-js" data-room="entrance">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Loggia — Five Rooms Deep</title>
+  <meta name="description" content="Loggia is a small gallery that opens on your screen. Its show, Five Rooms Deep, takes five paintings apart into their planes and hangs them in depth: walk into each, look behind it, take one home. Admission free. Always open." />
+  <meta name="theme-color" content="#0a2fb4" />
+  <meta name="color-scheme" content="light" />
+  <link rel="canonical" href="{{SITE_URL}}/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{{SITE_URL}}/" />
+  <meta property="og:title" content="Loggia — Five Rooms Deep" />
+  <meta property="og:description" content="Five paintings, taken apart and hung in depth. Walk in. Admission free, always open." />
+  <meta property="og:image" content="{{SITE_URL}}/assets/img/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="The Threshold: a white marble stair climbs a hill of poppies to a stone arch and a single cypress, under a deep ultramarine sky, beside the title Five rooms deep." />
+  <meta property="og:locale" content="en_GB" />
+  <meta property="og:site_name" content="Loggia" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/cormorant-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/instrument-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/dm-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" as="image" type="image/webp" href="assets/scenes/arch-still-l.webp" imagesrcset="assets/scenes/arch-still-s.webp 1280w, assets/scenes/arch-still-l.webp 2048w" imagesizes="(min-width: 560px) and (min-aspect-ratio: 5/4) 125vw, (min-width: 1000px) and (min-aspect-ratio: 1/1) 125vw, 238vw" fetchpriority="high" />
+  <link rel="stylesheet" href="vendor/lenis.css" />
+  <link rel="stylesheet" href="css/loggia.css?v={{VERSION}}" />
+  <script>
+    // Scripts will run: the page may hide what they are about to animate. A repeat visit in this tab, a deep link and
+    // reduced motion skip the preloader.
+    (function (h) {
+      h.className = h.className.replace("no-js", "js");
+      try { if (sessionStorage.getItem("loggia:seen")) h.classList.add("is-repeat"); } catch (e) {}
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]reduced/.test(location.search)) h.classList.add("is-calm");
+      if (location.hash.length > 1) h.classList.add("is-repeat", "is-deep");
+      // if the scripts never get there, show the page anyway (the entrance cancels this once its preloader is running)
+      window.__loggiaFallback = setTimeout(function () { h.classList.add("is-ready"); }, 7000);
+    })(document.documentElement);
+  </script>
+  <script defer src="vendor/gsap.min.js"></script>
+  <script defer src="vendor/ScrollTrigger.min.js"></script>
+  <script defer src="vendor/SplitText.min.js"></script>
+  <script defer src="vendor/lenis.min.js"></script>
+  <script type="module" src="js/main.js?v={{VERSION}}"></script>
+  <!-- the modules the first screen needs, fetched at once rather than one after another -->
+  <link rel="modulepreload" href="js/core.js" />
+  <link rel="modulepreload" href="js/ui.js" />
+  <link rel="modulepreload" href="js/header.js" />
+  <link rel="modulepreload" href="js/reveals.js" />
+  <link rel="modulepreload" href="js/entrance.js" />
+  <link rel="modulepreload" href="js/diorama.js" />
+  <link rel="modulepreload" href="js/scenes.js" />
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"ExhibitionEvent","name":"Five Rooms Deep","description":"Five paintings, taken apart into their planes and hung in depth.","inLanguage":"en-GB","isAccessibleForFree":true,"eventSchedule":{"@type":"Schedule","repeatFrequency":"P1D","byDay":["https://schema.org/Monday","https://schema.org/Tuesday","https://schema.org/Wednesday","https://schema.org/Thursday","https://schema.org/Friday","https://schema.org/Saturday","https://schema.org/Sunday"],"startTime":"00:00:00","endTime":"23:59:59"},"eventAttendanceMode":"https://schema.org/OnlineEventAttendanceMode","location":{"@type":"VirtualLocation","name":"Loggia","url":"{{SITE_URL}}/"},"organizer":{"@type":"Organization","name":"Loggia"},"contributor":[{"@type":"Person","name":"Noor Halloran","jobTitle":"Curator"},{"@type":"Person","name":"Teodor Vass","jobTitle":"Conservator"}]}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the rooms</a>
+
+  <!-- SHELL: the header with its mini plan, the Plan overlay, the cursor, the focus marks, the toast. Owned by the shell
+       agent; sections never edit this file. (The preloader belongs to the entrance: sections/20-entrance.html.) -->
+  <header class="header" data-header>
+    <div class="header__in">
+      <a class="header__brand" href="#entrance" aria-label="Loggia, back to the entrance"><span class="header__word">Loggia</span></a>
+
+      <nav class="header__nav" aria-label="The rooms">
+        <div class="miniplan" data-at="entrance">
+          <!-- five rooms in a row, joined by doorways; the entrance has its arch; after Room IV the walk goes on (open-ended:
+               Conservation, the Print Room, the edition). The room you are in is lit; in the introduction, its doorway. -->
+          <svg class="miniplan__walls" viewBox="0 0 158 20" width="158" height="20" aria-hidden="true" focusable="false">
+            <path class="miniplan__lamp" data-lamp="entrance" d="M3 3h21v14H3z" />
+            <path class="miniplan__lamp" data-lamp="noon" d="M29 3h21v14H29z" />
+            <path class="miniplan__lamp" data-lamp="above" d="M55 3h27v14H55z" />
+            <path class="miniplan__lamp" data-lamp="print" d="M87 3h21v14H87z" />
+            <path class="miniplan__lamp" data-lamp="reach" d="M113 3h19v14h-19z" />
+            <path class="miniplan__lamp" data-lamp="hang" d="M25 3h3v14h-3z" />
+            <path class="miniplan__lamp" data-lamp="beyond" d="M137 3h17v14h-17z" />
+            <path class="miniplan__wall" d="M.5 .5h134M.5 19.5h134M.5 .5v19M26.5 .5V7M26.5 13v6.5M52.5 .5V7M52.5 13v6.5M84.5 .5V7M84.5 13v6.5M110.5 .5V7M110.5 13v6.5M134.5 .5V7M134.5 13v6.5" />
+            <path class="miniplan__wall" d="M134.5 .5h12m3 0h3m3 0h2M134.5 19.5h12m3 0h3m3 0h2" />
+            <path class="miniplan__arch" d="M11 16.5v-7a2.5 2.5 0 0 1 5 0v7z" />
+          </svg>
+          <ol class="miniplan__rooms" role="list">
+            <li><a class="miniplan__room" href="#entrance" data-nav="entrance" data-cursor="Entrance"><span class="visually-hidden">Entrance: The Threshold, guide 101</span></a></li>
+            <li><a class="miniplan__room" href="#noon" data-nav="noon" data-cursor="Room I"><span class="visually-hidden">Room I: Noon, guide 102</span></a></li>
+            <li><a class="miniplan__room" href="#above" data-nav="above" data-cursor="Room II"><span class="visually-hidden">Room II: Above, guide 103</span></a></li>
+            <li><a class="miniplan__room" href="#print" data-nav="print" data-cursor="Room III"><span class="visually-hidden">Room III: Winter Print, guide 104</span></a></li>
+            <li><a class="miniplan__room" href="#reach" data-nav="reach" data-cursor="Room IV"><span class="visually-hidden">Room IV: The Reach, guide 105</span></a></li>
+            <li><a class="miniplan__room" href="#behind" data-nav="beyond" data-cursor="Beyond"><span class="visually-hidden">Beyond Room IV: Conservation, the Print Room and the edition</span></a></li>
+          </ol>
+        </div>
+        <p class="header__guide" data-guide>
+          <span class="header__guide-no" aria-hidden="true"><span class="header__guide-word">Guide</span>
+          <span class="odo"><span class="odo__col" style="--n: 1"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="odo__col" style="--n: 0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="odo__col" style="--n: 1"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span>
+          <!-- between the works (the introduction, and everything after Room IV) the room's name stands in for a number -->
+          <span class="header__passage" aria-hidden="true" data-passage></span>
+          <span class="visually-hidden" data-guide-text>Guide 101: Entrance, The Threshold</span>
+        </p>
+        <p class="header__late" data-late hidden>Late. Mind the step.</p>
+      </nav>
+
+      <div class="header__end">
+        <button class="switch header__tone" type="button" role="switch" aria-checked="false" data-sound>
+          <span class="switch__track" aria-hidden="true"></span><span><span class="header__tone-room">Room </span>tone</span>
+        </button>
+        <a class="header__btn header__planbtn" href="#plan" data-plan-open aria-haspopup="dialog" aria-controls="plan">
+          <span class="roll">Plan</span><kbd class="kbd header__kbd" aria-hidden="true">?</kbd>
+        </a>
+        <a class="header__btn header__take" href="#take">
+          <span class="roll">Take one home</span>
+          <span class="header__taken" data-taken hidden><span class="header__dot" aria-hidden="true"></span><span class="header__count" aria-hidden="true" data-taken-count>0</span><span class="visually-hidden" data-taken-text></span></span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+<!-- Entrance — The Threshold (arch), guide 101. The preloader (first visit in a tab), then the painting, live, with
+     the title hung in its sky: on wide screens the first i of the title is dotless and the painted moon is its
+     tittle. Owner: the entrance agent (src/css/20-entrance.css, js/entrance.js, js/entrance-*.js). -->
+
+<!-- After 22:00 the gallery stays open late: the sky is a shade deeper, so the first paint is too. Decided here, before
+     anything is drawn, so the preloader's blue and the painting's never disagree. -->
+<script>(function (h) { var hr = new Date().getHours(); if (hr >= 22 || hr < 5 || /[?&]late\b/.test(location.search)) h.classList.add("is-late"); })(document.documentElement);</script>
+
+<!-- the preloader: a new moon waxes as the threshold's planes arrive (real bytes), then flies up to the painted moon -->
+<div class="entrance__preloader" aria-hidden="true">
+  <div class="entrance__veil"></div>
+  <p class="entrance__wordmark">Loggia</p>
+  <svg class="entrance__moon" viewBox="-20 -20 40 40" width="40" height="40">
+    <circle class="entrance__moon-earth" r="19.5" />
+    <path class="entrance__moon-lit" d="M0,-19.5 A19.5,19.5 0 0 0 0,19.5 A19.5,19.5 0 0 1 0,-19.5 Z" />
+  </svg>
+  <p class="entrance__status"><span data-entrance-status>Hanging the threshold</span></p>
+</div>
+
+<section class="room entrance" id="entrance" data-room="entrance" data-module="entrance" aria-labelledby="entrance-title">
+  <div class="entrance__hero">
+    <div class="entrance__copy">
+      <p class="eyebrow entrance__eyebrow">Loggia · Now showing</p>
+      <h1 class="hero-title entrance__title" id="entrance-title">
+        <span class="visually-hidden">Five rooms deep</span>
+        <span class="entrance__words" aria-hidden="true"><span class="entrance__line"><span class="entrance__word">F<span class="entrance__i"><span class="entrance__i-dot">i</span><span class="entrance__i-less">ı</span><span class="entrance__tittle"></span></span>ve</span> <span class="entrance__word">rooms</span></span> <span class="entrance__line entrance__line--deep"><span class="entrance__word">deep</span></span></span>
+      </h1>
+      <p class="wall-text entrance__lede">Five paintings, taken apart and hung in depth. Walk in.<span class="entrance__late"> Late opening. Mind the step.</span></p>
+      <div class="entrance__actions">
+        <a class="btn btn--solid entrance__climb" href="#hang" data-entrance-climb>
+          <span>Climb the stairs</span>
+          <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+        </a>
+        <button class="btn entrance__plan" type="button" data-plan-open>See the plan</button>
+      </div>
+      <!-- phones that ask before they tell their tilt: a small square control, beside its name -->
+      <button class="entrance__tilt" type="button" hidden data-entrance-tilt>
+        <span class="entrance__tilt-box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v18H8zM11 18h2M3 9v6M21 9v6" /></svg></span>
+        <span>Tilt to look</span>
+      </button>
+    </div>
+
+    <div class="entrance__stage stage">
+      <div class="entrance__frame">
+        <!-- the still: drawn about 125vw wide on wide screens and 238vw on phones (cropped to the arch), so phones take
+             the large one too -->
+        <img class="stage__still entrance__still" src="assets/scenes/arch-still-l.webp" width="2048" height="1143"
+             srcset="assets/scenes/arch-still-s.webp 1280w, assets/scenes/arch-still-l.webp 2048w"
+             sizes="(min-width: 560px) and (min-aspect-ratio: 5/4) 125vw, (min-width: 1000px) and (min-aspect-ratio: 1/1) 125vw, 238vw"
+             alt="A white marble staircase climbs a hill of poppies and cornflowers to a stone arch on the summit, a single cypress beside it, under a deep ultramarine sky with a thin crescent moon."
+             decoding="async" fetchpriority="high" />
+        <canvas class="stage__canvas entrance__canvas" aria-hidden="true"></canvas>
+        <!-- the doorway in the arch: a portal into the rooms, one after another -->
+        <a class="entrance__door" href="#noon" data-cursor="door" data-entrance-door>
+          <span class="visually-hidden" data-entrance-door-name>Through the door: Room I, Noon</span>
+        </a>
+        <!-- a sign over the doorway, as on an arch's attic: where the door goes now -->
+        <p class="entrance__through" aria-hidden="true">
+          <span class="entrance__through-lead">Through the door:</span>
+          <span class="entrance__through-room" data-entrance-through>Room I, Noon</span>
+        </p>
+      </div>
+      <!-- the iris: the door's shape, grown by the scroll until the whole screen is the lit room beyond -->
+      <div class="entrance__iris" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <aside class="label entrance__label" aria-label="Wall label: The Threshold">
+    <p class="label__no">1</p>
+    <p class="label__title">The Threshold</p>
+    <p class="label__meta">Unknown painter · Digital painting in four planes</p>
+    <p class="label__guide">Guide <b>101</b></p>
+    <span data-dot="arch" title="Taken home" aria-hidden="true"></span>
+  </aside>
+
+  <p class="visually-hidden">
+    The Threshold is shown live, as four planes hung in depth: the sky and moon at the back, then the arch and cypress,
+    the stair, and the hillside at the front. Move the pointer, or tilt a phone, and the near planes slide across the
+    far ones; that sliding is perspective, the cue this room is about. Through the door in the arch the rooms of the show
+    appear in turn; the door is a link to the room it shows. Scrolling walks you up to the door and through it.
+  </p>
+</section>
+<!-- Introduction — the scenery dock. Before the rooms, the five works stand side by side in the dock, each as a stack of
+     its planes: one <img> per plane, cut to its own box, at the depth Teodor measured for it (CSS 3D, no WebGL). Seen
+     from the front, each stack is its painting; the scroll turns the dock to a three-quarter view and the planes stand
+     apart. Pointing at a stack (or focusing it) draws it out of the rack, turns it and names its planes; pressing walks
+     into its room. Without scripts, and under calm, the dock rests turned, as a stagehand sees it.
+     The stacks' numbers (--z, --lean: each plane's depth and lean in stack widths, normalised across the show) are
+     generated from SCENES (js/scenes.js); js/hang.js reads them back from here. Owner: the hang agent
+     (src/css/25-hang.css, js/hang.js). -->
+<section class="room hang" id="hang" data-room="hang" data-module="hang" aria-labelledby="hang-title">
+  <div class="wrap">
+    <header class="room-head hang__head">
+      <p class="eyebrow" data-reveal>Introduction</p>
+      <h2 class="room-title hang__title" id="hang-title" data-split>Every painting is <em>flat.</em></h2>
+      <p class="wall-text hang__text" data-reveal>These five are only better at pretending. They arrived as a folder
+        called layered-wallpapers, each already cut into planes by a hand nobody can name: a sky at the back, a hill or
+        a branch in front, everything between on a sheet of its own. Teodor Vass, our conservator, measured every plane,
+        down to the paint nobody was meant to see. We hung them the only way that made sense: apart. Each room that
+        follows shows one way a flat thing pretends to be deep, and leaves the trick out on the bench to be worked by
+        hand. First, the dock, where they stand as a stagehand sees them.</p>
+      <div class="hang__figures" data-reveal>
+        <p class="hang__figs">
+          <span class="hang__fig"><b class="hang__n" data-count="18">18</b> <span class="hang__unit">planes</span></span><span class="visually-hidden">, </span>
+          <span class="hang__fig"><b class="hang__n" data-count="5">5</b> <span class="hang__unit">works</span></span><span class="visually-hidden">, </span>
+          <span class="hang__fig"><b class="hang__n" data-count="2.4" data-decimals="1">2.4</b> <span class="hang__unit"><abbr title="megabytes">MB</abbr></span></span>
+        </p>
+        <p class="hang__note">2,482&nbsp;kB as painted, at full&nbsp;size, counting 1,024&nbsp;bytes to the&nbsp;kB; the dock hangs the 1280&nbsp;px planes, 1,207&nbsp;kB.</p>
+      </div>
+    </header>
+  </div>
+
+  <!-- the dock: pinned on wide screens while the scroll turns it; a sideways row on narrower ones -->
+  <div class="hang__dock" data-hang-dock>
+    <div class="hang__rack">
+      <ol class="hang__stacks" id="hang-stacks" role="list" aria-label="The five works, each a stack of its planes">
+      <li class="hang__item" style="--i: 0">
+        <a class="hang__stack" href="#entrance" data-scene="arch" data-cursor="Entrance"
+           aria-label="101 The Threshold, Entrance, Perspective: four planes" aria-describedby="hang-planes-arch">
+          <div class="hang__frame" style="--aspect: 2048 / 1143; --zb: -0.4882; --zf: 0.4882">
+            <div class="hang__floor"></div>
+            <div class="hang__pane hang__pane--foot" style="--k: 0; --z: -0.4882; --lean: 0; --bx: 0; --by: 0; --bw: 1; --bh: 1; --ground: #0430b4">
+              <img class="hang__plane" src="assets/scenes/arch-z0-s.webp" width="1280" height="714" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane" style="--k: 1; --z: 0.0412; --lean: 0; --bx: 0.77295; --by: 0.01137; --bw: 0.19824; --bh: 0.3867">
+              <img class="hang__plane" src="assets/scenes/arch-z1-s.webp" width="254" height="276" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 2; --z: 0.0608; --lean: 1.1497; --bx: 0.19189; --by: 0.37358; --bw: 0.64062; --bh: 0.62642">
+              <img class="hang__plane" src="assets/scenes/arch-z2-s.webp" width="820" height="448" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 3; --z: 0.0569; --lean: 1.1624; --bx: 0; --by: 0.33508; --bw: 1; --bh: 0.66492">
+              <img class="hang__plane" src="assets/scenes/arch-z3-s.webp" width="1280" height="475" alt="" loading="lazy" decoding="async" />
+            </div>
+          </div>
+          <p class="hang__cap">
+            <span class="hang__no">101</span>
+            <span class="hang__name">The Threshold</span>
+            <span class="hang__where">Entrance · Perspective</span>
+            <span data-dot="arch" title="Taken home" aria-hidden="true"></span>
+          </p>
+          <span class="visually-hidden" id="hang-planes-arch">Back to front: Sky and moon, 42.4% never seen from the front; Arch and cypress, 1.0%; Stair, 99.9%; Hillside, 0%.</span>
+        </a>
+      </li>
+      <li class="hang__item" style="--i: 1">
+        <a class="hang__stack" href="#noon" data-scene="valley" data-cursor="Room I"
+           aria-label="102 Noon, Room I, Air: four planes" aria-describedby="hang-planes-valley">
+          <div class="hang__frame" style="--aspect: 2048 / 1143; --zb: -0.4951; --zf: 0.4951">
+            <div class="hang__floor"></div>
+            <div class="hang__pane hang__pane--foot" style="--k: 0; --z: -0.4951; --lean: 0.7027; --bx: 0; --by: 0; --bw: 1; --bh: 1; --ground: #5f93b5">
+              <img class="hang__plane" src="assets/scenes/valley-z0-s.webp" width="1280" height="714" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane" style="--k: 1; --z: -0.0833; --lean: 1.3074; --bx: 0.1333; --by: 0.5818; --bw: 0.7749; --bh: 0.3762">
+              <img class="hang__plane" src="assets/scenes/valley-z1-s.webp" width="992" height="269" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 2; --z: 0.0735; --lean: 1.0166; --bx: 0; --by: 0.51619; --bw: 1; --bh: 0.48381">
+              <img class="hang__plane" src="assets/scenes/valley-z2-s.webp" width="1280" height="346" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 3; --z: 0.4951; --lean: 0; --bx: 0; --by: 0.25284; --bw: 0.61523; --bh: 0.74716">
+              <img class="hang__plane" src="assets/scenes/valley-z3-s.webp" width="788" height="534" alt="" loading="lazy" decoding="async" />
+            </div>
+          </div>
+          <p class="hang__cap">
+            <span class="hang__no">102</span>
+            <span class="hang__name">Noon</span>
+            <span class="hang__where">Room I · Air</span>
+            <span data-dot="valley" title="Taken home" aria-hidden="true"></span>
+          </p>
+          <span class="visually-hidden" id="hang-planes-valley">Back to front: Sky and ridges, 39.2% never seen from the front; Valley floor, 30.1%; Pines, 9.1%; Branch, 0%.</span>
+        </a>
+      </li>
+      <li class="hang__item" style="--i: 2">
+        <a class="hang__stack" href="#above" data-scene="astronaut" data-cursor="Room II"
+           aria-label="103 Above, Room II, Scale: four planes" aria-describedby="hang-planes-astronaut">
+          <div class="hang__frame" style="--aspect: 2048 / 1143; --zb: -0.4461; --zf: 0.4461">
+            <div class="hang__floor"></div>
+            <div class="hang__pane hang__pane--foot" style="--k: 0; --z: -0.4461; --lean: 0; --bx: 0; --by: 0; --bw: 1; --bh: 1; --ground: #2d4b62">
+              <img class="hang__plane" src="assets/scenes/astronaut-z0-s.webp" width="1280" height="714" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane" style="--k: 1; --z: -0.1716; --lean: 0; --bx: 0.33545; --by: 0; --bw: 0.66455; --bh: 0.58968">
+              <img class="hang__plane" src="assets/scenes/astronaut-z1-s.webp" width="851" height="421" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 2; --z: -0.1324; --lean: 2.5865; --bx: 0; --by: 0.5993; --bw: 1; --bh: 0.4007">
+              <img class="hang__plane" src="assets/scenes/astronaut-z2-s.webp" width="1280" height="286" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane" style="--k: 3; --z: 0.362; --lean: 0; --bx: 0.12744; --by: 0.53106; --bw: 0.16699; --bh: 0.39983">
+              <img class="hang__plane" src="assets/scenes/astronaut-z3-s.webp" width="214" height="286" alt="" loading="lazy" decoding="async" />
+            </div>
+          </div>
+          <p class="hang__cap">
+            <span class="hang__no">103</span>
+            <span class="hang__name">Above</span>
+            <span class="hang__where">Room II · Scale</span>
+            <span data-dot="astronaut" title="Taken home" aria-hidden="true"></span>
+          </p>
+          <span class="visually-hidden" id="hang-planes-astronaut">Back to front: Sky, 47.7% never seen from the front; Planet, 0%; Cloud sea, 6.3%; Lookout, 0%.</span>
+        </a>
+      </li>
+      <li class="hang__item" style="--i: 3">
+        <a class="hang__stack" href="#print" data-scene="fuji" data-cursor="Room III"
+           aria-label="104 Winter Print, Room III, Order: four planes" aria-describedby="hang-planes-fuji">
+          <div class="hang__frame" style="--aspect: 2048 / 1143; --zb: -0.4902; --zf: 0.4902">
+            <div class="hang__floor"></div>
+            <div class="hang__pane hang__pane--foot" style="--k: 0; --z: -0.4902; --lean: 0; --bx: 0; --by: 0; --bw: 1; --bh: 1; --ground: #2f587b">
+              <img class="hang__plane" src="assets/scenes/fuji-z0-s.webp" width="1280" height="714" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane" style="--k: 1; --z: -0.1765; --lean: 0; --bx: 0; --by: 0.54506; --bw: 0.77539; --bh: 0.36658">
+              <img class="hang__plane" src="assets/scenes/fuji-z1-s.webp" width="992" height="262" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane" style="--k: 2; --z: 0.098; --lean: 0; --bx: 0.3916; --by: 0.58005; --bw: 0.40234; --bh: 0.14961">
+              <img class="hang__plane" src="assets/scenes/fuji-z2-s.webp" width="515" height="107" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 3; --z: 0.2157; --lean: 0.9577; --bx: 0; --by: 0.48644; --bw: 1; --bh: 0.51356">
+              <img class="hang__plane" src="assets/scenes/fuji-z3-s.webp" width="1280" height="367" alt="" loading="lazy" decoding="async" />
+            </div>
+          </div>
+          <p class="hang__cap">
+            <span class="hang__no">104</span>
+            <span class="hang__name">Winter Print</span>
+            <span class="hang__where">Room III · Order</span>
+            <span data-dot="fuji" title="Taken home" aria-hidden="true"></span>
+          </p>
+          <span class="visually-hidden" id="hang-planes-fuji">Back to front: Seigaiha sky, 26.5% never seen from the front; Fuji, 14.7%; Cranes, 0%; Pines, 0%.</span>
+        </a>
+      </li>
+      <li class="hang__item" style="--i: 4">
+        <a class="hang__stack" href="#reach" data-scene="figure" data-cursor="Room IV"
+           aria-label="105 The Reach, Room IV, Light: two planes" aria-describedby="hang-planes-figure">
+          <div class="hang__frame" style="--aspect: 1344 / 756; --zb: -0.2549; --zf: 0.2549">
+            <div class="hang__floor"></div>
+            <div class="hang__pane hang__pane--foot" style="--k: 0; --z: -0.2549; --lean: 0; --bx: 0; --by: 0; --bw: 1; --bh: 1; --ground: #22211f">
+              <img class="hang__plane" src="assets/scenes/figure-z0-s.webp" width="1280" height="720" alt="" loading="lazy" decoding="async" />
+            </div>
+            <div class="hang__pane hang__pane--foot" style="--k: 1; --z: 0.2549; --lean: 0; --bx: 0.22991; --by: 0.17593; --bw: 0.50521; --bh: 0.82407">
+              <img class="hang__plane" src="assets/scenes/figure-z1-s.webp" width="647" height="593" alt="" loading="lazy" decoding="async" />
+            </div>
+          </div>
+          <p class="hang__cap">
+            <span class="hang__no">105</span>
+            <span class="hang__name">The Reach</span>
+            <span class="hang__where">Room IV · Light</span>
+            <span data-dot="figure" title="Taken home" aria-hidden="true"></span>
+          </p>
+          <span class="visually-hidden" id="hang-planes-figure">Back to front: Wall, 22.0% never seen from the front; Figure, 0%.</span>
+        </a>
+      </li>
+      </ol>
+      <!-- the planes' names, pinned to the stack you point at (drawn by js/hang.js from SCENES) -->
+      <div class="hang__tags" aria-hidden="true"></div>
+    </div>
+
+    <!-- narrower screens: the row's place and a step either way (a mouse wheel can't scroll it sideways) -->
+    <div class="hang__nav" hidden>
+      <button class="btn hang__step hang__step--prev" type="button" aria-controls="hang-stacks" data-hang-step="-1">
+        <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+        <span class="visually-hidden">Previous work</span>
+      </button>
+      <p class="hang__count" aria-live="polite"><span class="visually-hidden">Work </span><span data-hang-at>1</span><span aria-hidden="true"> / </span><span class="visually-hidden"> of </span>5</p>
+      <button class="btn hang__step hang__step--next" type="button" aria-controls="hang-stacks" data-hang-step="1">
+        <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+        <span class="visually-hidden">Next work</span>
+      </button>
+    </div>
+
+    <div class="hang__bar">
+      <p class="hang__view">
+        <span class="hang__dockname">The scenery dock</span>
+        <span class="hang__deg" aria-hidden="true"><span data-hang-deg>32</span>°</span>
+        <span class="hang__say">
+          <span class="hang__say-line hang__say-line--front">From the front: five paintings.</span>
+          <span class="hang__say-line hang__say-line--wings">From the wings: eighteen planes.</span>
+        </span>
+      </p>
+      <p class="hang__hint">
+        <span class="hang__hint-line hang__hint-line--point">Point at a stack to part its planes. Press to walk in.</span>
+        <span class="hang__hint-line hang__hint-line--press">Press a stack to walk into its room.</span>
+        <span class="hang__hint-line hang__hint-line--tap">Tap a stack to walk into its room.</span>
+      </p>
+    </div>
+  </div>
+
+  <p class="visually-hidden">
+    The scenery dock: the five works of the show stand side by side, each as a stack of the planes it was cut into,
+    every plane hung at the depth it was measured at. From the front each stack lines up into its painting; turned,
+    the planes stand apart and the ground planes lean towards you, and each painting shows what it is: flat sheets at
+    different depths. Each stack is a link to its room, and lists its planes from back to front with the share of each
+    that nobody sees from the front.
+  </p>
+</section>
+<!-- Room I — Noon (valley), guide 102, cue Air. The painting, big and live; the pointer is the wind. The Air gauge takes
+     the painted haze off the far planes or lays more on (a hook in the plane shader, js/noon-air.js), with callouts
+     pinned to the planes saying how far each thing is; "Fly out the branch" hauls the front plane up out of the frame
+     and leaves a chalk outline where it hung (js/noon-chalk.js). Without scripts the painting rests as painted, at
+     24 km of air, with every word and every callout in place. The head keeps the site's measure; the painting and its
+     instrument hang under it, as wide as the screen's height allows, on the middle of the wall (on a screen too short
+     for both, the gauge stands beside the painting). -->
+<section class="room noon" id="noon" data-room="noon" data-module="noon" aria-labelledby="noon-title">
+  <div class="doorway" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header class="room-head noon__head">
+      <p class="eyebrow" data-reveal><span class="eyebrow__no">102</span><span>Room I · Air</span></p>
+      <h2 class="room-title noon__title" id="noon-title" data-split>Air is the oldest trick in <em>painting.</em></h2>
+      <p class="wall-text noon__wall-text" data-reveal>Far things are paler and bluer because there is more air in the
+        way. Painters call it aerial perspective. Take the air out and the valley stands up against the glass.</p>
+      <aside class="label noon__label" aria-label="Wall label: Noon" data-reveal>
+        <p class="label__no">2</p>
+        <p class="label__title">Noon</p>
+        <p class="label__meta">Unknown painter · Digital painting in four planes</p>
+        <p class="label__guide">Guide <b>102</b></p>
+        <span data-dot="valley" title="Taken home" aria-hidden="true"></span>
+      </aside>
+    </header>
+
+    <div class="noon__hang">
+      <figure class="noon__work">
+        <div class="stage stage--frame noon__stage" data-noon-stage>
+          <img class="stage__still noon__still" src="assets/scenes/valley-still-l.webp"
+               srcset="assets/scenes/valley-still-s.webp 1280w, assets/scenes/valley-still-l.webp 2048w"
+               sizes="(max-width: 699px) and (orientation: portrait) 140vw, (orientation: landscape) and (max-height: 560px) 62vw, min(92vw, 1440px)" width="2048" height="1143"
+               alt="A wide green valley at noon. A river winds towards you between fields and farmhouses, pine woods climb the slopes, mountains on the right rise into a towering cumulus, and the far ridges fade into pale blue. A dark fir branch and tall grasses frame the near left corner."
+               loading="lazy" decoding="async" />
+          <canvas class="stage__canvas noon__view" aria-hidden="true"></canvas>
+          <!-- what is where, and how far: pinned to the planes (d.project) at the anchor the stylesheet gives them (or
+               the first of their own the stage shows), kept clear of one another; placed on the still by CSS without
+               scripts -->
+          <div class="noon__callouts" data-noon-callouts aria-hidden="true">
+            <p class="callout noon__callout noon__callout--up" data-noon-callout data-z="0" data-at="0.37 0.584 | 0.46 0.588">
+              <span class="callout__line"></span><span class="noon__tag"><span class="noon__tag-name">The far ridge</span><span class="noon__tag-km">31 km</span></span>
+            </p>
+            <p class="callout noon__callout noon__callout--river" data-noon-callout data-z="1" data-at="0.59 0.79">
+              <span class="callout__line"></span><span class="noon__tag"><span class="noon__tag-name">The river</span><span class="noon__tag-km">6 km</span></span>
+            </p>
+            <p class="callout noon__callout noon__callout--left" data-noon-callout data-z="2" data-at="0.86 0.86 | 0.55 0.92">
+              <span class="callout__line"></span><span class="noon__tag"><span class="noon__tag-name">The pines</span><span class="noon__tag-km">400 m</span></span>
+            </p>
+            <p class="callout noon__callout noon__callout--branch" data-noon-callout data-z="3" data-at="0.06 0.48 | 0.25 0.88">
+              <span class="callout__line"></span><span class="noon__tag"><span class="noon__tag-name">The branch</span><span class="noon__tag-km">2 m</span><span class="noon__tag-say">. No air at all.</span></span>
+            </p>
+          </div>
+        </div>
+        <figcaption class="visually-hidden">
+          Noon, in four planes, back to front: a sky with a far ridge of mountains, a valley floor with a river winding
+          towards you, a band of pines, and a dark fir branch with grasses in the near left corner. The far ridge is
+          31 km away, the river 6 km, the pines 400 m, the branch 2 m. Under the painting, the Air gauge sets how much
+          air lies between the viewer and each plane, from none to 80 km; as painted it is 24. With no air, the far
+          ridge turns as dark and green as the pines and the valley looks flat, as if pressed against the glass; with
+          more, everything but the branch fades into pale blue. Flying out the branch hauls the front plane up out of
+          the frame on its lines and leaves a chalk outline where it hung; without the dark shape in front, the valley
+          seems nearer.
+        </figcaption>
+      </figure>
+
+      <div class="noon__bench">
+        <div class="noon__gauge">
+          <div class="noon__gauge-head">
+            <label class="noon__gauge-name" for="noon-air">Air</label>
+            <p class="noon__readout" aria-hidden="true"><b data-noon-km>24 km</b> of air · <span data-noon-says>as painted</span></p>
+          </div>
+          <div class="range noon__dial">
+            <button class="noon__painted" type="button" data-noon-painted disabled aria-label="Back to as painted: 24 km"><span>As painted</span></button>
+            <input class="noon__air" id="noon-air" type="range" min="0" max="80" step="1" value="24" data-noon-air disabled
+                   aria-valuetext="24 km of air, as painted" aria-describedby="noon-air-scale" style="--fill: 30%" />
+            <span class="visually-hidden" id="noon-air-scale">From 0 to 80 km; 24 is as painted.</span>
+            <svg class="noon__ticks" viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path class="noon__tick" d="M2 0V3M4 0V3M6 0V3M8 0V3M12 0V3M14 0V3M16 0V3M18 0V3M22 0V3M26 0V3M28 0V3M32 0V3M34 0V3M36 0V3M38 0V3M42 0V3M44 0V3M46 0V3M48 0V3M52 0V3M54 0V3M56 0V3M58 0V3M62 0V3M64 0V3M66 0V3M68 0V3M72 0V3M74 0V3M76 0V3M78 0V3" />
+              <path class="noon__tick noon__tick--major" d="M0 0V6M10 0V6M20 0V6M30 0V6M40 0V6M50 0V6M60 0V6M70 0V6M80 0V6" />
+              <path class="noon__tick noon__tick--painted" d="M24 0V10" />
+            </svg>
+            <ol class="noon__numerals" role="list" aria-hidden="true">
+              <li style="--k: 0">0</li>
+              <li style="--k: 10">10</li>
+              <li style="--k: 20">20</li>
+              <li style="--k: 30">30</li>
+              <li style="--k: 40">40</li>
+              <li style="--k: 50">50</li>
+              <li style="--k: 60">60</li>
+              <li style="--k: 70">70</li>
+              <li style="--k: 80">80<span class="noon__unit"> km</span></li>
+            </ol>
+          </div>
+          <div class="noon__notes">
+            <p class="noon__note" data-noon-note aria-live="polite">As painted. The farther away a thing is, the more of
+              its colour is borrowed from the sky.</p>
+          </div>
+        </div>
+
+        <div class="noon__branch">
+          <button class="btn noon__fly" type="button" data-noon-fly aria-describedby="noon-repoussoir" hidden>
+            <span data-noon-fly-word>Fly out the branch</span>
+            <svg class="icon noon__fly-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+          </button>
+          <p class="noon__repoussoir" id="noon-repoussoir"><dfn lang="fr">Repoussoir</dfn>, from the French for ‘to push
+            back’: a dark shape in front that makes everything else look farther away.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Room II — Above (the astronaut), guide 103, cue Scale. A dolly zoom done with a lens ring: the scroll (pinned, on
+     wide screens), a drag or the keys turn the ring from 18 to 300 mm, and the camera backs away as the lens lengthens,
+     so the lookout keeps his size and place while the planet behind him grows (js/above.js, above-lens.js). Captions are
+     lettered in at four stops of the lens, as in a comic. He can be moved off his mark, a T of spike tape on his rock,
+     and goes back to it; now and then a pebble falls from the rock into the clouds. Without scripts the painting rests
+     as painted (50 mm) and the four captions are listed under it; under calm the ring still works, a frame per turn.
+     The lens comes first in the source (it is the room's control, so it is first in the tab order); the painting is
+     shown above it. -->
+<section class="room above" id="above" data-room="above" data-module="above" aria-labelledby="above-title">
+  <div class="doorway" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header class="room-head above__head">
+      <p class="eyebrow"><span class="eyebrow__no">103</span><span>Room II · Scale</span></p>
+      <h2 class="room-title above__title" id="above-title" data-split>The lookout never changes <em>size.</em></h2>
+      <p class="wall-text above__wall-text" data-reveal>A dolly zoom: the camera backs away while the lens gets longer, so what you are looking at stays exactly where it is and everything behind it grows. Film-makers use it to make a floor fall away. Here it only brings a planet closer.</p>
+      <aside class="label above__label" aria-label="Wall label: Above" data-reveal>
+        <p class="label__no">3</p>
+        <p class="label__title">Above</p>
+        <p class="label__meta">Unknown painter · Digital painting in four planes</p>
+        <p class="label__guide">Guide <b>103</b></p>
+        <span data-dot="astronaut" title="Taken home" aria-hidden="true"></span>
+      </aside>
+    </header>
+  </div>
+
+  <!-- the viewfinder: pinned on wide screens while the scroll turns the lens; the painting, then the ring under it -->
+  <div class="above__pin" data-above-pin>
+    <div class="above__frame">
+      <div class="above__lens">
+        <div class="above__ring" role="slider" tabindex="0" data-above-ring
+             aria-label="Lens, focal length" aria-valuemin="18" aria-valuemax="300" aria-valuenow="50"
+             aria-valuetext="50 mm, as painted. Roughly what your eye sees. Planet 1.00 times, lookout 1.00 times."
+             aria-describedby="above-desc">
+          <canvas class="above__scale" aria-hidden="true"></canvas>
+        </div>
+        <div class="above__bar">
+          <p class="readout above__readout" aria-hidden="true">
+            <span>Lens <b data-above-read="lens">50</b> mm</span><span class="above__sep">·</span><span>Planet <b data-above-read="planet">1.00</b>×</span><span class="above__sep">·</span><span>Lookout <b>1.00</b>×, <span class="above__always">always</span></span>
+          </p>
+          <p class="above__hint" data-above-hint id="above-lookout-desc">Turn the lens, and he stays put. Move him if you like: he knows his mark.</p>
+        </div>
+      </div>
+
+      <figure class="above__work" aria-describedby="above-desc">
+        <div class="stage above__stage" data-above-stage>
+          <div class="above__plate" data-above-plate>
+            <img class="stage__still" src="assets/scenes/astronaut-still-l.webp"
+                 srcset="assets/scenes/astronaut-still-s.webp 1280w, assets/scenes/astronaut-still-l.webp 2048w"
+                 sizes="(max-width: 699px) 130vw, min(1872px, 130vw)" width="2048" height="1143"
+                 alt="An astronaut in an orange suit stands on a small floating rock above a sea of clouds, his back to us, looking across at a huge cratered planet with thin rings in a teal sky."
+                 loading="lazy" decoding="async" />
+            <canvas class="stage__canvas" aria-hidden="true"></canvas>
+            <canvas class="above__marks" aria-hidden="true"></canvas>
+            <button class="above__lookout" type="button" data-cursor="Drag" data-above-lookout hidden
+                    aria-label="The lookout: move him off his mark" aria-describedby="above-lookout-desc"
+                    aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"></button>
+          </div>
+        </div>
+        <p class="above__caption" data-above-caption aria-hidden="true"></p>
+        <figcaption class="visually-hidden" id="above-desc">
+          Above, in four planes: a teal sky, a cratered ringed planet, a sea of clouds, and the lookout, an astronaut in
+          an orange suit on a small floating rock, seen from behind. Turning the lens ring from 18 to 300 mm performs a
+          dolly zoom: the camera backs away as the lens lengthens, so the lookout keeps exactly his size and place while
+          the planet behind him grows from 0.80 to 2.29 times its painted size and fills the sky, the stars spread apart
+          and the near clouds flatten. At 50 mm the four planes compose exactly as painted.
+        </figcaption>
+      </figure>
+
+      <!-- what is lettered in at the four stops of the lens (the live caption is made from these); a strip under the
+           painting without scripts and under calm, kept for screen readers otherwise -->
+      <ol class="above__stops" role="list" data-above-stops>
+        <li class="above__stop"><span class="mono">18 mm.</span> A moon, a long way off.</li>
+        <li class="above__stop"><span class="mono">50 mm.</span> Roughly what your eye sees.</li>
+        <li class="above__stop"><span class="mono">135 mm.</span> Something is coming.</li>
+        <li class="above__stop"><span class="mono">300 mm.</span> He hasn’t moved an inch.</li>
+      </ol>
+      <p class="visually-hidden" aria-live="polite" data-above-say></p>
+    </div>
+  </div>
+</section>
+<!-- Room III — Winter Print (fuji), guide 104, cue Order. Pull the print: four blocks, back to front, rubbed onto one
+     sheet of washi with the baren, each printing only what the blocks after it leave uncovered; kentō keep them in
+     register; a red seal; then the impression lifts off and the painting is live. Without scripts (and under calm) the
+     sheet is the finished print, and the blocks are listed in their order (under calm, as four progressive proofs). -->
+<section class="room print" id="print" data-room="print" data-module="print" aria-labelledby="print-title">
+  <div class="doorway" aria-hidden="true"></div>
+  <div class="wrap">
+    <header class="room-head print__head">
+      <p class="eyebrow" data-reveal><span class="eyebrow__no">104</span><span>Room III · Order</span></p>
+      <h2 class="room-title" id="print-title" data-split>What is printed last is <em>nearest.</em></h2>
+      <p class="wall-text" data-reveal>A Japanese woodblock print is cut as a set of blocks and printed one after another
+        on the same sheet; <dfn lang="ja-Latn">kentō</dfn>, two notches cut in every block, put the paper back in the
+        same place each time. These four planes were never printed. But they would have worked.</p>
+      <aside class="label" aria-label="Wall label: Winter Print" data-reveal>
+        <p class="label__no">4</p>
+        <p class="label__title">Winter Print</p>
+        <p class="label__meta">Unknown painter · Digital painting in four planes</p>
+        <p class="label__guide">Guide <b>104</b></p>
+        <span data-dot="fuji" title="Taken home" aria-hidden="true"></span>
+      </aside>
+    </header>
+
+    <div class="print__press">
+      <figure class="print__work">
+        <div class="print__sheet">
+          <canvas class="print__paper" aria-hidden="true"></canvas>
+          <div class="stage print__stage">
+            <img class="stage__still print__still" src="assets/scenes/fuji-still-l.webp"
+                 srcset="assets/scenes/fuji-still-s.webp 1280w, assets/scenes/fuji-still-l.webp 2048w"
+                 sizes="(min-width: 1000px) min(86vw, 1260px), 92vw" width="2048" height="1143" loading="lazy" decoding="async"
+                 alt="Winter Print: snow-capped Mount Fuji rises from snowfields under a sky of seigaiha, rows of overlapping wave-scales in indigo. A flock of cranes crosses the sky, and snowy pines lean in from the right." />
+            <canvas class="print__ghost" aria-hidden="true"></canvas>
+            <canvas class="print__ghost print__ghost--press" aria-hidden="true"></canvas>
+            <canvas class="print__ink" aria-hidden="true"></canvas>
+            <canvas class="print__tooth" aria-hidden="true"></canvas>
+          </div>
+          <svg class="print__seal" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+            <defs>
+              <filter id="print-seal-ink" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3" seed="4" result="grain" />
+                <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 5" result="take" />
+                <feComposite in="SourceGraphic" in2="take" operator="in" result="inked" />
+                <feTurbulence type="fractalNoise" baseFrequency="0.22" numOctaves="1" seed="9" result="press" />
+                <feDisplacementMap in="inked" in2="press" scale="1.1" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+            </defs>
+            <!-- a square of seal paste with a hairline border cut out of it, and the arch of the gallery's door -->
+            <path filter="url(#print-seal-ink)" fill="currentColor" fill-rule="evenodd"
+                  d="M1 1h38v38H1z M3.4 3.4h33.2v33.2H3.4z M4.7 4.7h30.6v30.6H4.7z M14 32V15a6 6 0 0 1 12 0v17z" />
+          </svg>
+          <p class="print__pencil" aria-hidden="true"></p>
+        </div>
+        <div class="print__kento" aria-hidden="true">
+          <span class="print__hiki"><i></i><span class="print__kento-name">Hikitsuke kentō</span></span>
+          <span class="print__kagi"><i></i><span class="print__kento-name">Kagi kentō</span></span>
+        </div>
+        <figcaption class="visually-hidden">A sheet of washi on the wall, printed from four woodblocks in
+          order, back to front: the seigaiha sky, Mount Fuji, the cranes and the pines. Each block prints only the part
+          of its plane that the blocks after it will not cover, so the sky leaves gaps where the pines will go, and the
+          four fit together exactly. Rub the sheet, or use Pull this block, to print the block on the bench; after the
+          fourth the print is sealed and becomes the live painting, and its cranes fly off. Keep still and they come
+          back, with the snow.</figcaption>
+      </figure>
+
+      <div class="print__bench">
+        <div class="print__controls">
+          <p class="print__status" aria-live="polite">Four blocks, printed in order, back to front.</p>
+          <div class="print__meter" aria-hidden="true"><i></i></div>
+          <button class="btn btn--solid btn--block print__pull" type="button" hidden>
+            <span class="print__pull-label">Pull this block</span>
+            <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+          </button>
+          <p class="print__how small"></p>
+        </div>
+        <h3 class="print__bench-title caps" id="print-blocks-title">The blocks, back to front</h3>
+        <ol class="print__blocks" role="list" aria-labelledby="print-blocks-title">
+          <li class="print__block" data-block="0">
+            <canvas class="print__thumb" aria-hidden="true"></canvas>
+            <div class="print__block-text">
+              <p class="print__block-name"><span class="print__block-no">1</span> Seigaiha sky</p>
+              <p class="print__block-note">Printed first, so it is farthest. It leaves gaps where the rest will go.</p>
+              <p class="print__proof-note">Proof after block 1</p>
+              <p class="print__block-state"></p>
+            </div>
+          </li>
+          <li class="print__block" data-block="1">
+            <canvas class="print__thumb" aria-hidden="true"></canvas>
+            <div class="print__block-text">
+              <p class="print__block-name"><span class="print__block-no">2</span> Fuji</p>
+              <p class="print__block-note">The mountain and its snowfields, less what the pines hide.</p>
+              <p class="print__proof-note">Proof after blocks 1–2</p>
+              <p class="print__block-state"></p>
+            </div>
+          </li>
+          <li class="print__block" data-block="2">
+            <canvas class="print__thumb" aria-hidden="true"></canvas>
+            <div class="print__block-text">
+              <p class="print__block-name"><span class="print__block-no">3</span> Cranes</p>
+              <p class="print__block-note">The smallest block, and the easiest to miss.</p>
+              <p class="print__proof-note">Proof after blocks 1–3</p>
+              <p class="print__block-state"></p>
+            </div>
+          </li>
+          <li class="print__block" data-block="3">
+            <canvas class="print__thumb" aria-hidden="true"></canvas>
+            <div class="print__block-text">
+              <p class="print__block-name"><span class="print__block-no">4</span> Pines</p>
+              <p class="print__block-note">Printed last, so it is nearest. Nothing covers it.</p>
+              <p class="print__proof-note">All four blocks: the print</p>
+              <p class="print__block-state"></p>
+            </div>
+          </li>
+        </ol>
+        <p class="print__cut small">The blocks are shown as they are cut: in reverse.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Room IV — The Reach (the figure), guide 105, cue Light. The shortest, quietest room: one painting in two planes, a
+     wall and a figure, very large and in the dark. The visitor holds the light (js/reach.js). Without scripts and under
+     calm it rests as painted: the window's light, the still, every word. -->
+<section class="room reach" id="reach" data-room="reach" data-module="reach" aria-labelledby="reach-title">
+  <div class="doorway" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header class="room-head reach__head">
+      <p class="eyebrow"><span class="eyebrow__no">105</span><span>Room IV · Light</span></p>
+      <h2 class="room-title reach__title" id="reach-title" data-split>Two planes. The rest is <em>light.</em></h2>
+      <p class="wall-text reach__wall-text" data-reveal>Tenebrism, from the Italian for murky: a body modelled out of the dark by a single light. There are only two planes here, a wall and a figure. Hold the light and see how much of the depth was ever in the planes.</p>
+      <aside class="label reach__label" aria-label="Wall label: The Reach" data-reveal>
+        <p class="label__no">5</p>
+        <p class="label__title">The Reach</p>
+        <p class="label__meta">Unknown painter · Digital painting in two planes</p>
+        <p class="label__guide">Guide <b>105</b></p>
+        <span data-dot="figure" title="Taken home" aria-hidden="true"></span>
+      </aside>
+    </header>
+
+    <!-- the painting and its light share one width: the measure, or whole columns of it hung on the middle of the wall -->
+    <div class="reach__hang">
+      <figure class="reach__work">
+        <div class="stage reach__stage" data-reach-stage>
+          <img class="stage__still" src="assets/scenes/figure-still-l.webp"
+               srcset="assets/scenes/figure-still-s.webp 1280w, assets/scenes/figure-still-l.webp 1344w"
+               sizes="(max-width: 699px) and (orientation: portrait) 160vw, min(1440px, 92vw)" width="1344" height="756"
+               alt="A gaunt, chalk-pale figure in a black cloak, his head thrown back and one arm reaching out to the right, against a dark wall crossed by a shaft of light from high on the left."
+               loading="lazy" decoding="async" />
+          <canvas class="stage__canvas" aria-hidden="true"></canvas>
+          <div class="reach__lamp" aria-hidden="true"></div>
+        </div>
+        <figcaption class="visually-hidden" id="reach-desc">
+          The Reach, in two planes: a dark wall, and well in front of it a pale figure in a black cloak, head thrown back,
+          one arm reaching. As painted, one window lights him from high on the left. When you hold the light instead, a
+          candle relights his body from the paint’s own light and shade and throws his shadow back onto the wall, larger
+          than he is and sliding as the candle moves, because the wall hangs 2.6 painting-heights behind him. Lit from
+          below, the same paint becomes the face of a ghost story.
+        </figcaption>
+      </figure>
+
+      <div class="reach__bar">
+        <div class="reach__light">
+          <p class="reach__legend" id="reach-legend">Hold the light</p>
+          <div class="tabs reach__tabs" role="radiogroup" aria-labelledby="reach-legend">
+            <label class="tab reach__tab"><input type="radio" name="reach-light" value="window" checked /><span>Window</span></label>
+            <label class="tab reach__tab"><input type="radio" name="reach-light" value="candle" /><span>Candle</span></label>
+            <label class="tab reach__tab"><input type="radio" name="reach-light" value="below" /><span>From below</span></label>
+          </div>
+        </div>
+
+        <!-- the instrument: figures for the eye (a key or a tap that moves the candle is said aloud instead) -->
+        <dl class="reach__readout" aria-hidden="true">
+          <div><dt>Light</dt><dd data-reach-read="light">High left, out of frame</dd></div>
+          <div><dt>Wall</dt><dd data-reach-read="wall"><b>2.60</b> behind him</dd></div>
+          <div><dt>Shadow</dt><dd data-reach-read="shadow">As painted</dd></div>
+        </dl>
+
+        <p class="reach__note" data-reach-note>As painted: one light, high on the left, and it never moves.</p>
+        <p class="small reach__scale">Depths in painting-heights. The camera never moves; only the light does.</p>
+        <p class="visually-hidden" data-reach-say aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Conservation — behind the planes. After the dark of Room IV the lights come up on a white lab: one painting on the
+     bench at a time (tabs strike one work and hang the next), its front plane lifted on a hinge at its top edge, and
+     every part of every plane that the planes in front hide hatched in ultramarine (js/behind.js, js/behind-hook.js).
+     Beside it, Teodor Vass's numbers, and a section through the planes from the side. Then the one fact the room is
+     for: the Threshold's staircase exists twice. Without scripts: The Threshold as hung, its numbers, and the stair
+     plane already pulled out beside it. -->
+<section class="room behind" id="behind" data-room="behind" data-module="behind" aria-labelledby="behind-title">
+  <div class="doorway" data-kind="lights" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header class="room-head behind__head">
+      <p class="eyebrow"><span>Conservation</span></p>
+      <h2 class="room-title behind__title" id="behind-title" data-split>What the front planes <em>hide.</em></h2>
+      <p class="wall-text behind__wall-text" data-reveal>Teodor Vass measured these planes and found them painted, like any good scenery, further than you can see: sky behind the hill, a valley floor under the pines. Lift the front plane and look. The ultramarine is paint nobody was ever meant to see.</p>
+      <aside class="label behind__label" aria-label="Conservation record" data-reveal>
+        <p class="label__no">Record</p>
+        <p class="label__title">Behind the planes</p>
+        <p class="label__meta">Five works in eighteen planes, measured by Teodor Vass, conservator</p>
+        <p class="label__guide behind__key"><span class="behind__swatch" aria-hidden="true"></span>Paint never seen from the front</p>
+      </aside>
+    </header>
+
+    <div class="behind__lab">
+      <!-- the bench: which work is on it -->
+      <div class="behind__works">
+        <p class="behind__legend" id="behind-works">On the bench<span class="behind__legend-work">: The Threshold</span></p>
+        <div class="tabs behind__tabs" role="tablist" aria-labelledby="behind-works" data-behind-tabs>
+          <button class="tab behind__tab" type="button" role="tab" id="behind-tab-arch" aria-selected="true" aria-controls="behind-work" tabindex="0" data-work="arch"><span class="behind__tab-no">101</span><span>The Threshold</span><span data-dot="arch" title="Taken home" aria-hidden="true"></span></button>
+          <button class="tab behind__tab" type="button" role="tab" id="behind-tab-valley" aria-selected="false" aria-controls="behind-work" tabindex="-1" data-work="valley"><span class="behind__tab-no">102</span><span>Noon</span><span data-dot="valley" title="Taken home" aria-hidden="true"></span></button>
+          <button class="tab behind__tab" type="button" role="tab" id="behind-tab-astronaut" aria-selected="false" aria-controls="behind-work" tabindex="-1" data-work="astronaut"><span class="behind__tab-no">103</span><span>Above</span><span data-dot="astronaut" title="Taken home" aria-hidden="true"></span></button>
+          <button class="tab behind__tab" type="button" role="tab" id="behind-tab-fuji" aria-selected="false" aria-controls="behind-work" tabindex="-1" data-work="fuji"><span class="behind__tab-no">104</span><span>Winter Print</span><span data-dot="fuji" title="Taken home" aria-hidden="true"></span></button>
+          <button class="tab behind__tab" type="button" role="tab" id="behind-tab-figure" aria-selected="false" aria-controls="behind-work" tabindex="-1" data-work="figure"><span class="behind__tab-no">105</span><span>The Reach</span><span data-dot="figure" title="Taken home" aria-hidden="true"></span></button>
+        </div>
+        <p class="behind__size mono" aria-hidden="true"><span data-behind-read="size">2048 × 1143 px</span><span data-behind-read="count">4 planes</span></p>
+      </div>
+
+      <!-- the painting, on the lab wall, measured in its own pixels -->
+      <div class="behind__work" id="behind-work" role="tabpanel" aria-labelledby="behind-tab-arch" tabindex="0">
+        <figure class="behind__work-fig">
+          <div class="behind__mount">
+            <div class="behind__ruler behind__ruler--x" aria-hidden="true">
+              <svg class="behind__ticks" viewBox="0 0 2048 8" preserveAspectRatio="none" focusable="false"><path data-behind-ticks="x" d="M0 0v8M64 0v4M128 0v4M192 0v4M256 0v8M320 0v4M384 0v4M448 0v4M512 0v8M576 0v4M640 0v4M704 0v4M768 0v8M832 0v4M896 0v4M960 0v4M1024 0v8M1088 0v4M1152 0v4M1216 0v4M1280 0v8M1344 0v4M1408 0v4M1472 0v4M1536 0v8M1600 0v4M1664 0v4M1728 0v4M1792 0v8M1856 0v4M1920 0v4M1984 0v4M2048 0v8" /></svg>
+              <span class="behind__fig" style="--at: 0">0</span>
+              <span class="behind__fig" style="--at: 0.25" data-behind-x="1">512</span>
+              <span class="behind__fig" style="--at: 0.5" data-behind-x="2">1024</span>
+              <span class="behind__fig" style="--at: 0.75" data-behind-x="3">1536</span>
+              <span class="behind__fig" style="--at: 1" data-behind-x="4">2048</span>
+            </div>
+            <div class="behind__ruler behind__ruler--y" aria-hidden="true">
+              <svg class="behind__ticks" viewBox="0 0 8 1143" preserveAspectRatio="none" focusable="false"><path data-behind-ticks="y" d="M8 0h-8M8 64h-4M8 128h-4M8 192h-4M8 256h-8M8 320h-4M8 384h-4M8 448h-4M8 512h-8M8 576h-4M8 640h-4M8 704h-4M8 768h-8M8 832h-4M8 896h-4M8 960h-4M8 1024h-8M8 1088h-4M8 1143h-8" /></svg>
+              <span class="behind__fig" style="--at: 0">0</span>
+              <span class="behind__fig" style="--at: 1" data-behind-y>1143</span>
+            </div>
+            <span class="behind__unit mono" aria-hidden="true">px</span>
+
+            <div class="stage behind__stage" data-behind-stage>
+              <img class="stage__still" src="assets/scenes/arch-still-l.webp"
+                   srcset="assets/scenes/arch-still-s.webp 1280w, assets/scenes/arch-still-l.webp 2048w"
+                   sizes="(min-width: 1200px) 68vw, 100vw" width="2048" height="1143"
+                   alt="The Threshold: a white marble staircase climbs a hill of poppies and cornflowers to a stone arch beside a cypress, under a deep blue sky with a thin moon."
+                   loading="lazy" decoding="async" data-behind-still />
+              <canvas class="stage__canvas" aria-hidden="true"></canvas>
+            </div>
+          </div>
+          <figcaption class="visually-hidden" id="behind-desc" data-behind-desc>The Threshold, in four planes: the sky and moon, the arch and cypress, a stair, and the hillside in front. The hillside carries its own painted stairs, so the stair plane behind it is almost entirely hidden; lift the hillside on its hinge and a second staircase stands behind it, hatched in ultramarine.</figcaption>
+        </figure>
+      </div>
+
+      <!-- the two controls, under the painting -->
+      <div class="behind__bench" data-behind-bench>
+        <div class="behind__lift">
+          <label class="behind__lift-label" for="behind-lift">
+            <span class="behind__legend behind__legend--ink">Lift the front plane</span>
+            <span class="behind__lift-name" data-behind-read="front">The hillside, hinged at its top edge</span>
+          </label>
+          <div class="range behind__range">
+            <input class="range__input" id="behind-lift" type="range" min="0" max="8.5" step="0.5" value="0" aria-valuetext="0 degrees, hanging as painted" data-behind-lift />
+            <output class="range__value behind__deg" for="behind-lift" data-behind-read="deg">0°</output>
+          </div>
+          <p class="behind__cap" data-behind-read="cap">Teodor allows the hillside 8.5°: any further and you would see it from underneath.</p>
+        </div>
+        <div class="behind__cut">
+          <button class="switch behind__switch" type="button" role="switch" aria-checked="true" aria-describedby="behind-keys" data-behind-cut>
+            <span class="switch__track" aria-hidden="true"></span><span>Show the cut</span>
+          </button>
+          <ul class="behind__keys" id="behind-keys" role="list">
+            <li><span class="behind__swatch" aria-hidden="true"></span>Hidden paint</li>
+            <li><span class="behind__line" aria-hidden="true"></span>Cut edge</li>
+            <li><span class="behind__line behind__line--dash" aria-hidden="true"></span>Hinge</li>
+          </ul>
+        </div>
+        <p class="visually-hidden" aria-live="polite" data-behind-live></p>
+      </div>
+
+      <!-- Teodor's numbers for the work on the bench, and a section through it from the side -->
+      <div class="behind__record">
+        <table class="behind__table">
+          <caption class="behind__caption">
+            <span class="behind__legend behind__legend--ink">Never seen from the front</span>
+            <span class="behind__caption-sub mono" data-behind-read="caption">The Threshold · back to front</span>
+          </caption>
+          <thead>
+            <tr><th scope="col" class="behind__th-no">Plane</th><th scope="col" class="behind__th-name"><span class="visually-hidden">Name</span></th><th scope="col" class="behind__th-pc">Hidden</th></tr>
+          </thead>
+          <tbody data-behind-rows>
+            <tr style="--share: 0.424"><td class="behind__no mono">0</td><th scope="row" class="behind__name"><span class="behind__name-in"><span data-behind-name>Sky and moon</span><span class="behind__front">In front</span></span></th><td class="behind__pc"><span class="behind__n" data-behind-n>42.4%</span><span class="behind__bar" aria-hidden="true"></span></td></tr>
+            <tr style="--share: 0.01"><td class="behind__no mono">1</td><th scope="row" class="behind__name"><span class="behind__name-in"><span data-behind-name>Arch and cypress</span><span class="behind__front">In front</span></span></th><td class="behind__pc"><span class="behind__n" data-behind-n>1.0%</span><span class="behind__bar" aria-hidden="true"></span></td></tr>
+            <tr style="--share: 0.999"><td class="behind__no mono">2</td><th scope="row" class="behind__name"><span class="behind__name-in"><span data-behind-name>Stair</span><span class="behind__front">In front</span></span></th><td class="behind__pc"><span class="behind__n" data-behind-n>99.9%</span><span class="behind__bar" aria-hidden="true"></span></td></tr>
+            <tr style="--share: 0" class="is-front is-zero"><td class="behind__no mono">3</td><th scope="row" class="behind__name"><span class="behind__name-in"><span data-behind-name>Hillside</span><span class="behind__front">In front</span></span></th><td class="behind__pc"><span class="behind__n" data-behind-n>0.0%</span><span class="behind__bar" aria-hidden="true"></span></td></tr>
+          </tbody>
+          <tfoot>
+            <tr><td colspan="3" class="behind__foot" data-behind-read="covers">In front, the hillside covers 40.5% of the frame.</td></tr>
+          </tfoot>
+        </table>
+
+        <figure class="behind__section">
+          <p class="behind__legend" aria-hidden="true">Section, from the side</p>
+          <div class="behind__section-draw" data-behind-section></div>
+          <p class="visually-hidden" data-behind-section-text>Seen from the side, in painting-heights, your eye 5 in front of the picture plane: plane 0 (Sky and moon) hangs 4.4 behind the picture plane; plane 1 (Arch and cypress) hangs 1.7 behind the picture plane; plane 2 (Stair) runs from 1.6 behind the picture plane to 0.45 in front of it; plane 3 (Hillside) runs from 1.7 behind the picture plane to 0.5 in front of it.</p>
+          <figcaption class="behind__section-note">Depths in painting-heights, heights drawn twice their size. Each plane is as tall as it must be to fill the frame from where you stand.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- the headline fact -->
+    <div class="behind__twice" data-behind-twice>
+      <div class="behind__twice-text">
+        <p class="behind__big-line"><span class="behind__big"><span class="behind__big-n" data-behind-big>99.9%</span></span> <span class="behind__big-of">of the stair plane is never seen</span></p>
+        <p class="behind__twice-lede"><strong>The staircase exists twice.</strong> The hill’s plane carries its own painted stairs, so the staircase plane behind it is 99.9% hidden. <span data-behind-twice-where>Here it is, pulled out.</span></p>
+        <button class="btn btn--sm behind__pull" type="button" data-behind-pull hidden>
+          <span data-behind-pull-text>Put it back</span>
+        </button>
+        <p class="visually-hidden" aria-live="polite" data-behind-twice-live></p>
+      </div>
+      <figure class="behind__twice-fig">
+        <div class="behind__twice-stage is-out" data-behind-twice-stage>
+          <!-- the stair plane, pulled out of its place behind the hill: hatched, because nobody was meant to see it -->
+          <div class="behind__stair" aria-hidden="true">
+            <img src="assets/scenes/arch-z2-s.webp" srcset="assets/scenes/arch-z2-s.webp 820w, assets/scenes/arch-z2-l.webp 1312w"
+                 sizes="(min-width: 700px) 30vw, 70vw" width="820" height="448" alt="" loading="lazy" decoding="async" />
+            <span class="behind__stair-hatch"></span>
+          </div>
+          <img class="behind__twice-still" src="assets/scenes/arch-still-s.webp"
+               srcset="assets/scenes/arch-still-s.webp 1280w, assets/scenes/arch-still-l.webp 2048w"
+               sizes="(min-width: 700px) 46vw, 100vw" width="1280" height="714" alt="" aria-hidden="true"
+               loading="lazy" decoding="async" />
+          <span class="behind__slot" aria-hidden="true"></span>
+          <span class="behind__tag behind__tag--hill" aria-hidden="true"><span class="behind__tag-no">3</span>Painted on the hill</span>
+          <span class="behind__tag behind__tag--stair" aria-hidden="true"><span class="behind__tag-no">2</span><span>The stair plane<span class="behind__tag-size"><span class="behind__tag-comma">,</span> 1312 × 716 px</span></span></span>
+        </div>
+        <figcaption class="visually-hidden" data-behind-twice-desc>The Threshold as it hangs, its marble stairs painted on the hill. Beside it, pulled out from behind the hill, the stair plane on its own: the same staircase a second time, hatched in ultramarine.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+<!-- The Print Room — take one home. Every work in the show, free, at the size it was painted: re-hung for the shape of
+     a screen on a 2D canvas (the backcloth cut to fit about the painting's focus, the free planes hung again for the
+     new shape and draggable), the time set between two planes, The Reach in one bit for an always-on display, and the
+     checklist of every still and plane as plain links. Without scripts the wall shows the still and the checklist
+     still downloads everything (js/take.js, js/take-hang.js). -->
+<section class="room take" id="take" data-room="take" data-module="take" aria-labelledby="take-title">
+  <div class="wrap">
+    <header class="room-head take__head">
+      <p class="eyebrow" data-reveal><span>The Print Room</span></p>
+      <h2 class="room-title" id="take-title" data-split>Take a room <em>home.</em></h2>
+      <p class="wall-text" data-reveal>Every work in the show is yours to keep, at the size it was painted. We won’t enlarge it; we’ll only re-hang it.</p>
+      <aside class="label take__label" aria-label="Wall label: Five Rooms Deep" data-reveal>
+        <p class="label__no">1–5</p>
+        <p class="label__title">Five Rooms Deep</p>
+        <p class="label__meta">Unknown painter · Five digital paintings in 18 planes · Free to take</p>
+        <p class="label__guide">Taken home <b data-taken-n>0</b> of 5</p>
+      </aside>
+    </header>
+
+    <section class="take__rehang" aria-labelledby="take-rehang-title" data-rehang>
+      <div class="take__top">
+        <h3 class="take__h" id="take-rehang-title">Re-hang for your screen</h3>
+        <p class="take__lede">No screen is the shape of a painting. Choose a work and a shape: what was painted free is hung again to suit it, and the rest is cut to fit, never stretched.</p>
+        <fieldset class="take__works">
+          <legend class="visually-hidden">The work</legend>
+          <div class="take__tabs">
+            <label class="tab take__work"><input type="radio" name="take-work" value="arch" checked /><span class="take__no">101</span><span>The Threshold</span><span data-dot="arch" title="Taken home" aria-hidden="true"></span></label>
+            <label class="tab take__work"><input type="radio" name="take-work" value="valley" /><span class="take__no">102</span><span>Noon</span><span data-dot="valley" title="Taken home" aria-hidden="true"></span></label>
+            <label class="tab take__work"><input type="radio" name="take-work" value="astronaut" /><span class="take__no">103</span><span>Above</span><span data-dot="astronaut" title="Taken home" aria-hidden="true"></span></label>
+            <label class="tab take__work"><input type="radio" name="take-work" value="fuji" /><span class="take__no">104</span><span>Winter Print</span><span data-dot="fuji" title="Taken home" aria-hidden="true"></span></label>
+            <label class="tab take__work"><input type="radio" name="take-work" value="figure" /><span class="take__no">105</span><span>The Reach</span><span data-dot="figure" title="Taken home" aria-hidden="true"></span></label>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="take__hang">
+        <figure class="take__wall">
+          <div class="take__space" data-wall>
+            <div class="take__rail" aria-hidden="true">
+              <i class="take__hook"></i><i class="take__hook take__hook--r"></i>
+              <i class="take__wire"></i><i class="take__wire take__wire--r"></i>
+            </div>
+            <div class="take__frame" data-frame>
+              <img class="take__still" data-still src="assets/scenes/arch-still-l.webp"
+                   srcset="assets/scenes/arch-still-s.webp 1280w, assets/scenes/arch-still-l.webp 2048w"
+                   sizes="(min-width: 1000px) 62vw, 92vw" width="2048" height="1143" loading="lazy" decoding="async"
+                   alt="The Threshold: a white marble stair climbs a hill of poppies and cornflowers to a stone arch and a cypress, under a flat ultramarine sky with a thin crescent moon." />
+              <canvas class="take__canvas" aria-hidden="true"></canvas>
+              <div class="take__handles" data-handles aria-hidden="true"></div>
+            </div>
+            <p class="take__dim take__dim--w" aria-hidden="true"><span data-dim="w">2048</span></p>
+            <p class="take__dim take__dim--h" aria-hidden="true"><span data-dim="h">1143</span></p>
+          </div>
+          <figcaption class="take__caption">
+            <span class="take__hint" data-hint>Drag the arch and its cypress along the hill. The rest is cut to fit, never enlarged.</span>
+            <span class="take__warn" data-warn aria-live="polite"></span>
+          </figcaption>
+        </figure>
+
+        <fieldset class="take__field take__formats">
+          <legend class="take__legend">Format</legend>
+          <div class="take__opts">
+            <label class="tab take__opt"><input type="radio" name="take-format" value="screen" checked /><span class="take__opt-name">Your screen <span class="take__opt-sub"><span class="visually-hidden">, which is </span><span data-screen></span><span class="visually-hidden"> pixels</span></span></span><span class="take__opt-px"><span class="visually-hidden">; downloads at </span><span data-px="screen"></span></span></label>
+            <label class="tab take__opt"><input type="radio" name="take-format" value="16:9" /><span class="take__opt-name">16:9</span><span class="take__opt-px"><span class="visually-hidden">; downloads at </span><span data-px="16:9">2032 × 1143</span></span></label>
+            <label class="tab take__opt"><input type="radio" name="take-format" value="21:9" /><span class="take__opt-name">21:9</span><span class="take__opt-px"><span class="visually-hidden">; downloads at </span><span data-px="21:9">2048 × 878</span></span></label>
+            <label class="tab take__opt"><input type="radio" name="take-format" value="phone" /><span class="take__opt-name">Phone <span class="take__opt-sub">9:19.5</span></span><span class="take__opt-px"><span class="visually-hidden">; downloads at </span><span data-px="phone">528 × 1143</span></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="take__field take__planes" data-planes>
+          <legend class="take__legend">Free planes</legend>
+          <div class="take__opts" data-plane-list></div>
+          <p class="take__note" data-none hidden>Neither plane moves here. Put the time behind him, below, and that will.</p>
+          <button class="take__back" type="button" data-back><span class="link">Put them back</span></button>
+        </fieldset>
+
+        <div class="take__field take__time">
+          <button class="switch take__switch" type="button" role="switch" aria-checked="false" aria-describedby="take-time-note" data-time>
+            <span class="switch__track" aria-hidden="true"></span><span>Put the time behind <span data-word>the hill</span></span>
+          </button>
+          <p class="take__note" id="take-time-note" data-time-note>Set in Cormorant and hung between plane 1 and plane 2, so the hill stands in front of it. In the download it stops: the time you took it home.</p>
+        </div>
+
+        <div class="take__field take__aod" data-aod-field hidden>
+          <button class="switch take__switch" type="button" role="switch" aria-checked="false" aria-describedby="take-aod-note" data-aod>
+            <span class="switch__track" aria-hidden="true"></span><span>Always on</span>
+          </button>
+          <p class="take__lit readout" aria-live="polite"><span>Pixels lit</span> <b data-lit>…</b></p>
+          <p class="take__note" id="take-aod-note">One bit a pixel, as an always-on display shows it: each pixel on or off in an 8 × 8 Bayer pattern, lit in proportion to the light. A dark painting costs a screen very little.</p>
+        </div>
+
+        <div class="take__field take__out">
+          <button class="btn btn--solid btn--block take__download" type="button" data-download>
+            <span>Download PNG</span><span class="take__size" data-size></span>
+            <svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg>
+          </button>
+          <p class="take__note" data-honest>The painting’s own height, 1143 px. Your screen may enlarge it; we won’t.</p>
+          <p class="take__status" data-status aria-live="polite"></p>
+        </div>
+
+        <p class="take__nojs">Re-hanging needs scripts. Every still and every plane is in the checklist below, ready to take as it is.</p>
+      </div>
+      <p class="visually-hidden" id="take-desc" data-desc>The Threshold, as painted.</p>
+      <p class="visually-hidden" data-say aria-live="polite"></p>
+    </section>
+
+    <section class="take__list" aria-labelledby="take-list-title">
+      <div class="take__list-head">
+        <h3 class="take__h" id="take-list-title">The checklist</h3>
+        <p class="take__lede">Every work as it reached us: the flattened still, and each plane on its own, transparent wherever nothing was painted. They download as they are.</p>
+      </div>
+      <div class="take__table-wrap">
+        <table class="take__table" role="table" aria-labelledby="take-list-title">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th class="take__c take__c--guide" scope="col" role="columnheader">Guide</th>
+              <th class="take__c take__c--work" scope="col" role="columnheader">Work</th>
+              <th class="take__c take__c--planes" scope="col" role="columnheader">Planes, back to front</th>
+              <th class="take__c take__c--still" scope="col" role="columnheader">The still</th>
+              <th class="take__c take__c--palette" scope="col" role="columnheader">Palette</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr class="take__row" role="row">
+              <td class="take__c take__c--guide" role="cell"><span class="take__guide">101</span></td>
+              <th class="take__c take__c--work" scope="row" role="rowheader">
+                <a class="take__work-link" href="#entrance"><cite class="take__title">The Threshold</cite></a><span class="take__dot" data-dot="arch" title="Taken home" aria-hidden="true"></span>
+                <span class="take__room">Entrance · Perspective</span>
+                <span class="visually-hidden" data-taken-say="arch"></span>
+              </th>
+              <td class="take__c take__c--planes" role="cell">
+                <p class="take__count" aria-hidden="true">Four planes, back to front</p>
+                <ol class="take__plist" role="list" aria-label="The Threshold: four planes, back to front">
+                <li><a class="take__file" href="assets/scenes/arch-z0-l.webp" download="loggia-101-the-threshold-z0-sky-and-moon.webp" data-take="arch"><span class="take__z" aria-hidden="true">0</span><span class="take__fname"><span class="visually-hidden">The Threshold, plane 0: </span>Sky and moon</span><span class="take__fmeta">2048 × 1143 · 25 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/arch-z1-l.webp" download="loggia-101-the-threshold-z1-arch-and-cypress.webp" data-take="arch"><span class="take__z" aria-hidden="true">1</span><span class="take__fname"><span class="visually-hidden">The Threshold, plane 1: </span>Arch and cypress</span><span class="take__fmeta">406 × 442 · 37 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/arch-z2-l.webp" download="loggia-101-the-threshold-z2-stair.webp" data-take="arch"><span class="take__z" aria-hidden="true">2</span><span class="take__fname"><span class="visually-hidden">The Threshold, plane 2: </span>Stair</span><span class="take__fmeta">1312 × 716 · 49 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/arch-z3-l.webp" download="loggia-101-the-threshold-z3-hillside.webp" data-take="arch"><span class="take__z" aria-hidden="true">3</span><span class="take__fname"><span class="visually-hidden">The Threshold, plane 3: </span>Hillside</span><span class="take__fmeta">2048 × 760 · 354 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                </ol>
+              </td>
+              <td class="take__c take__c--still" role="cell">
+                <a class="take__file take__file--still" href="assets/scenes/arch-still-l.webp" download="loggia-101-the-threshold.webp" data-take="arch"><span class="take__fname"><span class="visually-hidden">The Threshold, the still, </span><span class="take__still-word" aria-hidden="true">The still</span></span><span class="take__fmeta">2048 × 1143 · webp · 310 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a>
+              </td>
+              <td class="take__c take__c--palette" role="cell">
+                <ul class="take__chips" role="list" aria-hidden="true"><li style="--chip: #032eb4" title="#032eb4"></li><li style="--chip: #348025" title="#348025"></li><li style="--chip: #2b4e29" title="#2b4e29"></li><li style="--chip: #8fbc70" title="#8fbc70"></li><li style="--chip: #272883" title="#272883"></li></ul>
+                <p class="visually-hidden">Palette, 5 colours: #032eb4, #348025, #2b4e29, #8fbc70, #272883</p>
+              </td>
+            </tr>
+            <tr class="take__row" role="row">
+              <td class="take__c take__c--guide" role="cell"><span class="take__guide">102</span></td>
+              <th class="take__c take__c--work" scope="row" role="rowheader">
+                <a class="take__work-link" href="#noon"><cite class="take__title">Noon</cite></a><span class="take__dot" data-dot="valley" title="Taken home" aria-hidden="true"></span>
+                <span class="take__room">Room I · Air</span>
+                <span class="visually-hidden" data-taken-say="valley"></span>
+              </th>
+              <td class="take__c take__c--planes" role="cell">
+                <p class="take__count" aria-hidden="true">Four planes, back to front</p>
+                <ol class="take__plist" role="list" aria-label="Noon: four planes, back to front">
+                <li><a class="take__file" href="assets/scenes/valley-z0-l.webp" download="loggia-102-noon-z0-sky-and-ridges.webp" data-take="valley"><span class="take__z" aria-hidden="true">0</span><span class="take__fname"><span class="visually-hidden">Noon, plane 0: </span>Sky and ridges</span><span class="take__fmeta">2048 × 1143 · 121 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/valley-z1-l.webp" download="loggia-102-noon-z1-valley-floor.webp" data-take="valley"><span class="take__z" aria-hidden="true">1</span><span class="take__fname"><span class="visually-hidden">Noon, plane 1: </span>Valley floor</span><span class="take__fmeta">1587 × 430 · 94 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/valley-z2-l.webp" download="loggia-102-noon-z2-pines.webp" data-take="valley"><span class="take__z" aria-hidden="true">2</span><span class="take__fname"><span class="visually-hidden">Noon, plane 2: </span>Pines</span><span class="take__fmeta">2048 × 553 · 233 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/valley-z3-l.webp" download="loggia-102-noon-z3-branch.webp" data-take="valley"><span class="take__z" aria-hidden="true">3</span><span class="take__fname"><span class="visually-hidden">Noon, plane 3: </span>Branch</span><span class="take__fmeta">1260 × 854 · 153 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                </ol>
+              </td>
+              <td class="take__c take__c--still" role="cell">
+                <a class="take__file take__file--still" href="assets/scenes/valley-still-l.webp" download="loggia-102-noon.webp" data-take="valley"><span class="take__fname"><span class="visually-hidden">Noon, the still, </span><span class="take__still-word" aria-hidden="true">The still</span></span><span class="take__fmeta">2048 × 1143 · webp · 169 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a>
+              </td>
+              <td class="take__c take__c--palette" role="cell">
+                <ul class="take__chips" role="list" aria-hidden="true"><li style="--chip: #cdebf0" title="#cdebf0"></li><li style="--chip: #122926" title="#122926"></li><li style="--chip: #557f69" title="#557f69"></li><li style="--chip: #2e6580" title="#2e6580"></li><li style="--chip: #7bac9c" title="#7bac9c"></li><li style="--chip: #20485a" title="#20485a"></li><li style="--chip: #abcabd" title="#abcabd"></li><li style="--chip: #ecf4e9" title="#ecf4e9"></li></ul>
+                <p class="visually-hidden">Palette, 8 colours: #cdebf0, #122926, #557f69, #2e6580, #7bac9c, #20485a, #abcabd, #ecf4e9</p>
+              </td>
+            </tr>
+            <tr class="take__row" role="row">
+              <td class="take__c take__c--guide" role="cell"><span class="take__guide">103</span></td>
+              <th class="take__c take__c--work" scope="row" role="rowheader">
+                <a class="take__work-link" href="#above"><cite class="take__title">Above</cite></a><span class="take__dot" data-dot="astronaut" title="Taken home" aria-hidden="true"></span>
+                <span class="take__room">Room II · Scale</span>
+                <span class="visually-hidden" data-taken-say="astronaut"></span>
+              </th>
+              <td class="take__c take__c--planes" role="cell">
+                <p class="take__count" aria-hidden="true">Four planes, back to front</p>
+                <ol class="take__plist" role="list" aria-label="Above: four planes, back to front">
+                <li><a class="take__file" href="assets/scenes/astronaut-z0-l.webp" download="loggia-103-above-z0-sky.webp" data-take="astronaut"><span class="take__z" aria-hidden="true">0</span><span class="take__fname"><span class="visually-hidden">Above, plane 0: </span>Sky</span><span class="take__fmeta">2048 × 1143 · 15 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/astronaut-z1-l.webp" download="loggia-103-above-z1-planet.webp" data-take="astronaut"><span class="take__z" aria-hidden="true">1</span><span class="take__fname"><span class="visually-hidden">Above, plane 1: </span>Planet</span><span class="take__fmeta">1361 × 674 · 184 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/astronaut-z2-l.webp" download="loggia-103-above-z2-cloud-sea.webp" data-take="astronaut"><span class="take__z" aria-hidden="true">2</span><span class="take__fname"><span class="visually-hidden">Above, plane 2: </span>Cloud sea</span><span class="take__fmeta">2048 × 458 · 168 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/astronaut-z3-l.webp" download="loggia-103-above-z3-lookout.webp" data-take="astronaut"><span class="take__z" aria-hidden="true">3</span><span class="take__fname"><span class="visually-hidden">Above, plane 3: </span>Lookout</span><span class="take__fmeta">342 × 457 · 40 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                </ol>
+              </td>
+              <td class="take__c take__c--still" role="cell">
+                <a class="take__file take__file--still" href="assets/scenes/astronaut-still-l.webp" download="loggia-103-above.webp" data-take="astronaut"><span class="take__fname"><span class="visually-hidden">Above, the still, </span><span class="take__still-word" aria-hidden="true">The still</span></span><span class="take__fmeta">2048 × 1143 · webp · 192 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a>
+              </td>
+              <td class="take__c take__c--palette" role="cell">
+                <ul class="take__chips" role="list" aria-hidden="true"><li style="--chip: #ead7be" title="#ead7be"></li><li style="--chip: #d4c5af" title="#d4c5af"></li><li style="--chip: #54727f" title="#54727f"></li><li style="--chip: #668e95" title="#668e95"></li><li style="--chip: #fbead0" title="#fbead0"></li><li style="--chip: #8a9e98" title="#8a9e98"></li><li style="--chip: #334e69" title="#334e69"></li><li style="--chip: #98b9b0" title="#98b9b0"></li></ul>
+                <p class="visually-hidden">Palette, 8 colours: #ead7be, #d4c5af, #54727f, #668e95, #fbead0, #8a9e98, #334e69, #98b9b0</p>
+              </td>
+            </tr>
+            <tr class="take__row" role="row">
+              <td class="take__c take__c--guide" role="cell"><span class="take__guide">104</span></td>
+              <th class="take__c take__c--work" scope="row" role="rowheader">
+                <a class="take__work-link" href="#print"><cite class="take__title">Winter Print</cite></a><span class="take__dot" data-dot="fuji" title="Taken home" aria-hidden="true"></span>
+                <span class="take__room">Room III · Order</span>
+                <span class="visually-hidden" data-taken-say="fuji"></span>
+              </th>
+              <td class="take__c take__c--planes" role="cell">
+                <p class="take__count" aria-hidden="true">Four planes, back to front</p>
+                <ol class="take__plist" role="list" aria-label="Winter Print: four planes, back to front">
+                <li><a class="take__file" href="assets/scenes/fuji-z0-l.webp" download="loggia-104-winter-print-z0-seigaiha-sky.webp" data-take="fuji"><span class="take__z" aria-hidden="true">0</span><span class="take__fname"><span class="visually-hidden">Winter Print, plane 0: </span>Seigaiha sky</span><span class="take__fmeta">2048 × 1143 · 537 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/fuji-z1-l.webp" download="loggia-104-winter-print-z1-fuji.webp" data-take="fuji"><span class="take__z" aria-hidden="true">1</span><span class="take__fname"><span class="visually-hidden">Winter Print, plane 1: </span>Fuji</span><span class="take__fmeta">1588 × 419 · 94 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/fuji-z2-l.webp" download="loggia-104-winter-print-z2-cranes.webp" data-take="fuji"><span class="take__z" aria-hidden="true">2</span><span class="take__fname"><span class="visually-hidden">Winter Print, plane 2: </span>Cranes</span><span class="take__fmeta">824 × 171 · 25 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/fuji-z3-l.webp" download="loggia-104-winter-print-z3-pines.webp" data-take="fuji"><span class="take__z" aria-hidden="true">3</span><span class="take__fname"><span class="visually-hidden">Winter Print, plane 3: </span>Pines</span><span class="take__fmeta">2048 × 587 · 291 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                </ol>
+              </td>
+              <td class="take__c take__c--still" role="cell">
+                <a class="take__file take__file--still" href="assets/scenes/fuji-still-l.webp" download="loggia-104-winter-print.webp" data-take="fuji"><span class="take__fname"><span class="visually-hidden">Winter Print, the still, </span><span class="take__still-word" aria-hidden="true">The still</span></span><span class="take__fmeta">2048 × 1143 · webp · 597 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a>
+              </td>
+              <td class="take__c take__c--palette" role="cell">
+                <ul class="take__chips" role="list" aria-hidden="true"><li style="--chip: #2e577a" title="#2e577a"></li><li style="--chip: #608399" title="#608399"></li><li style="--chip: #4d718c" title="#4d718c"></li><li style="--chip: #c9cabf" title="#c9cabf"></li><li style="--chip: #192d4d" title="#192d4d"></li></ul>
+                <p class="visually-hidden">Palette, 5 colours: #2e577a, #608399, #4d718c, #c9cabf, #192d4d</p>
+              </td>
+            </tr>
+            <tr class="take__row" role="row">
+              <td class="take__c take__c--guide" role="cell"><span class="take__guide">105</span></td>
+              <th class="take__c take__c--work" scope="row" role="rowheader">
+                <a class="take__work-link" href="#reach"><cite class="take__title">The Reach</cite></a><span class="take__dot" data-dot="figure" title="Taken home" aria-hidden="true"></span>
+                <span class="take__room">Room IV · Light</span>
+                <span class="visually-hidden" data-taken-say="figure"></span>
+              </th>
+              <td class="take__c take__c--planes" role="cell">
+                <p class="take__count" aria-hidden="true">Two planes, back to front</p>
+                <ol class="take__plist" role="list" aria-label="The Reach: two planes, back to front">
+                <li><a class="take__file" href="assets/scenes/figure-z0-l.webp" download="loggia-105-the-reach-z0-wall.webp" data-take="figure"><span class="take__z" aria-hidden="true">0</span><span class="take__fname"><span class="visually-hidden">The Reach, plane 0: </span>Wall</span><span class="take__fmeta">1344 × 756 · 42 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/figure-z1-l.webp" download="loggia-105-the-reach-z1-figure.webp" data-take="figure"><span class="take__z" aria-hidden="true">1</span><span class="take__fname"><span class="visually-hidden">The Reach, plane 1: </span>Figure</span><span class="take__fmeta">679 × 623 · 20 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                </ol>
+              </td>
+              <td class="take__c take__c--still" role="cell">
+                <a class="take__file take__file--still" href="assets/scenes/figure-still-l.webp" download="loggia-105-the-reach.webp" data-take="figure"><span class="take__fname"><span class="visually-hidden">The Reach, the still, </span><span class="take__still-word" aria-hidden="true">The still</span></span><span class="take__fmeta">1344 × 756 · webp · 19 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a>
+              </td>
+              <td class="take__c take__c--palette" role="cell">
+                <ul class="take__chips" role="list" aria-hidden="true"><li style="--chip: #322f2b" title="#322f2b"></li><li style="--chip: #1f1f1f" title="#1f1f1f"></li><li style="--chip: #5f574c" title="#5f574c"></li></ul>
+                <p class="visually-hidden">Palette, 3 colours: #322f2b, #1f1f1f, #5f574c</p>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot role="rowgroup">
+            <tr class="take__total" role="row">
+              <td class="take__c take__c--guide" role="cell"></td>
+              <th class="take__c take__c--work" scope="row" role="rowheader">Five works</th>
+              <td class="take__c take__c--planes" role="cell">18 planes · 2,482 kB</td>
+              <td class="take__c take__c--still" role="cell">5 stills · 1,288 kB</td>
+              <td class="take__c take__c--palette" role="cell">29 colours</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+</section>
+<!-- The edition — the shop. Each work in the show made as an object: its planes printed on 3 mm acrylic and hung 9 mm
+     apart in an oiled oak case, so the depth is real. The case is CSS 3D (no WebGL here): oak faces with mitred corners,
+     four slots, a sheet of acrylic in each slot with its plane printed on it, hung on the wall under a spotlight. It
+     turns a little with the pointer (or a phone's tilt, or a drag): you, walking round it on the wall. The faces take the
+     light as they turn and a glint runs along each acrylic sheet. Choosing another work lifts the sheets out through the
+     slots, front first, and lowers the next set in, back first. "Reserve one" opens a form that sends nothing and says
+     so (js/edition.js).
+     The words that change with the work (the label, the caption, the form's heading) are all here, one [data-w] per
+     work, and the chosen radio shows its own (85-edition.css), so they follow the chooser with or without scripts.
+     Without scripts: The Threshold in its case, turned; the chooser swaps the sheets with a cut (CSS :has); the form
+     opens where the browser has invoker commands, and its button lays the answer over it as a popover. -->
+<section class="room edition" id="edition" data-room="edition" data-module="edition" aria-labelledby="edition-title">
+  <div class="wrap">
+    <header class="room-head edition__head">
+      <p class="eyebrow" data-reveal><span>The edition</span></p>
+      <h2 class="room-title" id="edition-title" data-split>The planes, in <em>acrylic.</em></h2>
+      <p class="wall-text" data-reveal>Each work printed plane by plane on 3&nbsp;mm acrylic and hung 9&nbsp;mm apart in an oiled oak case, so the depth is real and the light gets between the planes. 42&nbsp;×&nbsp;24&nbsp;×&nbsp;5.5&nbsp;cm. An edition of sixty of each. £240.</p>
+      <aside class="label edition__label" aria-label="Wall label: the edition" data-reveal>
+        <p class="label__no">Edition of 60</p>
+        <p class="label__title"><span data-w="arch">The Threshold, in acrylic</span><span data-w="valley">Noon, in acrylic</span><span data-w="astronaut">Above, in acrylic</span><span data-w="fuji">Winter Print, in acrylic</span><span data-w="figure">The Reach, in acrylic</span></p>
+        <p class="label__meta">Unknown painter · <span data-w="arch valley astronaut fuji">Four</span><span data-w="figure">Two</span> planes on 3&nbsp;mm acrylic in an oiled oak case</p>
+        <p class="label__guide">Guide <b><span data-w="arch">101</span><span data-w="valley">102</span><span data-w="astronaut">103</span><span data-w="fuji">104</span><span data-w="figure">105</span></b></p>
+      </aside>
+    </header>
+
+    <div class="edition__show">
+      <figure class="edition__object" id="edition-object" aria-labelledby="edition-caption">
+        <div class="edition__space" data-ed-space aria-hidden="true">
+          <div class="edition__view" data-ed-view>
+            <div class="edition__case" data-ed-case data-n="4">
+              <i class="edition__wallshadow"></i>
+              <i class="edition__face edition__face--back"><i class="edition__shade"></i></i>
+              <i class="edition__face edition__face--in edition__face--in-top" data-face="in-top"><i class="edition__shade"></i></i>
+              <i class="edition__face edition__face--in edition__face--in-bottom" data-face="in-bottom"><i class="edition__shade"></i></i>
+              <i class="edition__face edition__face--in edition__face--in-left" data-face="in-left"><i class="edition__shade"></i></i>
+              <i class="edition__face edition__face--in edition__face--in-right" data-face="in-right"><i class="edition__shade"></i></i>
+          <div class="edition__set is-shown" data-set="arch" style="--fa: 2048 / 1143">
+            <div class="edition__sheet" style="--k: 0"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/arch-z0-s.webp" srcset="assets/scenes/arch-z0-s.webp 1280w, assets/scenes/arch-z0-l.webp 2048w" sizes="(min-width: 1000px) calc(1 * min(41vw, 670px)), calc(1 * min(80vw, 600px))" width="1280" height="714" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0; --w: 1; --h: 1" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+            <div class="edition__sheet" style="--k: 1"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/arch-z1-s.webp" srcset="assets/scenes/arch-z1-s.webp 254w, assets/scenes/arch-z1-l.webp 406w" sizes="(min-width: 1000px) calc(0.19824 * min(41vw, 670px)), calc(0.19824 * min(80vw, 600px))" width="254" height="276" alt="" loading="lazy" decoding="async" style="--x: 0.77295; --y: 0.01137; --w: 0.19824; --h: 0.3867" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+            <div class="edition__sheet" style="--k: 2"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/arch-z2-s.webp" srcset="assets/scenes/arch-z2-s.webp 820w, assets/scenes/arch-z2-l.webp 1312w" sizes="(min-width: 1000px) calc(0.64062 * min(41vw, 670px)), calc(0.64062 * min(80vw, 600px))" width="820" height="448" alt="" loading="lazy" decoding="async" style="--x: 0.19189; --y: 0.37358; --w: 0.64062; --h: 0.62642" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+            <div class="edition__sheet" style="--k: 3"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/arch-z3-s.webp" srcset="assets/scenes/arch-z3-s.webp 1280w, assets/scenes/arch-z3-l.webp 2048w" sizes="(min-width: 1000px) calc(1 * min(41vw, 670px)), calc(1 * min(80vw, 600px))" width="1280" height="475" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0.33508; --w: 1; --h: 0.66492" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+          </div>
+          <div class="edition__set" data-set="valley" style="--fa: 2048 / 1143">
+            <div class="edition__sheet" style="--k: 0"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/valley-z0-s.webp" srcset="assets/scenes/valley-z0-s.webp 1280w, assets/scenes/valley-z0-l.webp 2048w" sizes="(min-width: 1000px) calc(1 * min(41vw, 670px)), calc(1 * min(80vw, 600px))" width="1280" height="714" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0; --w: 1; --h: 1" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+            <div class="edition__sheet" style="--k: 1"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/valley-z1-s.webp" srcset="assets/scenes/valley-z1-s.webp 992w, assets/scenes/valley-z1-l.webp 1587w" sizes="(min-width: 1000px) calc(0.7749 * min(41vw, 670px)), calc(0.7749 * min(80vw, 600px))" width="992" height="269" alt="" loading="lazy" decoding="async" style="--x: 0.1333; --y: 0.5818; --w: 0.7749; --h: 0.3762" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+            <div class="edition__sheet" style="--k: 2"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/valley-z2-s.webp" srcset="assets/scenes/valley-z2-s.webp 1280w, assets/scenes/valley-z2-l.webp 2048w" sizes="(min-width: 1000px) calc(1 * min(41vw, 670px)), calc(1 * min(80vw, 600px))" width="1280" height="346" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0.51619; --w: 1; --h: 0.48381" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+            <div class="edition__sheet" style="--k: 3"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/valley-z3-s.webp" srcset="assets/scenes/valley-z3-s.webp 788w, assets/scenes/valley-z3-l.webp 1260w" sizes="(min-width: 1000px) calc(0.61523 * min(41vw, 670px)), calc(0.61523 * min(80vw, 600px))" width="788" height="534" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0.25284; --w: 0.61523; --h: 0.74716" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+          </div>
+          <div class="edition__set" data-set="astronaut" style="--fa: 2048 / 1143">
+            <div class="edition__sheet" style="--k: 0"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/astronaut-z0-s.webp" srcset="assets/scenes/astronaut-z0-s.webp 1280w, assets/scenes/astronaut-z0-l.webp 2048w" sizes="(min-width: 1000px) calc(1 * min(41vw, 670px)), calc(1 * min(80vw, 600px))" width="1280" height="714" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0; --w: 1; --h: 1" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+            <div class="edition__sheet" style="--k: 1"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/astronaut-z1-s.webp" srcset="assets/scenes/astronaut-z1-s.webp 851w, assets/scenes/astronaut-z1-l.webp 1361w" sizes="(min-width: 1000px) calc(0.66455 * min(41vw, 670px)), calc(0.66455 * min(80vw, 600px))" width="851" height="421" alt="" loading="lazy" decoding="async" style="--x: 0.33545; --y: 0; --w: 0.66455; --h: 0.58968" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+            <div class="edition__sheet" style="--k: 2"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/astronaut-z2-s.webp" srcset="assets/scenes/astronaut-z2-s.webp 1280w, assets/scenes/astronaut-z2-l.webp 2048w" sizes="(min-width: 1000px) calc(1 * min(41vw, 670px)), calc(1 * min(80vw, 600px))" width="1280" height="286" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0.5993; --w: 1; --h: 0.4007" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+            <div class="edition__sheet" style="--k: 3"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/astronaut-z3-s.webp" srcset="assets/scenes/astronaut-z3-s.webp 214w, assets/scenes/astronaut-z3-l.webp 342w" sizes="(min-width: 1000px) calc(0.16699 * min(41vw, 670px)), calc(0.16699 * min(80vw, 600px))" width="214" height="286" alt="" loading="lazy" decoding="async" style="--x: 0.12744; --y: 0.53106; --w: 0.16699; --h: 0.39983" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+          </div>
+          <div class="edition__set" data-set="fuji" style="--fa: 2048 / 1143">
+            <div class="edition__sheet" style="--k: 0"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/fuji-z0-s.webp" srcset="assets/scenes/fuji-z0-s.webp 1280w, assets/scenes/fuji-z0-l.webp 2048w" sizes="(min-width: 1000px) calc(1 * min(41vw, 670px)), calc(1 * min(80vw, 600px))" width="1280" height="714" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0; --w: 1; --h: 1" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+            <div class="edition__sheet" style="--k: 1"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/fuji-z1-s.webp" srcset="assets/scenes/fuji-z1-s.webp 992w, assets/scenes/fuji-z1-l.webp 1588w" sizes="(min-width: 1000px) calc(0.77539 * min(41vw, 670px)), calc(0.77539 * min(80vw, 600px))" width="992" height="262" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0.54506; --w: 0.77539; --h: 0.36658" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+            <div class="edition__sheet" style="--k: 2"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/fuji-z2-s.webp" srcset="assets/scenes/fuji-z2-s.webp 515w, assets/scenes/fuji-z2-l.webp 824w" sizes="(min-width: 1000px) calc(0.40234 * min(41vw, 670px)), calc(0.40234 * min(80vw, 600px))" width="515" height="107" alt="" loading="lazy" decoding="async" style="--x: 0.3916; --y: 0.58005; --w: 0.40234; --h: 0.14961" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+            <div class="edition__sheet" style="--k: 3"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/fuji-z3-s.webp" srcset="assets/scenes/fuji-z3-s.webp 1280w, assets/scenes/fuji-z3-l.webp 2048w" sizes="(min-width: 1000px) calc(1 * min(41vw, 670px)), calc(1 * min(80vw, 600px))" width="1280" height="367" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0.48644; --w: 1; --h: 0.51356" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+          </div>
+          <div class="edition__set" data-set="figure" style="--fa: 1344 / 756">
+            <div class="edition__sheet" style="--k: 2"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/figure-z0-s.webp" srcset="assets/scenes/figure-z0-s.webp 1280w, assets/scenes/figure-z0-l.webp 1344w" sizes="(min-width: 1000px) calc(1 * min(41vw, 670px)), calc(1 * min(80vw, 600px))" width="1280" height="720" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0; --w: 1; --h: 1" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+            <div class="edition__sheet" style="--k: 3"><div class="edition__frame"><img class="edition__plane" src="assets/scenes/figure-z1-s.webp" srcset="assets/scenes/figure-z1-s.webp 647w, assets/scenes/figure-z1-l.webp 679w" sizes="(min-width: 1000px) calc(0.50521 * min(41vw, 670px)), calc(0.50521 * min(80vw, 600px))" width="647" height="593" alt="" loading="lazy" decoding="async" style="--x: 0.22991; --y: 0.17593; --w: 0.50521; --h: 0.82407" /></div><i class="edition__glint" aria-hidden="true"></i></div>
+          </div>
+              <i class="edition__face edition__face--top" data-face="top"><i class="edition__shade"></i></i>
+              <i class="edition__face edition__face--bottom" data-face="bottom"><i class="edition__shade"></i></i>
+              <i class="edition__face edition__face--left" data-face="left"><i class="edition__shade"></i></i>
+              <i class="edition__face edition__face--right" data-face="right"><i class="edition__shade"></i></i>
+              <i class="edition__face edition__bar edition__bar--top" data-face="front"><i class="edition__shade"></i></i>
+              <i class="edition__face edition__bar edition__bar--bottom" data-face="front"><i class="edition__shade"></i></i>
+              <i class="edition__face edition__bar edition__bar--left" data-face="front"><i class="edition__shade"></i></i>
+              <i class="edition__face edition__bar edition__bar--right" data-face="front"><i class="edition__shade"></i></i>
+            </div>
+          </div>
+          <canvas class="edition__dims" data-ed-dims></canvas>
+        </div>
+        <figcaption class="edition__caption" id="edition-caption">
+          <span class="edition__planes edition__alts"><span data-w="arch">The Threshold in four sheets, back to front: the sky and moon, the arch and cypress, the stair, the hillside.</span><span data-w="valley">Noon in four sheets, back to front: the sky and ridges, the valley floor, the pines, the branch.</span><span data-w="astronaut">Above in four sheets, back to front: the sky, the planet, the cloud sea, the lookout.</span><span data-w="fuji">Winter Print in four sheets, back to front: the seigaiha sky, Fuji, the cranes, the pines.</span><span data-w="figure">The Reach in two sheets, in the front two of the four slots: the wall, then the figure.</span></span>
+          <span class="edition__hint" data-ed-hint aria-hidden="true"></span>
+        </figcaption>
+      </figure>
+
+      <div class="edition__slip">
+        <fieldset class="edition__works">
+          <legend class="edition__legend">Choose a work</legend>
+          <div class="edition__list" role="presentation">
+            <label class="tab edition__work"><input type="radio" name="edition-work" value="arch" checked /><span class="edition__no">101</span><span class="edition__name">The Threshold</span><span class="edition__count">4 planes</span><span data-dot="arch" title="Taken home" aria-hidden="true"></span></label>
+            <label class="tab edition__work"><input type="radio" name="edition-work" value="valley" /><span class="edition__no">102</span><span class="edition__name">Noon</span><span class="edition__count">4 planes</span><span data-dot="valley" title="Taken home" aria-hidden="true"></span></label>
+            <label class="tab edition__work"><input type="radio" name="edition-work" value="astronaut" /><span class="edition__no">103</span><span class="edition__name">Above</span><span class="edition__count">4 planes</span><span data-dot="astronaut" title="Taken home" aria-hidden="true"></span></label>
+            <label class="tab edition__work"><input type="radio" name="edition-work" value="fuji" /><span class="edition__no">104</span><span class="edition__name">Winter Print</span><span class="edition__count">4 planes</span><span data-dot="fuji" title="Taken home" aria-hidden="true"></span></label>
+            <label class="tab edition__work"><input type="radio" name="edition-work" value="figure" /><span class="edition__no">105</span><span class="edition__name">The Reach</span><span class="edition__count">2 planes</span><span data-dot="figure" title="Taken home" aria-hidden="true"></span></label>
+          </div>
+        </fieldset>
+
+        <dl class="edition__spec">
+          <div><dt>Acrylic</dt><dd>3&nbsp;mm, 9&nbsp;mm apart</dd></div>
+          <div><dt>Case</dt><dd>Oiled oak, 42&nbsp;×&nbsp;24&nbsp;×&nbsp;5.5&nbsp;cm</dd></div>
+          <div><dt>Edition</dt><dd>Sixty of each</dd></div>
+          <div><dt>Signed</dt><dd>No. The painter is unknown.</dd></div>
+        </dl>
+
+        <div class="edition__buy">
+          <p class="edition__price"><span class="visually-hidden">Price: </span>£240</p>
+          <button class="btn btn--solid edition__reserve" type="button" command="show-modal" commandfor="edition-reserve" aria-haspopup="dialog" data-ed-reserve>
+            <span>Reserve one</span>
+            <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- the form sends nothing anywhere: this gallery is a demonstration, and it says so before and after -->
+  <dialog class="edition__dialog" id="edition-reserve" aria-labelledby="edition-reserve-title" closedby="any" data-ed-dialog>
+    <div class="edition__sheetbar">
+      <p class="edition__dialog-k">Reserve one · <span class="edition__dialog-no"><span data-w="arch">101</span><span data-w="valley">102</span><span data-w="astronaut">103</span><span data-w="fuji">104</span><span data-w="figure">105</span></span></p>
+      <button class="edition__close" type="button" command="close" commandfor="edition-reserve" data-ed-close>
+        <span class="roll"><span>Close</span><span aria-hidden="true">Close</span></span><kbd class="kbd" aria-hidden="true">Esc</kbd>
+      </button>
+    </div>
+
+    <form class="edition__form" method="dialog" data-ed-form novalidate>
+      <h3 class="edition__dialog-title" id="edition-reserve-title"><span data-w="arch">The Threshold</span><span data-w="valley">Noon</span><span data-w="astronaut">Above</span><span data-w="fuji">Winter Print</span><span data-w="figure">The Reach</span>, in acrylic</h3>
+      <p class="edition__dialog-meta"><span data-w="arch valley astronaut fuji">Four</span><span data-w="figure">Two</span> planes on 3&nbsp;mm acrylic, 9&nbsp;mm apart, in an oiled oak case. 42&nbsp;×&nbsp;24&nbsp;×&nbsp;5.5&nbsp;cm.</p>
+
+      <div class="edition__field">
+        <label class="edition__flabel" for="edition-name">Your name</label>
+        <input class="edition__input" id="edition-name" name="name" type="text" autocomplete="name" spellcheck="false" required aria-describedby="edition-name-error" data-ed-name />
+        <p class="edition__error" id="edition-name-error" aria-live="polite" data-ed-error></p>
+      </div>
+
+      <fieldset class="edition__field edition__qty">
+        <legend class="edition__flabel">How many</legend>
+        <div class="edition__stepper">
+          <button class="edition__step" type="button" aria-label="One fewer" data-ed-step="-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12" /></svg></button>
+          <input class="edition__count-in" id="edition-qty" name="qty" type="number" inputmode="numeric" min="1" max="60" step="1" value="1" aria-label="How many" data-ed-qty />
+          <button class="edition__step" type="button" aria-label="One more" data-ed-step="1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12M12 6v12" /></svg></button>
+        </div>
+        <p class="edition__total" aria-live="polite"><span data-ed-sum>1 × £240</span> <b data-ed-total>£240</b></p>
+      </fieldset>
+
+      <p class="edition__honest">Nothing leaves this page: this gallery is a demonstration.</p>
+      <button class="btn btn--solid btn--block edition__submit" type="submit" data-ed-submit>
+        <span>Reserve</span>
+        <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+      </button>
+      <!-- without scripts: the same button lays the answer over the form (a popover), since there is nothing to send it to -->
+      <button class="btn btn--solid btn--block edition__submit edition__submit--plain" type="button" popovertarget="edition-done" popovertargetaction="show" data-ed-plain>
+        <span>Reserve</span>
+        <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+      </button>
+    </form>
+
+    <div class="edition__done" id="edition-done" popover data-ed-done>
+      <p class="edition__done-title" tabindex="-1" data-ed-done-title>Reserved, in principle.</p>
+      <p class="edition__done-text">This gallery is a demonstration: nothing has been sent and nobody will charge you.</p>
+      <p class="edition__done-what" data-ed-done-what></p>
+      <button class="btn btn--block edition__done-close" type="button" command="close" commandfor="edition-reserve" data-ed-close>Close</button>
+    </div>
+  </dialog>
+</section>
+  </main>
+<!-- Visit — the footer: the arch at night, out by the same door. A band the colour of the night sky (hours, the way
+     round, credits) runs straight into the painting: The Threshold after dark (a Diorama with its own night grade,
+     js/visit-shader.js), the lamp on inside the door, and the wordmark cut from board and hung on two wires between
+     the sky and the arch, so the arch and the hill stand in front of it. The moon has waxed 1% for every minute the
+     visitor has spent inside (js/visit.js); the foot shows it again, small. Without scripts or WebGL: the same planes
+     as images with the night laid over them by a filter, the word hung between the first two, the moon as the visitor
+     found it. -->
+<footer class="room visit" id="visit" data-room="visit" data-module="visit" aria-labelledby="visit-title">
+  <div class="visit__band">
+    <div class="wrap">
+      <div class="visit__head">
+        <p class="eyebrow" data-reveal><span>Visit</span></p>
+        <h2 class="room-title visit__title" id="visit-title" data-split>Always <em>open.</em></h2>
+        <p class="wall-text visit__lede" data-reveal>Getting here: you’re here.</p>
+        <dl class="visit__hours" data-reveal-stagger="0.06">
+          <div data-reveal><dt>Hours</dt><dd>Always. Late from 22:00, when the sky is a shade deeper.</dd></div>
+          <div data-reveal><dt>Admission</dt><dd>Free. Nothing to book.</dd></div>
+          <div data-reveal><dt>Access</dt><dd>Every room by keyboard. Reduced motion is honoured: the paintings hold still.</dd></div>
+        </dl>
+      </div>
+
+      <div class="visit__cols">
+        <nav class="visit__nav" aria-label="Footer">
+          <div class="visit__col visit__col--rooms">
+            <h3 class="visit__h" id="visit-rooms">The rooms</h3>
+            <ol class="visit__list visit__list--rooms" role="list" aria-labelledby="visit-rooms">
+              <li><a class="visit__link" href="#entrance"><span class="visit__k">Entrance</span><span class="visit__t"><span class="roll"><span>The Threshold</span><span aria-hidden="true">The Threshold</span></span></span></a></li>
+              <li><a class="visit__link" href="#hang"><span class="visit__k">Introduction</span><span class="visit__t"><span class="roll"><span>The scenery dock</span><span aria-hidden="true">The scenery dock</span></span></span></a></li>
+              <li><a class="visit__link" href="#noon"><span class="visit__k">Room I</span><span class="visit__t"><span class="roll"><span>Noon</span><span aria-hidden="true">Noon</span></span></span></a></li>
+              <li><a class="visit__link" href="#above"><span class="visit__k">Room II</span><span class="visit__t"><span class="roll"><span>Above</span><span aria-hidden="true">Above</span></span></span></a></li>
+              <li><a class="visit__link" href="#print"><span class="visit__k">Room III</span><span class="visit__t"><span class="roll"><span>Winter Print</span><span aria-hidden="true">Winter Print</span></span></span></a></li>
+              <li><a class="visit__link" href="#reach"><span class="visit__k">Room IV</span><span class="visit__t"><span class="roll"><span>The Reach</span><span aria-hidden="true">The Reach</span></span></span></a></li>
+              <li><a class="visit__link" href="#behind"><span class="visit__k">Conservation</span><span class="visit__t"><span class="roll"><span>Behind the planes</span><span aria-hidden="true">Behind the planes</span></span></span></a></li>
+              <li><a class="visit__link" href="#take"><span class="visit__k">The Print Room</span><span class="visit__t"><span class="roll"><span>Take a room home</span><span aria-hidden="true">Take a room home</span></span></span></a></li>
+              <li><a class="visit__link" href="#edition"><span class="visit__k">The edition</span><span class="visit__t"><span class="roll"><span>Acrylic and oak</span><span aria-hidden="true">Acrylic and oak</span></span></span></a></li>
+            </ol>
+          </div>
+          <div class="visit__col visit__col--visit">
+            <h3 class="visit__h" id="visit-visit">Visit</h3>
+            <ul class="visit__list" role="list" aria-labelledby="visit-visit">
+              <li><button class="visit__link visit__link--plain" type="button" data-plan-open aria-haspopup="dialog" aria-controls="plan"><span class="roll"><span>Plan</span><span aria-hidden="true">Plan</span></span><kbd class="kbd visit__kbd" aria-hidden="true">?</kbd></button></li>
+              <li><a class="visit__link visit__link--plain" href="#take"><span class="roll"><span>Take one home</span><span aria-hidden="true">Take one home</span></span></a></li>
+              <li><a class="visit__link visit__link--plain" href="#edition"><span class="roll"><span>The edition</span><span aria-hidden="true">The edition</span></span></a></li>
+            </ul>
+          </div>
+          <div class="visit__col visit__col--else">
+            <h3 class="visit__h" id="visit-else">Elsewhere</h3>
+            <ul class="visit__list" role="list" aria-labelledby="visit-else">
+              <li><a class="visit__link visit__link--plain" href="../"><span class="roll"><span>More sites</span><span aria-hidden="true">More sites</span></span><svg class="icon visit__out" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg></a></li>
+            </ul>
+          </div>
+        </nav>
+        <div class="visit__col visit__col--credits">
+          <h3 class="visit__h">Credits</h3>
+          <p class="visit__credits">Paintings: unknown painter, from a folder called layered-wallpapers. Curated by Noor Halloran; the planes measured and conserved by Teodor Vass (both fictional). Type: Cormorant, Instrument Sans, DM Mono (SIL Open Font License). Motion: GSAP, Lenis. Drawn in WebGL2.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <figure class="visit__night" aria-labelledby="visit-night-caption">
+    <div class="visit__stage" data-visit-stage>
+      <!-- the planes as images, the night laid over them by a filter (without scripts or WebGL; under the canvas) -->
+      <div class="visit__frame" data-visit-frame aria-hidden="true">
+        <img class="visit__plane visit__plane--sky" src="assets/scenes/arch-z0-s.webp" srcset="assets/scenes/arch-z0-s.webp 1280w, assets/scenes/arch-z0-l.webp 2048w" sizes="(min-width: 760px) 110vw, 123vw" width="1280" height="714" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0; --w: 1; --h: 1" />
+        <svg class="visit__moon" viewBox="-1 -1 2 2" aria-hidden="true" focusable="false"><circle r="1" /><path transform="rotate(36.87)" d="M0 -1A1 1 0 0 0 0 1A0.520 1 0 0 1 0 -1Z" data-visit-phase /></svg>
+        <span class="visit__word" data-visit-word>Loggia</span>
+        <i class="visit__lamp"></i>
+        <img class="visit__plane" src="assets/scenes/arch-z1-s.webp" srcset="assets/scenes/arch-z1-s.webp 254w, assets/scenes/arch-z1-l.webp 406w" sizes="(min-width: 760px) 22vw, 25vw" width="254" height="276" alt="" loading="lazy" decoding="async" style="--x: 0.77295; --y: 0.01137; --w: 0.19824; --h: 0.3867" />
+        <img class="visit__plane" src="assets/scenes/arch-z2-s.webp" srcset="assets/scenes/arch-z2-s.webp 820w, assets/scenes/arch-z2-l.webp 1312w" sizes="(min-width: 760px) 71vw, 79vw" width="820" height="448" alt="" loading="lazy" decoding="async" style="--x: 0.19189; --y: 0.37358; --w: 0.64062; --h: 0.62642" />
+        <img class="visit__plane" src="assets/scenes/arch-z3-s.webp" srcset="assets/scenes/arch-z3-s.webp 1280w, assets/scenes/arch-z3-l.webp 2048w" sizes="(min-width: 760px) 110vw, 123vw" width="1280" height="475" alt="" loading="lazy" decoding="async" style="--x: 0; --y: 0.33508; --w: 1; --h: 0.66492" />
+      </div>
+      <canvas class="visit__canvas" data-visit-canvas aria-hidden="true"></canvas>
+      <p class="callout visit__callout" data-visit-callout aria-hidden="true"><span class="callout__line"></span><span>Moon <span data-visit-pct>24%</span></span></p>
+      <svg class="visit__filters" width="0" height="0" aria-hidden="true" focusable="false">
+        <filter id="visit-night" color-interpolation-filters="sRGB">
+          <feColorMatrix type="matrix" values="0.245 0.142 0.027 0 0  0.086 0.376 0.033 0 0  0.134 0.263 0.385 0 0  0 0 0 1 0" />
+        </filter>
+      </svg>
+    </div>
+    <figcaption class="visually-hidden" id="visit-night-caption">The Threshold at night: the arch and its cypress on the hill, the lamp lit inside the door, and the word Loggia hung in the sky behind them, so the arch and the hill stand in front of it. The moon waxes 1% for every minute you spend inside.</figcaption>
+  </figure>
+
+  <div class="wrap visit__foot">
+    <p class="visit__copy">© {{YEAR}} Loggia</p>
+    <p class="readout visit__readout" data-visit-readout><span class="visit__reading"><svg class="visit__phase" viewBox="-1.08 -1.08 2.16 2.16" aria-hidden="true" focusable="false"><circle r="1" /><path transform="rotate(36.87)" d="M0 -1A1 1 0 0 0 0 1A0.520 1 0 0 1 0 -1Z" data-visit-phase /></svg>Moon <b data-visit-pct>24%</b> lit</span><span data-visit-time>Waxing 1% for every minute you spend inside</span></p>
+    <a class="visit__back visit__link--plain" href="#entrance"><span class="roll"><span>Back to the entrance</span><span aria-hidden="true">Back to the entrance</span></span><svg class="icon visit__up" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20V5M6 11l6-6 6 6" /></svg></a>
+  </div>
+</footer>
+
+  <!-- The plan: the whole gallery in hairlines, one way round and out by the same door; a guide keypad for the works.
+       Opened by [data-plan-open], "?" and emit("plan"). The rooms are laid out on the plan by ui-plan.js. -->
+  <dialog class="plan" id="plan" aria-labelledby="plan-title" data-plan>
+    <div class="plan__bar">
+      <div class="plan__bar-in">
+        <p class="plan__brand" aria-hidden="true">Loggia</p>
+        <p class="plan__where"><span class="plan__lamp" aria-hidden="true"></span>You are in <span data-plan-where>the Entrance</span></p>
+        <button class="header__btn plan__close" type="button" data-plan-close>
+          <span class="roll">Close</span><kbd class="kbd header__kbd" aria-hidden="true">Esc</kbd>
+        </button>
+        <!-- without scripts the plan is a page of its own (#plan:target): closing it is going back to the rooms -->
+        <a class="header__btn plan__close plan__close--page" href="#main"><span>Close</span></a>
+      </div>
+    </div>
+    <div class="plan__body">
+      <div class="plan__intro">
+        <p class="eyebrow">Five Rooms Deep · Floor plan</p>
+        <h2 class="plan__title" id="plan-title">The plan</h2>
+        <p class="plan__text">One way round: the Entrance, the Introduction, four rooms in an enfilade, Conservation, the Print Room and the edition, then out by the door you came in. Admission free. Always open.</p>
+        <p class="plan__late" data-late hidden><span class="plan__lamp" aria-hidden="true"></span>Late. Mind the step.</p>
+
+        <section class="keypad" aria-labelledby="keypad-title" data-keypad>
+          <h3 class="keypad__title caps" id="keypad-title">Enter a guide number</h3>
+          <div class="keypad__screen">
+            <p class="keypad__digits" aria-hidden="true"><span data-digit></span><span data-digit></span><span data-digit></span></p>
+            <p class="keypad__say" data-keypad-say aria-live="polite">101 to 105, from the wall labels.</p>
+          </div>
+          <div class="keypad__keys" role="group" aria-label="Keypad">
+            <button class="keypad__key" type="button" data-key="1">1</button>
+            <button class="keypad__key" type="button" data-key="2">2</button>
+            <button class="keypad__key" type="button" data-key="3">3</button>
+            <button class="keypad__key" type="button" data-key="4">4</button>
+            <button class="keypad__key" type="button" data-key="5">5</button>
+            <button class="keypad__key" type="button" data-key="6">6</button>
+            <button class="keypad__key" type="button" data-key="7">7</button>
+            <button class="keypad__key" type="button" data-key="8">8</button>
+            <button class="keypad__key" type="button" data-key="9">9</button>
+            <button class="keypad__key keypad__key--word" type="button" data-key="clear" aria-label="Clear">Clear</button>
+            <button class="keypad__key" type="button" data-key="0">0</button>
+            <button class="keypad__key keypad__key--word keypad__key--go" type="button" data-key="enter" aria-label="Enter: go to the work">Enter</button>
+          </div>
+        </section>
+
+        <div class="plan__extras">
+          <button class="switch plan__tone" type="button" role="switch" aria-checked="false" data-sound>
+            <span class="switch__track" aria-hidden="true"></span><span>Room tone</span>
+          </button>
+          <p class="plan__keys small">Keys <kbd class="kbd">1</kbd>–<kbd class="kbd">5</kbd> walk to the five works; <kbd class="kbd">?</kbd> opens this plan.</p>
+        </div>
+      </div>
+
+      <div class="plan__map" data-plan-map>
+        <svg class="plan__walls" aria-hidden="true" focusable="false" data-plan-walls></svg>
+        <ol class="plan__rooms" role="list" aria-label="The rooms, in the order of the walk">
+          <li><a class="plan__room" href="#entrance" data-plan-room="entrance"><span class="plan__name">Entrance</span><span class="plan__work">The Threshold</span><span class="plan__no">101<span class="plan__cue"> · Perspective</span></span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#hang" data-plan-room="hang"><span class="plan__name">Introduction</span><span class="plan__work">The scenery dock</span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#noon" data-plan-room="noon"><span class="plan__name">Room I</span><span class="plan__work">Noon</span><span class="plan__no">102<span class="plan__cue"> · Air</span></span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#above" data-plan-room="above"><span class="plan__name">Room II</span><span class="plan__work">Above</span><span class="plan__no">103<span class="plan__cue"> · Scale</span></span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#print" data-plan-room="print"><span class="plan__name">Room III</span><span class="plan__work">Winter Print</span><span class="plan__no">104<span class="plan__cue"> · Order</span></span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#reach" data-plan-room="reach"><span class="plan__name">Room IV</span><span class="plan__work">The Reach</span><span class="plan__no">105<span class="plan__cue"> · Light</span></span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#behind" data-plan-room="behind"><span class="plan__name">Conservation</span><span class="plan__work">Behind the planes</span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#take" data-plan-room="take"><span class="plan__name">The Print Room</span><span class="plan__work">Take one home</span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#edition" data-plan-room="edition"><span class="plan__name">The edition</span><span class="plan__work">Acrylic and oak</span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room plan__room--door" href="#visit" data-plan-room="visit"><span class="plan__name">Out the same door</span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+        </ol>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- the cursor (fine pointers, not under calm): a square at the pointer, a crop-corner reticle that eases after it, and
+       a tag beside it that names the plane under it, or says what a click does -->
+  <div class="cursor" aria-hidden="true">
+    <div class="cursor__dot"></div>
+    <div class="cursor__reticle">
+      <i class="cursor__corner"></i><i class="cursor__corner"></i><i class="cursor__corner"></i><i class="cursor__corner"></i>
+      <svg class="cursor__arch" viewBox="0 0 32 64" focusable="false"><path d="M1.5 62.5V20a14.5 14.5 0 0 1 29 0v42.5z" /></svg>
+    </div>
+    <div class="cursor__tag"><span class="cursor__text"></span></div>
+  </div>
+  <div class="focus-marks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="toast" role="status" aria-live="polite"><p class="toast__text"></p></div>
+</body>
+</html>

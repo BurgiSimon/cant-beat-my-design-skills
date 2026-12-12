@@ -1,0 +1,118 @@
+<!-- Room III — Winter Print (fuji), guide 104, cue Order. Pull the print: four blocks, back to front, rubbed onto one
+     sheet of washi with the baren, each printing only what the blocks after it leave uncovered; kentō keep them in
+     register; a red seal; then the impression lifts off and the painting is live. Without scripts (and under calm) the
+     sheet is the finished print, and the blocks are listed in their order (under calm, as four progressive proofs). -->
+<section class="room print" id="print" data-room="print" data-module="print" aria-labelledby="print-title">
+  <div class="doorway" aria-hidden="true"></div>
+  <div class="wrap">
+    <header class="room-head print__head">
+      <p class="eyebrow" data-reveal><span class="eyebrow__no">104</span><span>Room III · Order</span></p>
+      <h2 class="room-title" id="print-title" data-split>What is printed last is <em>nearest.</em></h2>
+      <p class="wall-text" data-reveal>A Japanese woodblock print is cut as a set of blocks and printed one after another
+        on the same sheet; <dfn lang="ja-Latn">kentō</dfn>, two notches cut in every block, put the paper back in the
+        same place each time. These four planes were never printed. But they would have worked.</p>
+      <aside class="label" aria-label="Wall label: Winter Print" data-reveal>
+        <p class="label__no">4</p>
+        <p class="label__title">Winter Print</p>
+        <p class="label__meta">Unknown painter · Digital painting in four planes</p>
+        <p class="label__guide">Guide <b>104</b></p>
+        <span data-dot="fuji" title="Taken home" aria-hidden="true"></span>
+      </aside>
+    </header>
+
+    <div class="print__press">
+      <figure class="print__work">
+        <div class="print__sheet">
+          <canvas class="print__paper" aria-hidden="true"></canvas>
+          <div class="stage print__stage">
+            <img class="stage__still print__still" src="assets/scenes/fuji-still-l.webp"
+                 srcset="assets/scenes/fuji-still-s.webp 1280w, assets/scenes/fuji-still-l.webp 2048w"
+                 sizes="(min-width: 1000px) min(86vw, 1260px), 92vw" width="2048" height="1143" loading="lazy" decoding="async"
+                 alt="Winter Print: snow-capped Mount Fuji rises from snowfields under a sky of seigaiha, rows of overlapping wave-scales in indigo. A flock of cranes crosses the sky, and snowy pines lean in from the right." />
+            <canvas class="print__ghost" aria-hidden="true"></canvas>
+            <canvas class="print__ghost print__ghost--press" aria-hidden="true"></canvas>
+            <canvas class="print__ink" aria-hidden="true"></canvas>
+            <canvas class="print__tooth" aria-hidden="true"></canvas>
+          </div>
+          <svg class="print__seal" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+            <defs>
+              <filter id="print-seal-ink" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3" seed="4" result="grain" />
+                <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 5" result="take" />
+                <feComposite in="SourceGraphic" in2="take" operator="in" result="inked" />
+                <feTurbulence type="fractalNoise" baseFrequency="0.22" numOctaves="1" seed="9" result="press" />
+                <feDisplacementMap in="inked" in2="press" scale="1.1" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+            </defs>
+            <!-- a square of seal paste with a hairline border cut out of it, and the arch of the gallery's door -->
+            <path filter="url(#print-seal-ink)" fill="currentColor" fill-rule="evenodd"
+                  d="M1 1h38v38H1z M3.4 3.4h33.2v33.2H3.4z M4.7 4.7h30.6v30.6H4.7z M14 32V15a6 6 0 0 1 12 0v17z" />
+          </svg>
+          <p class="print__pencil" aria-hidden="true"></p>
+        </div>
+        <div class="print__kento" aria-hidden="true">
+          <span class="print__hiki"><i></i><span class="print__kento-name">Hikitsuke kentō</span></span>
+          <span class="print__kagi"><i></i><span class="print__kento-name">Kagi kentō</span></span>
+        </div>
+        <figcaption class="visually-hidden">A sheet of washi on the wall, printed from four woodblocks in
+          order, back to front: the seigaiha sky, Mount Fuji, the cranes and the pines. Each block prints only the part
+          of its plane that the blocks after it will not cover, so the sky leaves gaps where the pines will go, and the
+          four fit together exactly. Rub the sheet, or use Pull this block, to print the block on the bench; after the
+          fourth the print is sealed and becomes the live painting, and its cranes fly off. Keep still and they come
+          back, with the snow.</figcaption>
+      </figure>
+
+      <div class="print__bench">
+        <div class="print__controls">
+          <p class="print__status" aria-live="polite">Four blocks, printed in order, back to front.</p>
+          <div class="print__meter" aria-hidden="true"><i></i></div>
+          <button class="btn btn--solid btn--block print__pull" type="button" hidden>
+            <span class="print__pull-label">Pull this block</span>
+            <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+          </button>
+          <p class="print__how small"></p>
+        </div>
+        <h3 class="print__bench-title caps" id="print-blocks-title">The blocks, back to front</h3>
+        <ol class="print__blocks" role="list" aria-labelledby="print-blocks-title">
+          <li class="print__block" data-block="0">
+            <canvas class="print__thumb" aria-hidden="true"></canvas>
+            <div class="print__block-text">
+              <p class="print__block-name"><span class="print__block-no">1</span> Seigaiha sky</p>
+              <p class="print__block-note">Printed first, so it is farthest. It leaves gaps where the rest will go.</p>
+              <p class="print__proof-note">Proof after block 1</p>
+              <p class="print__block-state"></p>
+            </div>
+          </li>
+          <li class="print__block" data-block="1">
+            <canvas class="print__thumb" aria-hidden="true"></canvas>
+            <div class="print__block-text">
+              <p class="print__block-name"><span class="print__block-no">2</span> Fuji</p>
+              <p class="print__block-note">The mountain and its snowfields, less what the pines hide.</p>
+              <p class="print__proof-note">Proof after blocks 1–2</p>
+              <p class="print__block-state"></p>
+            </div>
+          </li>
+          <li class="print__block" data-block="2">
+            <canvas class="print__thumb" aria-hidden="true"></canvas>
+            <div class="print__block-text">
+              <p class="print__block-name"><span class="print__block-no">3</span> Cranes</p>
+              <p class="print__block-note">The smallest block, and the easiest to miss.</p>
+              <p class="print__proof-note">Proof after blocks 1–3</p>
+              <p class="print__block-state"></p>
+            </div>
+          </li>
+          <li class="print__block" data-block="3">
+            <canvas class="print__thumb" aria-hidden="true"></canvas>
+            <div class="print__block-text">
+              <p class="print__block-name"><span class="print__block-no">4</span> Pines</p>
+              <p class="print__block-note">Printed last, so it is nearest. Nothing covers it.</p>
+              <p class="print__proof-note">All four blocks: the print</p>
+              <p class="print__block-state"></p>
+            </div>
+          </li>
+        </ol>
+        <p class="print__cut small">The blocks are shown as they are cut: in reverse.</p>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,492 @@
+/* Loggia — Visit (99): the footer. A band the colour of the night sky (hours, the way round, credits) runs straight
+   into the painting: The Threshold after dark, the wordmark hung behind the arch, the moon waxed to your time inside.
+   The band's colour is the painting's sky (js/visit-shader.js: skyColour), set again as the moon fills. */
+
+.visit {
+  --visit-night: rgb(11 22 71);
+  --wall: var(--visit-night);
+  --line: color-mix(in srgb, var(--ink) 20%, transparent);
+  /* the foot's height: its padding and one row of 44 px (the way back in). The night above stands on it */
+  --visit-foot-t: 22px;
+  --visit-foot-b: max(26px, var(--safe-b) + 12px);
+  --visit-foot: calc(var(--visit-foot-t) + 44px + var(--visit-foot-b));
+  padding-block: 0;
+  background: var(--wall);
+  overflow-x: clip;
+}
+
+/* ── the band: hours, the rooms, the credits ── */
+.visit__band {
+  padding-block: clamp(96px, 11vw, 176px) clamp(64px, 7vw, 112px);
+}
+/* the room-head's grid (01-base: .room-head), with the hours where a room hangs its label. The hours can stand taller
+   than the title and the lede together: the lede's row takes the difference (1fr), so the title keeps the eye line
+   every room holds under its eyebrow, and the lede still ends level with the hours */
+.visit__head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto auto 1fr;
+  column-gap: var(--gutter);
+  row-gap: 24px;
+  align-items: end;
+}
+.visit__head > .eyebrow {
+  grid-column: 1 / -1;
+}
+.visit__title {
+  grid-column: 1 / span 7;
+}
+.visit__lede {
+  grid-column: 1 / span 6;
+}
+.visit__hours {
+  grid-column: 9 / -1;
+  grid-row: 2 / span 2;
+  align-self: end;
+  margin: 0;
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.visit__hours > div {
+  display: grid;
+  grid-template-columns: 7.2em minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0 9px;
+  box-shadow: inset 0 -1px 0 var(--line);
+  font-size: var(--t-small);
+  line-height: 1.45;
+}
+.visit__hours dt,
+.visit__h {
+  font: 600 var(--t-label) / 1.6 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.visit__hours dd {
+  margin: 0;
+}
+
+/* the way round, in four columns under a hairline: three of them are the footer's navigation (a subgrid, so they keep
+   the twelve columns), the fourth the credits, which are not */
+.visit__cols {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: 48px;
+  margin-top: clamp(72px, 9vw, 136px);
+}
+.visit__nav {
+  grid-column: 1 / span 9;
+  display: grid;
+  grid-template-columns: subgrid;
+  row-gap: inherit;
+  align-items: start;
+}
+.visit__col--rooms {
+  grid-column: 1 / span 4;
+}
+.visit__col--visit {
+  grid-column: 6 / span 2;
+}
+.visit__col--else {
+  grid-column: 8 / span 2;
+}
+.visit__col--credits {
+  grid-column: 10 / -1;
+}
+.visit__h {
+  margin-bottom: 10px;
+}
+.visit__list {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.visit__list > li {
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.visit__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  font-size: 0.9375rem; /* 15 px */
+  line-height: 1.3;
+  text-align: left;
+  color: var(--ink);
+  transition: color var(--dur-micro) var(--ease-ui);
+}
+.visit__list--rooms .visit__link {
+  display: grid;
+  grid-template-columns: 8.6em minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.visit__k {
+  font: 600 var(--t-label) / 1.2 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color var(--dur-micro) var(--ease-ui);
+}
+.visit__t {
+  min-width: 0;
+}
+.visit__t .roll {
+  max-width: 100%;
+}
+.visit__kbd {
+  margin-left: auto;
+}
+.visit__out,
+.visit__up {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  flex: none;
+  transition: transform var(--dur-ui) var(--ease-ui);
+}
+@media (hover: hover) {
+  .visit__link:hover .visit__k {
+    color: var(--ink);
+  }
+  .visit__link:hover .visit__out {
+    transform: translate(2px, -2px);
+  }
+  .visit__back:hover .visit__up {
+    transform: translateY(-3px);
+  }
+}
+@media (pointer: coarse) {
+  .visit__link {
+    min-height: 44px;
+  }
+}
+/* a screen with no keyboard to speak of: the Plan's keycap would offer what is not there (as in the header) */
+@media (hover: none) and (pointer: coarse) {
+  .visit__kbd {
+    display: none;
+  }
+}
+.visit__credits {
+  max-width: 34em;
+  padding-top: 10px;
+  box-shadow: inset 0 1px 0 var(--line);
+  font-size: var(--t-small);
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+@media (max-width: 999px) {
+  .visit__title,
+  .visit__lede,
+  .visit__nav {
+    grid-column: 1 / -1;
+  }
+  .visit__hours {
+    grid-column: 1 / span 8;
+    grid-row: auto;
+    margin-top: 24px;
+  }
+  .visit__col--rooms {
+    grid-column: 1 / span 6;
+  }
+  .visit__col--visit {
+    grid-column: 8 / span 5;
+  }
+  .visit__col--else {
+    grid-column: 8 / span 5;
+    grid-row: 1;
+    align-self: end;
+  }
+  .visit__col--credits {
+    grid-column: 1 / -1;
+  }
+  .visit__col--visit {
+    grid-row: 1;
+    align-self: start;
+  }
+}
+@media (max-width: 599px) {
+  .visit__hours {
+    grid-column: 1 / -1;
+  }
+  .visit__cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: 40px;
+  }
+  .visit__nav {
+    row-gap: 40px;
+  }
+  .visit__col--rooms,
+  .visit__col--credits {
+    grid-column: 1 / -1;
+  }
+  .visit__col--visit {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .visit__col--else {
+    grid-column: 2;
+    grid-row: auto;
+    align-self: start;
+  }
+}
+
+/* ── the night: the painting, edge to edge, straight out of the band (its sky is the band's colour) ──
+   The painting is hung a little larger than the stage and offset, so the window onto it is chosen rather than
+   centred: the moon and the arch well inside, and some of the painting left beyond every edge, so that as the eye
+   moves (js/visit.js) no plane's edge ever comes into view. The canvas and the planes-as-images share that one box:
+   --k is the painting's width over the stage's, --u0 and --v0 the window's top left corner (in the painting's own
+   width and height). Past the cypress (0.966) there is only 3.4% of the painting: the right edge decides --k. */
+.visit__night {
+  margin: 0;
+  container-type: inline-size; /* the stage's height is reckoned from its width */
+}
+/* The stage is the painting's shape, and at the page's end it stands on the foot. Where the screen is short for its
+   width it gives up some of the hill instead, so that the header covers no more of it than the flies (--flies: the
+   painting's top 8%, where the wires go up out of sight): the word, its wires and the moon stay in view. It never
+   shows less than the word and the hill under it (--floor, of the painting's height). */
+.visit__stage {
+  --A: 1.7918; /* 2048 / 1143 */
+  --k: 1.1;
+  --u0: 0.073;
+  --v0: 0.012;
+  --ratio: 1.7918; /* the stage's own shape */
+  --flies: 0.08;
+  --floor: 0.62;
+  --paint-h: calc(var(--k) * 100cqw / var(--A));
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--ratio);
+  height: min(
+    calc(100cqw / var(--ratio)),
+    max(calc(var(--floor) * var(--paint-h)), calc(100svh - var(--header-h) - var(--visit-foot) + (var(--flies) - var(--v0)) * var(--paint-h)))
+  );
+  overflow: hidden;
+  container-type: size;
+  background: var(--visit-night);
+  touch-action: pan-y;
+}
+/* phones: the window from just left of the moon to just past the cypress, the painting's full height: the moon is
+   kept clear of the edge, the stage as tall as that allows (0.815 of the width × 1.7918 / 0.97 of the height) */
+@media (max-width: 759px) {
+  .visit {
+    /* the foot is two rows here: the year and the way back in, the moon's reading under them */
+    --visit-foot: calc(var(--visit-foot-t) + 44px + 16px + 1.4 * var(--t-mono) + var(--visit-foot-b));
+  }
+  .visit__stage {
+    --k: 1.227;
+    --u0: 0.17;
+    --v0: 0.005;
+    --ratio: 1.505;
+  }
+}
+
+.visit__frame,
+.visit__canvas {
+  --fw: calc(var(--k) * 100cqw);
+  --fh: calc(var(--fw) / var(--A));
+  position: absolute;
+  left: calc(var(--u0) * var(--fw) * -1);
+  top: calc(var(--v0) * var(--fh) * -1);
+  width: var(--fw);
+  max-width: none;
+  height: var(--fh);
+}
+
+/* the planes as images (no scripts, no WebGL; or the engine lost). Where the engine will draw, js/visit.js does not
+   fetch them, and the frame waits, out of sight, for the canvas */
+.visit__frame {
+  /* the wordmark: its left edge (frame width), its baseline (frame height) and its size (frame heights), set where it
+     hangs clear of the moon and its "a" just reaches the arch's pier */
+  --wx: 0.109;
+  --wb: 0.47;
+  --we: 0.488;
+}
+@media (max-width: 759px) {
+  /* a phone: the moon's reading stands over the moon, so the word starts clear of both */
+  .visit__frame {
+    --wx: 0.385;
+    --wb: 0.46;
+    --we: 0.282;
+  }
+}
+.visit__stage.is-gl .visit__frame {
+  visibility: hidden;
+}
+.visit__plane {
+  position: absolute;
+  left: calc(var(--x) * 100%);
+  top: calc(var(--y) * 100%);
+  width: calc(var(--w) * 100%);
+  height: calc(var(--h) * 100%);
+  max-width: none;
+  filter: url(#visit-night);
+}
+.visit__filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+/* the moon as the visitor found it (and, with scripts, as it is now): lit from the upper left, the rest by earthshine */
+.visit__moon {
+  --md: calc(0.0228 * var(--fh));
+  position: absolute;
+  left: calc(24.58% - var(--md) / 2);
+  top: calc(20.6% - var(--md) / 2);
+  width: var(--md);
+  height: var(--md);
+  overflow: visible;
+  filter: drop-shadow(0 0 calc(var(--md) * 0.8) rgb(160 176 230 / 0.3));
+}
+.visit__moon circle {
+  fill: rgb(22 34 88);
+}
+.visit__moon path {
+  fill: #f2e8c9;
+}
+/* the word, hung between the sky and the arch (the canvas draws it again from where this one is) */
+.visit__word {
+  position: absolute;
+  left: calc(var(--wx) * 100%);
+  top: calc(var(--wb) * 100% - 0.8185 * var(--we) * var(--fh));
+  font: 400 calc(var(--we) * var(--fh)) / 1 var(--f-display);
+  letter-spacing: -0.02em;
+  font-feature-settings: "kern", "liga";
+  white-space: nowrap;
+  color: rgb(120 134 178);
+  text-shadow: 0.006em 0.009em 0 rgb(48 58 98);
+}
+/* the lamp inside the door (in front of the word, behind the arch's stone) */
+.visit__lamp {
+  position: absolute;
+  left: 80.56%;
+  top: 21.87%;
+  width: 3.91%;
+  height: 16.63%;
+  border-radius: 999px 999px 0 0;
+  background: linear-gradient(rgb(214 170 112), rgb(250 206 140));
+}
+.visit__stage.is-live .visit__frame {
+  visibility: hidden;
+  transition: visibility 0s 0.6s;
+}
+
+.visit__canvas {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-ui);
+}
+.visit__stage.is-live .visit__canvas {
+  opacity: 1;
+}
+
+/* the moon's callout: how full it is, pinned beside it (the leader starts a little way out from the disc) */
+.visit__callout {
+  top: 0;
+  left: 0;
+  margin: 0;
+  color: var(--ink);
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-ui) 0.4s;
+}
+.visit__callout::before {
+  display: none;
+}
+.visit__callout .callout__line {
+  width: 22px;
+  opacity: 0.55;
+}
+.visit__stage.is-live .visit__callout.is-on {
+  opacity: 0.92;
+}
+html:not(.js) .visit__callout {
+  display: none;
+}
+/* phones: the word is close on the moon's right, so the reading stands over the moon on a short line, up in the
+   sky the word's wires leave clear */
+@media (max-width: 759px) {
+  .visit__callout {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 5px;
+    transform: translateY(-100%);
+  }
+  .visit__callout .callout__line {
+    width: 1px;
+    height: 12px;
+  }
+}
+
+/* ── the foot: the year, the moon's reading, and back in by the same door. Where the line is short, the reading folds
+   (its two parts, one over the other) before the way back in would ── */
+.visit__foot {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 16px var(--gutter);
+  padding-block: var(--visit-foot-t) var(--visit-foot-b);
+}
+.visit__copy {
+  font: 500 var(--t-mono) / 1.4 var(--f-mono);
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+.visit__readout {
+  justify-content: center;
+  align-items: center;
+  color: var(--muted);
+  text-align: center;
+}
+/* the moon again, small enough to sit in a line of figures and large enough to see its phase on a phone */
+.visit__reading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  white-space: nowrap;
+}
+.visit__phase {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  overflow: visible;
+}
+.visit__phase circle {
+  fill: color-mix(in srgb, var(--ink) 12%, transparent);
+  stroke: color-mix(in srgb, var(--ink) 30%, transparent);
+  stroke-width: 0.08;
+}
+.visit__phase path {
+  fill: var(--moon);
+}
+.visit__back {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.visit__back .visit__up {
+  margin-left: 0;
+}
+@media (max-width: 759px) {
+  /* the year and the way back in on one line; the moon's reading under them */
+  .visit__foot {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .visit__back {
+    grid-area: 1 / 2;
+  }
+  .visit__readout {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    text-align: left;
+  }
+}

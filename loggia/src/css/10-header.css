@@ -1,0 +1,1042 @@
+/* Loggia — the header and its mini plan, and the Plan overlay (SHELL).
+   The header is a 64 px bar in the colours of the room you are standing in (html[data-room] sets the tokens), with a
+   hairline under it; over the entrance it is clear on the blue. Hidden while the entrance's preloader runs. */
+
+:root {
+  /* the shell's own mark colour: the room's accent, except in Room II, whose suit orange is the lens's alone */
+  --chrome-mark: var(--accent);
+}
+html[data-room="above"],
+html[data-room="hang"],
+html[data-room="take"] {
+  --chrome-mark: var(--ink); /* and in the gesso rooms the accent is the red dot's, which only marks what is taken */
+}
+
+.header {
+  position: fixed;
+  z-index: 200;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--header-h) + var(--safe-t));
+  padding-top: var(--safe-t);
+  background-color: var(--wall);
+  color: var(--ink);
+  box-shadow: inset 0 -1px 0 var(--line);
+  transition: background-color 0.7s var(--ease-ui), color 0.7s var(--ease-ui), box-shadow 0.7s var(--ease-ui);
+}
+/* without JS nothing follows the rooms, so the header stays with the entrance it was dressed for and scrolls away */
+html.no-js .header {
+  position: absolute;
+}
+/* the entrance: no bar, just the words on the blue. Once you start walking (html.is-scrolled, header.js) the painting
+   moves under the words (the arch's white stone comes up behind the plan), so the bar takes the blue wall; through the
+   door, the room is the Introduction's (main.js) and so is the bar. */
+html[data-room="entrance"]:not(.is-scrolled) .header {
+  background-color: color-mix(in srgb, var(--wall) 0%, transparent);
+  box-shadow: inset 0 -1px 0 transparent;
+}
+.header__in {
+  height: 100%;
+  width: 100%;
+  max-width: calc(var(--max) + var(--margin) * 2);
+  margin-inline: auto;
+  padding-inline: max(var(--margin), var(--safe-l) + 12px) max(var(--margin), var(--safe-r) + 12px);
+  display: grid;
+  /* the plan is centred on the page while there is room; when there is not (a tablet held upright), the sides keep
+     their own widths and the middle gives way, so no column is ever drawn over another */
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  column-gap: 24px;
+}
+
+/* hidden while the preloader runs, then the parts arrive left to right. A wordmark handed over by the preloader is
+   there at once. */
+.header > .header__in > * {
+  transition: opacity 0.9s var(--ease-text), visibility 0s;
+}
+.header__nav {
+  transition-delay: 0.12s;
+}
+.header__end {
+  transition-delay: 0.24s;
+}
+html.js:not(.is-ready) .header {
+  background-color: transparent;
+  box-shadow: none;
+}
+html.js:not(.is-ready) .header > .header__in > * {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+html.js:not(.is-ready) .header.is-handed .header__brand {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* the dark of Room IV (ui.js, "lights": --lights 0..1 and .is-dim, on the header only). The words go down to the
+   room's muted colour (6.2:1 on the umber: still easily read), the plan's lines, its lamp and the switch's track fade
+   with the level. Reached for (a pointer over it, the focus in it), it comes back up at once. */
+.header {
+  --dim: calc(1 - var(--lights, 0) * 0.6);
+}
+.header.is-dim {
+  --ink: var(--muted);
+  transition-duration: 1.2s;
+}
+.header:is(:hover, :focus-within) {
+  --dim: 1;
+}
+.header.is-dim:is(:hover, :focus-within) {
+  --ink: inherit;
+  transition-duration: var(--dur-ui);
+}
+.header :is(.miniplan__walls, .switch__track, .header__kbd) {
+  opacity: var(--dim);
+  transition: opacity 0.6s var(--ease-ui);
+}
+
+/* ── the wordmark ── */
+.header__brand {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.header__word {
+  display: inline-block;
+  transform-origin: 0 0;
+  font: 400 27px / 1 var(--f-display);
+  letter-spacing: -0.01em;
+  font-feature-settings: "kern", "liga";
+  translate: 0 -1px;
+}
+
+/* ── the middle: the mini plan, the guide number, the late note ── */
+.header__nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.miniplan {
+  position: relative;
+  width: 158px;
+  height: 20px;
+  flex: none;
+}
+.miniplan__walls {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.miniplan__wall,
+.miniplan__arch {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: square;
+}
+.miniplan__wall {
+  opacity: 0.72;
+}
+.miniplan__lamp {
+  fill: var(--chrome-mark);
+  opacity: 0;
+  transition: opacity var(--dur-ui) var(--ease-ui), fill 0.7s var(--ease-ui);
+}
+.miniplan__arch {
+  transition: stroke var(--dur-ui) var(--ease-ui);
+}
+.miniplan[data-at="entrance"] [data-lamp="entrance"],
+.miniplan[data-at="noon"] [data-lamp="noon"],
+.miniplan[data-at="above"] [data-lamp="above"],
+.miniplan[data-at="print"] [data-lamp="print"],
+.miniplan[data-at="reach"] [data-lamp="reach"],
+.miniplan[data-at="hang"] [data-lamp="hang"],
+.miniplan[data-at="beyond"] [data-lamp="beyond"] {
+  opacity: 1;
+}
+/* the arch drawn in the wall's colour on the entrance's lit floor */
+.miniplan[data-at="entrance"] .miniplan__arch {
+  stroke: var(--wall);
+}
+.miniplan__rooms {
+  position: absolute;
+  top: -12px;
+  left: 0;
+  display: flex;
+  margin: 0;
+}
+.miniplan__room {
+  position: relative;
+  display: block;
+  width: 26px;
+  height: 44px;
+}
+/* the rooms are not all one size (the plan's proportions): Room II is the long one, Room IV the small dark one. Each
+   is still a pointer's target of 24 px and more (WCAG 2.5.8): the smallest, Room IV and the way on, are 24 wide */
+.miniplan__rooms > li:nth-child(3) .miniplan__room {
+  width: 32px;
+}
+.miniplan__rooms > li:nth-child(5) .miniplan__room,
+.miniplan__rooms > li:nth-child(6) .miniplan__room {
+  width: 24px;
+}
+/* a room under the pointer: its floor shows faintly */
+.miniplan__room::before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 3px;
+  right: 2px;
+  height: 14px;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity var(--dur-micro) var(--ease-ui);
+}
+@media (hover: hover) {
+  .miniplan__room:not([aria-current]):hover::before {
+    opacity: 0.16;
+  }
+}
+
+/* the guide number of the work you are with, rolling like an odometer; between the works, the room's name in its
+   place (the two share one cell, as wide as the longest name, so the plan beside them never shifts) */
+.header__guide {
+  display: inline-grid;
+  align-items: center;
+  min-width: 6.5rem; /* "The Print Room", the longest name, is 100 px */
+  min-height: 44px;
+}
+.header__guide-no,
+.header__passage {
+  grid-area: 1 / 1;
+  transition: opacity var(--dur-ui) var(--ease-ui), translate 0.6s var(--ease-text);
+}
+.header__guide-no {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.header__passage {
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  translate: 0 6px;
+}
+.header__guide.is-between .header__guide-no {
+  opacity: 0;
+  translate: 0 -6px;
+}
+.header__guide.is-between .header__passage {
+  opacity: 1;
+  translate: 0 0;
+}
+.header__guide-word {
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.odo {
+  display: inline-flex;
+  height: 0.9375rem; /* 15 px: one figure, as tall as its line */
+  overflow: hidden;
+  font: 500 0.8125rem / 0.9375rem var(--f-mono); /* 13 px */
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  transition: color 0.7s var(--ease-ui);
+}
+.odo__col {
+  display: flex;
+  flex-direction: column;
+  translate: 0 calc(var(--n, 0) * -0.9375rem);
+  transition: translate 1.1s var(--ease-text);
+}
+.odo__col:nth-child(2) {
+  transition-delay: 60ms;
+}
+.odo__col:nth-child(3) {
+  transition-delay: 120ms;
+}
+.odo__col > span {
+  display: block;
+  height: 0.9375rem;
+}
+.header__late {
+  font-size: 0.8125rem; /* 13 px */
+  line-height: 1.2;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ── the right: room tone, the plan, take one home ── */
+.header__end {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2vw, 30px);
+}
+.header__tone {
+  color: var(--muted);
+  transition: color var(--dur-micro) var(--ease-ui);
+}
+.header__tone[aria-checked="true"],
+.header__tone:hover {
+  color: var(--ink);
+}
+.header__tone .switch__track {
+  width: 28px;
+  height: 14px;
+}
+.header__tone .switch__track::after {
+  width: 8px;
+  height: 8px;
+}
+.header__tone[aria-checked="true"] .switch__track::after {
+  transform: translateX(14px);
+}
+.header__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.header__kbd {
+  min-width: 0;
+  padding: 3px 5px 2px;
+  font-size: 0.65625rem; /* 10.5 px */
+  line-height: 1;
+  color: var(--muted);
+}
+/* the red dots of works taken home, counted */
+.header__taken {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 var(--t-mono) / 1 var(--f-mono);
+  font-variant-numeric: tabular-nums;
+}
+.header__taken[hidden] {
+  display: none;
+}
+.header__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red-dot);
+}
+.header__taken.is-pop .header__dot {
+  animation: header-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes header-pop {
+  from {
+    scale: 0;
+  }
+}
+
+@media (max-width: 1199px) {
+  /* (the late note is on the Plan as well) */
+  .header__late,
+  .header__kbd {
+    display: none;
+  }
+}
+/* a finger is wider than a room on the mini plan: on touch screens the plan is a picture of where you are, and the
+   Plan (44 px and more) is the way to go anywhere */
+@media (pointer: coarse) {
+  .miniplan__rooms {
+    display: none;
+  }
+}
+@media (max-width: 999px) {
+  .header__nav {
+    gap: 14px;
+  }
+  /* narrower: the switch says only "Tone" (its name is still "Room tone") */
+  .header__tone-room {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* phones: the wordmark, the guide number, the plan */
+@media (max-width: 760px) {
+  .header__in {
+    column-gap: 12px;
+  }
+  .miniplan,
+  .header__late,
+  .header__tone,
+  .header__take {
+    display: none;
+  }
+  .header__word {
+    font-size: 25px;
+  }
+  .header__guide {
+    min-width: 0;
+  }
+  /* the Plan's word keeps the margin's line; its 44 px target reaches in from there */
+  .header__planbtn {
+    justify-content: flex-end;
+  }
+}
+
+.is-calm .header,
+.is-calm .header *,
+.is-calm .plan,
+.is-calm .plan * {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* ── the Plan: a sheet in the current room's colours, the gallery drawn on it in hairlines ── */
+.plan {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--wall);
+  color: var(--ink);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.plan[open] {
+  display: flex;
+  flex-direction: column;
+}
+.plan::backdrop {
+  background: transparent;
+}
+html.is-plan {
+  overflow: hidden;
+}
+/* in: the sheet comes down like a blind, then the plan draws itself; out: it lifts away */
+.plan.is-in {
+  animation: plan-in 0.62s var(--ease-text) both;
+}
+@keyframes plan-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.plan.is-closing {
+  animation: plan-out 0.22s var(--ease-ui) both;
+}
+@keyframes plan-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* the plan's own bar, where the header was; it stays at the top while the sheet scrolls (on a phone the keypad is a
+   long way down, and Close must never be) */
+.plan__bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex: none;
+  height: calc(var(--header-h) + var(--safe-t));
+  padding-top: var(--safe-t);
+  background: var(--wall);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.plan__bar-in {
+  height: 100%;
+  max-width: calc(var(--max) + var(--margin) * 2);
+  margin-inline: auto;
+  padding-inline: max(var(--margin), var(--safe-l) + 12px) max(var(--margin), var(--safe-r) + 12px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 24px;
+}
+.plan__brand {
+  font: 400 27px / 1 var(--f-display);
+  letter-spacing: -0.01em;
+}
+.plan__where {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.plan__where span:last-child {
+  color: var(--ink);
+}
+.plan__lamp {
+  width: 6px;
+  height: 6px;
+  background: var(--chrome-mark);
+}
+.plan__close {
+  justify-self: end;
+}
+/* the page-without-scripts close (#plan:target): see the end of this file */
+.plan__close--page {
+  display: none;
+}
+
+.plan__body {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: calc(var(--max) + var(--margin) * 2);
+  margin-inline: auto;
+  padding: clamp(32px, 5vh, 72px) max(var(--margin), var(--safe-r) + 12px) clamp(40px, 7vh, 96px) max(var(--margin), var(--safe-l) + 12px);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: 48px;
+  align-content: center;
+  /* the drawing hangs from the same line as the words beside it: its outer wall on the eyebrow's cap line */
+  align-items: start;
+}
+.plan__intro {
+  grid-column: 1 / span 4;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+.plan__title {
+  font-family: var(--f-display);
+  font-weight: 300;
+  font-size: var(--t-display-s);
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+.plan__text {
+  max-width: 30em;
+  font-size: var(--t-small);
+  line-height: 1.55;
+  color: var(--muted);
+}
+.plan__extras {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.plan__keys {
+  line-height: 2;
+}
+.plan__map {
+  grid-column: 5 / -1;
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--plan-aspect, 1000 / 580);
+  /* the outer wall is drawn 34 units into the plan's 1000: up by that (a % of the width), down by the eyebrow's
+     half-leading, so the wall and the eyebrow's capitals share a line */
+  margin-top: calc(-3.4% + 3px);
+}
+.plan__late {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--t-small);
+  color: var(--ink);
+}
+.plan__late[hidden] {
+  display: none;
+}
+
+/* the drawing (ui-plan.js builds it). --u: one screen pixel in plan units, so hairlines stay hairlines */
+.plan__walls {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.plan__floor {
+  fill: var(--ink);
+  fill-opacity: 0;
+  transition: fill-opacity var(--dur-ui) var(--ease-ui);
+}
+.plan__floor.is-near {
+  fill-opacity: 0.05;
+}
+/* the room you are in: a light wash of ink (the same plate the words stand on) and, inset in it, a frame in the room's
+   mark colour, like the line round a lit room on a gallery's printed plan */
+.plan__floor.is-here {
+  fill-opacity: 0.06;
+}
+.plan__lit {
+  fill: none;
+  stroke: var(--chrome-mark);
+  stroke-width: calc(var(--u, 1) * 1.5);
+  opacity: 0;
+  transition: opacity var(--dur-ui) var(--ease-ui);
+}
+.plan__lit.is-here {
+  opacity: 1;
+}
+.plan__wall,
+.plan__jamb,
+.plan__arch {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--u, 1);
+  stroke-linecap: square;
+}
+.plan__walk,
+.plan__chevron {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: var(--u, 1);
+}
+.plan__walk {
+  stroke-dasharray: calc(var(--u, 1) * 2) calc(var(--u, 1) * 6);
+}
+.plan__chevron {
+  stroke: var(--ink);
+  stroke-width: calc(var(--u, 1) * 1.25);
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+.plan.is-in:not(.is-closing) :is(.plan__wall, .plan__arch) {
+  stroke-dasharray: var(--len) var(--len);
+  animation: plan-draw 1.5s var(--ease-camera) 0.18s both;
+}
+@keyframes plan-draw {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.plan.is-in:not(.is-closing) :is(.plan__route, .plan__doors) {
+  animation: plan-fade 0.8s var(--ease-ui) 1s both;
+}
+@keyframes plan-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* the rooms: each a link laid over its room on the plan */
+.plan__rooms {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+.plan__room {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: clamp(10px, 1.1vw, 16px);
+  overflow: hidden;
+}
+.plan.is-in:not(.is-closing) .plan__room {
+  animation: plan-rise 0.9s var(--ease-text) both;
+  animation-delay: calc(0.35s + var(--i, 0) * 0.05s);
+}
+.plan__rooms > li:nth-child(1) .plan__room { --i: 0; }
+.plan__rooms > li:nth-child(2) .plan__room { --i: 1; }
+.plan__rooms > li:nth-child(3) .plan__room { --i: 2; }
+.plan__rooms > li:nth-child(4) .plan__room { --i: 3; }
+.plan__rooms > li:nth-child(5) .plan__room { --i: 4; }
+.plan__rooms > li:nth-child(6) .plan__room { --i: 5; }
+.plan__rooms > li:nth-child(7) .plan__room { --i: 6; }
+.plan__rooms > li:nth-child(8) .plan__room { --i: 7; }
+.plan__rooms > li:nth-child(9) .plan__room { --i: 8; }
+.plan__rooms > li:nth-child(10) .plan__room { --i: 9; }
+@keyframes plan-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+/* the words sit on little plates of the floor's colour, so the walk's dashes pass under them, as on a drawn plan */
+.plan__name,
+.plan__work,
+.plan__no,
+.plan__here {
+  --plate: var(--wall);
+  background: var(--plate);
+  box-shadow: 0 0 0 3px var(--plate);
+  transition: background-color var(--dur-ui) var(--ease-ui), box-shadow var(--dur-ui) var(--ease-ui);
+}
+.plan__room[aria-current] > * {
+  --plate: color-mix(in srgb, var(--ink) 6%, var(--wall));
+}
+.plan__room.is-near:not([aria-current]) > * {
+  --plate: color-mix(in srgb, var(--ink) 5%, var(--wall));
+}
+.plan__name,
+.plan__here {
+  font: 600 0.71875rem / 1.15 var(--f-text); /* 11.5 px */
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.plan__name {
+  color: var(--muted);
+}
+/* (the display face is for titles at 34 px and up, and only room titles lean: the works are named in the text face) */
+.plan__work {
+  font: 500 0.9375rem / 1.25 var(--f-text); /* 15 px */
+  letter-spacing: 0;
+}
+.plan__no {
+  font: 500 0.71875rem / 1.2 var(--f-mono); /* 11.5 px */
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+/* the cue ("· Perspective") only where the room is wide enough to keep it on the number's line (ui-plan.js) */
+.plan__no.is-tight .plan__cue {
+  display: none;
+}
+.plan__here {
+  display: none;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: auto;
+  color: var(--ink);
+}
+/* (in a narrow room it breaks after "You are", its lamp on the first line) */
+.plan__here::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--chrome-mark);
+}
+.plan__room[aria-current] .plan__here {
+  display: inline-flex;
+}
+.plan__room[aria-current] .plan__name {
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .plan__room:hover .plan__work {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+}
+/* "Out the same door": a caption beside the arch, outside the building */
+.plan__room--door {
+  justify-content: center;
+  padding: 0;
+  overflow: visible;
+}
+.plan__room--door .plan__name {
+  color: var(--ink);
+  white-space: nowrap;
+}
+/* the drawing's walls are fixed to its width, so a visitor's larger type grows a room's words only as far as the
+   drawing holds them: about their sizes at a 20 px default, where the drawing is narrowest (14 px and 18 px in a
+   700 px plan; the phone's below; the list without scripts flows, and needs no limit) */
+:where(html:not(.no-js, .no-plan)) .plan__map {
+  container-type: inline-size;
+}
+:where(html:not(.no-js, .no-plan)) :is(.plan__name, .plan__here, .plan__no) {
+  font-size: min(0.71875rem, 2cqi);
+}
+:where(html:not(.no-js, .no-plan)) .plan__work {
+  font-size: min(0.9375rem, 2.6cqi);
+}
+
+/* ── the guide keypad ── */
+.keypad {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 300px);
+  margin-top: 18px;
+}
+.keypad__title {
+  color: var(--ink);
+}
+.keypad__screen {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 12px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.keypad__digits {
+  display: flex;
+  gap: 8px;
+}
+.keypad__digits > span {
+  position: relative;
+  width: 30px;
+  height: 40px;
+  box-shadow: inset 0 -1px 0 var(--line-strong);
+  font: 400 30px / 40px var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.keypad__digits > span.is-next::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--chrome-mark);
+}
+.keypad.is-wrong .keypad__digits {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.keypad__say {
+  min-height: 2.9em;
+  font-size: 0.8125rem; /* 13 px */
+  line-height: 1.45;
+  color: var(--muted);
+}
+.keypad.is-ready .keypad__say {
+  color: var(--ink);
+}
+.keypad__keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px;
+  background: var(--line);
+}
+.keypad__key {
+  min-height: 48px;
+  background: var(--wall);
+  font: 500 1.0625rem / 1 var(--f-mono); /* 17 px */
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-micro) var(--ease-ui), color var(--dur-micro) var(--ease-ui);
+}
+@media (hover: hover) {
+  .keypad__key:hover {
+    background: color-mix(in srgb, var(--ink) 7%, var(--wall));
+  }
+}
+.keypad__key--word {
+  font: 600 0.6875rem / 1 var(--f-text); /* 11 px */
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.keypad__key[aria-disabled="true"] {
+  color: var(--muted);
+}
+.keypad.is-ready .keypad__key--go {
+  background: var(--ink);
+  color: var(--wall);
+}
+.keypad__key.is-hit {
+  animation: key-hit 0.24s var(--ease-ui);
+}
+@keyframes key-hit {
+  from {
+    background: color-mix(in srgb, var(--ink) 16%, var(--wall));
+  }
+}
+
+/* a narrower window: the plan across the full measure, the keypad under it */
+@media (max-width: 1199px) {
+  .plan__body {
+    align-content: start;
+  }
+  .plan__intro {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+  .plan__intro > :not(.keypad) {
+    grid-column: 1;
+  }
+  .plan__intro > .keypad {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    margin-top: 0;
+  }
+  .plan__map {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin-top: 0;
+  }
+}
+/* phones: the plan turned a quarter (ui-plan.js), then the keypad, then the rest */
+@media (max-width: 760px) {
+  .plan__bar-in {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .plan__brand {
+    font-size: 25px;
+  }
+  .plan__where {
+    justify-self: center;
+    font-size: 0.6875rem; /* 11 px */
+  }
+  .plan__close .kbd {
+    display: none;
+  }
+  .plan__body {
+    row-gap: 36px;
+  }
+  .plan__intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .plan__intro > .keypad {
+    grid-column: 1;
+    grid-row: auto;
+    width: 100%;
+    max-width: 360px;
+  }
+  .plan__map {
+    max-width: 440px;
+    justify-self: center;
+    container-type: inline-size; /* (its rooms' words are sized by it: below) */
+  }
+  .plan__room {
+    padding: 8px;
+    gap: 3px;
+  }
+  /* here the drawing is as narrow as the phone, and a room's words must stay inside its walls: they grow with a
+     visitor's larger type only as far as the drawing does (14 px and 10.5 px in a 320 px plan, the narrowest) */
+  .plan__work {
+    font-size: min(0.875rem, 4.375cqi); /* 14 px */
+  }
+  .plan__name,
+  .plan__here {
+    font-size: min(0.65625rem, 3.28cqi); /* 10.5 px */
+  }
+  .plan__room--door {
+    justify-content: flex-start;
+  }
+  .plan__room--door .plan__name {
+    white-space: normal;
+    max-width: 8em;
+  }
+  .plan__no {
+    display: none;
+  }
+}
+/* a screen with no keyboard to speak of (a phone, a tablet held in the hand): the keys' hints, and the keycaps beside
+   Plan and Close, would offer what is not there */
+@media (hover: none) and (pointer: coarse) {
+  .plan__keys,
+  .header__kbd {
+    display: none;
+  }
+}
+
+/* ── the Plan without scripts: a page of its own. The header's Plan is a link to #plan; the sheet shows while it is
+   the target, the rooms as a plain list in the order of the walk (the drawing needs scripts), and Close goes back to
+   the rooms. (Also where a browser has scripts but no <dialog>: .no-plan.) ── */
+:is(.no-js, .no-plan) .plan:target {
+  display: flex;
+  flex-direction: column;
+  z-index: 300;
+}
+:is(.no-js, .no-plan) .plan__close:not(.plan__close--page),
+:is(.no-js, .no-plan) .plan__where,
+:is(.no-js, .no-plan) .keypad,
+:is(.no-js, .no-plan) .plan__extras,
+:is(.no-js, .no-plan) .plan__walls,
+:is(.no-js, .no-plan) .plan__here {
+  display: none;
+}
+:is(.no-js, .no-plan) .plan__close--page {
+  display: inline-flex;
+  grid-column: -2;
+}
+:is(.no-js, .no-plan) .plan__map {
+  aspect-ratio: auto;
+  margin-top: 0;
+}
+:is(.no-js, .no-plan) .plan__rooms {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  box-shadow: inset 1px 1px 0 var(--line);
+}
+:is(.no-js, .no-plan) .plan__room {
+  position: static;
+  height: 100%;
+  min-height: clamp(84px, 12vw, 112px);
+  box-shadow: inset -1px -1px 0 var(--line);
+}
+:is(.no-js, .no-plan) .plan__room--door {
+  justify-content: flex-start;
+  padding: clamp(10px, 1.1vw, 16px);
+}
+
+/* ── forced colours (see 01-base.css): the bar's and the sheet's hairlines as borders, the lamps that say where you are
+   in Highlight, the keypad's screen, slots and keys drawn in lines, and its Enter lit once a number is ready ── */
+@media (forced-colors: active) {
+  .header,
+  .plan__bar {
+    border-bottom: 1px solid CanvasText;
+  }
+  .header__dot {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .plan__lamp,
+  .plan__here::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .keypad__screen {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .keypad__digits > span {
+    border-bottom: 1px solid CanvasText;
+  }
+  .keypad__digits > span.is-next::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  /* the keys' grid is drawn by the gaps between them: here each key has its edge, and neighbours share theirs */
+  .keypad__keys {
+    gap: 0;
+    padding: 0 0 1px 1px;
+  }
+  .keypad__key {
+    margin: 0 0 -1px -1px;
+    border: 1px solid ButtonText;
+  }
+  .keypad__key[aria-disabled="true"] {
+    color: GrayText;
+  }
+  .keypad.is-ready .keypad__key--go {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+}

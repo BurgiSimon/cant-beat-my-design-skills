@@ -1,0 +1,110 @@
+<!-- Room I — Noon (valley), guide 102, cue Air. The painting, big and live; the pointer is the wind. The Air gauge takes
+     the painted haze off the far planes or lays more on (a hook in the plane shader, js/noon-air.js), with callouts
+     pinned to the planes saying how far each thing is; "Fly out the branch" hauls the front plane up out of the frame
+     and leaves a chalk outline where it hung (js/noon-chalk.js). Without scripts the painting rests as painted, at
+     24 km of air, with every word and every callout in place. The head keeps the site's measure; the painting and its
+     instrument hang under it, as wide as the screen's height allows, on the middle of the wall (on a screen too short
+     for both, the gauge stands beside the painting). -->
+<section class="room noon" id="noon" data-room="noon" data-module="noon" aria-labelledby="noon-title">
+  <div class="doorway" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header class="room-head noon__head">
+      <p class="eyebrow" data-reveal><span class="eyebrow__no">102</span><span>Room I · Air</span></p>
+      <h2 class="room-title noon__title" id="noon-title" data-split>Air is the oldest trick in <em>painting.</em></h2>
+      <p class="wall-text noon__wall-text" data-reveal>Far things are paler and bluer because there is more air in the
+        way. Painters call it aerial perspective. Take the air out and the valley stands up against the glass.</p>
+      <aside class="label noon__label" aria-label="Wall label: Noon" data-reveal>
+        <p class="label__no">2</p>
+        <p class="label__title">Noon</p>
+        <p class="label__meta">Unknown painter · Digital painting in four planes</p>
+        <p class="label__guide">Guide <b>102</b></p>
+        <span data-dot="valley" title="Taken home" aria-hidden="true"></span>
+      </aside>
+    </header>
+
+    <div class="noon__hang">
+      <figure class="noon__work">
+        <div class="stage stage--frame noon__stage" data-noon-stage>
+          <img class="stage__still noon__still" src="assets/scenes/valley-still-l.webp"
+               srcset="assets/scenes/valley-still-s.webp 1280w, assets/scenes/valley-still-l.webp 2048w"
+               sizes="(max-width: 699px) and (orientation: portrait) 140vw, (orientation: landscape) and (max-height: 560px) 62vw, min(92vw, 1440px)" width="2048" height="1143"
+               alt="A wide green valley at noon. A river winds towards you between fields and farmhouses, pine woods climb the slopes, mountains on the right rise into a towering cumulus, and the far ridges fade into pale blue. A dark fir branch and tall grasses frame the near left corner."
+               loading="lazy" decoding="async" />
+          <canvas class="stage__canvas noon__view" aria-hidden="true"></canvas>
+          <!-- what is where, and how far: pinned to the planes (d.project) at the anchor the stylesheet gives them (or
+               the first of their own the stage shows), kept clear of one another; placed on the still by CSS without
+               scripts -->
+          <div class="noon__callouts" data-noon-callouts aria-hidden="true">
+            <p class="callout noon__callout noon__callout--up" data-noon-callout data-z="0" data-at="0.37 0.584 | 0.46 0.588">
+              <span class="callout__line"></span><span class="noon__tag"><span class="noon__tag-name">The far ridge</span><span class="noon__tag-km">31 km</span></span>
+            </p>
+            <p class="callout noon__callout noon__callout--river" data-noon-callout data-z="1" data-at="0.59 0.79">
+              <span class="callout__line"></span><span class="noon__tag"><span class="noon__tag-name">The river</span><span class="noon__tag-km">6 km</span></span>
+            </p>
+            <p class="callout noon__callout noon__callout--left" data-noon-callout data-z="2" data-at="0.86 0.86 | 0.55 0.92">
+              <span class="callout__line"></span><span class="noon__tag"><span class="noon__tag-name">The pines</span><span class="noon__tag-km">400 m</span></span>
+            </p>
+            <p class="callout noon__callout noon__callout--branch" data-noon-callout data-z="3" data-at="0.06 0.48 | 0.25 0.88">
+              <span class="callout__line"></span><span class="noon__tag"><span class="noon__tag-name">The branch</span><span class="noon__tag-km">2 m</span><span class="noon__tag-say">. No air at all.</span></span>
+            </p>
+          </div>
+        </div>
+        <figcaption class="visually-hidden">
+          Noon, in four planes, back to front: a sky with a far ridge of mountains, a valley floor with a river winding
+          towards you, a band of pines, and a dark fir branch with grasses in the near left corner. The far ridge is
+          31 km away, the river 6 km, the pines 400 m, the branch 2 m. Under the painting, the Air gauge sets how much
+          air lies between the viewer and each plane, from none to 80 km; as painted it is 24. With no air, the far
+          ridge turns as dark and green as the pines and the valley looks flat, as if pressed against the glass; with
+          more, everything but the branch fades into pale blue. Flying out the branch hauls the front plane up out of
+          the frame on its lines and leaves a chalk outline where it hung; without the dark shape in front, the valley
+          seems nearer.
+        </figcaption>
+      </figure>
+
+      <div class="noon__bench">
+        <div class="noon__gauge">
+          <div class="noon__gauge-head">
+            <label class="noon__gauge-name" for="noon-air">Air</label>
+            <p class="noon__readout" aria-hidden="true"><b data-noon-km>24 km</b> of air · <span data-noon-says>as painted</span></p>
+          </div>
+          <div class="range noon__dial">
+            <button class="noon__painted" type="button" data-noon-painted disabled aria-label="Back to as painted: 24 km"><span>As painted</span></button>
+            <input class="noon__air" id="noon-air" type="range" min="0" max="80" step="1" value="24" data-noon-air disabled
+                   aria-valuetext="24 km of air, as painted" aria-describedby="noon-air-scale" style="--fill: 30%" />
+            <span class="visually-hidden" id="noon-air-scale">From 0 to 80 km; 24 is as painted.</span>
+            <svg class="noon__ticks" viewBox="0 0 80 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path class="noon__tick" d="M2 0V3M4 0V3M6 0V3M8 0V3M12 0V3M14 0V3M16 0V3M18 0V3M22 0V3M26 0V3M28 0V3M32 0V3M34 0V3M36 0V3M38 0V3M42 0V3M44 0V3M46 0V3M48 0V3M52 0V3M54 0V3M56 0V3M58 0V3M62 0V3M64 0V3M66 0V3M68 0V3M72 0V3M74 0V3M76 0V3M78 0V3" />
+              <path class="noon__tick noon__tick--major" d="M0 0V6M10 0V6M20 0V6M30 0V6M40 0V6M50 0V6M60 0V6M70 0V6M80 0V6" />
+              <path class="noon__tick noon__tick--painted" d="M24 0V10" />
+            </svg>
+            <ol class="noon__numerals" role="list" aria-hidden="true">
+              <li style="--k: 0">0</li>
+              <li style="--k: 10">10</li>
+              <li style="--k: 20">20</li>
+              <li style="--k: 30">30</li>
+              <li style="--k: 40">40</li>
+              <li style="--k: 50">50</li>
+              <li style="--k: 60">60</li>
+              <li style="--k: 70">70</li>
+              <li style="--k: 80">80<span class="noon__unit"> km</span></li>
+            </ol>
+          </div>
+          <div class="noon__notes">
+            <p class="noon__note" data-noon-note aria-live="polite">As painted. The farther away a thing is, the more of
+              its colour is borrowed from the sky.</p>
+          </div>
+        </div>
+
+        <div class="noon__branch">
+          <button class="btn noon__fly" type="button" data-noon-fly aria-describedby="noon-repoussoir" hidden>
+            <span data-noon-fly-word>Fly out the branch</span>
+            <svg class="icon noon__fly-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+          </button>
+          <p class="noon__repoussoir" id="noon-repoussoir"><dfn lang="fr">Repoussoir</dfn>, from the French for ‘to push
+            back’: a dark shape in front that makes everything else look farther away.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

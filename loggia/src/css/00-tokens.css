@@ -1,0 +1,179 @@
+/* Loggia — tokens. Type, the rooms' colours, spacing, motion. Every section reads these; only the shell edits them. */
+
+@font-face {
+  font-family: "Cormorant";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("../assets/fonts/cormorant-latin-300-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cormorant";
+  font-style: italic;
+  font-weight: 300;
+  font-display: swap;
+  src: url("../assets/fonts/cormorant-latin-300-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cormorant";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/cormorant-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cormorant";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/cormorant-latin-400-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Instrument Sans Variable";
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  src: url("../assets/fonts/instrument-sans-latin-wdth-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Instrument Sans Variable";
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  src: url("../assets/fonts/instrument-sans-latin-ext-wdth-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "DM Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/dm-mono-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../assets/fonts/dm-mono-latin-500-normal.woff2") format("woff2");
+}
+
+:root {
+  /* type: one display serif, only at 40px and up; a sans for wall text and every control; a mono for data */
+  --f-display: "Cormorant", "Cormorant Garamond", Garamond, "Times New Roman", serif;
+  --f-text: "Instrument Sans Variable", "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* in rem, so a visitor who has asked their browser for larger type gets it (at the default 16 px every size is the
+     one it was drawn at: 64 px is 4rem); the screen's width still moves the larger sizes between their bounds */
+  --t-hero: clamp(4rem, 11.5vw, 12.5rem); /* the h1: 64–200 px */
+  --t-room: clamp(2.75rem, 6.4vw, 6.75rem); /* a room's title (h2): 44–108 px */
+  --t-display-s: clamp(2.125rem, 3.6vw, 3.5rem); /* a smaller display line, a figure: 34–56 px */
+  --t-lede: clamp(1.1875rem, 1.45vw, 1.4375rem); /* 19–23 px */
+  --t-body: clamp(1rem, 1.1vw, 1.125rem); /* 16–18 px */
+  --t-small: 0.875rem; /* 14 px */
+  --t-label: 0.78125rem; /* 12.5 px. Labels: the sans, condensed, in capitals */
+  --t-mono: 0.75rem; /* 12 px */
+
+  /* the gallery's constants */
+  --klein: #0a2fb4;
+  --gesso: #f2efe8;
+  --ink-black: #15140f;
+  --red-dot: #d3271c;
+  --moon: #f4e7b8;
+
+  /* the current room (set by [data-room] below; the page starts in the entrance) */
+  --wall: var(--klein);
+  --ink: var(--gesso);
+  --muted: #c9cfea;
+  --accent: var(--moon);
+  --line: color-mix(in srgb, var(--ink) 26%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 55%, transparent);
+
+  /* layout: twelve columns, 1440 at most; labels hang on one eye line */
+  --max: 1440px;
+  --margin: clamp(20px, 4vw, 64px);
+  --gutter: clamp(16px, 2vw, 32px);
+  --header-h: 64px;
+  --hang: 58svh;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+
+  /* motion: the camera moves slowly and evenly; text arrives and settles; controls answer at once */
+  --ease-camera: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-text: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-ui: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 160ms;
+  --dur-ui: 320ms;
+  --dur-text: 900ms;
+  --dur: var(--dur-ui);
+}
+
+/* ── the rooms. A section's root carries data-room; its wall, ink and accent follow from it. The accent is a mark
+   colour (lines, ticks, dots, the focus marks): it never carries body text unless the pair below says it may. ── */
+[data-room="entrance"],
+[data-room="visit"] {
+  --wall: var(--klein);
+  --ink: var(--gesso);
+  --muted: #c9cfea; /* 6.5:1 */
+  --accent: var(--moon); /* 8.2:1: may be text */
+}
+[data-room="visit"] {
+  --wall: rgb(11 22 71); /* the arch at night: Klein gone to navy (the footer's graded sky), so the header sits in it */
+}
+[data-room="hang"],
+[data-room="take"] {
+  --wall: var(--gesso);
+  --ink: var(--ink-black);
+  --muted: #5c584f; /* 6.2:1 */
+  --accent: var(--red-dot); /* 4.5:1: text at a push, marks happily */
+}
+[data-room="noon"] {
+  --wall: #ecf4e9;
+  --ink: #122926;
+  --muted: #4a625c; /* 5.9:1 */
+  --accent: #2e6580; /* the river, 5.7:1 */
+}
+[data-room="above"] {
+  --wall: #fbead0;
+  --ink: #334e69;
+  --muted: #5b6678; /* 4.9:1 */
+  --accent: #e0662a; /* the suit: 2.9:1, marks only (the lens readout's tick and index) */
+}
+[data-room="print"] {
+  --wall: #e9e4d4; /* washi */
+  --ink: #192d4d; /* indigo */
+  --muted: #4f5b6c; /* 5.4:1 */
+  --accent: #b5322a; /* the seal, 4.8:1 */
+}
+[data-room="reach"] {
+  --wall: #121110; /* umber */
+  --ink: #d6ccbc; /* plaster */
+  --muted: #9c9386; /* 6.2:1 */
+  --accent: #e3a04a; /* the candle, 8.4:1 */
+}
+[data-room="behind"] {
+  --wall: #f7f7f4; /* the lab */
+  --ink: var(--ink-black);
+  --muted: #5c5a55; /* 6.4:1 */
+  --accent: var(--klein); /* the conservator's ultramarine, 9.4:1 */
+}
+[data-room="edition"] {
+  --wall: #1a1612; /* oiled oak, in shadow */
+  --ink: #efe6d8;
+  --muted: #a99e90; /* 6.8:1 */
+  --accent: #c29a5b; /* brass, 6.9:1 */
+}
+/* the hairlines are the room's own ink, thinned: declared on every room (not only at the root), so a line in a pale
+   room is dark and a line in a dark room is pale, whichever room the page as a whole is in */
+[data-room] {
+  --line: color-mix(in srgb, var(--ink) 26%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 55%, transparent);
+}

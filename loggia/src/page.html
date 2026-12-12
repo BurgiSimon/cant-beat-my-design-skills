@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en-GB" class="no-js" data-room="entrance">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Loggia — Five Rooms Deep</title>
+  <meta name="description" content="Loggia is a small gallery that opens on your screen. Its show, Five Rooms Deep, takes five paintings apart into their planes and hangs them in depth: walk into each, look behind it, take one home. Admission free. Always open." />
+  <meta name="theme-color" content="#0a2fb4" />
+  <meta name="color-scheme" content="light" />
+  <link rel="canonical" href="{{SITE_URL}}/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{{SITE_URL}}/" />
+  <meta property="og:title" content="Loggia — Five Rooms Deep" />
+  <meta property="og:description" content="Five paintings, taken apart and hung in depth. Walk in. Admission free, always open." />
+  <meta property="og:image" content="{{SITE_URL}}/assets/img/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="The Threshold: a white marble stair climbs a hill of poppies to a stone arch and a single cypress, under a deep ultramarine sky, beside the title Five rooms deep." />
+  <meta property="og:locale" content="en_GB" />
+  <meta property="og:site_name" content="Loggia" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/cormorant-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/instrument-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/dm-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" as="image" type="image/webp" href="assets/scenes/arch-still-l.webp" imagesrcset="assets/scenes/arch-still-s.webp 1280w, assets/scenes/arch-still-l.webp 2048w" imagesizes="(min-width: 560px) and (min-aspect-ratio: 5/4) 125vw, (min-width: 1000px) and (min-aspect-ratio: 1/1) 125vw, 238vw" fetchpriority="high" />
+  <link rel="stylesheet" href="vendor/lenis.css" />
+  <link rel="stylesheet" href="css/loggia.css?v={{VERSION}}" />
+  <script>
+    // Scripts will run: the page may hide what they are about to animate. A repeat visit in this tab, a deep link and
+    // reduced motion skip the preloader.
+    (function (h) {
+      h.className = h.className.replace("no-js", "js");
+      try { if (sessionStorage.getItem("loggia:seen")) h.classList.add("is-repeat"); } catch (e) {}
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]reduced/.test(location.search)) h.classList.add("is-calm");
+      if (location.hash.length > 1) h.classList.add("is-repeat", "is-deep");
+      // if the scripts never get there, show the page anyway (the entrance cancels this once its preloader is running)
+      window.__loggiaFallback = setTimeout(function () { h.classList.add("is-ready"); }, 7000);
+    })(document.documentElement);
+  </script>
+  <script defer src="vendor/gsap.min.js"></script>
+  <script defer src="vendor/ScrollTrigger.min.js"></script>
+  <script defer src="vendor/SplitText.min.js"></script>
+  <script defer src="vendor/lenis.min.js"></script>
+  <script type="module" src="js/main.js?v={{VERSION}}"></script>
+  <!-- the modules the first screen needs, fetched at once rather than one after another -->
+  <link rel="modulepreload" href="js/core.js" />
+  <link rel="modulepreload" href="js/ui.js" />
+  <link rel="modulepreload" href="js/header.js" />
+  <link rel="modulepreload" href="js/reveals.js" />
+  <link rel="modulepreload" href="js/entrance.js" />
+  <link rel="modulepreload" href="js/diorama.js" />
+  <link rel="modulepreload" href="js/scenes.js" />
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"ExhibitionEvent","name":"Five Rooms Deep","description":"Five paintings, taken apart into their planes and hung in depth.","inLanguage":"en-GB","isAccessibleForFree":true,"eventSchedule":{"@type":"Schedule","repeatFrequency":"P1D","byDay":["https://schema.org/Monday","https://schema.org/Tuesday","https://schema.org/Wednesday","https://schema.org/Thursday","https://schema.org/Friday","https://schema.org/Saturday","https://schema.org/Sunday"],"startTime":"00:00:00","endTime":"23:59:59"},"eventAttendanceMode":"https://schema.org/OnlineEventAttendanceMode","location":{"@type":"VirtualLocation","name":"Loggia","url":"{{SITE_URL}}/"},"organizer":{"@type":"Organization","name":"Loggia"},"contributor":[{"@type":"Person","name":"Noor Halloran","jobTitle":"Curator"},{"@type":"Person","name":"Teodor Vass","jobTitle":"Conservator"}]}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the rooms</a>
+
+  <!-- SHELL: the header with its mini plan, the Plan overlay, the cursor, the focus marks, the toast. Owned by the shell
+       agent; sections never edit this file. (The preloader belongs to the entrance: sections/20-entrance.html.) -->
+  <header class="header" data-header>
+    <div class="header__in">
+      <a class="header__brand" href="#entrance" aria-label="Loggia, back to the entrance"><span class="header__word">Loggia</span></a>
+
+      <nav class="header__nav" aria-label="The rooms">
+        <div class="miniplan" data-at="entrance">
+          <!-- five rooms in a row, joined by doorways; the entrance has its arch; after Room IV the walk goes on (open-ended:
+               Conservation, the Print Room, the edition). The room you are in is lit; in the introduction, its doorway. -->
+          <svg class="miniplan__walls" viewBox="0 0 158 20" width="158" height="20" aria-hidden="true" focusable="false">
+            <path class="miniplan__lamp" data-lamp="entrance" d="M3 3h21v14H3z" />
+            <path class="miniplan__lamp" data-lamp="noon" d="M29 3h21v14H29z" />
+            <path class="miniplan__lamp" data-lamp="above" d="M55 3h27v14H55z" />
+            <path class="miniplan__lamp" data-lamp="print" d="M87 3h21v14H87z" />
+            <path class="miniplan__lamp" data-lamp="reach" d="M113 3h19v14h-19z" />
+            <path class="miniplan__lamp" data-lamp="hang" d="M25 3h3v14h-3z" />
+            <path class="miniplan__lamp" data-lamp="beyond" d="M137 3h17v14h-17z" />
+            <path class="miniplan__wall" d="M.5 .5h134M.5 19.5h134M.5 .5v19M26.5 .5V7M26.5 13v6.5M52.5 .5V7M52.5 13v6.5M84.5 .5V7M84.5 13v6.5M110.5 .5V7M110.5 13v6.5M134.5 .5V7M134.5 13v6.5" />
+            <path class="miniplan__wall" d="M134.5 .5h12m3 0h3m3 0h2M134.5 19.5h12m3 0h3m3 0h2" />
+            <path class="miniplan__arch" d="M11 16.5v-7a2.5 2.5 0 0 1 5 0v7z" />
+          </svg>
+          <ol class="miniplan__rooms" role="list">
+            <li><a class="miniplan__room" href="#entrance" data-nav="entrance" data-cursor="Entrance"><span class="visually-hidden">Entrance: The Threshold, guide 101</span></a></li>
+            <li><a class="miniplan__room" href="#noon" data-nav="noon" data-cursor="Room I"><span class="visually-hidden">Room I: Noon, guide 102</span></a></li>
+            <li><a class="miniplan__room" href="#above" data-nav="above" data-cursor="Room II"><span class="visually-hidden">Room II: Above, guide 103</span></a></li>
+            <li><a class="miniplan__room" href="#print" data-nav="print" data-cursor="Room III"><span class="visually-hidden">Room III: Winter Print, guide 104</span></a></li>
+            <li><a class="miniplan__room" href="#reach" data-nav="reach" data-cursor="Room IV"><span class="visually-hidden">Room IV: The Reach, guide 105</span></a></li>
+            <li><a class="miniplan__room" href="#behind" data-nav="beyond" data-cursor="Beyond"><span class="visually-hidden">Beyond Room IV: Conservation, the Print Room and the edition</span></a></li>
+          </ol>
+        </div>
+        <p class="header__guide" data-guide>
+          <span class="header__guide-no" aria-hidden="true"><span class="header__guide-word">Guide</span>
+          <span class="odo"><span class="odo__col" style="--n: 1"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="odo__col" style="--n: 0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span><span class="odo__col" style="--n: 1"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span>
+          <!-- between the works (the introduction, and everything after Room IV) the room's name stands in for a number -->
+          <span class="header__passage" aria-hidden="true" data-passage></span>
+          <span class="visually-hidden" data-guide-text>Guide 101: Entrance, The Threshold</span>
+        </p>
+        <p class="header__late" data-late hidden>Late. Mind the step.</p>
+      </nav>
+
+      <div class="header__end">
+        <button class="switch header__tone" type="button" role="switch" aria-checked="false" data-sound>
+          <span class="switch__track" aria-hidden="true"></span><span><span class="header__tone-room">Room </span>tone</span>
+        </button>
+        <a class="header__btn header__planbtn" href="#plan" data-plan-open aria-haspopup="dialog" aria-controls="plan">
+          <span class="roll">Plan</span><kbd class="kbd header__kbd" aria-hidden="true">?</kbd>
+        </a>
+        <a class="header__btn header__take" href="#take">
+          <span class="roll">Take one home</span>
+          <span class="header__taken" data-taken hidden><span class="header__dot" aria-hidden="true"></span><span class="header__count" aria-hidden="true" data-taken-count>0</span><span class="visually-hidden" data-taken-text></span></span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+<!-- @include sections/20-entrance.html -->
+<!-- @include sections/25-hang.html -->
+<!-- @include sections/30-noon.html -->
+<!-- @include sections/40-above.html -->
+<!-- @include sections/50-print.html -->
+<!-- @include sections/60-reach.html -->
+<!-- @include sections/70-behind.html -->
+<!-- @include sections/80-take.html -->
+<!-- @include sections/85-edition.html -->
+  </main>
+<!-- @include sections/99-visit.html -->
+
+  <!-- The plan: the whole gallery in hairlines, one way round and out by the same door; a guide keypad for the works.
+       Opened by [data-plan-open], "?" and emit("plan"). The rooms are laid out on the plan by ui-plan.js. -->
+  <dialog class="plan" id="plan" aria-labelledby="plan-title" data-plan>
+    <div class="plan__bar">
+      <div class="plan__bar-in">
+        <p class="plan__brand" aria-hidden="true">Loggia</p>
+        <p class="plan__where"><span class="plan__lamp" aria-hidden="true"></span>You are in <span data-plan-where>the Entrance</span></p>
+        <button class="header__btn plan__close" type="button" data-plan-close>
+          <span class="roll">Close</span><kbd class="kbd header__kbd" aria-hidden="true">Esc</kbd>
+        </button>
+        <!-- without scripts the plan is a page of its own (#plan:target): closing it is going back to the rooms -->
+        <a class="header__btn plan__close plan__close--page" href="#main"><span>Close</span></a>
+      </div>
+    </div>
+    <div class="plan__body">
+      <div class="plan__intro">
+        <p class="eyebrow">Five Rooms Deep · Floor plan</p>
+        <h2 class="plan__title" id="plan-title">The plan</h2>
+        <p class="plan__text">One way round: the Entrance, the Introduction, four rooms in an enfilade, Conservation, the Print Room and the edition, then out by the door you came in. Admission free. Always open.</p>
+        <p class="plan__late" data-late hidden><span class="plan__lamp" aria-hidden="true"></span>Late. Mind the step.</p>
+
+        <section class="keypad" aria-labelledby="keypad-title" data-keypad>
+          <h3 class="keypad__title caps" id="keypad-title">Enter a guide number</h3>
+          <div class="keypad__screen">
+            <p class="keypad__digits" aria-hidden="true"><span data-digit></span><span data-digit></span><span data-digit></span></p>
+            <p class="keypad__say" data-keypad-say aria-live="polite">101 to 105, from the wall labels.</p>
+          </div>
+          <div class="keypad__keys" role="group" aria-label="Keypad">
+            <button class="keypad__key" type="button" data-key="1">1</button>
+            <button class="keypad__key" type="button" data-key="2">2</button>
+            <button class="keypad__key" type="button" data-key="3">3</button>
+            <button class="keypad__key" type="button" data-key="4">4</button>
+            <button class="keypad__key" type="button" data-key="5">5</button>
+            <button class="keypad__key" type="button" data-key="6">6</button>
+            <button class="keypad__key" type="button" data-key="7">7</button>
+            <button class="keypad__key" type="button" data-key="8">8</button>
+            <button class="keypad__key" type="button" data-key="9">9</button>
+            <button class="keypad__key keypad__key--word" type="button" data-key="clear" aria-label="Clear">Clear</button>
+            <button class="keypad__key" type="button" data-key="0">0</button>
+            <button class="keypad__key keypad__key--word keypad__key--go" type="button" data-key="enter" aria-label="Enter: go to the work">Enter</button>
+          </div>
+        </section>
+
+        <div class="plan__extras">
+          <button class="switch plan__tone" type="button" role="switch" aria-checked="false" data-sound>
+            <span class="switch__track" aria-hidden="true"></span><span>Room tone</span>
+          </button>
+          <p class="plan__keys small">Keys <kbd class="kbd">1</kbd>–<kbd class="kbd">5</kbd> walk to the five works; <kbd class="kbd">?</kbd> opens this plan.</p>
+        </div>
+      </div>
+
+      <div class="plan__map" data-plan-map>
+        <svg class="plan__walls" aria-hidden="true" focusable="false" data-plan-walls></svg>
+        <ol class="plan__rooms" role="list" aria-label="The rooms, in the order of the walk">
+          <li><a class="plan__room" href="#entrance" data-plan-room="entrance"><span class="plan__name">Entrance</span><span class="plan__work">The Threshold</span><span class="plan__no">101<span class="plan__cue"> · Perspective</span></span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#hang" data-plan-room="hang"><span class="plan__name">Introduction</span><span class="plan__work">The scenery dock</span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#noon" data-plan-room="noon"><span class="plan__name">Room I</span><span class="plan__work">Noon</span><span class="plan__no">102<span class="plan__cue"> · Air</span></span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#above" data-plan-room="above"><span class="plan__name">Room II</span><span class="plan__work">Above</span><span class="plan__no">103<span class="plan__cue"> · Scale</span></span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#print" data-plan-room="print"><span class="plan__name">Room III</span><span class="plan__work">Winter Print</span><span class="plan__no">104<span class="plan__cue"> · Order</span></span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#reach" data-plan-room="reach"><span class="plan__name">Room IV</span><span class="plan__work">The Reach</span><span class="plan__no">105<span class="plan__cue"> · Light</span></span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#behind" data-plan-room="behind"><span class="plan__name">Conservation</span><span class="plan__work">Behind the planes</span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#take" data-plan-room="take"><span class="plan__name">The Print Room</span><span class="plan__work">Take one home</span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room" href="#edition" data-plan-room="edition"><span class="plan__name">The edition</span><span class="plan__work">Acrylic and oak</span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+          <li><a class="plan__room plan__room--door" href="#visit" data-plan-room="visit"><span class="plan__name">Out the same door</span><span class="plan__here" aria-hidden="true">You are here</span></a></li>
+        </ol>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- the cursor (fine pointers, not under calm): a square at the pointer, a crop-corner reticle that eases after it, and
+       a tag beside it that names the plane under it, or says what a click does -->
+  <div class="cursor" aria-hidden="true">
+    <div class="cursor__dot"></div>
+    <div class="cursor__reticle">
+      <i class="cursor__corner"></i><i class="cursor__corner"></i><i class="cursor__corner"></i><i class="cursor__corner"></i>
+      <svg class="cursor__arch" viewBox="0 0 32 64" focusable="false"><path d="M1.5 62.5V20a14.5 14.5 0 0 1 29 0v42.5z" /></svg>
+    </div>
+    <div class="cursor__tag"><span class="cursor__text"></span></div>
+  </div>
+  <div class="focus-marks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="toast" role="status" aria-live="polite"><p class="toast__text"></p></div>
+</body>
+</html>

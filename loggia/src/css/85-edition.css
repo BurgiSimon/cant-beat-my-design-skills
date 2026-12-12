@@ -1,0 +1,935 @@
+/* Loggia — The edition: the shop. One object, made in CSS 3D: an oiled oak case 42 × 24 × 5.5 cm with four slots, a
+   sheet of 3 mm acrylic in each with a plane printed on it, hung on the wall under one spotlight in a dark room.
+   Everything is drawn in the case's own centimetres (--ed-cm), so the numbers on the wall are the numbers of the
+   object: the sheets are 9 mm apart because 9 mm is what they are given here. js/edition.js turns the case, lights its
+   faces as they turn, runs a glint along each sheet and lifts the sheets out to change the work; without it the case
+   rests turned (--ed-ry, --ed-rx), lit for that angle, and the chooser swaps the sheets with :has(). */
+
+.edition {
+  /* the object: one width, and every other length in its centimetres */
+  --ed-w: clamp(296px, 44vw, 720px);
+  --ed-cm: calc(var(--ed-w) / 42);
+  --ed-h: calc(var(--ed-cm) * 24);
+  --ed-d: calc(var(--ed-cm) * 5.5);
+  --ed-t: calc(var(--ed-cm) * 1.5); /* the oak's face, all round */
+  --ed-b: calc(var(--ed-cm) * 0.6); /* the back */
+  --ed-iw: calc(var(--ed-w) - var(--ed-t) * 2);
+  --ed-ih: calc(var(--ed-h) - var(--ed-t) * 2);
+  --ed-dc: calc(var(--ed-d) - var(--ed-b)); /* inside, front to back */
+  --ed-rise: calc(var(--ed-cm) * 40); /* how far a sheet is drawn up: out of its slot and out of the light */
+  /* how it rests (no scripts, calm): seen from a step to the right and a little above, so its side and its slots show */
+  --ed-ry: -24deg;
+  --ed-rx: -11deg;
+  /* the faces' light at that angle (js/edition.js works these out from the spotlight as the case turns) */
+  --sh-front: 0.41;
+  --sh-top: 0.05;
+  --sh-bottom: 0.92;
+  --sh-left: 0.92;
+  --sh-right: 0.36;
+  --sh-in-top: 0.92;
+  --sh-in-bottom: 0.44;
+  --sh-in-left: 0.53;
+  --sh-in-right: 0.92;
+  --glint: 0;
+  /* oiled oak: a long grain, honey where the light falls; the same wood turned for the uprights */
+  --oak-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='360'%3E%3Cfilter id='o' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0021 0.12' numOctaves='5' seed='11'/%3E%3CfeColorMatrix values='0.78 0 0 0 0.16 0.6 0 0 0 0.08 0.38 0 0 0 0.04 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='1200' height='360' filter='url(%23o)'/%3E%3C/svg%3E");
+  /* the same oak for faces seen almost edge-on (the top, the sides): a coarser grain, so it does not shimmer */
+  --oak-top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='360'%3E%3Cfilter id='o' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0024 0.028' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0.78 0 0 0 0.16 0.6 0 0 0 0.08 0.38 0 0 0 0.04 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='1200' height='360' filter='url(%23o)'/%3E%3C/svg%3E");
+  --oak-side: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='1200'%3E%3Cfilter id='o' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035 0.0024' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0.78 0 0 0 0.16 0.6 0 0 0 0.08 0.38 0 0 0 0.04 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='360' height='1200' filter='url(%23o)'/%3E%3C/svg%3E");
+  --oak-v: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='1200'%3E%3Cfilter id='o' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.12 0.0021' numOctaves='5' seed='5'/%3E%3CfeColorMatrix values='0.78 0 0 0 0.16 0.6 0 0 0 0.08 0.38 0 0 0 0.04 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='360' height='1200' filter='url(%23o)'/%3E%3C/svg%3E");
+  --oak: #9a6f45;
+  --oak-shadow: #0b0806;
+  --acrylic-edge: rgb(255 246 228 / 0.62);
+  /* the slots in the top are drawn with the dimensions (js/edition.js): seen nearly edge-on, a hairline cut into the
+     oak would only shimmer */
+  overflow-x: clip;
+}
+@media (max-width: 999px) {
+  .edition {
+    --ed-w: min(calc(100vw - var(--margin) * 2 - 24px), 600px);
+  }
+}
+
+/* ── the head ── */
+.edition__label {
+  min-height: 156px;
+}
+
+/* the words that change with the work (the label, the caption, the form's heading): all five are in the page, and the
+   chosen one shows. The radio itself chooses (:has), so this holds without scripts; js/edition.js also names the work on
+   the room (data-work), for a browser without :has (inside :is() an unknown :has() is simply passed over) */
+.edition [data-w]:not([data-w~="arch"]) {
+  display: var(--w-gone, none);
+  visibility: hidden;
+}
+.edition:is([data-work="valley"], :has(input[name="edition-work"][value="valley"]:checked)) [data-w]:not([data-w~="valley"]),
+.edition:is([data-work="astronaut"], :has(input[name="edition-work"][value="astronaut"]:checked)) [data-w]:not([data-w~="astronaut"]),
+.edition:is([data-work="fuji"], :has(input[name="edition-work"][value="fuji"]:checked)) [data-w]:not([data-w~="fuji"]),
+.edition:is([data-work="figure"], :has(input[name="edition-work"][value="figure"]:checked)) [data-w]:not([data-w~="figure"]) {
+  display: var(--w-gone, none);
+  visibility: hidden;
+}
+.edition:is([data-work="valley"], :has(input[name="edition-work"][value="valley"]:checked)) [data-w~="valley"],
+.edition:is([data-work="astronaut"], :has(input[name="edition-work"][value="astronaut"]:checked)) [data-w~="astronaut"],
+.edition:is([data-work="fuji"], :has(input[name="edition-work"][value="fuji"]:checked)) [data-w~="fuji"],
+.edition:is([data-work="figure"], :has(input[name="edition-work"][value="figure"]:checked)) [data-w~="figure"] {
+  display: revert;
+  visibility: inherit;
+}
+/* where the words are long enough to wrap differently from work to work (the caption), all five lie in one cell and
+   only the chosen one is seen: the block keeps the height of the longest, so choosing a work never moves the chooser
+   out from under the hand that chose (the label's title may wrap too, but the head's height is the wall text's) */
+.edition__alts {
+  display: grid;
+}
+.edition__alts > [data-w] {
+  --w-gone: block;
+  grid-area: 1 / 1;
+}
+
+/* ── the shop floor: the object and, beside it, the slip ── */
+.edition__show {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: clamp(32px, 4vw, 56px);
+  align-items: end;
+}
+.edition__object {
+  grid-column: 1 / span 8;
+  margin: 0;
+  min-width: 0;
+}
+.edition__slip {
+  grid-column: 9 / -1;
+  display: grid;
+  gap: clamp(28px, 3vw, 40px);
+  padding-bottom: 46px; /* the slip ends level with the object, above its caption */
+}
+@media (max-width: 999px) {
+  .edition__object,
+  .edition__slip {
+    grid-column: 1 / -1;
+  }
+  .edition__slip {
+    padding-bottom: 0;
+  }
+}
+
+/* the space the case stands in: a dark room, one spotlight from above and in front */
+.edition__space {
+  position: relative;
+  height: calc(var(--ed-h) * 1.72);
+  min-height: 260px;
+  perspective: calc(var(--ed-w) * 3);
+  perspective-origin: 50% 50%;
+  /* the pool of the spot on the wall, falling off above and to the sides */
+  background:
+    radial-gradient(ellipse 44% 50% at 50% 54%, rgb(255 214 160 / 0.07), transparent 72%),
+    radial-gradient(ellipse 28% 30% at 50% 50%, rgb(255 226 186 / 0.045), transparent 70%);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.edition__view,
+.edition__case {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+.edition__view {
+  transform: rotateX(var(--ed-rx));
+}
+.edition__case {
+  left: 0;
+  top: 0;
+  transform: rotateY(var(--ed-ry));
+}
+.edition__case > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+
+/* its shadow on the wall behind it: the spot is above and in front, so it falls a little below and spreads */
+.edition__wallshadow {
+  width: calc(var(--ed-w) * 1.02);
+  height: calc(var(--ed-h) * 1.03);
+  margin: calc(var(--ed-h) * -0.515) 0 0 calc(var(--ed-w) * -0.51);
+  transform: translate3d(0, calc(var(--ed-cm) * 1.9), calc(var(--ed-d) / -2 - 1px));
+  background: rgb(0 0 0 / 0.62);
+  filter: blur(calc(var(--ed-cm) * 1.3));
+}
+
+/* ── the oak ── */
+.edition__face {
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: var(--oak-h) 0 0 / 1200px 360px, var(--oak);
+}
+/* the light on each face: a dark film, as thick as the face is turned from the spot */
+.edition__shade {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--oak-shadow);
+  opacity: var(--sh, 0.5);
+  will-change: opacity;
+}
+.edition__face--top {
+  --sh: var(--sh-top);
+  width: var(--ed-w);
+  height: var(--ed-d);
+  margin: calc(var(--ed-d) / -2) 0 0 calc(var(--ed-w) / -2);
+  transform: translate3d(0, calc(var(--ed-h) / -2), 0) rotateX(90deg);
+  background: var(--oak-top) 0 -40px / 1200px 360px, var(--oak);
+}
+.edition__face--bottom {
+  --sh: var(--sh-bottom);
+  width: var(--ed-w);
+  height: var(--ed-d);
+  margin: calc(var(--ed-d) / -2) 0 0 calc(var(--ed-w) / -2);
+  transform: translate3d(0, calc(var(--ed-h) / 2), 0) rotateX(-90deg);
+  background: var(--oak-top) -300px -100px / 1200px 360px, var(--oak);
+}
+.edition__face--left,
+.edition__face--right {
+  width: var(--ed-d);
+  height: var(--ed-h);
+  margin: calc(var(--ed-h) / -2) 0 0 calc(var(--ed-d) / -2);
+  background: var(--oak-side) -60px 0 / 360px 1200px, var(--oak);
+}
+.edition__face--left {
+  --sh: var(--sh-left);
+  transform: translate3d(calc(var(--ed-w) / -2), 0, 0) rotateY(-90deg);
+}
+.edition__face--right {
+  --sh: var(--sh-right);
+  transform: translate3d(calc(var(--ed-w) / 2), 0, 0) rotateY(90deg);
+  box-shadow: inset 1px 0 0 rgb(255 236 206 / 0.18), inset 0 1px 0 rgb(255 236 206 / 0.3);
+}
+
+/* the front: four lengths of oak, mitred at the corners (a fine dark line where they meet) */
+.edition__bar {
+  --sh: var(--sh-front);
+}
+.edition__bar--top,
+.edition__bar--bottom {
+  width: var(--ed-w);
+  height: var(--ed-t);
+  margin: calc(var(--ed-t) / -2) 0 0 calc(var(--ed-w) / -2);
+}
+.edition__bar--left,
+.edition__bar--right {
+  width: var(--ed-t);
+  height: var(--ed-h);
+  margin: calc(var(--ed-h) / -2) 0 0 calc(var(--ed-t) / -2);
+  background: var(--oak-v) -140px -200px / 360px 1200px, var(--oak);
+}
+.edition__bar--top {
+  transform: translate3d(0, calc((var(--ed-h) - var(--ed-t)) / -2), calc(var(--ed-d) / 2));
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--ed-t)) 100%, var(--ed-t) 100%);
+  background-position: -300px -120px;
+  box-shadow: inset 0 1px 0 rgb(255 238 212 / 0.5), inset 0 -1px 0 rgb(0 0 0 / 0.4);
+}
+.edition__bar--bottom {
+  transform: translate3d(0, calc((var(--ed-h) - var(--ed-t)) / 2), calc(var(--ed-d) / 2));
+  clip-path: polygon(var(--ed-t) 0, calc(100% - var(--ed-t)) 0, 100% 100%, 0 100%);
+  background-position: -520px -260px;
+  box-shadow: inset 0 1px 0 rgb(255 238 212 / 0.16);
+}
+.edition__bar--left {
+  transform: translate3d(calc((var(--ed-w) - var(--ed-t)) / -2), 0, calc(var(--ed-d) / 2));
+  clip-path: polygon(0 0, 100% var(--ed-t), 100% calc(100% - var(--ed-t)), 0 100%);
+  box-shadow: inset -1px 0 0 rgb(0 0 0 / 0.35);
+}
+.edition__bar--right {
+  transform: translate3d(calc((var(--ed-w) - var(--ed-t)) / 2), 0, calc(var(--ed-d) / 2));
+  clip-path: polygon(0 var(--ed-t), 100% 0, 100% 100%, 0 calc(100% - var(--ed-t)));
+  background-position: -220px -460px;
+  box-shadow: inset 1px 0 0 rgb(0 0 0 / 0.3), inset -1px 0 0 rgb(255 236 206 / 0.22);
+}
+/* the mitres: where two lengths meet, a hairline of shadow */
+.edition__bar--left::after,
+.edition__bar--right::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom right, transparent calc(50% - 0.6px), rgb(0 0 0 / 0.55) 50%, transparent calc(50% + 0.6px)) 0 0 / var(--ed-t) var(--ed-t) no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.6px), rgb(0 0 0 / 0.55) 50%, transparent calc(50% + 0.6px)) 0 100% / var(--ed-t) var(--ed-t) no-repeat;
+}
+.edition__bar--right::after {
+  transform: scaleX(-1);
+}
+
+/* inside: the back, and the four walls of the opening with a groove routed for each sheet */
+.edition__face--back {
+  --sh: 0.62;
+  width: var(--ed-iw);
+  height: var(--ed-ih);
+  margin: calc(var(--ed-ih) / -2) 0 0 calc(var(--ed-iw) / -2);
+  /* a pixel behind where the inner walls end, so no edge is shared: where two planes meet exactly, the browser's 3D
+     sorting can, at the far turn, put the back over the top */
+  transform: translateZ(calc(var(--ed-d) / -2 + var(--ed-b) - 1px));
+  background: var(--oak-h) -640px -40px / 1200px 360px, var(--oak);
+}
+.edition__face--in {
+  --groove: rgb(8 5 3 / 0.75);
+  --grooves: repeating-linear-gradient(var(--to), transparent 0 calc(var(--ed-cm) * 0.6), var(--groove) calc(var(--ed-cm) * 0.6) calc(var(--ed-cm) * 0.9), transparent calc(var(--ed-cm) * 0.9) calc(var(--ed-cm) * 1.2));
+}
+.edition__face--in-top,
+.edition__face--in-bottom {
+  width: var(--ed-iw);
+  height: var(--ed-dc);
+  margin: calc(var(--ed-dc) / -2) 0 0 calc(var(--ed-iw) / -2);
+  background: var(--grooves), var(--oak-h) -80px -200px / 1200px 360px, var(--oak);
+}
+.edition__face--in-left,
+.edition__face--in-right {
+  width: var(--ed-dc);
+  height: var(--ed-ih);
+  margin: calc(var(--ed-ih) / -2) 0 0 calc(var(--ed-dc) / -2);
+  background: var(--grooves), var(--oak-v) -200px -300px / 360px 1200px, var(--oak);
+}
+.edition__face--in-top {
+  --to: to bottom;
+  --sh: var(--sh-in-top);
+  transform: translate3d(0, calc(var(--ed-ih) / -2), calc(var(--ed-b) / 2)) rotateX(-90deg);
+}
+.edition__face--in-bottom {
+  --to: to top;
+  --sh: var(--sh-in-bottom);
+  transform: translate3d(0, calc(var(--ed-ih) / 2), calc(var(--ed-b) / 2)) rotateX(90deg);
+}
+.edition__face--in-left {
+  --to: to right;
+  --sh: var(--sh-in-left);
+  transform: translate3d(calc(var(--ed-iw) / -2), 0, calc(var(--ed-b) / 2)) rotateY(90deg);
+}
+.edition__face--in-right {
+  --to: to left;
+  --sh: var(--sh-in-right);
+  transform: translate3d(calc(var(--ed-iw) / 2), 0, calc(var(--ed-b) / 2)) rotateY(-90deg);
+}
+
+/* ── the acrylic: a sheet the size of the opening in each slot (slot k sits 0.75 + (3 − k) × 1.2 cm behind the face:
+   3 mm of acrylic and 9 mm of air), the plane printed on it; the painting is cut to the sheet a hair top and bottom ── */
+.edition__set {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  transform-style: preserve-3d;
+}
+.edition__set.is-shown,
+.edition__set.is-going {
+  display: block;
+}
+/* no scripts: the chooser still works, with a cut */
+html:not(.js) .edition:has(input[value="valley"]:checked) .edition__set,
+html:not(.js) .edition:has(input[value="astronaut"]:checked) .edition__set,
+html:not(.js) .edition:has(input[value="fuji"]:checked) .edition__set,
+html:not(.js) .edition:has(input[value="figure"]:checked) .edition__set {
+  display: none;
+}
+html:not(.js) .edition:has(input[value="valley"]:checked) .edition__set[data-set="valley"],
+html:not(.js) .edition:has(input[value="astronaut"]:checked) .edition__set[data-set="astronaut"],
+html:not(.js) .edition:has(input[value="fuji"]:checked) .edition__set[data-set="fuji"],
+html:not(.js) .edition:has(input[value="figure"]:checked) .edition__set[data-set="figure"] {
+  display: block;
+}
+
+.edition__sheet {
+  --z: calc(var(--ed-cm) * (1.2 * var(--k) - 1.6));
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--ed-iw);
+  height: var(--ed-ih);
+  margin: calc(var(--ed-ih) / -2) 0 0 calc(var(--ed-iw) / -2);
+  overflow: hidden;
+  transform: translate3d(0, calc(var(--lift, 0) * var(--ed-rise) * -1), var(--z));
+  background: rgb(214 232 236 / 0.035);
+  /* drawn up out of the spot's light, a sheet goes dark before it is out of sight */
+  filter: brightness(clamp(0, 1 - var(--lift, 0) * 1.15, 1));
+  opacity: clamp(0, 1.8 - var(--lift, 0) * 2, 1);
+  box-shadow: inset 0 0 0 1px rgb(255 250 240 / 0.09);
+}
+/* the top edge of the acrylic, where the spot catches it */
+.edition__sheet::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(255 246 228 / 0.2), var(--acrylic-edge) calc(46% + var(--glint) * 0.4%), rgb(255 246 228 / 0.2));
+}
+.edition__frame {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  aspect-ratio: var(--fa);
+  translate: 0 -50%;
+}
+.edition__plane {
+  position: absolute;
+  left: calc(var(--x) * 100%);
+  top: calc(var(--y) * 100%);
+  width: calc(var(--w) * 100%);
+  height: calc(var(--h) * 100%);
+  max-width: none;
+  /* the light falls off into the case: the back sheet sits in the most shade */
+  filter: brightness(calc(0.74 + 0.08 * var(--k)));
+}
+/* every plane in front of another throws its shadow back onto it, down a little: the spot is above */
+.edition__sheet + .edition__sheet .edition__plane {
+  filter: brightness(calc(0.74 + 0.08 * var(--k))) drop-shadow(0 calc(var(--ed-cm) * 0.24) calc(var(--ed-cm) * 0.22) rgb(0 0 0 / 0.5));
+}
+/* the back sheet of a set lies in the shadow of the case's top and sides */
+.edition__sheet:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.18) calc(var(--ed-cm) * 1.6), transparent calc(var(--ed-cm) * 3.4)),
+    linear-gradient(to right, rgb(0 0 0 / 0.3), transparent calc(var(--ed-cm) * 1.4), transparent calc(100% - var(--ed-cm) * 1.4), rgb(0 0 0 / 0.3));
+}
+/* a reflection on the face of the acrylic: a soft band that slides across as the case turns */
+.edition__glint {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 220%;
+  display: block;
+  background: linear-gradient(104deg, transparent 43%, rgb(255 250 240 / 0.03) 47.5%, rgb(255 255 255 / 0.05) 49%, rgb(255 250 240 / 0.018) 51%, transparent 55%);
+  transform: translateX(calc((var(--glint) * 0.9 + var(--k) * 2.6 - 8) * 1%));
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* the dimensions, drawn over the object (js/edition.js); where the object has the room's full width they may run out
+   into the page's margins (the room clips at the screen's edge) */
+.edition__dims {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none; /* the base keeps media inside their box; this one is meant to reach past it */
+  height: 100%;
+  pointer-events: none;
+}
+@media (max-width: 999px) {
+  .edition__dims {
+    left: calc(var(--margin) * -1);
+    width: calc(100% + var(--margin) * 2);
+  }
+}
+html:not(.js) .edition__dims {
+  display: none;
+}
+
+.edition__caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  margin-top: 14px;
+  padding-top: 12px;
+  box-shadow: inset 0 1px 0 var(--line);
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.edition__planes {
+  max-width: 46em;
+}
+.edition__hint {
+  font: 600 var(--t-label) / 1.5 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.edition__hint:empty {
+  display: none;
+}
+
+/* ── the slip: which work, what it is, what it costs ── */
+.edition__works {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.edition__legend,
+.edition__flabel {
+  padding: 0;
+  margin-bottom: 10px;
+  font: 600 var(--t-label) / 1.2 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.edition__list {
+  display: grid;
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.edition__work.tab {
+  display: grid;
+  grid-template-columns: 6px 3.2em minmax(0, 1fr) auto 9px;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.edition__work.tab::after {
+  height: 1px;
+}
+/* the radio lies over its whole row (still unseen): the row is what takes focus, and what the focus marks frame */
+.edition__work input {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.edition__no {
+  font: 500 var(--t-mono) / 1 var(--f-mono);
+  letter-spacing: 0.04em;
+}
+.edition__count {
+  font: 500 var(--t-mono) / 1 var(--f-mono);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--muted);
+}
+.edition__work [data-dot] {
+  margin-left: 0;
+}
+
+.edition__spec {
+  display: grid;
+  margin: 0;
+}
+.edition__spec > div {
+  display: grid;
+  grid-template-columns: 6.6em minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0 8px;
+  box-shadow: inset 0 -1px 0 var(--line);
+  font-size: var(--t-small);
+  line-height: 1.45;
+}
+.edition__spec dt {
+  font: 600 var(--t-label) / 1.6 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.edition__spec dd {
+  margin: 0;
+}
+
+.edition__buy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.edition__price {
+  font-family: var(--f-display);
+  font-weight: 300;
+  font-size: var(--t-display-s);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: lining-nums;
+}
+.edition__reserve {
+  flex: 1;
+  max-width: 260px;
+}
+
+@media (max-width: 999px) {
+  .edition__slip {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+  .edition__works {
+    grid-column: 1 / -1;
+  }
+  /* the five works in a row you can swipe, as tabs */
+  .edition__list {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    box-shadow: inset 0 -1px 0 var(--line);
+    margin-inline: calc(var(--margin) * -1);
+    padding-inline: var(--margin);
+    scroll-padding-inline: var(--margin);
+  }
+  .edition__list::-webkit-scrollbar {
+    display: none;
+  }
+  .edition__work.tab {
+    display: inline-flex;
+    flex: none;
+    gap: 10px;
+    padding-right: 18px;
+    margin-right: 6px;
+    scroll-snap-align: start;
+    box-shadow: none;
+  }
+  .edition__count {
+    display: none;
+  }
+  .edition__buy {
+    align-self: end;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .edition__reserve {
+    max-width: none;
+  }
+}
+@media (max-width: 599px) {
+  .edition__slip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .edition__buy {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+/* ── the reservation: a sheet of paper from the desk, square, on the room's dark ── */
+.edition__dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  overflow: auto;
+  background: color-mix(in srgb, var(--ink) 5%, var(--wall));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line), 0 40px 120px rgb(0 0 0 / 0.6);
+  overscroll-behavior: contain;
+}
+.edition__dialog::backdrop {
+  background: rgb(10 8 6 / 0.78);
+}
+.js:not(.is-calm) .edition__dialog[open] {
+  animation: edition-rise 0.5s var(--ease-text) backwards;
+}
+.js:not(.is-calm) .edition__dialog[open]::backdrop {
+  animation: edition-fade 0.4s var(--ease-ui) backwards;
+}
+/* it rises by its inset, not by a transform: a transform would make the dialog the containing block of the shell's
+   fixed focus marks (they move into the dialog while it is open) and throw them off by the dialog's own position */
+@keyframes edition-rise {
+  from {
+    opacity: 0;
+    inset-block-start: 36px;
+  }
+}
+@keyframes edition-fade {
+  from {
+    opacity: 0;
+  }
+}
+.edition__sheetbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px 10px clamp(20px, 4vw, 36px);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.edition__dialog-k {
+  font: 600 var(--t-label) / 1.2 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.edition__dialog-k span {
+  font: 500 var(--t-mono) / 1 var(--f-mono);
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.edition__close {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+/* a screen with no keyboard to speak of (a phone, a tablet in the hand): the Esc keycap would offer what is not there */
+@media (hover: none) and (pointer: coarse) {
+  .edition__close .kbd {
+    display: none;
+  }
+}
+.edition__form,
+.edition__done {
+  display: grid;
+  gap: 22px;
+  padding: clamp(24px, 4vw, 36px);
+}
+.edition__done[hidden],
+.edition__form[hidden] {
+  display: none;
+}
+.edition__dialog-title,
+.edition__done-title {
+  font-family: var(--f-display);
+  font-weight: 300;
+  font-size: var(--t-display-s);
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+.edition__done-title:focus {
+  outline: none;
+}
+.edition__dialog-meta,
+.edition__done-what {
+  margin-top: -8px;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.edition__done-text {
+  font-size: var(--t-lede);
+  line-height: 1.42;
+  max-width: 26em;
+}
+.edition__done-what {
+  margin-top: 0;
+}
+.edition__field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.edition__input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 0 9px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--line-strong);
+  font-size: var(--t-lede);
+  transition: box-shadow var(--dur-ui) var(--ease-ui);
+}
+.edition__input:focus {
+  outline: none;
+  box-shadow: inset 0 -1.5px 0 var(--accent);
+}
+.edition__input[aria-invalid="true"] {
+  box-shadow: inset 0 -1.5px 0 var(--accent);
+}
+.edition__error {
+  min-height: 1.5em;
+  margin-top: 6px;
+  font-size: var(--t-small);
+  color: var(--ink);
+}
+.edition__error:not(:empty)::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  vertical-align: 0.12em;
+  background: var(--accent);
+}
+.edition__qty {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 20px;
+}
+.edition__qty > legend {
+  float: left;
+  width: 100%;
+  grid-column: 1 / -1;
+}
+.edition__stepper {
+  display: inline-grid;
+  grid-template-columns: 48px 64px 48px;
+  height: 48px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.edition__step {
+  display: grid;
+  place-items: center;
+  transition: background var(--dur-micro) var(--ease-ui);
+}
+.edition__step .icon {
+  width: 18px;
+  height: 18px;
+}
+@media (hover: hover) {
+  .edition__step:hover {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+}
+.edition__step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.edition__count-in {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 1px 0 0 var(--line), inset -1px 0 0 var(--line);
+  font: 500 0.9375rem / 1 var(--f-mono); /* 15 px */
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.edition__count-in::-webkit-inner-spin-button,
+.edition__count-in::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.edition__count-in:focus-visible {
+  outline: 1.5px solid var(--ink);
+  outline-offset: -4px;
+}
+/* the sum and the total each hold together; where there is no room for both on a line, the total goes under the sum,
+   still to the right */
+.edition__total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 4px 14px;
+  font: 500 var(--t-mono) / 1 var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.edition__total > * {
+  white-space: nowrap;
+}
+.edition__total b {
+  font-family: var(--f-display);
+  font-weight: 300;
+  font-size: 34px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+@media (max-width: 419px) {
+  .edition__total {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    margin-top: 14px;
+  }
+  .edition__total b {
+    margin-left: auto;
+  }
+}
+.edition__honest {
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.edition__honest::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 10px;
+  vertical-align: 0.12em;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.edition__done-close {
+  margin-top: 6px;
+}
+.edition__done-what:empty {
+  display: none;
+}
+/* the button for a page without scripts (js/edition.js removes it, and the popover with it) */
+.js .edition__submit--plain,
+html:not(.js) .edition__submit:not(.edition__submit--plain) {
+  display: none;
+}
+.edition__done[popover]:not(:popover-open) {
+  display: none;
+}
+.edition__done[popover] {
+  width: min(560px, calc(100vw - 24px));
+  margin: auto;
+  border: 0;
+  background: color-mix(in srgb, var(--ink) 5%, var(--wall));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong), 0 30px 90px rgb(0 0 0 / 0.55);
+}
+.edition__done[popover]::backdrop {
+  background: rgb(10 8 6 / 0.4);
+}
+
+/* ── forced colours (a high-contrast theme): the system draws no shadows, and every edge the sheet has is one, so each
+   is drawn again in the theme's own colours, and none of them takes any room (an outline, or a rule whose padding
+   gives back what it takes), so nothing on the sheet moves or wraps: the sheet's edge and its bar's rule, the line
+   the name is written on (heavier and lit while it is written in, heavier while it still wants a name), the stepper's
+   box and the count's two sides, and the marks before the error (filled) and the honest note (open) ── */
+@media (forced-colors: active) {
+  .edition__dialog,
+  .edition__done[popover] {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .edition__sheetbar {
+    padding-bottom: 9px;
+    border-bottom: 1px solid CanvasText;
+  }
+  .edition__input {
+    padding-bottom: 8px;
+    border-bottom: 1px solid CanvasText;
+  }
+  .edition__input[aria-invalid="true"] {
+    padding-bottom: 7px;
+    border-bottom: 2px solid CanvasText;
+  }
+  .edition__input:focus {
+    padding-bottom: 7px;
+    border-bottom: 2px solid Highlight;
+  }
+  .edition__stepper {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .edition__count-in {
+    border-inline: 1px solid CanvasText;
+  }
+  .edition__error:not(:empty)::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .edition__honest::before {
+    border: 1px solid CanvasText;
+  }
+}

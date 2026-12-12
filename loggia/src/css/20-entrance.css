@@ -1,0 +1,649 @@
+/* Loggia — Entrance: The Threshold (arch), guide 101. The preloader, the painting filling the first screen, the title
+   hung in its sky. On wide screens the composition is computed here, in CSS, from the screen's size: the title is as
+   large as the sky between the margin and the arch allows, and the painting is placed so that its moon lands exactly
+   where the dot of the title's first i would be (the i is set dotless). The scripts only add what moves: the camera,
+   the door, the scroll. Without them the still lands in the same place. */
+
+.entrance {
+  --A: 1.791776; /* the painting: 2048 × 1143 */
+  --sky: var(--klein); /* the sky plane's own blue: the first paint, the preloader, the wall round the painting */
+}
+.is-late .entrance {
+  --sky: #072690; /* after 22:00 the sky is a shade deeper (the hook darkens the sky plane by the same 0.8) */
+  --wall: var(--sky);
+}
+.entrance.room {
+  position: relative;
+  padding: 0;
+  background: var(--sky);
+}
+
+/* ── the preloader (first visit in a tab): a new moon waxes as the planes arrive ── */
+.entrance__preloader {
+  --sky: var(--klein);
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  color: var(--gesso);
+  touch-action: none;
+  pointer-events: none;
+}
+.is-late .entrance__preloader {
+  --sky: #072690;
+}
+.js:not(.is-repeat):not(.is-calm) .entrance__preloader {
+  display: block;
+  pointer-events: auto;
+}
+/* the page's own fallback (7 s) if the scripts never get here; the entrance cancels it while it hands over */
+.js.is-ready:not(.is-handing) .entrance__preloader {
+  display: none;
+}
+.entrance__veil {
+  position: absolute;
+  inset: 0;
+  background: var(--sky);
+}
+.entrance__moon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  overflow: visible;
+  transform-origin: 50% 50%;
+  /* the painted moon's own glow, so the two are one moon when it lands */
+  filter: drop-shadow(0 0 9px rgb(140 170 255 / 0.32));
+  will-change: transform;
+}
+.entrance__moon-earth {
+  fill: #0645c6; /* earthshine: the dark of the moon, a little lighter than the sky, as painted */
+}
+.entrance__moon-lit {
+  fill: #e2f4ff;
+}
+/* the wordmark waits over the moon; at the hand-off it flies up and along to the header's, which takes over from it */
+.entrance__wordmark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  translate: -50% calc(-100% - 40px);
+  font: 400 40px / 1 var(--f-display);
+  letter-spacing: -0.01em; /* as the header's */
+  font-feature-settings: "kern", "liga";
+  white-space: nowrap;
+  opacity: 0;
+  transform-origin: 0 0;
+  transition: opacity 0.6s var(--ease-text);
+  will-change: transform;
+}
+.entrance__wordmark.is-in {
+  opacity: 1;
+}
+.entrance__status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + 42px);
+  padding-inline: 20px;
+  text-align: center;
+  font: 500 var(--t-mono) / 1.4 var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* ── the hero ── */
+.entrance__hero {
+  position: relative;
+  height: 100svh;
+  min-height: 480px;
+  overflow: hidden;
+}
+.entrance__stage {
+  background: var(--sky);
+}
+.entrance__frame {
+  position: absolute;
+  z-index: 0;
+}
+.entrance__canvas {
+  transition-duration: 0.5s;
+}
+/* the iris: the door's shape, grown over everything by the scroll until the whole screen is the lit room beyond */
+.entrance__iris {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--gesso);
+  clip-path: inset(50% 50% 50% 50%);
+  pointer-events: none;
+}
+.entrance__copy {
+  position: relative;
+  z-index: 2;
+}
+.entrance__title {
+  position: relative;
+  white-space: nowrap;
+  will-change: transform; /* the scripts hang it from the moon */
+}
+/* a line of the title: its words rise out of it (overflow clipped below the descenders) */
+.entrance__line {
+  display: block;
+  overflow: clip;
+  padding-bottom: 0.24em;
+  margin-bottom: -0.24em;
+}
+.entrance__word {
+  display: inline-block;
+  will-change: transform;
+}
+.entrance__i {
+  position: relative;
+}
+.entrance__i-less {
+  display: none;
+}
+/* where the dot of the i sits in Cormorant Light (from the font: 137/1000 across, 554/1000 above the baseline, the
+   inline box's top 924/1000 above it): the scripts read this point and put the moon there to the pixel */
+.entrance__tittle {
+  position: absolute;
+  left: 0.137em;
+  top: 0.37em;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.entrance__lede {
+  max-width: 22em;
+}
+.entrance__late {
+  display: none;
+}
+.is-late .entrance__late {
+  display: inline;
+}
+.entrance__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.entrance__climb .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* the door: a link the size of the opening (data: SCENES.arch.door), moved with the arch by the scripts */
+.entrance__door {
+  position: absolute;
+  left: 80.567%;
+  top: 21.87%;
+  width: 3.907%;
+  height: 16.63%;
+  z-index: 1;
+  border-radius: 999px 999px 0 0; /* the arch's opening: the site's only curve */
+  transform-origin: 0 0;
+  will-change: transform;
+}
+/* (its hit area: 6 px round the opening, and never under 48 px either way, however small the arch is drawn) */
+.entrance__door::before {
+  content: "";
+  position: absolute;
+  inset: min(-6px, (100% - 48px) / 2) min(-6px, (100% - 48px) / 2);
+  border-radius: inherit;
+}
+/* focused, the opening is ringed in its own shape: gesso against the room beyond, Klein against the marble round it
+   (the shell's corner marks alone would fall on white stone and pale clouds) */
+.entrance .entrance__door:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px var(--gesso),
+    0 0 0 5px var(--klein);
+}
+.entrance.is-parted .entrance__door {
+  pointer-events: none;
+}
+/* a sign over the doorway, as on an arch's attic: where the door goes now. Centred over the arch; the scripts keep it
+   on screen and moving with the arch. Shown once the door shows a room (without the scripts it shows the sky) */
+.entrance__through {
+  position: absolute;
+  left: 82.52%;
+  bottom: calc(82.4% + 18px);
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  margin: 0;
+  translate: -50% 0;
+  font: 600 var(--t-label) / 1.25 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}
+.no-js .entrance__through {
+  display: none;
+}
+.entrance__through::after {
+  content: "";
+  position: absolute;
+  left: calc(50% + var(--lead, 0px));
+  top: calc(100% + 5px);
+  width: 1px;
+  height: 10px;
+  background: var(--line-strong);
+}
+.entrance__through-lead {
+  color: var(--muted);
+}
+.entrance__through-room {
+  min-width: 12ch;
+  text-align: center;
+}
+
+/* the wall label, hung bottom right (a card a shade off the wall, in front of the painting) */
+.entrance__label {
+  position: absolute;
+  z-index: 2;
+}
+
+/* tilt to look, on phones that ask first: a small square control (a hairline, the phone's outline in it) and its name */
+.entrance__tilt {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 18px;
+  padding: 0 4px 0 0;
+  color: var(--ink);
+  font: 600 var(--t-label) / 1 var(--f-text);
+  font-stretch: 82%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.entrance__tilt-box {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: box-shadow var(--dur-ui) var(--ease-ui);
+}
+.entrance__tilt:active .entrance__tilt-box {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.entrance__tilt .icon {
+  width: 20px;
+  height: 20px;
+}
+.entrance__tilt[hidden] {
+  display: none;
+}
+
+/* ── wide screens (and phones held sideways; and from 1000 px, any screen not taller than wide): the title in the sky,
+   the moon its tittle ── */
+@media (min-width: 560px) and (min-aspect-ratio: 5/4), (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .entrance {
+    height: 100svh;
+    min-height: 480px;
+  }
+  .entrance__hero {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    container-type: size;
+    /* the measure: the grid's left edge (as .wrap); on the widest screens a little left of it, so that the painting
+       can still reach past the screen's left edge with its cypress in (the moon is 0.44 of its height from its left) */
+    --x0: min(max(var(--margin), (100cqw - var(--max)) / 2), 0.2371 * 100cqw - 114px);
+    /* the title, one line: as large as the type scale wants, but no larger than the sky between the margin and the
+       arch allows, 96 px clear of it, at the painting's size below (5.822 em wide; its i's dot at 0.571 em from the
+       margin, as the F's side bearing is hung outside it; 0.1945 em below the line's top) */
+    --fs: clamp(
+      64px,
+      min(
+        11.5cqw,
+        24cqh,
+        max(
+          (0.7202 * (100cqw - var(--x0)) - 96px) / 5.66,
+          min((0.9446 * 100cqh - 96px) / 5.251, (0.733 * (100cqw - var(--x0)) - 96px) / 5.67)
+        )
+      ),
+      200px
+    );
+    --tx: calc(var(--x0) + 0.571 * var(--fs)); /* where the moon goes */
+    /* the painting's height. It reaches past the screen's right and left edges by 4% of itself, so the near planes'
+       edges never come into view as they slide with the pointer; it covers the screen's height where that keeps the
+       cypress in (its right side, u 0.965, on the screen's edge at most); on squarer screens it stands on the bottom
+       edge and its sky runs on up into the wall */
+    --S: max((100cqw - var(--tx)) / 1.311357, min(100cqh, (100cqw - var(--tx)) / 1.28865), var(--tx) / 0.400419);
+    /* the moon's height: as near under the header as it can be while the painting covers the screen's top, but low
+       enough that the cypress stands whole under the header (its tip is 0.191 of the painting above the moon), and
+       high enough that the painting runs 2.5% of itself past the bottom edge (the hill slides there too) */
+    --ty: max(
+      100cqh - 0.769 * var(--S),
+      var(--header-h) + 8px + 0.191 * var(--S),
+      min(max(var(--header-h) + 72px, 15cqh) + 0.1945 * var(--fs), 0.206 * var(--S))
+    );
+  }
+  .entrance__stage {
+    position: absolute;
+    inset: 0;
+  }
+  /* the whole painting, placed so its moon (0.2458, 0.206 of the frame) is at (--tx, --ty) */
+  .entrance__frame {
+    left: calc(var(--tx) - 0.440419 * var(--S));
+    top: calc(var(--ty) - 0.206 * var(--S));
+    width: calc(var(--A) * var(--S));
+    height: var(--S);
+    --ext: max(0px, var(--ty) - 0.206 * var(--S)); /* from the top of the screen down to the painting's */
+  }
+  /* where the painting's top is on the screen, its sky fades into the wall (the same blue): the still's here, the live
+     painting's in its own shader, which fades the sky alone. Its canvas runs on up to the top of the screen (and as far
+     below the painting, which it keeps in its middle), so that the stone, walked up to, can come on past the
+     painting's top edge, in front of the wall */
+  .entrance__still {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 2.5%);
+    mask-image: linear-gradient(to bottom, transparent, #000 2.5%);
+  }
+  .entrance__canvas {
+    top: calc(-1 * var(--ext));
+    height: calc(100% + 2 * var(--ext)); /* (a canvas is sized by its height, not its top and bottom) */
+  }
+  .entrance__copy {
+    position: absolute;
+    left: var(--x0);
+    top: calc(var(--ty) - 0.1945 * var(--fs));
+  }
+  .entrance__eyebrow {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 0.085 * var(--fs));
+    white-space: nowrap;
+  }
+  .entrance__title {
+    font-size: var(--fs);
+    margin-left: -0.042em; /* the F's side bearing hangs outside the measure: its stem is on the grid */
+  }
+  .entrance__line {
+    display: inline-block;
+    vertical-align: top;
+  }
+  .entrance__i-dot {
+    display: none;
+  }
+  .entrance__i-less {
+    display: inline;
+  }
+  .entrance__lede {
+    margin-top: calc(0.2 * var(--fs) + 10px);
+  }
+  .entrance__actions {
+    margin-top: clamp(24px, 3.2cqh, 36px);
+  }
+  .entrance__label {
+    right: max(var(--margin), (100% - var(--max)) / 2);
+    bottom: clamp(20px, 4.5svh, 48px);
+  }
+}
+
+/* ── phones held sideways, and any wide screen under 500 px tall: the first screen is the screen and no taller, so
+   the ways on stay above its fold. The words close up and keep clear of a notch; the cypress may stand right up to the
+   header's foot; the tilt control keeps its square, beside the buttons (its name stays with it for a screen reader);
+   the wall label is one line at the bottom right, under the arch's feet, its painter and medium left to the screen
+   reader too ── */
+@media (min-width: 560px) and (min-aspect-ratio: 5/4) and (max-height: 500px),
+  (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .entrance,
+  .entrance__hero {
+    min-height: 0;
+  }
+  .entrance.is-pinned {
+    margin-bottom: -100svh;
+  }
+  .entrance__hero {
+    --x0: max(var(--margin), var(--safe-l) + 12px);
+    --fs: clamp(52px, min(11.5cqw, 20cqh, (0.7202 * (100cqw - var(--x0)) - 96px) / 5.66), 200px);
+    --ty: max(100cqh - 0.769 * var(--S), var(--header-h) + 0.191 * var(--S));
+  }
+  .entrance__copy {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 12px;
+    align-items: end;
+  }
+  .entrance__copy > :not(.entrance__actions, .entrance__tilt) {
+    grid-column: 1 / -1;
+  }
+  .entrance__lede {
+    max-width: 25em;
+    margin-top: calc(0.1 * var(--fs) + 6px);
+    font-size: 1.0625rem;
+    line-height: 1.32;
+  }
+  .entrance__actions {
+    margin-top: 14px;
+  }
+  .entrance__actions .btn {
+    min-height: 44px;
+  }
+  .entrance__tilt {
+    justify-self: start;
+    margin-top: 0;
+    padding: 0;
+  }
+  /* the narrower the screen, the further the hill runs in under the ways on: the outlined ones carry the wall with
+     them, so their words and the phone in the square stay on the blue, never on the white of the stair */
+  .entrance__plan {
+    --btn-bg: var(--wall);
+  }
+  .entrance__tilt-box {
+    background: var(--wall);
+  }
+  .entrance__tilt > span:not(.entrance__tilt-box),
+  .entrance__label .label__meta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .entrance__label {
+    right: max(var(--margin), var(--safe-r) + 12px);
+    bottom: max(14px, var(--safe-b) + 8px);
+    width: auto;
+    grid-auto-flow: column;
+    align-items: baseline;
+    gap: 12px;
+    padding: 9px 30px 9px 14px;
+  }
+  .entrance__label .label__title {
+    font-size: 1.25rem;
+    margin-block: 0;
+  }
+  .entrance__label .label__guide {
+    margin-top: 0;
+  }
+}
+/* the narrowest of them (a small phone on its side; wider ones too where the type is set larger, hence ems): the lede
+   keeps to the sky, short of the arch; the buttons close up as they do on a phone held upright, and the label keeps
+   its number and its title, so the ways on and the label share the last line without meeting. Its guide number is
+   the header's, just above (a screen reader still has it) */
+@media (min-width: 560px) and (max-width: 43.74em) and (min-aspect-ratio: 5/4) and (max-height: 500px) {
+  .entrance__lede {
+    max-width: min(25em, var(--tx) - var(--x0) + 0.93 * var(--S));
+  }
+  .entrance__copy,
+  .entrance__actions {
+    column-gap: 10px;
+  }
+  .entrance__actions .btn {
+    padding-inline: 16px;
+  }
+  .entrance__label .label__guide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ── phones and tablets held upright: the words on the wall, the painting below them, cropped to the arch and running
+   on to the section's end, the wall label hung on its corner as on a wide screen. (Neither of the wide queries above:
+   written as two nested negations, which every browser reads.) ── */
+@media not all and (min-width: 560px) and (min-aspect-ratio: 5/4) {
+@media not all and (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .entrance__hero {
+    display: grid;
+    grid-template-rows: auto auto;
+    height: auto;
+    min-height: 100svh;
+    container-type: inline-size;
+  }
+  .entrance__copy {
+    grid-row: 1;
+    padding: calc(var(--header-h) + max(var(--safe-t), 22px)) max(var(--margin), var(--safe-r) + 12px) 26px
+      max(var(--margin), var(--safe-l) + 12px);
+  }
+  .entrance__eyebrow {
+    margin-bottom: 18px;
+  }
+  .entrance__title {
+    font-size: clamp(52px, 16cqw, 104px);
+  }
+  .entrance__lede {
+    margin-top: 18px;
+    font-size: clamp(1.125rem, 4.6cqw, 1.375rem); /* 18–22 px */
+  }
+  .entrance__actions {
+    margin-top: 22px;
+  }
+  .entrance__actions .btn {
+    padding-inline: 16px;
+  }
+  /* the painting at a scale that shows 42% of its width, its right edge just past the cypress (S: its height). The
+     arch stands 60 px down the stage (room for the sign over it); the stage runs down to 2% of S short of the
+     painting's own bottom, so the hill's edge stays out of sight as it slides with a tilt */
+  .entrance__stage {
+    grid-row: 2;
+    position: relative;
+    container-type: size;
+    height: calc(60px + 0.804 * 100cqw / (var(--A) * 0.42));
+    overflow: visible; /* the sky runs on up behind the words (the hero clips) */
+  }
+  .entrance__frame {
+    --S: calc(100cqw / (var(--A) * 0.42));
+    left: calc(100cqw - 0.975 * var(--A) * var(--S));
+    top: calc(60px - 0.176 * var(--S));
+    width: calc(var(--A) * var(--S));
+    height: var(--S);
+    /* its sky fades into the wall above it, so the two are one sky */
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 6%);
+    mask-image: linear-gradient(to bottom, transparent, #000 6%);
+  }
+  .entrance__through-lead {
+    font-size: 0.6875rem; /* 11 px */
+  }
+  .entrance__label {
+    right: max(var(--margin), var(--safe-r) + 12px);
+    bottom: max(20px, var(--safe-b) + 12px);
+  }
+}
+}
+
+/* ── states: what waits for the scripts. Without them (and under calm) everything is simply there. ── */
+.entrance__frame {
+  transition: opacity 0.5s var(--ease-ui);
+}
+.js:not(.is-calm):not(.is-ready) .entrance:not(.is-shown) .entrance__frame {
+  opacity: 0;
+}
+.js:not(.is-calm) :is(.entrance__eyebrow, .entrance__title, .entrance__lede, .entrance__actions, .entrance__tilt, .entrance__through, .entrance__label) {
+  transition: opacity 0.5s var(--ease-ui) var(--d, 0s), translate 0.9s var(--ease-text) var(--d, 0s);
+}
+/* the title and the sign move with the painting every frame (a transform): only their opacity is eased */
+.js:not(.is-calm) :is(.entrance__title, .entrance__through) {
+  transition-property: opacity;
+}
+.js:not(.is-calm):not(.is-ready) .entrance:not(.is-shown) :is(.entrance__eyebrow, .entrance__title, .entrance__lede, .entrance__actions, .entrance__tilt, .entrance__through, .entrance__label),
+.entrance.is-hold :is(.entrance__eyebrow, .entrance__title, .entrance__lede, .entrance__actions, .entrance__tilt, .entrance__through, .entrance__label) {
+  opacity: 0;
+}
+/* the first visit: the title rises out of its lines (scripted); the rest follows it up */
+.entrance.is-entering :is(.entrance__eyebrow, .entrance__lede, .entrance__actions, .entrance__tilt) {
+  transition-duration: 0.9s, 1.1s;
+}
+.entrance.is-hold :is(.entrance__eyebrow, .entrance__lede, .entrance__actions, .entrance__tilt) {
+  translate: 0 14px;
+}
+.entrance.is-entering .entrance__eyebrow {
+  --d: 0.1s;
+}
+.entrance.is-entering .entrance__lede {
+  --d: 0.32s;
+}
+.entrance.is-entering :is(.entrance__actions, .entrance__tilt) {
+  --d: 0.44s;
+}
+.entrance.is-entering .entrance__label {
+  --d: 0.8s;
+  transition-duration: 0.9s;
+}
+/* the sign over the door waits for the room it names to come through the door, and steps aside while the planes are
+   parted (the arch swings across the title) or the arch is too near the header to hang it */
+.js .entrance:not(.is-portal) .entrance__through,
+.entrance.is-parted .entrance__through,
+.entrance.is-cramped .entrance__through {
+  opacity: 0;
+}
+/* the scroll: the words leave first (scripted: --leave 0..1), then the camera walks up to the door */
+.entrance.is-leaving :is(.entrance__eyebrow, .entrance__lede, .entrance__actions, .entrance__tilt, .entrance__label) {
+  transition: none;
+  opacity: calc(1 - var(--leave, 0) * 1.6);
+  translate: 0 calc(var(--leave, 0) * -28px);
+}
+.entrance.is-leaving.is-portal:not(.is-parted, .is-cramped) .entrance__through {
+  transition: none;
+  opacity: calc(1 - var(--leave, 0) * 2);
+}
+/* gone from the wall, the words and the links stay in the page: a keyboard or a screen reader still finds the title and
+   the ways on (and is walked back to see them); only the pointer passes through */
+.entrance.is-gone :is(.entrance__copy, .entrance__through, .entrance__label, .entrance__door) {
+  opacity: 0;
+  pointer-events: none;
+}
+.entrance.is-iris .entrance__iris {
+  display: block;
+}
+/* the walk (wide screens): pinned, the entrance hangs in front of the Introduction, which its pin overlaps by a screen
+   (the margin goes to the pin's spacer), so that by the end of the walk the Introduction is behind the lit opening
+   exactly where it begins. Through the door, the entrance lifts off it (scripted) and lets the pointer through; its
+   spacer, which takes the margin and the z-index and runs on over the Introduction, always does */
+.entrance.is-pinned {
+  z-index: 1;
+  margin-bottom: calc(-1 * max(100svh, 480px));
+  pointer-events: auto;
+}
+.pin-spacer:has(> .entrance.is-pinned) {
+  pointer-events: none;
+}
+.entrance.is-out,
+.entrance.is-out * {
+  pointer-events: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrance__wordmark,
+  .entrance__frame {
+    transition: none;
+  }
+}

@@ -1,0 +1,256 @@
+<!-- The Print Room — take one home. Every work in the show, free, at the size it was painted: re-hung for the shape of
+     a screen on a 2D canvas (the backcloth cut to fit about the painting's focus, the free planes hung again for the
+     new shape and draggable), the time set between two planes, The Reach in one bit for an always-on display, and the
+     checklist of every still and plane as plain links. Without scripts the wall shows the still and the checklist
+     still downloads everything (js/take.js, js/take-hang.js). -->
+<section class="room take" id="take" data-room="take" data-module="take" aria-labelledby="take-title">
+  <div class="wrap">
+    <header class="room-head take__head">
+      <p class="eyebrow" data-reveal><span>The Print Room</span></p>
+      <h2 class="room-title" id="take-title" data-split>Take a room <em>home.</em></h2>
+      <p class="wall-text" data-reveal>Every work in the show is yours to keep, at the size it was painted. We won’t enlarge it; we’ll only re-hang it.</p>
+      <aside class="label take__label" aria-label="Wall label: Five Rooms Deep" data-reveal>
+        <p class="label__no">1–5</p>
+        <p class="label__title">Five Rooms Deep</p>
+        <p class="label__meta">Unknown painter · Five digital paintings in 18 planes · Free to take</p>
+        <p class="label__guide">Taken home <b data-taken-n>0</b> of 5</p>
+      </aside>
+    </header>
+
+    <section class="take__rehang" aria-labelledby="take-rehang-title" data-rehang>
+      <div class="take__top">
+        <h3 class="take__h" id="take-rehang-title">Re-hang for your screen</h3>
+        <p class="take__lede">No screen is the shape of a painting. Choose a work and a shape: what was painted free is hung again to suit it, and the rest is cut to fit, never stretched.</p>
+        <fieldset class="take__works">
+          <legend class="visually-hidden">The work</legend>
+          <div class="take__tabs">
+            <label class="tab take__work"><input type="radio" name="take-work" value="arch" checked /><span class="take__no">101</span><span>The Threshold</span><span data-dot="arch" title="Taken home" aria-hidden="true"></span></label>
+            <label class="tab take__work"><input type="radio" name="take-work" value="valley" /><span class="take__no">102</span><span>Noon</span><span data-dot="valley" title="Taken home" aria-hidden="true"></span></label>
+            <label class="tab take__work"><input type="radio" name="take-work" value="astronaut" /><span class="take__no">103</span><span>Above</span><span data-dot="astronaut" title="Taken home" aria-hidden="true"></span></label>
+            <label class="tab take__work"><input type="radio" name="take-work" value="fuji" /><span class="take__no">104</span><span>Winter Print</span><span data-dot="fuji" title="Taken home" aria-hidden="true"></span></label>
+            <label class="tab take__work"><input type="radio" name="take-work" value="figure" /><span class="take__no">105</span><span>The Reach</span><span data-dot="figure" title="Taken home" aria-hidden="true"></span></label>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="take__hang">
+        <figure class="take__wall">
+          <div class="take__space" data-wall>
+            <div class="take__rail" aria-hidden="true">
+              <i class="take__hook"></i><i class="take__hook take__hook--r"></i>
+              <i class="take__wire"></i><i class="take__wire take__wire--r"></i>
+            </div>
+            <div class="take__frame" data-frame>
+              <img class="take__still" data-still src="assets/scenes/arch-still-l.webp"
+                   srcset="assets/scenes/arch-still-s.webp 1280w, assets/scenes/arch-still-l.webp 2048w"
+                   sizes="(min-width: 1000px) 62vw, 92vw" width="2048" height="1143" loading="lazy" decoding="async"
+                   alt="The Threshold: a white marble stair climbs a hill of poppies and cornflowers to a stone arch and a cypress, under a flat ultramarine sky with a thin crescent moon." />
+              <canvas class="take__canvas" aria-hidden="true"></canvas>
+              <div class="take__handles" data-handles aria-hidden="true"></div>
+            </div>
+            <p class="take__dim take__dim--w" aria-hidden="true"><span data-dim="w">2048</span></p>
+            <p class="take__dim take__dim--h" aria-hidden="true"><span data-dim="h">1143</span></p>
+          </div>
+          <figcaption class="take__caption">
+            <span class="take__hint" data-hint>Drag the arch and its cypress along the hill. The rest is cut to fit, never enlarged.</span>
+            <span class="take__warn" data-warn aria-live="polite"></span>
+          </figcaption>
+        </figure>
+
+        <fieldset class="take__field take__formats">
+          <legend class="take__legend">Format</legend>
+          <div class="take__opts">
+            <label class="tab take__opt"><input type="radio" name="take-format" value="screen" checked /><span class="take__opt-name">Your screen <span class="take__opt-sub"><span class="visually-hidden">, which is </span><span data-screen></span><span class="visually-hidden"> pixels</span></span></span><span class="take__opt-px"><span class="visually-hidden">; downloads at </span><span data-px="screen"></span></span></label>
+            <label class="tab take__opt"><input type="radio" name="take-format" value="16:9" /><span class="take__opt-name">16:9</span><span class="take__opt-px"><span class="visually-hidden">; downloads at </span><span data-px="16:9">2032 × 1143</span></span></label>
+            <label class="tab take__opt"><input type="radio" name="take-format" value="21:9" /><span class="take__opt-name">21:9</span><span class="take__opt-px"><span class="visually-hidden">; downloads at </span><span data-px="21:9">2048 × 878</span></span></label>
+            <label class="tab take__opt"><input type="radio" name="take-format" value="phone" /><span class="take__opt-name">Phone <span class="take__opt-sub">9:19.5</span></span><span class="take__opt-px"><span class="visually-hidden">; downloads at </span><span data-px="phone">528 × 1143</span></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="take__field take__planes" data-planes>
+          <legend class="take__legend">Free planes</legend>
+          <div class="take__opts" data-plane-list></div>
+          <p class="take__note" data-none hidden>Neither plane moves here. Put the time behind him, below, and that will.</p>
+          <button class="take__back" type="button" data-back><span class="link">Put them back</span></button>
+        </fieldset>
+
+        <div class="take__field take__time">
+          <button class="switch take__switch" type="button" role="switch" aria-checked="false" aria-describedby="take-time-note" data-time>
+            <span class="switch__track" aria-hidden="true"></span><span>Put the time behind <span data-word>the hill</span></span>
+          </button>
+          <p class="take__note" id="take-time-note" data-time-note>Set in Cormorant and hung between plane 1 and plane 2, so the hill stands in front of it. In the download it stops: the time you took it home.</p>
+        </div>
+
+        <div class="take__field take__aod" data-aod-field hidden>
+          <button class="switch take__switch" type="button" role="switch" aria-checked="false" aria-describedby="take-aod-note" data-aod>
+            <span class="switch__track" aria-hidden="true"></span><span>Always on</span>
+          </button>
+          <p class="take__lit readout" aria-live="polite"><span>Pixels lit</span> <b data-lit>…</b></p>
+          <p class="take__note" id="take-aod-note">One bit a pixel, as an always-on display shows it: each pixel on or off in an 8 × 8 Bayer pattern, lit in proportion to the light. A dark painting costs a screen very little.</p>
+        </div>
+
+        <div class="take__field take__out">
+          <button class="btn btn--solid btn--block take__download" type="button" data-download>
+            <span>Download PNG</span><span class="take__size" data-size></span>
+            <svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg>
+          </button>
+          <p class="take__note" data-honest>The painting’s own height, 1143 px. Your screen may enlarge it; we won’t.</p>
+          <p class="take__status" data-status aria-live="polite"></p>
+        </div>
+
+        <p class="take__nojs">Re-hanging needs scripts. Every still and every plane is in the checklist below, ready to take as it is.</p>
+      </div>
+      <p class="visually-hidden" id="take-desc" data-desc>The Threshold, as painted.</p>
+      <p class="visually-hidden" data-say aria-live="polite"></p>
+    </section>
+
+    <section class="take__list" aria-labelledby="take-list-title">
+      <div class="take__list-head">
+        <h3 class="take__h" id="take-list-title">The checklist</h3>
+        <p class="take__lede">Every work as it reached us: the flattened still, and each plane on its own, transparent wherever nothing was painted. They download as they are.</p>
+      </div>
+      <div class="take__table-wrap">
+        <table class="take__table" role="table" aria-labelledby="take-list-title">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th class="take__c take__c--guide" scope="col" role="columnheader">Guide</th>
+              <th class="take__c take__c--work" scope="col" role="columnheader">Work</th>
+              <th class="take__c take__c--planes" scope="col" role="columnheader">Planes, back to front</th>
+              <th class="take__c take__c--still" scope="col" role="columnheader">The still</th>
+              <th class="take__c take__c--palette" scope="col" role="columnheader">Palette</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr class="take__row" role="row">
+              <td class="take__c take__c--guide" role="cell"><span class="take__guide">101</span></td>
+              <th class="take__c take__c--work" scope="row" role="rowheader">
+                <a class="take__work-link" href="#entrance"><cite class="take__title">The Threshold</cite></a><span class="take__dot" data-dot="arch" title="Taken home" aria-hidden="true"></span>
+                <span class="take__room">Entrance · Perspective</span>
+                <span class="visually-hidden" data-taken-say="arch"></span>
+              </th>
+              <td class="take__c take__c--planes" role="cell">
+                <p class="take__count" aria-hidden="true">Four planes, back to front</p>
+                <ol class="take__plist" role="list" aria-label="The Threshold: four planes, back to front">
+                <li><a class="take__file" href="assets/scenes/arch-z0-l.webp" download="loggia-101-the-threshold-z0-sky-and-moon.webp" data-take="arch"><span class="take__z" aria-hidden="true">0</span><span class="take__fname"><span class="visually-hidden">The Threshold, plane 0: </span>Sky and moon</span><span class="take__fmeta">2048 × 1143 · 25 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/arch-z1-l.webp" download="loggia-101-the-threshold-z1-arch-and-cypress.webp" data-take="arch"><span class="take__z" aria-hidden="true">1</span><span class="take__fname"><span class="visually-hidden">The Threshold, plane 1: </span>Arch and cypress</span><span class="take__fmeta">406 × 442 · 37 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/arch-z2-l.webp" download="loggia-101-the-threshold-z2-stair.webp" data-take="arch"><span class="take__z" aria-hidden="true">2</span><span class="take__fname"><span class="visually-hidden">The Threshold, plane 2: </span>Stair</span><span class="take__fmeta">1312 × 716 · 49 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/arch-z3-l.webp" download="loggia-101-the-threshold-z3-hillside.webp" data-take="arch"><span class="take__z" aria-hidden="true">3</span><span class="take__fname"><span class="visually-hidden">The Threshold, plane 3: </span>Hillside</span><span class="take__fmeta">2048 × 760 · 354 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                </ol>
+              </td>
+              <td class="take__c take__c--still" role="cell">
+                <a class="take__file take__file--still" href="assets/scenes/arch-still-l.webp" download="loggia-101-the-threshold.webp" data-take="arch"><span class="take__fname"><span class="visually-hidden">The Threshold, the still, </span><span class="take__still-word" aria-hidden="true">The still</span></span><span class="take__fmeta">2048 × 1143 · webp · 310 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a>
+              </td>
+              <td class="take__c take__c--palette" role="cell">
+                <ul class="take__chips" role="list" aria-hidden="true"><li style="--chip: #032eb4" title="#032eb4"></li><li style="--chip: #348025" title="#348025"></li><li style="--chip: #2b4e29" title="#2b4e29"></li><li style="--chip: #8fbc70" title="#8fbc70"></li><li style="--chip: #272883" title="#272883"></li></ul>
+                <p class="visually-hidden">Palette, 5 colours: #032eb4, #348025, #2b4e29, #8fbc70, #272883</p>
+              </td>
+            </tr>
+            <tr class="take__row" role="row">
+              <td class="take__c take__c--guide" role="cell"><span class="take__guide">102</span></td>
+              <th class="take__c take__c--work" scope="row" role="rowheader">
+                <a class="take__work-link" href="#noon"><cite class="take__title">Noon</cite></a><span class="take__dot" data-dot="valley" title="Taken home" aria-hidden="true"></span>
+                <span class="take__room">Room I · Air</span>
+                <span class="visually-hidden" data-taken-say="valley"></span>
+              </th>
+              <td class="take__c take__c--planes" role="cell">
+                <p class="take__count" aria-hidden="true">Four planes, back to front</p>
+                <ol class="take__plist" role="list" aria-label="Noon: four planes, back to front">
+                <li><a class="take__file" href="assets/scenes/valley-z0-l.webp" download="loggia-102-noon-z0-sky-and-ridges.webp" data-take="valley"><span class="take__z" aria-hidden="true">0</span><span class="take__fname"><span class="visually-hidden">Noon, plane 0: </span>Sky and ridges</span><span class="take__fmeta">2048 × 1143 · 121 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/valley-z1-l.webp" download="loggia-102-noon-z1-valley-floor.webp" data-take="valley"><span class="take__z" aria-hidden="true">1</span><span class="take__fname"><span class="visually-hidden">Noon, plane 1: </span>Valley floor</span><span class="take__fmeta">1587 × 430 · 94 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/valley-z2-l.webp" download="loggia-102-noon-z2-pines.webp" data-take="valley"><span class="take__z" aria-hidden="true">2</span><span class="take__fname"><span class="visually-hidden">Noon, plane 2: </span>Pines</span><span class="take__fmeta">2048 × 553 · 233 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/valley-z3-l.webp" download="loggia-102-noon-z3-branch.webp" data-take="valley"><span class="take__z" aria-hidden="true">3</span><span class="take__fname"><span class="visually-hidden">Noon, plane 3: </span>Branch</span><span class="take__fmeta">1260 × 854 · 153 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                </ol>
+              </td>
+              <td class="take__c take__c--still" role="cell">
+                <a class="take__file take__file--still" href="assets/scenes/valley-still-l.webp" download="loggia-102-noon.webp" data-take="valley"><span class="take__fname"><span class="visually-hidden">Noon, the still, </span><span class="take__still-word" aria-hidden="true">The still</span></span><span class="take__fmeta">2048 × 1143 · webp · 169 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a>
+              </td>
+              <td class="take__c take__c--palette" role="cell">
+                <ul class="take__chips" role="list" aria-hidden="true"><li style="--chip: #cdebf0" title="#cdebf0"></li><li style="--chip: #122926" title="#122926"></li><li style="--chip: #557f69" title="#557f69"></li><li style="--chip: #2e6580" title="#2e6580"></li><li style="--chip: #7bac9c" title="#7bac9c"></li><li style="--chip: #20485a" title="#20485a"></li><li style="--chip: #abcabd" title="#abcabd"></li><li style="--chip: #ecf4e9" title="#ecf4e9"></li></ul>
+                <p class="visually-hidden">Palette, 8 colours: #cdebf0, #122926, #557f69, #2e6580, #7bac9c, #20485a, #abcabd, #ecf4e9</p>
+              </td>
+            </tr>
+            <tr class="take__row" role="row">
+              <td class="take__c take__c--guide" role="cell"><span class="take__guide">103</span></td>
+              <th class="take__c take__c--work" scope="row" role="rowheader">
+                <a class="take__work-link" href="#above"><cite class="take__title">Above</cite></a><span class="take__dot" data-dot="astronaut" title="Taken home" aria-hidden="true"></span>
+                <span class="take__room">Room II · Scale</span>
+                <span class="visually-hidden" data-taken-say="astronaut"></span>
+              </th>
+              <td class="take__c take__c--planes" role="cell">
+                <p class="take__count" aria-hidden="true">Four planes, back to front</p>
+                <ol class="take__plist" role="list" aria-label="Above: four planes, back to front">
+                <li><a class="take__file" href="assets/scenes/astronaut-z0-l.webp" download="loggia-103-above-z0-sky.webp" data-take="astronaut"><span class="take__z" aria-hidden="true">0</span><span class="take__fname"><span class="visually-hidden">Above, plane 0: </span>Sky</span><span class="take__fmeta">2048 × 1143 · 15 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/astronaut-z1-l.webp" download="loggia-103-above-z1-planet.webp" data-take="astronaut"><span class="take__z" aria-hidden="true">1</span><span class="take__fname"><span class="visually-hidden">Above, plane 1: </span>Planet</span><span class="take__fmeta">1361 × 674 · 184 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/astronaut-z2-l.webp" download="loggia-103-above-z2-cloud-sea.webp" data-take="astronaut"><span class="take__z" aria-hidden="true">2</span><span class="take__fname"><span class="visually-hidden">Above, plane 2: </span>Cloud sea</span><span class="take__fmeta">2048 × 458 · 168 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/astronaut-z3-l.webp" download="loggia-103-above-z3-lookout.webp" data-take="astronaut"><span class="take__z" aria-hidden="true">3</span><span class="take__fname"><span class="visually-hidden">Above, plane 3: </span>Lookout</span><span class="take__fmeta">342 × 457 · 40 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                </ol>
+              </td>
+              <td class="take__c take__c--still" role="cell">
+                <a class="take__file take__file--still" href="assets/scenes/astronaut-still-l.webp" download="loggia-103-above.webp" data-take="astronaut"><span class="take__fname"><span class="visually-hidden">Above, the still, </span><span class="take__still-word" aria-hidden="true">The still</span></span><span class="take__fmeta">2048 × 1143 · webp · 192 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a>
+              </td>
+              <td class="take__c take__c--palette" role="cell">
+                <ul class="take__chips" role="list" aria-hidden="true"><li style="--chip: #ead7be" title="#ead7be"></li><li style="--chip: #d4c5af" title="#d4c5af"></li><li style="--chip: #54727f" title="#54727f"></li><li style="--chip: #668e95" title="#668e95"></li><li style="--chip: #fbead0" title="#fbead0"></li><li style="--chip: #8a9e98" title="#8a9e98"></li><li style="--chip: #334e69" title="#334e69"></li><li style="--chip: #98b9b0" title="#98b9b0"></li></ul>
+                <p class="visually-hidden">Palette, 8 colours: #ead7be, #d4c5af, #54727f, #668e95, #fbead0, #8a9e98, #334e69, #98b9b0</p>
+              </td>
+            </tr>
+            <tr class="take__row" role="row">
+              <td class="take__c take__c--guide" role="cell"><span class="take__guide">104</span></td>
+              <th class="take__c take__c--work" scope="row" role="rowheader">
+                <a class="take__work-link" href="#print"><cite class="take__title">Winter Print</cite></a><span class="take__dot" data-dot="fuji" title="Taken home" aria-hidden="true"></span>
+                <span class="take__room">Room III · Order</span>
+                <span class="visually-hidden" data-taken-say="fuji"></span>
+              </th>
+              <td class="take__c take__c--planes" role="cell">
+                <p class="take__count" aria-hidden="true">Four planes, back to front</p>
+                <ol class="take__plist" role="list" aria-label="Winter Print: four planes, back to front">
+                <li><a class="take__file" href="assets/scenes/fuji-z0-l.webp" download="loggia-104-winter-print-z0-seigaiha-sky.webp" data-take="fuji"><span class="take__z" aria-hidden="true">0</span><span class="take__fname"><span class="visually-hidden">Winter Print, plane 0: </span>Seigaiha sky</span><span class="take__fmeta">2048 × 1143 · 537 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/fuji-z1-l.webp" download="loggia-104-winter-print-z1-fuji.webp" data-take="fuji"><span class="take__z" aria-hidden="true">1</span><span class="take__fname"><span class="visually-hidden">Winter Print, plane 1: </span>Fuji</span><span class="take__fmeta">1588 × 419 · 94 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/fuji-z2-l.webp" download="loggia-104-winter-print-z2-cranes.webp" data-take="fuji"><span class="take__z" aria-hidden="true">2</span><span class="take__fname"><span class="visually-hidden">Winter Print, plane 2: </span>Cranes</span><span class="take__fmeta">824 × 171 · 25 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/fuji-z3-l.webp" download="loggia-104-winter-print-z3-pines.webp" data-take="fuji"><span class="take__z" aria-hidden="true">3</span><span class="take__fname"><span class="visually-hidden">Winter Print, plane 3: </span>Pines</span><span class="take__fmeta">2048 × 587 · 291 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                </ol>
+              </td>
+              <td class="take__c take__c--still" role="cell">
+                <a class="take__file take__file--still" href="assets/scenes/fuji-still-l.webp" download="loggia-104-winter-print.webp" data-take="fuji"><span class="take__fname"><span class="visually-hidden">Winter Print, the still, </span><span class="take__still-word" aria-hidden="true">The still</span></span><span class="take__fmeta">2048 × 1143 · webp · 597 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a>
+              </td>
+              <td class="take__c take__c--palette" role="cell">
+                <ul class="take__chips" role="list" aria-hidden="true"><li style="--chip: #2e577a" title="#2e577a"></li><li style="--chip: #608399" title="#608399"></li><li style="--chip: #4d718c" title="#4d718c"></li><li style="--chip: #c9cabf" title="#c9cabf"></li><li style="--chip: #192d4d" title="#192d4d"></li></ul>
+                <p class="visually-hidden">Palette, 5 colours: #2e577a, #608399, #4d718c, #c9cabf, #192d4d</p>
+              </td>
+            </tr>
+            <tr class="take__row" role="row">
+              <td class="take__c take__c--guide" role="cell"><span class="take__guide">105</span></td>
+              <th class="take__c take__c--work" scope="row" role="rowheader">
+                <a class="take__work-link" href="#reach"><cite class="take__title">The Reach</cite></a><span class="take__dot" data-dot="figure" title="Taken home" aria-hidden="true"></span>
+                <span class="take__room">Room IV · Light</span>
+                <span class="visually-hidden" data-taken-say="figure"></span>
+              </th>
+              <td class="take__c take__c--planes" role="cell">
+                <p class="take__count" aria-hidden="true">Two planes, back to front</p>
+                <ol class="take__plist" role="list" aria-label="The Reach: two planes, back to front">
+                <li><a class="take__file" href="assets/scenes/figure-z0-l.webp" download="loggia-105-the-reach-z0-wall.webp" data-take="figure"><span class="take__z" aria-hidden="true">0</span><span class="take__fname"><span class="visually-hidden">The Reach, plane 0: </span>Wall</span><span class="take__fmeta">1344 × 756 · 42 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                <li><a class="take__file" href="assets/scenes/figure-z1-l.webp" download="loggia-105-the-reach-z1-figure.webp" data-take="figure"><span class="take__z" aria-hidden="true">1</span><span class="take__fname"><span class="visually-hidden">The Reach, plane 1: </span>Figure</span><span class="take__fmeta">679 × 623 · 20 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a></li>
+                </ol>
+              </td>
+              <td class="take__c take__c--still" role="cell">
+                <a class="take__file take__file--still" href="assets/scenes/figure-still-l.webp" download="loggia-105-the-reach.webp" data-take="figure"><span class="take__fname"><span class="visually-hidden">The Reach, the still, </span><span class="take__still-word" aria-hidden="true">The still</span></span><span class="take__fmeta">1344 × 756 · webp · 19 kB</span><svg class="icon icon--down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v15M6 13l6 6 6-6" /></svg></a>
+              </td>
+              <td class="take__c take__c--palette" role="cell">
+                <ul class="take__chips" role="list" aria-hidden="true"><li style="--chip: #322f2b" title="#322f2b"></li><li style="--chip: #1f1f1f" title="#1f1f1f"></li><li style="--chip: #5f574c" title="#5f574c"></li></ul>
+                <p class="visually-hidden">Palette, 3 colours: #322f2b, #1f1f1f, #5f574c</p>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot role="rowgroup">
+            <tr class="take__total" role="row">
+              <td class="take__c take__c--guide" role="cell"></td>
+              <th class="take__c take__c--work" scope="row" role="rowheader">Five works</th>
+              <td class="take__c take__c--planes" role="cell">18 planes · 2,482 kB</td>
+              <td class="take__c take__c--still" role="cell">5 stills · 1,288 kB</td>
+              <td class="take__c take__c--palette" role="cell">29 colours</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+</section>

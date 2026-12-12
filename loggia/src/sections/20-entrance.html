@@ -1,0 +1,82 @@
+<!-- Entrance — The Threshold (arch), guide 101. The preloader (first visit in a tab), then the painting, live, with
+     the title hung in its sky: on wide screens the first i of the title is dotless and the painted moon is its
+     tittle. Owner: the entrance agent (src/css/20-entrance.css, js/entrance.js, js/entrance-*.js). -->
+
+<!-- After 22:00 the gallery stays open late: the sky is a shade deeper, so the first paint is too. Decided here, before
+     anything is drawn, so the preloader's blue and the painting's never disagree. -->
+<script>(function (h) { var hr = new Date().getHours(); if (hr >= 22 || hr < 5 || /[?&]late\b/.test(location.search)) h.classList.add("is-late"); })(document.documentElement);</script>
+
+<!-- the preloader: a new moon waxes as the threshold's planes arrive (real bytes), then flies up to the painted moon -->
+<div class="entrance__preloader" aria-hidden="true">
+  <div class="entrance__veil"></div>
+  <p class="entrance__wordmark">Loggia</p>
+  <svg class="entrance__moon" viewBox="-20 -20 40 40" width="40" height="40">
+    <circle class="entrance__moon-earth" r="19.5" />
+    <path class="entrance__moon-lit" d="M0,-19.5 A19.5,19.5 0 0 0 0,19.5 A19.5,19.5 0 0 1 0,-19.5 Z" />
+  </svg>
+  <p class="entrance__status"><span data-entrance-status>Hanging the threshold</span></p>
+</div>
+
+<section class="room entrance" id="entrance" data-room="entrance" data-module="entrance" aria-labelledby="entrance-title">
+  <div class="entrance__hero">
+    <div class="entrance__copy">
+      <p class="eyebrow entrance__eyebrow">Loggia · Now showing</p>
+      <h1 class="hero-title entrance__title" id="entrance-title">
+        <span class="visually-hidden">Five rooms deep</span>
+        <span class="entrance__words" aria-hidden="true"><span class="entrance__line"><span class="entrance__word">F<span class="entrance__i"><span class="entrance__i-dot">i</span><span class="entrance__i-less">ı</span><span class="entrance__tittle"></span></span>ve</span> <span class="entrance__word">rooms</span></span> <span class="entrance__line entrance__line--deep"><span class="entrance__word">deep</span></span></span>
+      </h1>
+      <p class="wall-text entrance__lede">Five paintings, taken apart and hung in depth. Walk in.<span class="entrance__late"> Late opening. Mind the step.</span></p>
+      <div class="entrance__actions">
+        <a class="btn btn--solid entrance__climb" href="#hang" data-entrance-climb>
+          <span>Climb the stairs</span>
+          <svg class="icon icon--arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+        </a>
+        <button class="btn entrance__plan" type="button" data-plan-open>See the plan</button>
+      </div>
+      <!-- phones that ask before they tell their tilt: a small square control, beside its name -->
+      <button class="entrance__tilt" type="button" hidden data-entrance-tilt>
+        <span class="entrance__tilt-box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v18H8zM11 18h2M3 9v6M21 9v6" /></svg></span>
+        <span>Tilt to look</span>
+      </button>
+    </div>
+
+    <div class="entrance__stage stage">
+      <div class="entrance__frame">
+        <!-- the still: drawn about 125vw wide on wide screens and 238vw on phones (cropped to the arch), so phones take
+             the large one too -->
+        <img class="stage__still entrance__still" src="assets/scenes/arch-still-l.webp" width="2048" height="1143"
+             srcset="assets/scenes/arch-still-s.webp 1280w, assets/scenes/arch-still-l.webp 2048w"
+             sizes="(min-width: 560px) and (min-aspect-ratio: 5/4) 125vw, (min-width: 1000px) and (min-aspect-ratio: 1/1) 125vw, 238vw"
+             alt="A white marble staircase climbs a hill of poppies and cornflowers to a stone arch on the summit, a single cypress beside it, under a deep ultramarine sky with a thin crescent moon."
+             decoding="async" fetchpriority="high" />
+        <canvas class="stage__canvas entrance__canvas" aria-hidden="true"></canvas>
+        <!-- the doorway in the arch: a portal into the rooms, one after another -->
+        <a class="entrance__door" href="#noon" data-cursor="door" data-entrance-door>
+          <span class="visually-hidden" data-entrance-door-name>Through the door: Room I, Noon</span>
+        </a>
+        <!-- a sign over the doorway, as on an arch's attic: where the door goes now -->
+        <p class="entrance__through" aria-hidden="true">
+          <span class="entrance__through-lead">Through the door:</span>
+          <span class="entrance__through-room" data-entrance-through>Room I, Noon</span>
+        </p>
+      </div>
+      <!-- the iris: the door's shape, grown by the scroll until the whole screen is the lit room beyond -->
+      <div class="entrance__iris" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <aside class="label entrance__label" aria-label="Wall label: The Threshold">
+    <p class="label__no">1</p>
+    <p class="label__title">The Threshold</p>
+    <p class="label__meta">Unknown painter · Digital painting in four planes</p>
+    <p class="label__guide">Guide <b>101</b></p>
+    <span data-dot="arch" title="Taken home" aria-hidden="true"></span>
+  </aside>
+
+  <p class="visually-hidden">
+    The Threshold is shown live, as four planes hung in depth: the sky and moon at the back, then the arch and cypress,
+    the stair, and the hillside at the front. Move the pointer, or tilt a phone, and the near planes slide across the
+    far ones; that sliding is perspective, the cue this room is about. Through the door in the arch the rooms of the show
+    appear in turn; the door is a link to the room it shows. Scrolling walks you up to the door and through it.
+  </p>
+</section>
