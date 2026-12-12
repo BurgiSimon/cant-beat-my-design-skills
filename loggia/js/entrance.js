@@ -24,7 +24,7 @@ import {
   clamp,
   damp,
   smooth,
-  loopWhileVisible,
+  loop,
   onScreen,
   pointer,
   tilt,
@@ -58,7 +58,7 @@ const GROUND = 0.388; // just under where the hill meets the arch's feet (frame 
 const FOCUS_Z = ARCH.focusZ;
 const LOOK_AMP = 0.12; // the engine's camera slide at look ±1 (world units; vertically 0.6 of it)
 // the title in the sky (the CSS's wide layout), and the walk through the door (pinned)
-const WIDE = "(min-width: 600px) and (min-aspect-ratio: 5/4), (min-width: 1000px) and (min-aspect-ratio: 1/1)";
+const WIDE = "(min-width: 560px) and (min-aspect-ratio: 5/4), (min-width: 1000px) and (min-aspect-ratio: 1/1)";
 const PIN = "(min-width: 1000px) and (min-aspect-ratio: 1/1)";
 const CYCLE = 6; // s a room stays in the door
 const FADE = 0.6; // s the next room takes to come through
@@ -148,6 +148,9 @@ class Entrance {
     this.headerH = 64;
     this.written = new Map();
     this.flags = new Map();
+    this.seen = false; // the entrance is on the screen
+    this.rested = false; // walked through and lifted off: its loop rests
+    this.unloop = null;
   }
 
   start() {
@@ -171,10 +174,36 @@ class Entrance {
     if (this.gl) {
       glLife(this.root, () => this.create(), () => this.destroy()); // core: three live paintings at most
     }
-    // the loop runs with or without WebGL: without it the still stays, but the words still leave and the iris opens
-    if (!calm) loopWhileVisible(this.root, (t, dt) => this.frame(t, dt), "0px");
-    // off the screen, the entrance no longer says the visitor is through its door: the rooms below say where they are
-    onScreen(this.root, (vis) => !vis && this.setThrough(false), "0px");
+    // the loop runs with or without WebGL (without it the still stays, but the words still leave and the iris opens),
+    // while the entrance is on the screen
+    onScreen(
+      this.root,
+      (vis) => {
+        this.seen = vis;
+        // off the screen, the entrance no longer says the visitor is through its door: the rooms below say where
+        if (!vis) this.setThrough(false);
+        this.wake();
+      },
+      "0px",
+    );
+  }
+
+  // the loop, while something of the entrance shows. Walked through its door it has lifted off the Introduction, but
+  // its pin overlaps that by a screen: for that screen it rests (nothing drawn, nothing measured) and the room it
+  // hangs over has the frames. Whatever brings it back (the walk turned back, the screen resized, the entrance seen
+  // again) wakes it for at least a frame, which puts it to rest again if nothing of it shows
+  run() {
+    const want = !calm && this.seen && !this.rested;
+    if (want && !this.unloop) this.unloop = loop((t, dt) => this.frame(t, dt));
+    else if (!want && this.unloop) {
+      this.unloop();
+      this.unloop = null;
+    }
+  }
+
+  wake() {
+    this.rested = false;
+    this.run();
   }
 
   create() {
@@ -194,7 +223,14 @@ class Entrance {
       this.d = d;
       this.posed = [0, 1, 2, 3].map(() => [0, 0, 0]);
       this.detail0 = null;
-      this.canvas.addEventListener("webglcontextlost", () => this.unlive());
+      // lost, the still is shown (its door shows its own sky, so the sign over it goes too); given back, the engine
+      // hangs the planes again and the rooms in the door go up again with them. The loop draws them as they arrive;
+      // under calm there is no loop: a frame now, and one once they are in
+      this.canvas.addEventListener("webglcontextlost", () => {
+        this.unlive();
+        if (calm) this.draw();
+      });
+      if (calm) this.canvas.addEventListener("webglcontextrestored", () => d.load("arch").then(() => this.d === d && this.draw(), () => {}));
       this.stageOn(seg(this.p, WALK[0], WALK[1]) <= 0);
       this.ready = d
         .show("arch")
@@ -488,6 +524,7 @@ class Entrance {
     const re = () => {
       this.measure();
       if (calm) this.draw();
+      else this.wake(); // (laid out anew, it is placed anew)
     };
     if (window.ResizeObserver) new ResizeObserver(re).observe(this.hero);
     else addEventListener("resize", re);
@@ -531,10 +568,12 @@ class Entrance {
         p: 1,
         ease: "none",
         scrollTrigger: { trigger: this.root, start: "top top", end: "+=150%", pin: true, scrub: 0.8, invalidateOnRefresh: true },
+        onUpdate: () => this.rested && this.p < 1 && this.wake(),
       });
       return () => {
         this.root.classList.remove("is-pinned");
         this.p = 0;
+        this.wake();
         if (calm) this.draw();
       };
     });
@@ -556,6 +595,11 @@ class Entrance {
       }
     }
     this.place();
+    // all the way through and lifted off: nothing of the entrance shows until the walk turns back
+    if (this.p >= 1 && this.flags.get("is-out")) {
+      this.rested = true;
+      this.run();
+    }
   }
 
   // calm: one frame, again whenever something changes

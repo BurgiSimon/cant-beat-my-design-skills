@@ -14,7 +14,7 @@
 //   calm           no loop: one frame now, and one again on every change (the gauge and the branch both work).
 //   no WebGL2      the planes as paper sheets (paper.js), the air as a CSS veil and filter.
 //   no scripts     the still, the callouts where they belong on it, the gauge at 24 km, every word.
-import { $, $$, calm, touch, clamp, damp, smooth, pointer, tilt, onScreen, loopWhileVisible, addStage, glLife } from "./core.js";
+import { $, $$, calm, touch, clamp, damp, smooth, pointer, tilt, onScreen, loopWhileVisible, addStage, glLife, lenis, ScrollTrigger } from "./core.js";
 import { Diorama, supported } from "./diorama.js";
 import { Paper } from "./paper.js";
 import { SCENES } from "./scenes.js";
@@ -260,6 +260,25 @@ export default function init(root) {
   stage.addEventListener("pointerup", letGo);
   stage.addEventListener("pointercancel", letGo);
 
+  // ── where the stage hangs in the page (document px) and the screen's height: measured whenever the page is laid out
+  // anew (the stage resized, the pins above it refreshed, the page's length changed), never in a frame, where the
+  // other loops have already written their styles and a read would make the browser lay the page out again on the
+  // spot; and the scroll, as of its last event (Lenis tells it in the frame it moves the page) ──
+  const at = { top: 0, h: 1, vh: innerHeight, y: scrollY };
+  function measure() {
+    const r = stage.getBoundingClientRect();
+    at.y = scrollY;
+    at.top = r.top + at.y;
+    at.h = r.height || 1;
+    at.vh = innerHeight;
+  }
+  addEventListener("scroll", () => (at.y = scrollY), { passive: true });
+  lenis?.on("scroll", (l) => (at.y = l.scroll));
+  ScrollTrigger?.addEventListener("refresh", measure);
+  addEventListener("resize", measure);
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
+  measure();
+
   // ── a frame ──
   function frame(t, dt) {
     if (!d) return;
@@ -268,10 +287,9 @@ export default function init(root) {
     if (Math.abs(state.air - airOf(state.km)) < 0.0005) state.air = airOf(state.km);
     U.uAir = state.air;
 
-    const r = stage.getBoundingClientRect();
     // the camera: the pointer over the painting, else the phone's tilt, else (on touch) a slow idle drift; and as
     // the room passes by, it drifts a little the other way, as a view through a window does when you walk past
-    const pass = clamp((r.top + r.height / 2 - innerHeight / 2) / innerHeight, -1, 1);
+    const pass = clamp((at.top - at.y + at.h / 2 - at.vh / 2) / at.vh, -1, 1);
     let lx = 0;
     let ly = 0;
     if (state.over) {
@@ -300,7 +318,7 @@ export default function init(root) {
     pose(hang(t, dt), t);
     d.render(t, dt);
     showLive();
-    pin(r);
+    pin();
   }
   // the canvas fades in over the still only once it has drawn the painting on a context that is really there
   function showLive() {
@@ -325,22 +343,26 @@ export default function init(root) {
       d.set({ look: [0, 0], wind: 0, light: [0.5, 0.5, 0] }, true);
       d.render(t, 0);
       showLive();
-      pin(stage.getBoundingClientRect());
+      pin();
     });
   }
 
-  // ── the callouts, pinned to their planes as they move ──
-  function pin(r) {
+  // ── the callouts, pinned to their planes as they move: every place is found first (the engine measures its canvas
+  // once, the stage's box is then had for nothing), and only then is any word moved, so the words' moves never make
+  // the browser lay the page out again between two of them ──
+  function pin() {
     if (!d) return;
-    for (const c of callouts) {
-      if (!c.uv) continue;
-      const p = d.project(c.z, c.uv[0], c.uv[1]);
+    const ps = callouts.map((c) => c.uv && d.project(c.z, c.uv[0], c.uv[1]));
+    const r = ps.some(Boolean) ? stage.getBoundingClientRect() : null;
+    callouts.forEach((c, i) => {
+      if (!c.uv) return;
+      const p = ps[i];
       const css = p && !p.behind ? `${(p.x - r.left).toFixed(1)}px ${(p.y - r.top).toFixed(1)}px` : "-999px -999px";
       if (css !== c.shown) {
         c.el.style.translate = css;
         c.shown = css;
       }
-    }
+    });
   }
   // which anchor each callout uses: the one the stylesheet places it at for this layout (its --u, --v: the same
   // place it has without scripts) if the stage shows it, else the first of its own the stage shows (a phone held
@@ -612,6 +634,7 @@ export default function init(root) {
     }, "0px 0px -35% 0px");
   }
   const refit = () => {
+    measure();
     frameStill();
     anchor();
     d?.resize();

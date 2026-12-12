@@ -179,19 +179,67 @@ function lights() {
   });
 }
 
-// toasts (core.toast): one at a time, polite, gone after a few seconds
+// toasts (core.toast): one at a time, polite, gone after a few seconds. A note about a painting (avoid: its canvas)
+// does not hang over it: where its usual place would cover the painting, it hangs in the wall beside it, as wide as
+// that wall allows (a short landscape phone's text column), or else at the other end of the screen, whichever is clear
+// of it; a painting that fills the screen leaves it in its usual place.
 function toasts() {
   const el = $(".toast");
   const p = $(".toast__text", el);
   if (!el || !p) return;
   let timer = 0;
-  on("toast", ({ text, duration = 4 } = {}) => {
+  on("toast", ({ text, duration = 4, avoid = null } = {}) => {
     if (!text) return;
     clearTimeout(timer);
     p.textContent = text;
+    hang(el, p, avoid);
     el.classList.add("is-on");
     timer = setTimeout(() => el.classList.remove("is-on"), duration * 1000);
   });
+}
+const TOAST_GAP = 16; // px of wall kept between a note and the painting it is about
+const TOAST_MIN = 180; // px: the narrowest a note is set beside a painting (three or four short lines)
+function hang(el, p, avoid) {
+  const dock = (where = "", w = 0) => {
+    if (where) el.dataset.dock = where;
+    else delete el.dataset.dock;
+    if (w) el.style.setProperty("--toast-w", `${Math.floor(w)}px`);
+    else el.style.removeProperty("--toast-w");
+  };
+  // (moved while out of sight: it must come in at its new place, not glide over from its last one)
+  el.style.transition = "none";
+  dock();
+  const a = avoid?.isConnected ? avoid.getBoundingClientRect() : null;
+  const top = $(".header")?.getBoundingClientRect().bottom ?? 0;
+  // the painting as seen (its canvas, within the screen and below the header), with a margin of wall round it
+  const P = a && { l: Math.max(0, a.left) - TOAST_GAP, r: Math.min(innerWidth, a.right) + TOAST_GAP, t: Math.max(top, a.top) - TOAST_GAP, b: Math.min(innerHeight, a.bottom) + TOAST_GAP };
+  if (P && P.r - P.l > 2 * TOAST_GAP && P.b - P.t > 2 * TOAST_GAP) {
+    // where the note hangs once it is in (its rect less the few px it drops or rises by as it comes in)
+    const at = () => {
+      const r = p.getBoundingClientRect();
+      const dy = parseFloat(getComputedStyle(el).translate.split(" ")[1]) || 0;
+      return { l: r.left, r: r.right, t: r.top - dy, b: r.bottom - dy };
+    };
+    const covers = (r) => r.r > P.l && r.l < P.r && r.b > P.t && r.t < P.b;
+    const home = at();
+    if (covers(home)) {
+      // the wall left free beside the painting, on either side, measured from the note's own margins (the wider
+      // first), then the other end of the screen: the first place clear of the painting. None (a painting that fills
+      // the screen): its usual place.
+      dock("right");
+      const tries = [
+        ["right", at().r - P.r],
+        ["", P.l - home.l],
+      ]
+        .filter(([, w]) => w >= TOAST_MIN)
+        .sort((x, y) => y[1] - x[1]);
+      tries.push(["flip", 0]);
+      const fit = tries.find(([where, w]) => (dock(where, w), !covers(at())));
+      dock(...(fit ?? []));
+    }
+  }
+  void el.offsetWidth; // its place taken before it comes in
+  el.style.removeProperty("transition");
 }
 
 // a modal dialog lives in the top layer, above everything: while one is open, the cursor goes in with it

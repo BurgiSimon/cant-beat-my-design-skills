@@ -114,7 +114,7 @@ function hold(s) {
     try {
       if (!localStorage.getItem("loggia:parted")) {
         localStorage.setItem("loggia:parted", "1");
-        toast("Please don’t touch the paintings. Parting them is allowed.");
+        toast("Please don’t touch the paintings. Parting them is allowed.", { avoid: canvas });
       }
     } catch {}
   };

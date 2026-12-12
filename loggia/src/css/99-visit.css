@@ -19,9 +19,13 @@
 .visit__band {
   padding-block: clamp(96px, 11vw, 176px) clamp(64px, 7vw, 112px);
 }
+/* the room-head's grid (01-base: .room-head), with the hours where a room hangs its label. The hours can stand taller
+   than the title and the lede together: the lede's row takes the difference (1fr), so the title keeps the eye line
+   every room holds under its eyebrow, and the lede still ends level with the hours */
 .visit__head {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto auto 1fr;
   column-gap: var(--gutter);
   row-gap: 24px;
   align-items: end;

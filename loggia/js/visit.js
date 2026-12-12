@@ -13,7 +13,7 @@
 // HTML word, so with or without WebGL it is the same word in the same place.
 // The shell's cursor names the plane under it (d.pick); the engine's pick knows only the painting's own planes, so this
 // Diorama's pick looks for the board first, where the engine hangs it, and names it (pickFor).
-// Under calm: one frame (again when the moon has moved on a minute, and on resize).
+// Under calm: one frame (again when the moon has moved on a minute, on resize, and when a lost context is back).
 import { $, $$, calm, fine, clamp, damp, loopWhileVisible, onScreen, once, pointer, tilt, addStage, glLife } from "./core.js";
 import { Diorama, supported } from "./diorama.js";
 import { SCENES } from "./scenes.js";
@@ -157,6 +157,20 @@ class Visit {
       this.canvas.addEventListener("webglcontextlost", () => {
         this.unlive();
         this.fallback();
+      });
+      // the context back: the engine loads the planes into it again, and nothing is drawn until they are in (a frame
+      // without them would hang an empty canvas over the planes as images). Under calm nothing draws by itself: the
+      // one frame is drawn again as soon as they are
+      this.canvas.addEventListener("webglcontextrestored", () => {
+        if (this.d !== d) return;
+        d.load("arch").then(
+          () => {
+            if (this.d !== d || d.lost) return;
+            this.seen.fill(NaN);
+            if (calm) this.draw();
+          },
+          () => {},
+        );
       });
       this.offStage = addStage(d, { hold: true });
       if (this.box) d.insert = this.insert();
@@ -417,7 +431,7 @@ class Visit {
     this.lamp = damp(this.lamp, this.lampOn ? 1 : 0, 1.4, dt);
     this.U.uLamp = this.lamp;
     const d = this.d;
-    if (!d || !d.scene || d.lost) return;
+    if (!this.ready(d)) return;
     d.set({ look: this.look, wind: this.gust });
     d.render(t, dt);
     this.shown();
@@ -433,12 +447,17 @@ class Visit {
       this.read();
       this.U.uLamp = 1;
       const d = this.d;
-      if (!d || !d.scene || d.lost) return;
+      if (!this.ready(d)) return;
       d.set({ look: [0, 0], wind: 0 }, true);
       d.render(performance.now() / 1000, 0);
       this.shown();
       this.place();
     });
+  }
+
+  // a painting to draw: hung, its context not lost, and its planes in that context (after a restore they load again)
+  ready(d) {
+    return !!d && !!d.scene && !d.lost && d.loaded(d.scene);
   }
 
   shown() {

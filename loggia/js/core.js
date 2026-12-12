@@ -404,8 +404,9 @@ export const roomOfGuide = (n) => Object.keys(ROOMS).find((id) => ROOMS[id].guid
 export const isLate = (d = new Date()) => /[?&]late\b/.test(location.search) || d.getHours() >= 22 || d.getHours() < 5;
 
 /** A quiet note at the foot of the screen (polite to screen readers), gone after a few seconds. (Typographic
- *  apostrophes and quotes, please: it is set as wall text.) */
-export const toast = (text, { duration = 4 } = {}) => emit("toast", { text, duration });
+ *  apostrophes and quotes, please: it is set as wall text.) A note about a painting names it (avoid: its canvas), and
+ *  then never hangs over it (ui.js). */
+export const toast = (text, { duration = 4, avoid = null } = {}) => emit("toast", { text, duration, avoid });
 
 // ── works taken home (downloaded): the gallery's red dot appears beside them everywhere, and stays for the next visit ──
 export const taken = new Set();

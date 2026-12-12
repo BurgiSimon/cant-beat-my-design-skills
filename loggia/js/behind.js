@@ -432,6 +432,13 @@ export default function init(root) {
         stage.classList.remove("is-live");
         hangStill(state.id);
       });
+      // under calm nothing redraws by itself: once the planes are back in the new context, draw the one frame again,
+      // so the painting agrees with the lift and the switch under it (the covers are canvases of the room's own: the
+      // engine uploads them afresh at that draw). Otherwise the next frame finds the planes in and goes live by itself
+      canvas.addEventListener("webglcontextrestored", () => {
+        if (!calm || d !== dd) return;
+        dd.load(dd.scene).then(() => d === dd && settle(), () => {});
+      });
       L.off = addStage(d, { hold: false, label: false });
       cover(id);
       if (d.scene !== state.id) hang(state.id); // chosen while it loaded
@@ -532,6 +539,13 @@ function twice(root) {
   btn.hidden = false;
   btn.addEventListener("click", () => pull(!fig.classList.contains("is-out"), { say: true }));
   if (calm) return;
+  // the plane slides out only when it is pulled: turned across the phone's breakpoint (the figure goes from side by
+  // side to stacked), it is simply where it now lies, never carried across the screen to get there
+  const phone = matchMedia("(max-width: 699px)");
+  phone.addEventListener?.("change", () => {
+    fig.classList.add("is-instant");
+    requestAnimationFrame(() => requestAnimationFrame(() => fig.classList.remove("is-instant")));
+  });
   // the figure rolls up from nothing the moment it comes into view (from just before, so its first sight is already
   // moving): it may be read at once, at the foot of the screen, and must never be found standing at a figure that is
   // not Teodor's. The stair plane waits in its place behind the hill until you are there to see it come out (on a

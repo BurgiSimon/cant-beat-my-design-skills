@@ -489,6 +489,16 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+/* calm and no JS on a screen too short for the print across it (a phone on its side): the finished print is hung on
+   the middle of the wall at the size the screen holds it whole, under the header, with its kentō under it and a
+   breath (0.6144 is the sheet's height for its width); the blocks or proofs follow in their row beneath */
+@media (orientation: landscape) and (max-height: 500px) {
+  .print:not(.is-press) .print__work {
+    width: min(100%, (100vh - var(--header-h) - 56px) / 0.6144);
+    width: min(100%, (100svh - var(--header-h) - 56px) / 0.6144);
+    margin-inline: auto;
+  }
+}
 /* a small sheet (a phone's, held either way): a deeper foot, so the seal and the pencilled number, which never get
    smaller than they can be read, still sit inside it. Asked of the sheet itself, not of the screen: a phone held
    sideways has a wide screen and a small sheet */

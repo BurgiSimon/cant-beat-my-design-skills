@@ -890,3 +890,46 @@ html:not(.js) .edition__submit:not(.edition__submit--plain) {
 .edition__done[popover]::backdrop {
   background: rgb(10 8 6 / 0.4);
 }
+
+/* ── forced colours (a high-contrast theme): the system draws no shadows, and every edge the sheet has is one, so each
+   is drawn again in the theme's own colours, and none of them takes any room (an outline, or a rule whose padding
+   gives back what it takes), so nothing on the sheet moves or wraps: the sheet's edge and its bar's rule, the line
+   the name is written on (heavier and lit while it is written in, heavier while it still wants a name), the stepper's
+   box and the count's two sides, and the marks before the error (filled) and the honest note (open) ── */
+@media (forced-colors: active) {
+  .edition__dialog,
+  .edition__done[popover] {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .edition__sheetbar {
+    padding-bottom: 9px;
+    border-bottom: 1px solid CanvasText;
+  }
+  .edition__input {
+    padding-bottom: 8px;
+    border-bottom: 1px solid CanvasText;
+  }
+  .edition__input[aria-invalid="true"] {
+    padding-bottom: 7px;
+    border-bottom: 2px solid CanvasText;
+  }
+  .edition__input:focus {
+    padding-bottom: 7px;
+    border-bottom: 2px solid Highlight;
+  }
+  .edition__stepper {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .edition__count-in {
+    border-inline: 1px solid CanvasText;
+  }
+  .edition__error:not(:empty)::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .edition__honest::before {
+    border: 1px solid CanvasText;
+  }
+}

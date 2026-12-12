@@ -259,7 +259,7 @@
   left: max(var(--margin), var(--safe-l) + 12px);
   bottom: max(24px, var(--safe-b) + 16px);
   z-index: 880;
-  max-width: min(360px, calc(100vw - 2 * var(--margin)));
+  max-width: min(360px, var(--toast-w, 360px), calc(100vw - 2 * var(--margin)));
   pointer-events: none;
   opacity: 0;
   translate: 0 12px;
@@ -296,6 +296,21 @@
 .is-calm .toast {
   transition: none;
 }
+/* a note about a painting does not hang over it (ui.js): where its place would cover the painting, it hangs in the wall
+   beside it instead, on the right (data-dock="right") or on the left, no wider than that wall (--toast-w), or at the
+   other end of the screen (data-dock="flip"), coming in from the edge it hangs by; a painting that fills the screen
+   leaves it where it is */
+.toast[data-dock="right"] {
+  left: auto;
+  right: max(var(--margin), var(--safe-r) + 12px);
+}
+.toast[data-dock="flip"] {
+  top: calc(var(--header-h) + var(--safe-t) + 12px);
+  bottom: auto;
+}
+.toast[data-dock="flip"]:not(.is-on) {
+  translate: 0 -12px;
+}
 /* in the hand, the foot of the screen is where a room's controls are (Noon's slider and its branch's button, under the
    painting you have just parted): there the note hangs from the top, under the header, and drops into place */
 @media (max-width: 760px), (hover: none) and (pointer: coarse) {
@@ -303,6 +318,13 @@
     top: calc(var(--header-h) + var(--safe-t) + 12px);
     bottom: auto;
     translate: 0 -12px;
+  }
+  .toast[data-dock="flip"] {
+    top: auto;
+    bottom: max(24px, var(--safe-b) + 16px);
+  }
+  .toast[data-dock="flip"]:not(.is-on) {
+    translate: 0 12px;
   }
 }
 @media (forced-colors: active) {

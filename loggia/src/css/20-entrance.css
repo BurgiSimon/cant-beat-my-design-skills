@@ -289,7 +289,7 @@
 
 /* ── wide screens (and phones held sideways; and from 1000 px, any screen not taller than wide): the title in the sky,
    the moon its tittle ── */
-@media (min-width: 600px) and (min-aspect-ratio: 5/4), (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+@media (min-width: 560px) and (min-aspect-ratio: 5/4), (min-width: 1000px) and (min-aspect-ratio: 1/1) {
   .entrance {
     height: 100svh;
     min-height: 480px;
@@ -398,7 +398,7 @@
    header's foot; the tilt control keeps its square, beside the buttons (its name stays with it for a screen reader);
    the wall label is one line at the bottom right, under the arch's feet, its painter and medium left to the screen
    reader too ── */
-@media (min-width: 600px) and (min-aspect-ratio: 5/4) and (max-height: 500px),
+@media (min-width: 560px) and (min-aspect-ratio: 5/4) and (max-height: 500px),
   (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 500px) {
   .entrance,
   .entrance__hero {
@@ -438,6 +438,14 @@
     margin-top: 0;
     padding: 0;
   }
+  /* the narrower the screen, the further the hill runs in under the ways on: the outlined ones carry the wall with
+     them, so their words and the phone in the square stay on the blue, never on the white of the stair */
+  .entrance__plan {
+    --btn-bg: var(--wall);
+  }
+  .entrance__tilt-box {
+    background: var(--wall);
+  }
   .entrance__tilt > span:not(.entrance__tilt-box),
   .entrance__label .label__meta {
     position: absolute;
@@ -464,11 +472,35 @@
     margin-top: 0;
   }
 }
+/* the narrowest of them (a small phone on its side; wider ones too where the type is set larger, hence ems): the lede
+   keeps to the sky, short of the arch; the buttons close up as they do on a phone held upright, and the label keeps
+   its number and its title, so the ways on and the label share the last line without meeting. Its guide number is
+   the header's, just above (a screen reader still has it) */
+@media (min-width: 560px) and (max-width: 43.74em) and (min-aspect-ratio: 5/4) and (max-height: 500px) {
+  .entrance__lede {
+    max-width: min(25em, var(--tx) - var(--x0) + 0.93 * var(--S));
+  }
+  .entrance__copy,
+  .entrance__actions {
+    column-gap: 10px;
+  }
+  .entrance__actions .btn {
+    padding-inline: 16px;
+  }
+  .entrance__label .label__guide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 
 /* ── phones and tablets held upright: the words on the wall, the painting below them, cropped to the arch and running
    on to the section's end, the wall label hung on its corner as on a wide screen. (Neither of the wide queries above:
    written as two nested negations, which every browser reads.) ── */
-@media not all and (min-width: 600px) and (min-aspect-ratio: 5/4) {
+@media not all and (min-width: 560px) and (min-aspect-ratio: 5/4) {
 @media not all and (min-width: 1000px) and (min-aspect-ratio: 1/1) {
   .entrance__hero {
     display: grid;

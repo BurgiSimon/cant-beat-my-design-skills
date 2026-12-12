@@ -1354,7 +1354,7 @@ input[type="range"].range__input {
   left: max(var(--margin), var(--safe-l) + 12px);
   bottom: max(24px, var(--safe-b) + 16px);
   z-index: 880;
-  max-width: min(360px, calc(100vw - 2 * var(--margin)));
+  max-width: min(360px, var(--toast-w, 360px), calc(100vw - 2 * var(--margin)));
   pointer-events: none;
   opacity: 0;
   translate: 0 12px;
@@ -1391,6 +1391,21 @@ input[type="range"].range__input {
 .is-calm .toast {
   transition: none;
 }
+/* a note about a painting does not hang over it (ui.js): where its place would cover the painting, it hangs in the wall
+   beside it instead, on the right (data-dock="right") or on the left, no wider than that wall (--toast-w), or at the
+   other end of the screen (data-dock="flip"), coming in from the edge it hangs by; a painting that fills the screen
+   leaves it where it is */
+.toast[data-dock="right"] {
+  left: auto;
+  right: max(var(--margin), var(--safe-r) + 12px);
+}
+.toast[data-dock="flip"] {
+  top: calc(var(--header-h) + var(--safe-t) + 12px);
+  bottom: auto;
+}
+.toast[data-dock="flip"]:not(.is-on) {
+  translate: 0 -12px;
+}
 /* in the hand, the foot of the screen is where a room's controls are (Noon's slider and its branch's button, under the
    painting you have just parted): there the note hangs from the top, under the header, and drops into place */
 @media (max-width: 760px), (hover: none) and (pointer: coarse) {
@@ -1398,6 +1413,13 @@ input[type="range"].range__input {
     top: calc(var(--header-h) + var(--safe-t) + 12px);
     bottom: auto;
     translate: 0 -12px;
+  }
+  .toast[data-dock="flip"] {
+    top: auto;
+    bottom: max(24px, var(--safe-b) + 16px);
+  }
+  .toast[data-dock="flip"]:not(.is-on) {
+    translate: 0 12px;
   }
 }
 @media (forced-colors: active) {
@@ -2804,7 +2826,7 @@ html.is-plan {
 
 /* ── wide screens (and phones held sideways; and from 1000 px, any screen not taller than wide): the title in the sky,
    the moon its tittle ── */
-@media (min-width: 600px) and (min-aspect-ratio: 5/4), (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+@media (min-width: 560px) and (min-aspect-ratio: 5/4), (min-width: 1000px) and (min-aspect-ratio: 1/1) {
   .entrance {
     height: 100svh;
     min-height: 480px;
@@ -2913,7 +2935,7 @@ html.is-plan {
    header's foot; the tilt control keeps its square, beside the buttons (its name stays with it for a screen reader);
    the wall label is one line at the bottom right, under the arch's feet, its painter and medium left to the screen
    reader too ── */
-@media (min-width: 600px) and (min-aspect-ratio: 5/4) and (max-height: 500px),
+@media (min-width: 560px) and (min-aspect-ratio: 5/4) and (max-height: 500px),
   (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 500px) {
   .entrance,
   .entrance__hero {
@@ -2953,6 +2975,14 @@ html.is-plan {
     margin-top: 0;
     padding: 0;
   }
+  /* the narrower the screen, the further the hill runs in under the ways on: the outlined ones carry the wall with
+     them, so their words and the phone in the square stay on the blue, never on the white of the stair */
+  .entrance__plan {
+    --btn-bg: var(--wall);
+  }
+  .entrance__tilt-box {
+    background: var(--wall);
+  }
   .entrance__tilt > span:not(.entrance__tilt-box),
   .entrance__label .label__meta {
     position: absolute;
@@ -2979,11 +3009,35 @@ html.is-plan {
     margin-top: 0;
   }
 }
+/* the narrowest of them (a small phone on its side; wider ones too where the type is set larger, hence ems): the lede
+   keeps to the sky, short of the arch; the buttons close up as they do on a phone held upright, and the label keeps
+   its number and its title, so the ways on and the label share the last line without meeting. Its guide number is
+   the header's, just above (a screen reader still has it) */
+@media (min-width: 560px) and (max-width: 43.74em) and (min-aspect-ratio: 5/4) and (max-height: 500px) {
+  .entrance__lede {
+    max-width: min(25em, var(--tx) - var(--x0) + 0.93 * var(--S));
+  }
+  .entrance__copy,
+  .entrance__actions {
+    column-gap: 10px;
+  }
+  .entrance__actions .btn {
+    padding-inline: 16px;
+  }
+  .entrance__label .label__guide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 
 /* ── phones and tablets held upright: the words on the wall, the painting below them, cropped to the arch and running
    on to the section's end, the wall label hung on its corner as on a wide screen. (Neither of the wide queries above:
    written as two nested negations, which every browser reads.) ── */
-@media not all and (min-width: 600px) and (min-aspect-ratio: 5/4) {
+@media not all and (min-width: 560px) and (min-aspect-ratio: 5/4) {
 @media not all and (min-width: 1000px) and (min-aspect-ratio: 1/1) {
   .entrance__hero {
     display: grid;
@@ -5393,6 +5447,16 @@ html.is-plan {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+/* calm and no JS on a screen too short for the print across it (a phone on its side): the finished print is hung on
+   the middle of the wall at the size the screen holds it whole, under the header, with its kentō under it and a
+   breath (0.6144 is the sheet's height for its width); the blocks or proofs follow in their row beneath */
+@media (orientation: landscape) and (max-height: 500px) {
+  .print:not(.is-press) .print__work {
+    width: min(100%, (100vh - var(--header-h) - 56px) / 0.6144);
+    width: min(100%, (100svh - var(--header-h) - 56px) / 0.6144);
+    margin-inline: auto;
+  }
+}
 /* a small sheet (a phone's, held either way): a deeper foot, so the seal and the pencilled number, which never get
    smaller than they can be read, still sit inside it. Asked of the sheet itself, not of the screen: a phone held
    sideways has a wide screen and a small sheet */
@@ -5674,6 +5738,9 @@ html.is-plan {
   --hatch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M-1 1L1-1M0 6L6 0M5 7L7 5' stroke='%230a2fb4' stroke-width='1.1'/%3E%3C/svg%3E") 0 0 / 6px 6px;
   --ruler: 40px; /* the left ruler hangs in the margin: its width, ticks and figures */
   padding-block: clamp(96px, 11vw, 176px) clamp(104px, 11vw, 168px);
+  /* nothing in the lab ever reaches past the screen's sides: a phone measures its page by what does, and would zoom
+     the whole visit out to keep it in view (clip makes no scroll container: nothing that sticks or pins is touched) */
+  overflow-x: clip;
 }
 .behind__head {
   margin-bottom: clamp(48px, 5vw, 80px);
@@ -5734,6 +5801,9 @@ html.is-plan {
 .behind__lab {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
+  /* the bench, the painting, its controls; where the record beside them runs longer (larger type, a short painting),
+     the room it needs is found under the controls, never between the painting and its lift */
+  grid-template-rows: auto auto 1fr;
   column-gap: var(--gutter);
   align-items: start;
 }
@@ -5985,6 +6055,18 @@ html.is-plan {
 .behind__switch[aria-checked="false"] + .behind__keys :is(.behind__swatch, .behind__line) {
   opacity: 0.3;
 }
+/* forced colours take a key's colour away, and with it a mark made only of colour: the hairline and the dashes are
+   drawn as a border instead, in the text's colour, a solid line and a dashed one, as the stage draws them */
+@media (forced-colors: active) {
+  .behind__line {
+    height: 0;
+    background: none;
+    border-top: 1.5px solid CanvasText;
+  }
+  .behind__line--dash {
+    border-top-style: dashed;
+  }
+}
 
 /* ── the record: Teodor's numbers for the work on the bench, and the section ── */
 .behind__record {
@@ -6041,12 +6123,24 @@ html.is-plan {
   color: var(--muted);
 }
 .behind__name {
+  width: 100%; /* the names' column takes all the room the plane's number and its figures leave */
   font-weight: 400;
   text-align: left;
 }
+.behind__table .behind__name {
+  padding-right: 8px; /* and never runs into the figures */
+}
+/* the plane's name and its tag: on one line where they fit; where they don't (a narrow column, larger type), the tag
+   goes whole to the next line, flush under the name */
+.behind__name-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
 .behind__front {
   display: none;
-  margin-left: 8px;
+  white-space: nowrap;
   font: 600 0.65625rem / 1 var(--f-text); /* 10.5 px */
   font-stretch: 82%;
   letter-spacing: 0.1em;
@@ -6307,6 +6401,10 @@ html.is-plan {
 .js:not(.is-calm) .behind__stair {
   transition: transform 1.9s var(--ease-camera);
 }
+/* turned across the phone's breakpoint, the plane is put where it now lies (behind.js): it moves only when pulled */
+.js .behind__twice-stage.is-instant .behind__stair {
+  transition: none;
+}
 .behind__twice-stage.is-out .behind__stair {
   transform: translate(130.83%, -9.578%);
 }
@@ -6539,13 +6637,31 @@ html.is-plan {
   }
 }
 
-/* ── landscape phones, and any screen as short: a painting sized by the width alone would be taller than the screen,
-   and the lift would be out of sight while you lift. So the painting is held to the screen's height (under the
-   header, and the ruler over it where there is one) and the bench stands beside it, as on a light table: the
-   painting, the lift and the cut are in view together. The record follows underneath, in two columns ── */
-@media (orientation: landscape) and (max-height: 500px) {
+/* ── a screen a little short for the painting as wide as its columns (a laptop's window, 1366 × 650; a tablet on its
+   side under its toolbars): the painting, its ruler and the lift would not be in view together. The painting narrows,
+   still hung at the left of the measure, until they fit under the header: the ruler (26 px) over it, and under it the
+   lift's row (the bench's 20 px, the 44 px range) and a breath. The bench narrows with it, so the switch keeps to the
+   painting's right edge ── */
+@media (min-width: 700px) {
+  .behind__work,
+  .behind__bench {
+    max-width: calc((100vh - var(--header-h) - 106px) * 2048 / 1143);
+    max-width: calc((100svh - var(--header-h) - 106px) * 2048 / 1143);
+  }
+}
+
+/* ── landscape phones, and any wide screen as short (a netbook's 1024 × 600): a painting sized by the width alone would
+   be taller than the screen, and the lift would be out of sight while you lift. So the painting is held to the
+   screen's height (under the header, and the ruler over it where there is one) and the bench stands beside it, as on
+   a light table: the painting, the lift and the cut are in view together. The record follows underneath, in two
+   columns ── */
+@media (orientation: landscape) and (max-height: 500px), (min-width: 1000px) and (max-height: 620px) {
   .behind {
     --behind-top: 26px; /* the ruler over the painting */
+  }
+  .behind__work,
+  .behind__bench {
+    max-width: none;
   }
   .behind__lab {
     grid-template-columns: minmax(0, calc((100vh - var(--header-h) - var(--behind-top) - 12px) * 2048 / 1143)) minmax(184px, 1fr);
@@ -8478,6 +8594,49 @@ html:not(.js) .edition__submit:not(.edition__submit--plain) {
   background: rgb(10 8 6 / 0.4);
 }
 
+/* ── forced colours (a high-contrast theme): the system draws no shadows, and every edge the sheet has is one, so each
+   is drawn again in the theme's own colours, and none of them takes any room (an outline, or a rule whose padding
+   gives back what it takes), so nothing on the sheet moves or wraps: the sheet's edge and its bar's rule, the line
+   the name is written on (heavier and lit while it is written in, heavier while it still wants a name), the stepper's
+   box and the count's two sides, and the marks before the error (filled) and the honest note (open) ── */
+@media (forced-colors: active) {
+  .edition__dialog,
+  .edition__done[popover] {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .edition__sheetbar {
+    padding-bottom: 9px;
+    border-bottom: 1px solid CanvasText;
+  }
+  .edition__input {
+    padding-bottom: 8px;
+    border-bottom: 1px solid CanvasText;
+  }
+  .edition__input[aria-invalid="true"] {
+    padding-bottom: 7px;
+    border-bottom: 2px solid CanvasText;
+  }
+  .edition__input:focus {
+    padding-bottom: 7px;
+    border-bottom: 2px solid Highlight;
+  }
+  .edition__stepper {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .edition__count-in {
+    border-inline: 1px solid CanvasText;
+  }
+  .edition__error:not(:empty)::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .edition__honest::before {
+    border: 1px solid CanvasText;
+  }
+}
+
 /* ── 99-visit.css ── */
 /* Loggia — Visit (99): the footer. A band the colour of the night sky (hours, the way round, credits) runs straight
    into the painting: The Threshold after dark, the wordmark hung behind the arch, the moon waxed to your time inside.
@@ -8500,9 +8659,13 @@ html:not(.js) .edition__submit:not(.edition__submit--plain) {
 .visit__band {
   padding-block: clamp(96px, 11vw, 176px) clamp(64px, 7vw, 112px);
 }
+/* the room-head's grid (01-base: .room-head), with the hours where a room hangs its label. The hours can stand taller
+   than the title and the lede together: the lede's row takes the difference (1fr), so the title keeps the eye line
+   every room holds under its eyebrow, and the lede still ends level with the hours */
 .visit__head {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto auto 1fr;
   column-gap: var(--gutter);
   row-gap: 24px;
   align-items: end;

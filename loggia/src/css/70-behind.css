@@ -15,6 +15,9 @@
   --hatch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M-1 1L1-1M0 6L6 0M5 7L7 5' stroke='%230a2fb4' stroke-width='1.1'/%3E%3C/svg%3E") 0 0 / 6px 6px;
   --ruler: 40px; /* the left ruler hangs in the margin: its width, ticks and figures */
   padding-block: clamp(96px, 11vw, 176px) clamp(104px, 11vw, 168px);
+  /* nothing in the lab ever reaches past the screen's sides: a phone measures its page by what does, and would zoom
+     the whole visit out to keep it in view (clip makes no scroll container: nothing that sticks or pins is touched) */
+  overflow-x: clip;
 }
 .behind__head {
   margin-bottom: clamp(48px, 5vw, 80px);
@@ -75,6 +78,9 @@
 .behind__lab {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
+  /* the bench, the painting, its controls; where the record beside them runs longer (larger type, a short painting),
+     the room it needs is found under the controls, never between the painting and its lift */
+  grid-template-rows: auto auto 1fr;
   column-gap: var(--gutter);
   align-items: start;
 }
@@ -326,6 +332,18 @@
 .behind__switch[aria-checked="false"] + .behind__keys :is(.behind__swatch, .behind__line) {
   opacity: 0.3;
 }
+/* forced colours take a key's colour away, and with it a mark made only of colour: the hairline and the dashes are
+   drawn as a border instead, in the text's colour, a solid line and a dashed one, as the stage draws them */
+@media (forced-colors: active) {
+  .behind__line {
+    height: 0;
+    background: none;
+    border-top: 1.5px solid CanvasText;
+  }
+  .behind__line--dash {
+    border-top-style: dashed;
+  }
+}
 
 /* ── the record: Teodor's numbers for the work on the bench, and the section ── */
 .behind__record {
@@ -382,12 +400,24 @@
   color: var(--muted);
 }
 .behind__name {
+  width: 100%; /* the names' column takes all the room the plane's number and its figures leave */
   font-weight: 400;
   text-align: left;
 }
+.behind__table .behind__name {
+  padding-right: 8px; /* and never runs into the figures */
+}
+/* the plane's name and its tag: on one line where they fit; where they don't (a narrow column, larger type), the tag
+   goes whole to the next line, flush under the name */
+.behind__name-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
 .behind__front {
   display: none;
-  margin-left: 8px;
+  white-space: nowrap;
   font: 600 0.65625rem / 1 var(--f-text); /* 10.5 px */
   font-stretch: 82%;
   letter-spacing: 0.1em;
@@ -648,6 +678,10 @@
 .js:not(.is-calm) .behind__stair {
   transition: transform 1.9s var(--ease-camera);
 }
+/* turned across the phone's breakpoint, the plane is put where it now lies (behind.js): it moves only when pulled */
+.js .behind__twice-stage.is-instant .behind__stair {
+  transition: none;
+}
 .behind__twice-stage.is-out .behind__stair {
   transform: translate(130.83%, -9.578%);
 }
@@ -880,13 +914,31 @@
   }
 }
 
-/* ── landscape phones, and any screen as short: a painting sized by the width alone would be taller than the screen,
-   and the lift would be out of sight while you lift. So the painting is held to the screen's height (under the
-   header, and the ruler over it where there is one) and the bench stands beside it, as on a light table: the
-   painting, the lift and the cut are in view together. The record follows underneath, in two columns ── */
-@media (orientation: landscape) and (max-height: 500px) {
+/* ── a screen a little short for the painting as wide as its columns (a laptop's window, 1366 × 650; a tablet on its
+   side under its toolbars): the painting, its ruler and the lift would not be in view together. The painting narrows,
+   still hung at the left of the measure, until they fit under the header: the ruler (26 px) over it, and under it the
+   lift's row (the bench's 20 px, the 44 px range) and a breath. The bench narrows with it, so the switch keeps to the
+   painting's right edge ── */
+@media (min-width: 700px) {
+  .behind__work,
+  .behind__bench {
+    max-width: calc((100vh - var(--header-h) - 106px) * 2048 / 1143);
+    max-width: calc((100svh - var(--header-h) - 106px) * 2048 / 1143);
+  }
+}
+
+/* ── landscape phones, and any wide screen as short (a netbook's 1024 × 600): a painting sized by the width alone would
+   be taller than the screen, and the lift would be out of sight while you lift. So the painting is held to the
+   screen's height (under the header, and the ruler over it where there is one) and the bench stands beside it, as on
+   a light table: the painting, the lift and the cut are in view together. The record follows underneath, in two
+   columns ── */
+@media (orientation: landscape) and (max-height: 500px), (min-width: 1000px) and (max-height: 620px) {
   .behind {
     --behind-top: 26px; /* the ruler over the painting */
+  }
+  .behind__work,
+  .behind__bench {
+    max-width: none;
   }
   .behind__lab {
     grid-template-columns: minmax(0, calc((100vh - var(--header-h) - var(--behind-top) - 12px) * 2048 / 1143)) minmax(184px, 1fr);
