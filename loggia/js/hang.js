@@ -5,7 +5,8 @@
 //   wide (≥ 1000 px):  pinned for 120vh mid-screen while the scroll turns it (a beat flat, then held turned), the camera
 //                      walking in a little as it turns. Pointing at a stack, or focusing it, draws it out of the rack
 //                      toward you and turns it (even while the dock is still flat); each plane's name and the share of
-//                      it nobody sees from the front (SCENES) rise from its sheet on a hairline. Pressing walks in.
+//                      it nobody sees from the front (SCENES) rise from its sheet on a hairline, into wall the CSS keeps
+//                      clear for them under the head. Escape hangs it back in place. Pressing walks in.
 //   narrower:          a row you swipe along (or step through), already turned; tap a stack to walk in
 //   calm, no JS:       the dock rests turned (CSS); under calm a stack still answers the pointer, without motion
 // All the 3D is CSS, driven by two numbers: --hang-turn on the list, --hang-fan on each stack; each sheet's depth and
@@ -19,6 +20,7 @@ const PIN = "+=120%";
 const TURNING = [0.1, 0.84]; // the part of the pin over which the dock turns: a beat flat before it, held after
 const FACE = 0.06; // below this the dock is face on: the sheets' cut edges are not drawn
 const FAN_RATE = 6.5; // how fast a stack comes out of the rack and goes back (1/s)
+// (the wall kept clear for the names under the head, --hang-names in 25-hang.css, is reckoned from these two)
 const ROW = 22; // px between the lines of names
 const CLEAR = 22; // px from the highest sheet to the lowest name
 const APART = 18; // px at least between two hairlines
@@ -194,9 +196,11 @@ export default function init(root) {
     }
   }
 
-  // ── a stack drawn out of the rack: by the pointer (not a finger: that is a tap, and it goes), or by the keyboard ──
+  // ── a stack drawn out of the rack: by the pointer (not a finger: that is a tap, and it goes), or by the keyboard.
+  // Escape hangs it back where it stands, without moving the pointer or the focus; it stays in the rack until it is
+  // pointed at or focused afresh ──
   function aim(s) {
-    s.to = G.names && (s.hover || s.focus) ? 1 : 0;
+    s.to = G.names && !s.hush && (s.hover || s.focus) ? 1 : 0;
     if (s.fan === s.to) return apply();
     if (calm) {
       s.fan = s.to; // answers at once, without moving
@@ -221,6 +225,7 @@ export default function init(root) {
     s.a.addEventListener("pointerenter", (e) => {
       if (e.pointerType === "touch") return;
       s.hover = true;
+      s.hush = false;
       aim(s);
     });
     s.a.addEventListener("pointerleave", () => {
@@ -229,6 +234,7 @@ export default function init(root) {
     });
     s.a.addEventListener("focus", () => {
       s.focus = s.a.matches(":focus-visible");
+      s.hush = false;
       aim(s);
     });
     s.a.addEventListener("blur", () => {
@@ -236,6 +242,15 @@ export default function init(root) {
       aim(s);
     });
   }
+  // (on the document: a stack the pointer is on need not have the focus)
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    for (const s of stacks) {
+      if (!s.to) continue;
+      s.hush = true;
+      aim(s);
+    }
+  });
 
   // ── the turn: scrubbed by the scroll while the dock is pinned (wide screens, not calm); otherwise it rests turned ──
   // pinned in the middle of the screen below the header (so nothing waits empty above it on the way in); a screen too
@@ -316,7 +331,7 @@ function stackOf(a, i, layer) {
     return { el, line, text, k, at: [0, 0] };
   });
   layer.append(set);
-  return { a, li: a.closest(".hang__item") || a, i, n: sc.layers.length, aspect: w / h, panes, fan: 0, to: 0, shown: -1, hover: false, focus: false, box: { x: 0, y: 0, w: 1, h: 1 }, set, tags };
+  return { a, li: a.closest(".hang__item") || a, i, n: sc.layers.length, aspect: w / h, panes, fan: 0, to: 0, shown: -1, hover: false, focus: false, hush: false, box: { x: 0, y: 0, w: 1, h: 1 }, set, tags };
 }
 
 // ── narrower screens: the row's place (n / 5) and a step either way, for a mouse that can't scroll it sideways ──

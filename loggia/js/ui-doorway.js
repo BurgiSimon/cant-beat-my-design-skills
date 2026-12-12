@@ -2,15 +2,15 @@
 // screen, the previous room's wall carries on over the top of it, with an arch-shaped opening in it that grows from a
 // door in the distance (~12vw) until you have walked through and it is wider than the screen: fully open by the time
 // the room's top reaches the top of the screen (on phones, sooner). data-kind="lights" is a plainer change: the
-// previous room's dark carries on over this one, and the lights come up through it from the floor. Hidden under calm
-// and without scripts (CSS).
+// previous room's dark lies evenly over all of this one that is on the screen, and the lights come up as you walk in.
+// Hidden under calm and without scripts (CSS).
 import { $$, calm, gsap, ScrollTrigger, clamp, smooth } from "./core.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const ARCH = 0.7; // the arch's width : its height to the springing (the brief's 0.07 : 0.10)
 const START = 0.12; // the opening's width at the start, of the screen's width (never under 64 px)
 const PHONE = "(max-width: 999px)";
-const SOFT = 0.36; // the lights' rising edge: how soft, of the band's height (05-chrome.css: ±18%)
+const RISE = 3; // the lights: how quickly they come up (the dark left is (1 - p)^RISE: half up by a fifth of the way in)
 
 export function doorways() {
   if (calm || !gsap || !ScrollTrigger) return;
@@ -84,16 +84,11 @@ function doorway(el) {
     shown = open ? 1 : 0;
     if (open) return;
     if (kind === "lights") {
-      // the lights come up from the floor: the old room's dark carries on over the new room's top, unbroken (no edge
-      // where the walls meet), and a soft line of light rises through it from the bottom of the screen, reaching the
-      // top as the room's top does. --door-l: where that line is, in % of the band (05-chrome.css draws it).
-      // The line rises from the screen's bottom, but never closer to the band's top than half its soft edge, so the
-      // band's top (where it meets the old room) stays the old wall exactly; only in the last tenth of the walk, as the
-      // room's top passes under the header, does it clear the top as well.
-      const seen = (vh - end) * p; // how much of the band is on the screen
-      const keep = SOFT * H * 0.5;
-      const line = keep + (seen - keep) * (1 - smooth(p)) - 2 * keep * smooth(clamp((p - 0.9) / 0.1));
-      el.style.setProperty("--door-l", `${((line / H) * 100).toFixed(2)}%`);
+      // the lights come up: a level, not a line. The old room's dark lies evenly over all of the new room that is on
+      // the screen (the band is a screen tall, so it always covers it), the same dark as the old wall at first, so the
+      // two rooms meet without an edge; as you walk in it lifts, most of the way while the room's head comes into view,
+      // so its words are never read on a muddy grey, and it is gone before the room's top reaches the header.
+      el.style.opacity = Math.pow(1 - p, RISE).toFixed(3);
       return;
     }
     // the visible band of the doorway (doorway coordinates): from its top to the bottom of the screen
@@ -151,6 +146,10 @@ function doorway(el) {
       end: () => (phone.matches ? "top 30%" : "top top"),
       scrub: 0.8,
       invalidateOnRefresh: true,
+      // measured after every pin above it, whenever it was made: a pin made again later (a change of screen makes the
+      // wide screens' pins anew, at the end of ScrollTrigger's list) would otherwise be measured after this, and the
+      // doorway would open a long way above its room. (A priority also has every refresh sort the list by page order.)
+      refreshPriority: -1,
       onRefresh: (self) => {
         measure();
         draw(self.progress);

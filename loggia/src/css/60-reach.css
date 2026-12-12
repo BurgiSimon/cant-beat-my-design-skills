@@ -2,7 +2,9 @@
    a row of controls under it like the switches by a gallery door. The head keeps the site's measure, so the title and
    the wall label hang on the same eye line as in every other room. The painting and its light share one width: the
    full measure, unless the screen is too short to show the painting and its lamps together; then they narrow by whole
-   columns of the grid and hang from its left edge, under the title. */
+   columns of the grid and hang on the middle of the wall, under the head, as a single picture is hung. On a screen
+   too short for the lamps to share it at all (a phone on its side) the painting is fitted alone, whole, and the lamps
+   wait under it. */
 
 .reach {
   /* the row of lamps under the painting (its padding, the legend and the 44 px tabs), kept on screen with it */
@@ -15,11 +17,25 @@
 }
 .reach__hang {
   width: min(100%, var(--reach-fit));
+  margin-inline: auto;
+  /* the lamps and the readout lay themselves out by the width they are given (the painting's), not the screen's */
+  container: reach-hang / inline-size;
 }
 @supports (width: round(down, 100%, 1px)) {
   .reach__hang {
     /* whole columns: n × (column + gutter) − gutter, the widest n that fits */
     width: min(100%, round(down, var(--reach-fit) + var(--gutter), (100% + var(--gutter)) / 12) - var(--gutter));
+  }
+}
+/* too short for the painting and its lamps together (a phone on its side, a squat window): the painting alone, whole,
+   as large as the screen under the header holds it with a breath above and below (no whole columns here: a column
+   would cost him a tenth of his height); the lamps follow under it */
+@media (max-width: 1099px) and (max-height: 500px) {
+  .reach {
+    --reach-fit: calc((100svh - var(--header-h) - 24px) * 1344 / 756);
+  }
+  .reach__hang {
+    width: min(100%, var(--reach-fit));
   }
 }
 
@@ -158,8 +174,8 @@
   grid-template-areas: "note note";
 }
 
-/* ── narrower: the readout under the lamps ── */
-@media (max-width: 1099px) {
+/* ── narrower: the readout under the lamps (wherever the painting, and so the bar, is too narrow for one row) ── */
+@container reach-hang (max-width: 54.999rem) {
   .reach__bar {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "light" "readout" "note" "scale";
@@ -182,8 +198,9 @@
   }
 }
 
-/* ── phones: the painting edge to edge, cropped to him (the scene's focus), the controls under it ── */
-@media (max-width: 699px) {
+/* ── phones held upright: the painting edge to edge, cropped to him (the scene's focus), the controls under it. On its
+   side a phone shows him whole instead, at the painting's own shape (above) ── */
+@media (max-width: 699px) and (orientation: portrait) {
   .reach__hang {
     width: auto;
   }
@@ -199,6 +216,9 @@
     /* the same window the engine's lens shift gives the canvas, so the still and the live painting are one */
     object-position: 35.45% 50%;
   }
+}
+/* ── phones: the lamps and the readout narrowed ── */
+@media (max-width: 699px) {
   .reach__bar {
     padding-top: 16px;
   }

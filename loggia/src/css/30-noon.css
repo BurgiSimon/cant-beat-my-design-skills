@@ -1,8 +1,10 @@
 /* Loggia — Room I — Noon (the valley). A big painting with an instrument under it. The head keeps the site's measure
    (.wrap, .room-head), so the title and the wall label hang where they hang in every room. The painting and its
-   instrument hang together from the measure's left edge: as wide as the measure, unless the screen is too short to
-   show the painting and the Air gauge's track at once; then they narrow by whole columns. On phones the painting goes
-   edge to edge at 4:3, from its left edge (the branch's side), and the instrument comes under it. */
+   instrument hang together: as wide as the measure, unless the screen is too short to show the painting and the Air
+   gauge's track at once; then they narrow and hang on the middle of the wall, under the head, as a single picture is
+   hung. On a phone held upright the painting goes edge to edge at 4:3, from its left edge (the branch's side), and the
+   instrument comes under it; on a screen too short for both (a phone on its side) the gauge stands beside the
+   painting, whole, and the branch's button waits under it. */
 
 .noon {
   /* everything under the painting that must be on screen with it: the gauge's name, the mark, the track and its
@@ -24,14 +26,10 @@
 .noon__head {
   margin-bottom: clamp(40px, 4.6vw, 72px);
 }
+/* (centred when it is narrower than the measure, so both its edges stand the same way off the head's) */
 .noon__hang {
   width: min(100%, var(--noon-fit));
-}
-@supports (width: round(down, 100%, 1px)) {
-  .noon__hang {
-    /* whole columns: n × (column + gutter) − gutter, the widest n that fits */
-    width: min(100%, round(down, var(--noon-fit) + var(--gutter), (100% + var(--gutter)) / 12) - var(--gutter));
-  }
+  margin-inline: auto;
 }
 
 /* ── the painting ── */
@@ -39,6 +37,8 @@
   margin: 0;
 }
 .noon__stage {
+  /* (its width is what the callouts' words have to fit in) */
+  container: noon-stage / inline-size;
   /* the painting's own sky behind it while it loads, a hairline where it meets the wall */
   background: #5f93b5;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent);
@@ -184,15 +184,62 @@
   align-items: flex-start;
   transform: translateY(calc(-100% + 3.5px));
 }
+.noon__callout--up {
+  /* how much taller its upright is drawn, when its word must stand clear of another's (set by the script) */
+  --rise: 0px;
+}
 .noon__callout--up .callout__line {
   width: 1px;
-  height: 30px;
+  height: calc(30px + var(--rise));
   margin-left: -0.5px;
   box-shadow: 1px 0 0 color-mix(in srgb, var(--ink) 38%, transparent);
   transform-origin: 50% 100%;
 }
 .noon__callout--up .noon__tag {
   margin-left: -12px;
+}
+
+/* where words would cross (the script measures them; without it, the narrower paintings are known): a word turned to
+   the other side of its pin, the branch's word cut to its figure, the far ridge's word stood higher on its upright */
+.noon__callouts .noon__callout.is-to-left {
+  flex-direction: row-reverse;
+  transform: translate(-100%, -50%);
+}
+.noon__callouts .noon__callout.is-to-left::before {
+  margin: 0 -3.5px 0 0;
+}
+.noon__callouts .noon__callout.is-to-left .callout__line {
+  transform-origin: 100% 50%;
+}
+.noon__callouts .noon__callout.is-to-right {
+  flex-direction: row;
+  transform: translateY(-50%);
+}
+.noon__callouts .noon__callout.is-to-right::before {
+  margin: 0 0 0 -3.5px;
+}
+.noon__callouts .noon__callout.is-to-right .callout__line {
+  transform-origin: 0 50%;
+}
+.noon__callouts .noon__callout.is-terse .noon__tag-say {
+  display: none;
+}
+/* a painting under about 830 px wide: the branch's word would reach the far ridge's (so it says only its figure),
+   and the river's would sit on the pines' (so it turns to the left of its pin) */
+@container noon-stage (max-width: 830px) {
+  .noon__tag-say {
+    display: none;
+  }
+  .noon__callout--river {
+    flex-direction: row-reverse;
+    transform: translate(-100%, -50%);
+  }
+  .noon__callout--river::before {
+    margin: 0 -3.5px 0 0;
+  }
+  .noon__callout--river .callout__line {
+    transform-origin: 100% 50%;
+  }
 }
 
 /* they arrive once the painting is in view: the pin, then the hairline drawn out of it, then the word */
@@ -266,6 +313,7 @@
 .noon__dial {
   --thumb: 14px;
   --track: 50px; /* the track's centre line, from the top of the dial */
+  container: noon-dial / inline-size;
   position: relative;
   display: block;
   height: 90px;
@@ -330,6 +378,12 @@
 /* "80 km": the figure on its tick, the unit hung after it */
 .noon__numerals li:last-child {
   translate: calc(-1ch) 0;
+}
+/* a short scale (the gauge beside the painting) is figured every 20 */
+@container noon-dial (max-width: 260px) {
+  .noon__numerals li:nth-child(even) {
+    visibility: hidden;
+  }
 }
 /* the mark: its name over the track, a hairline down to it. The name is the button; its hit area runs up into the
    air over it to a full 44 px, never down over the slider's own. */
@@ -449,10 +503,32 @@
   }
 }
 
-/* ── phones: the painting edge to edge at 4:3, from its left edge: the branch, the valley and the river, the far
-   ridge, the pines at its foot. The engine draws a canvas of the painting's own shape and the stage shows its left
-   part; the still shows the same window. The instrument comes under it. ── */
-@media (max-width: 699px) {
+/* ── small paintings (a phone, either way up): smaller words on the slips, and the branch's word only its figure ── */
+@media (max-width: 699px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+  .noon__tag {
+    gap: 6px;
+    padding: 5px 7px 4px;
+  }
+  .noon__tag-say {
+    display: none;
+  }
+  .noon__callout .callout__line {
+    width: 18px;
+  }
+  /* the far ridge's word stands a little higher and nearer its pin, clear of the branch's */
+  .noon__callout--up .callout__line {
+    width: 1px;
+    height: calc(26px + var(--rise));
+  }
+  .noon__callout--up .noon__tag {
+    margin-left: -4px;
+  }
+}
+
+/* ── a phone held upright: the painting edge to edge at 4:3, from its left edge: the branch, the valley and the
+   river, the far ridge, the pines at its foot. The engine draws a canvas of the painting's own shape and the stage
+   shows its left part; the still shows the same window. The instrument comes under it. ── */
+@media (max-width: 699px) and (orientation: portrait) {
   .noon {
     --u0: 0;
     --wu: 0.7441; /* (4 / 3) / (2048 / 1143) */
@@ -478,24 +554,6 @@
     --u: 0.55;
     --v: 0.92;
   }
-  .noon__tag {
-    gap: 6px;
-    padding: 5px 7px 4px;
-  }
-  .noon__tag-say {
-    display: none;
-  }
-  .noon__callout .callout__line {
-    width: 18px;
-  }
-  /* the far ridge's word stands a little higher and nearer its pin, clear of the branch's */
-  .noon__callout--up .callout__line {
-    width: 1px;
-    height: 26px;
-  }
-  .noon__callout--up .noon__tag {
-    margin-left: -4px;
-  }
   /* the river's word goes to the left of its pin here, over the pines' (the two sit close in this crop) */
   .noon__callout--river {
     flex-direction: row-reverse;
@@ -512,5 +570,71 @@
   }
   .noon__fly {
     width: 100%;
+  }
+}
+
+/* ── too short to show the painting and the gauge's track one above the other (a phone on its side, a squat window):
+   the painting whole, as tall as the screen allows under the header, and the gauge standing beside it, so the air
+   can be turned with the whole valley in view; the branch's button and its line wait under the painting ── */
+@media (orientation: landscape) and (max-height: 500px) {
+  .noon {
+    /* the gauge's column: never narrower than its scale can be read at */
+    --noon-side: 196px;
+  }
+  .noon__hang {
+    display: grid;
+    grid-template-columns:
+      min((100vh - var(--header-h) - 28px) * 2048 / 1143, 100% - var(--gutter) - var(--noon-side))
+      minmax(var(--noon-side), 1fr);
+    grid-template-columns:
+      min((100svh - var(--header-h) - 28px) * 2048 / 1143, 100% - var(--gutter) - var(--noon-side))
+      minmax(var(--noon-side), 1fr);
+    column-gap: var(--gutter);
+    align-items: start;
+    width: 100%;
+  }
+  .noon__bench {
+    display: contents;
+  }
+  .noon__work {
+    grid-area: 1 / 1;
+  }
+  .noon__gauge {
+    grid-area: 1 / 2;
+    /* its name on the painting's top edge */
+    margin-top: -2px;
+  }
+  .noon__branch {
+    grid-area: 2 / 1;
+    padding-top: 20px;
+  }
+  .noon__repoussoir {
+    max-width: 34em;
+  }
+  /* the gauge's scale ends at the measure's edge: the readout carries the unit */
+  .noon__unit {
+    display: none;
+  }
+  /* the pines' word at the foot of the river, clear of the river's (which keeps to the right of its pin) */
+  .noon__callout--left {
+    --u: 0.55;
+    --v: 0.92;
+  }
+  .noon__callout--river {
+    flex-direction: row;
+    transform: translateY(-50%);
+  }
+  .noon__callout--river::before {
+    margin: 0 0 0 -3.5px;
+  }
+  .noon__callout--river .callout__line {
+    transform-origin: 0 50%;
+  }
+  /* the smallest of these paintings: the branch's word would reach the far ridge's, which is pinned further along it */
+  @container noon-stage (max-width: 400px) {
+    .noon__callout--up {
+      --u: 0.46;
+      --v: 0.588;
+    }
   }
 }

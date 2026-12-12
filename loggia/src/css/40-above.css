@@ -1,7 +1,8 @@
 /* Loggia — Room II — Above (the astronaut). A viewfinder: the painting framed like a comic panel (its narration boxes
    are lettered into the top-left corner at the stops of the lens), and under it a zoom ring and an instrument's line
-   of figures. On wide screens the viewfinder is one screen tall and pinned while the scroll turns the ring; it hangs
-   from the wrap's left edge, under the room's head, as wide as the wrap when the screen is tall enough. The suit's
+   of figures. On wide screens the viewfinder is one screen tall and pinned while the scroll turns the ring; off the
+   pin it is never taller than the screen either. It is as wide as the wrap when the screen is tall enough, and
+   centred in it when it is not (on a phone on its side the figures stand beside the painting). The suit's
    orange is used for marks only: the ring's index, the underline of "always", the T of tape on his rock (and, under
    calm, the lamp of the caption the lens rests at). */
 
@@ -11,19 +12,31 @@
   --above-gap: max(var(--margin), var(--safe-l) + 12px, var(--safe-r) + 12px);
   --above-content: min(100% - 2 * var(--above-gap), var(--max)); /* the wrap's content width */
   --above-ring: 44px;
+  /* off the pin, what must be in view under the header with the painting: a breath above it, the ring and its line of
+     figures under it, and a breath under those */
+  --above-flow: calc(var(--header-h) + var(--safe-t) + 98px);
   padding-block: clamp(96px, 11vw, 176px) clamp(72px, 8vw, 136px);
 }
 .above__head {
   margin-bottom: clamp(40px, 5vw, 80px);
 }
 
-/* ── the viewfinder: hung from the wrap's left edge, on its grid; the painting is shown first, the lens under it ── */
+/* ── the viewfinder: the wrap's width, or centred in it when the screen is too short for that; the painting is shown
+   first, the lens under it ── */
 .above__frame {
   display: flex;
   flex-direction: column;
   width: var(--above-content);
-  margin-left: calc((100% - var(--above-content)) / 2);
+  margin-inline: auto;
   container-type: inline-size;
+}
+/* off the pin (narrower screens, calm, no scripts) the painting is held to the screen's height too, so that it, the
+   ring and the figures can be seen together (phones keep the painting edge to edge: it is never too tall there) */
+@media (min-width: 700px) {
+  .above__frame {
+    width: min(var(--above-content), (100vh - var(--above-flow)) * 2048 / 1143);
+    width: min(var(--above-content), (100svh - var(--above-flow)) * 2048 / 1143);
+  }
 }
 .above__work {
   order: -1;
@@ -264,7 +277,7 @@
 /* ── wide screens: the viewfinder is one screen, pinned while the scroll turns the lens (js). The painting is as wide
    as the wrap when the screen is tall enough; on a short screen it keeps its height to the screen and gives up a
    strip of sky at the top rather than width (to 1.9 : 1 at most: wider would take the planet's crown), then it
-   narrows, still hung from the wrap's left edge ── */
+   narrows, centred under the header, so that alone on the screen it hangs square in it ── */
 @media (min-width: 1000px) and (min-height: 600px) {
   .js:not(.is-calm) .above__pin {
     display: flex;
@@ -377,5 +390,79 @@
   .above__readout {
     font-size: 11px;
     gap: 2px 6px;
+  }
+}
+
+/* ── a phone on its side, and any screen as short: held to the width, the painting would be taller than the screen
+   and the ring out of sight while it turns. So the painting is held to the screen's height under the header, with
+   the ring under it, and the caption and the figures stand beside it, as a narration box stands beside a wide panel:
+   the planet, the ring and the figures are in view together. (Never pinned: the pin wants 600px of height.) ── */
+@media (orientation: landscape) and (max-height: 500px) {
+  .above {
+    --above-side: clamp(184px, 26vw, 280px); /* the column beside the painting */
+    --above-col: clamp(20px, 3vw, 32px);
+    /* the painting's height: the screen under the header, less a breath above it, the ring under it and a breath */
+    --above-fit: calc(100vh - var(--header-h) - var(--safe-t) - 72px);
+    --above-fit: calc(100svh - var(--header-h) - var(--safe-t) - 72px);
+  }
+  .above__frame {
+    display: grid;
+    grid-template-columns: min(var(--above-fit) * 2048 / 1143, 100% - var(--above-col) - var(--above-side)) var(--above-side);
+    column-gap: var(--above-col);
+    justify-content: center;
+    width: var(--above-content);
+    margin-inline: auto;
+  }
+  /* the ring under the painting, its figures and the hint in the column beside, level with the ring's foot */
+  .above__lens {
+    display: contents;
+  }
+  .above__work {
+    grid-area: 1 / 1;
+  }
+  .above__ring {
+    grid-area: 2 / 1;
+    margin-top: 8px;
+  }
+  .above__bar {
+    grid-area: 1 / 2 / 3;
+    align-self: end;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding-top: 10px;
+  }
+  /* the figures one under another, as an instrument lists them */
+  .above__readout {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .above__readout > .above__sep {
+    display: none;
+  }
+  .above__readout > span:last-child {
+    flex-basis: auto;
+  }
+  .above__hint {
+    text-align: left;
+  }
+  .above__stops {
+    grid-column: 1 / -1;
+    margin-inline: 0;
+  }
+  .above__stage::after {
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  /* the caption is lettered at the head of the column, level with the painting's top edge */
+  .js .above__caption {
+    position: absolute;
+    top: 0;
+    left: calc(100% + var(--above-col));
+    width: max-content;
+    max-width: var(--above-side);
+    min-height: 0;
+    margin: 0;
+    padding: 9px 12px 8px 11px;
+    box-shadow: inset 0 0 0 1px var(--ink);
   }
 }

@@ -27,7 +27,9 @@ export function stagesKit() {
 
 // ── wires: one spring for the whole page, driven by how fast the page is moving ──
 function wires() {
-  let y = scrollY;
+  let at = scrollY; // the scroll, as of the last scroll event: read there, never in the frame, where other loops have
+  // already written their styles and a read would make the browser lay the page out again on the spot
+  let y = at;
   let v = 0; // px/s, damped
   let a = 0; // the swing, rad
   let w = 0; // its angular speed
@@ -37,7 +39,7 @@ function wires() {
   };
   const tick = (t, dt) => {
     if (dt <= 0) return;
-    const ny = scrollY;
+    const ny = at;
     v = damp(v, (ny - y) / dt, 7, dt);
     y = ny;
     // the planes lag behind the page and swing back past their rest: a spring that rings two or three times
@@ -55,13 +57,14 @@ function wires() {
   addEventListener(
     "scroll",
     () => {
+      at = scrollY;
       if (!stop) stop = loop(tick);
     },
     { passive: true },
   );
   // a jump (a deep link landing, a key to a room) is not speed
   on("scroll:jump", () => {
-    y = scrollY;
+    y = at = scrollY;
     v = 0;
   });
 }

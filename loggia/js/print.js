@@ -59,6 +59,7 @@ export default function init(root) {
   };
   if (!el.sheet || !el.stage) return;
   washi(el);
+  hush(root, el);
   if (calm) return proofs(root, el);
   press(root, el);
 }
@@ -92,6 +93,13 @@ function washi(el) {
     clearTimeout(timer);
     timer = setTimeout(paint, last ? 180 : 0);
   }).observe(el.sheet);
+}
+
+// ── the status speaks only while the room is in view: what it comes to say before then (the blocks inked a screen
+// away, the proofs under calm) is there to be read once the visitor is here, not announced from rooms away ──
+function hush(root, el) {
+  el.status.setAttribute("aria-live", "off");
+  onScreen(root, (on) => el.status.setAttribute("aria-live", on ? "polite" : "off"), "0px");
 }
 
 // the planes, once the room is near (shared with every other Diorama on the page: decoded once)
@@ -180,7 +188,6 @@ function press(root, el) {
     ? "Press and rub the sheet to print the block on the bench, or pull it in one go."
     : "Rub the sheet with a finger to print the block on the bench, or pull it in one go.";
   el.how.textContent = HOW;
-  say(el, "Inking the blocks.");
   setPull(el, "Pull this block", true);
   states(el, -1);
 
@@ -232,7 +239,9 @@ function press(root, el) {
   // ── loading: the planes and the cover masks, then the press makes ready in idle moments ──
   let loading = null;
   function warm() {
-    if (!loading)
+    if (!loading) {
+      // the room is near: the blocks are inked now (until then the status keeps the room's own sentence)
+      say(el, "Inking the blocks.");
       loading = Promise.all([planes(tier), covers()])
         .then(([imgs, masks]) => {
           pr = new Press(imgs, el.ink, { W, H, masks });
@@ -254,6 +263,7 @@ function press(root, el) {
           }
           say(el, "The blocks could not be inked here: the sheet shows the finished print.");
         });
+    }
     makeLive();
   }
   glLife(root, warm, dropLive); // core: three live paintings at most

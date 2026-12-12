@@ -2,9 +2,10 @@
 // finder does. Over a painting the reticle opens to frame the plane under it and a small tag names it ("Plane 3 ·
 // Hillside", from d.pick and SCENES); over anything that can be pressed it closes round a 32 px square;
 // [data-cursor="Word"] says what a press does; [data-cursor="door"] turns it into the arch's opening.
-// Fine pointers only and never under calm (ui.js decides). The loop sleeps when the reticle has caught up and there is
-// nothing more to say (off the paintings, or resting on one long enough for its hint to be given); the only layout it
-// reads is the canvases' rects, at the pick rate (15/s).
+// Fine pointers only and never under calm (ui.js decides), nor in forced colours, where the system's own pointer, in
+// the visitor's own colours, is the one to keep. The loop sleeps when the reticle has caught up and there is nothing
+// more to say (off the paintings, or resting on one long enough for its hint to be given); what it reads of the page
+// (what is under the pointer, the canvases' rects) it reads at the pick rate (15/s).
 import { $, html, loop, damp, pointer, stages, on } from "./core.js";
 import { SCENES } from "./scenes.js";
 
@@ -24,7 +25,11 @@ export function cursor() {
   const ret = $(".cursor__reticle", el);
   const tag = $(".cursor__tag", el);
   const text = $(".cursor__text", el);
-  html.classList.add("has-cursor");
+  // (forced colours can be turned on and off while the page is open: the system's pointer comes back at once)
+  const forced = matchMedia("(forced-colors: active)");
+  const own = () => html.classList.toggle("has-cursor", !forced.matches);
+  own();
+  forced.addEventListener?.("change", own);
 
   const st = {
     x: pointer.x,
@@ -99,6 +104,10 @@ export function cursor() {
   };
   const hint = () => (st.stage?.hold && !parted && st.still > HINT_AFTER ? "Hold to part" : "");
 
+  // what is under the pointer now, looked at again: the page can move under a resting pointer (a scroll, a glide to a
+  // room), and a dialog can open over it
+  const relook = () => st.seen && resolve(document.elementFromPoint(st.x, st.y));
+
   // the painting under the pointer: one of the registered stages, and the pointer on the painting itself (the canvas,
   // or something of its stage's own that lets a press through to it). A title or a lede hung over a painting takes the
   // press, so it is not the painting: nothing is named there, and nothing offers to part. Nor is a painting the
@@ -118,6 +127,16 @@ export function cursor() {
   };
 
   const name = () => {
+    // a name is only as good as the last look: what was under the pointer when it last moved may since have been
+    // covered (the Plan opened over the painting) or carried off (a room scrolled up under a resting pointer). Ask the
+    // page again at every pick; a control or a word that has come under the pointer takes the reticle from the plane.
+    if (st.seen) {
+      const under = document.elementFromPoint(st.x, st.y);
+      if (under !== st.target) {
+        resolve(under);
+        if (st.mode !== "idle" && st.mode !== "plane") return;
+      }
+    }
     const s = stageAt();
     st.stage = s;
     let label = "";
@@ -127,7 +146,8 @@ export function cursor() {
         hit = s.d.pick(st.x, st.y);
       } catch {}
       const L = hit && SCENES[hit.scene]?.layers[hit.z];
-      if (L) label = `Plane ${hit.z} · ${L.label}`;
+      if (hit?.label) label = hit.label;
+      else if (L) label = `Plane ${hit.z} · ${L.label}`;
     }
     st.plane = label;
     if (st.mode === "idle" || st.mode === "plane") {
@@ -146,7 +166,8 @@ export function cursor() {
     ret.style.translate = tag.style.translate = `${st.rx.toFixed(2)}px ${st.ry.toFixed(2)}px`;
     st.still = (performance.now() - pointer.t) / 1000; // the clock, not the frames: a slow frame is still time
     const onPaint = st.mode === "idle" || st.mode === "plane";
-    if (onPaint && stages.size && t >= st.next) {
+    // (with no painting hung at all a pick still runs: it is what takes the last plane's name away)
+    if (onPaint && t >= st.next) {
       st.next = t + PICK;
       name();
     }
@@ -204,16 +225,20 @@ export function cursor() {
       looking = true;
       setTimeout(() => {
         looking = false;
-        resolve(document.elementFromPoint(st.x, st.y));
+        relook();
       }, 90);
     },
     { passive: true },
   );
-  // a [data-cursor] word that changes under a resting pointer ("Rub" → "Rubbed") is read again at once
-  new MutationObserver(() => {
-    if (st.seen && st.target?.isConnected) resolve(st.target);
-    else if (st.seen) resolve(document.elementFromPoint(st.x, st.y));
-  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-cursor", "disabled"] });
+  // a [data-cursor] word that changes under a resting pointer ("Rub" → "Rubbed") is read again at once; a dialog that
+  // opens or closes over it (the Plan, by its key) changes what is under it altogether
+  new MutationObserver((records) => {
+    if (!st.seen) return;
+    if (records.some((r) => r.attributeName === "open") || !st.target?.isConnected) relook();
+    else resolve(st.target);
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-cursor", "disabled", "open"] });
+  // ...and once a dialog's sheet has come all the way down (the Plan unrolls like a blind), what is under it is its own
+  document.addEventListener("animationend", (e) => e.target instanceof HTMLDialogElement && relook(), true);
 
   // a painting hung (or taken down) under a resting pointer: look again
   on("stages", () => {

@@ -6,10 +6,12 @@
 // dotless and the moon is its tittle (the CSS hangs the painting so they meet at rest; the sky is as far off as the
 // moon, so it holds still while the pointer moves the camera, and the title with it). The door in the arch is a portal
 // to the rooms of the show, one after another; "Climb the stairs" chases a light up the treads; the pointer (or a
-// phone's tilt) moves the camera. Scrolling (pinned, ≥ 1000 px) walks up to the door: the words go, the camera pushes
-// in, the lights come on inside, the arch and the hill come on toward you and the door turns to face you, then the lit
-// opening grows on over everything (the iris) until the screen is the room beyond. Under calm: one frame, everything
-// in place.
+// phone's tilt) moves the camera. Scrolling (pinned, ≥ 1000 px) walks up to the door and through it: the words go, the
+// camera pushes in, the arch and the hill come on toward you and the door turns to face you; the lights come on inside
+// and fill the doorway; the stone comes on past the edges of the screen, softening as it comes up to the eye (the eye
+// is on the room beyond), the hill and the stair go under your feet, until the screen is the lit room. The
+// Introduction has been hanging behind that light all along (the pin overlaps it): the entrance lifts off it, and its
+// title is already on the wall. Under calm: one frame, everything in place.
 import {
   $,
   $$,
@@ -32,7 +34,10 @@ import {
   on,
   addStage,
   stopScroll,
-  resumeScroll, glLife } from "./core.js";
+  resumeScroll,
+  scrollTo,
+  glLife,
+} from "./core.js";
 import { Diorama, supported } from "./diorama.js";
 import { SCENES } from "./scenes.js";
 import { HOOK, ROOMS, cropFor, uniforms } from "./entrance-shader.js";
@@ -49,6 +54,7 @@ const ATTIC = 0.176; // the top of the arch (frame v): the sign hangs over it
 const PIVOT = DOOR.bottom - 0.6 * (DOOR.bottom - DOOR_BOX[1]); // the door at eye height: what the walk heads for (frame v)
 const Z_ARCH = ARCH.layers[1].z; // the arch's depth (world units; the camera rests at z = 5); the hill's crest is as deep
 const Z_SKY = ARCH.layers[0].z;
+const GROUND = 0.388; // just under where the hill meets the arch's feet (frame v): the walk may lift it over them
 const FOCUS_Z = ARCH.focusZ;
 const LOOK_AMP = 0.12; // the engine's camera slide at look ±1 (world units; vertically 0.6 of it)
 // the title in the sky (the CSS's wide layout), and the walk through the door (pinned)
@@ -57,13 +63,19 @@ const PIN = "(min-width: 1000px) and (min-aspect-ratio: 1/1)";
 const CYCLE = 6; // s a room stays in the door
 const FADE = 0.6; // s the next room takes to come through
 const RISE = 0.72; // how far below its place the hill waits under the curtain (frame heights)
-// the walk (scroll progress of the pin): from WALK[0] the arch comes on, by WALK[1] the screen is the room beyond
-const WALK = [0.4, 0.97];
+// the walk (scroll progress of the pin): from WALK[0] the arch comes on, by WALK[1] the screen is the room beyond; then
+// (OUT) the entrance lifts off the Introduction, which the pin has hung behind it
+const WALK = [0.36, 0.9];
+const OUT = [0.9, 1];
+const LIT = [0.3, 0.78]; // of the walk: the lights come on inside, from the middle of the doorway out
 const EYE = 0.55; // the height the door turns to face you at (of the screen)
-// how near the arch comes: as near as the door wants up to K0 (times its size, once pushed), then more slowly, never
-// past KC: the stone is a bitmap, and the opening grows on without it (the iris, a vector)
-const K0 = 1.5;
-const KC = 2.2;
+// how much wider and taller than the screen the opening ends: past the stone's soft inner edge
+const MARGIN = 1.14;
+// how soft the near planes go as they come up to the eye (texels of their own, at the most), by the arch's size
+const NEAR = [2, 9, 3.2];
+// with only the still, the lit opening is drawn a shade larger than its painted doorway, which is drawn in perspective
+// (its far side shows past a true arch as the still grows)
+const LIP = 1.05;
 
 const seg = (p, a, b) => clamp((p - a) / (b - a));
 const inOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -89,6 +101,7 @@ class Entrance {
     this.root = root;
     this.hero = $(".entrance__hero", root);
     this.stage = $(".entrance__stage", root);
+    this.frameEl = $(".entrance__frame", root); // the painting's own box (the canvas runs on past it, up and down)
     this.canvas = $(".entrance__canvas", root);
     this.still = $(".entrance__still", root);
     this.title = $(".entrance__title", root);
@@ -128,7 +141,8 @@ class Entrance {
     this.applied = { x: 0, y: 0 };
     this.frozen = { x: 0, y: 0 }; // where the title hangs while the planes are parted
     this.rising = false;
-    this.covered = false; // the iris fills the screen: nothing of the painting shows
+    this.covered = false; // the lit room fills the screen: nothing of the painting shows
+    this.wideMq = matchMedia(WIDE); // the title in the sky: the canvas runs on above the painting, its sky fades there
     this.capHalf = 80;
     this.capH = 34;
     this.headerH = 64;
@@ -173,9 +187,13 @@ class Entrance {
         this.canvas = c;
         this.spent = false;
       }
-      const d = new Diorama(this.canvas, { base: "assets/scenes/", dpr: 1.5, overscan: 1, fit: "cover", hook: HOOK, uniforms: this.U });
+      // the canvas is the painting's box, on wide screens run on above it (and as far below, to keep the painting in the
+      // middle of it) up to the top of the screen: so "contain" hangs the painting exactly in its box, and the stone,
+      // walked up to, can come on past the painting's top edge. Clear round the painting: the wall shows there
+      const d = new Diorama(this.canvas, { base: "assets/scenes/", dpr: 1.5, overscan: 1, fit: "contain", transparent: true, hook: HOOK, uniforms: this.U });
       this.d = d;
       this.posed = [0, 1, 2, 3].map(() => [0, 0, 0]);
+      this.detail0 = null;
       this.canvas.addEventListener("webglcontextlost", () => this.unlive());
       this.stageOn(seg(this.p, WALK[0], WALK[1]) <= 0);
       this.ready = d
@@ -434,6 +452,12 @@ class Entrance {
     this.door.addEventListener("focus", peek(true));
     this.door.addEventListener("blur", peek(false));
 
+    // the words and the links stay where a keyboard or a screen reader can find them after the walk has taken them off
+    // the wall: reached that way, the visitor is walked back to the first screen to see them
+    this.root.addEventListener("focusin", (e) => {
+      if (this.p > 0.02 && e.target.matches?.(":focus-visible")) scrollTo(0);
+    });
+
     const b = this.climbBtn;
     b.addEventListener("pointerenter", (e) => e.pointerType !== "touch" && this.setClimb(true));
     b.addEventListener("pointerleave", (e) => e.pointerType !== "touch" && this.setClimb(false));
@@ -496,16 +520,20 @@ class Entrance {
     this.peek = damp(this.peek, this.peekOn ? 1 : 0, 7, dt);
   }
 
-  // ── the scroll: pinned 150vh on wide screens, scrubbed ──
+  // ── the scroll: pinned 150vh on wide screens, scrubbed. The pin overlaps the Introduction by a screen (is-pinned: a
+  // negative margin, which the pin's spacer takes over), so by the end of the pin it hangs behind the entrance exactly
+  // where it begins: the lit room the door opens onto is the Introduction's own wall, with its title on it ──
   pin() {
     if (!gsap || !ScrollTrigger) return;
     gsap.matchMedia().add(PIN, () => {
+      this.root.classList.add("is-pinned");
       gsap.to(this, {
         p: 1,
         ease: "none",
         scrollTrigger: { trigger: this.root, start: "top top", end: "+=150%", pin: true, scrub: 0.8, invalidateOnRefresh: true },
       });
       return () => {
+        this.root.classList.remove("is-pinned");
         this.p = 0;
         if (calm) this.draw();
       };
@@ -557,12 +585,19 @@ class Entrance {
     return 0.35 * inOut(seg(this.p, 0.06, 0.75));
   }
 
+  // how far the lights have come on inside the door (0..1)
+  lit(p) {
+    return smooth(seg(seg(p, WALK[0], WALK[1]), LIT[0], LIT[1]));
+  }
+
   /**
-   * The walk through the door at scroll progress p. e: how far on (0..1); k: how near the arch and the hill have come
-   * (times their size once the camera has pushed in); g: how far the lit opening has grown past its stone (the iris);
-   * f: how far the door has turned to face you (its pivot drifting to the middle of the screen, at the eye's height).
-   * Together the door grows as a door does when you walk up to it at an even pace (as 1 / distance), until it is wider
-   * and taller than the screen. `c` is the canvas's rect and `kA` the arch's magnification by the push.
+   * The walk through the door at scroll progress p. e: how far on (0..1); k: how near the arch, the stair and the hill
+   * have come (times their size once the camera has pushed in); g: how far the still and the lit opening drawn in its
+   * door (the iris) have grown, only where there is no live painting; f: how far the door has turned to face you (its
+   * pivot drifting to the middle of the screen, at the eye's height). Together the door grows as a door does when you
+   * walk up to it at an even pace (as 1 / distance), until its opening is wider and taller than the screen. With the
+   * painting live the stone itself comes all the way, past the screen's edges (k); with only the still, the still does,
+   * its doorway lit (g). `c` is the painting's rect and `kA` the arch's magnification by the push.
    */
   walk(p, c = this.crect, kA = 1, live = !!this.d) {
     const e = seg(p, WALK[0], WALK[1]);
@@ -573,24 +608,34 @@ class Entrance {
     const h0 = DOOR.r * c.height * kA; // the opening's half width on the screen, before the walk
     const up = (PIVOT - DOOR.spring) * c.height * kA; // from its pivot up to where its arch springs
     const down = (DOOR.bottom - PIVOT) * c.height * kA; // and down to its threshold
-    // the stone comes on with the door, then slows (a smooth bend: the same speed at K0) and never passes KC
-    const bend = (D) => (!live ? 1 : D <= K0 ? D : K0 + (KC - K0) * (1 - Math.exp(-(D - K0) / (KC - K0))));
     // how far the door must grow: until it is wider than the screen on both sides of where it ends up (doorX: it may
-    // stop short of the middle), and taller than the screen above and below the eye
+    // stop short of the middle), and taller than the screen above and below the eye, with the stone's soft inner edge
+    // past the screen's edges too
     let most = 1;
     for (let i = 0, x = W / 2; i < 3; i++) {
-      most = Math.max(1, x / h0, ey / up, (H - ey) / down) * 1.06;
-      x = live ? this.doorX(W / 2, kA * bend(most), c, W) : W / 2;
+      most = Math.max(1, x / h0, ey / up, (H - ey) / down) * MARGIN;
+      x = live ? this.doorX(W / 2, kA * most, c, W) : W / 2;
     }
     const D = 1 / (1 - Math.pow(e, 1.15) * (1 - 1 / most));
-    const k = bend(D);
-    return { e, k, g: D / k, f: smooth(seg(e, 0, 0.7)), W, H, ey };
+    const f = smooth(seg(e, 0, 0.7));
+    return live ? { e, k: D, g: 1, f, W, H, ey } : { e, k: 1, g: D, f, W, H, ey };
   }
 
   // where the door can stand on the screen (client px) when it would go to x with the arch magnified K times: it is
   // near the painting's right side, so it comes over only as far as the hill still runs off the screen's right edge
   doorX(x, K, c, W) {
     return Math.max(x, W + 2 - (1 - DOOR.cx) * c.width * K);
+  }
+
+  // the ground the arch stands on, as the walk brings it near. The hill is painted deeper at its crest than where it
+  // meets the arch's feet, so it would grow faster than the arch and run on ahead of it, opening a slit of sky under
+  // the stone. Instead the hill and the stair (posed at x, y with the arch, `dist` from the eye, brought k times
+  // nearer) slide so that where they meet the arch they stay met: the arch keeps standing on its hill all the way in
+  ground(x, y, dist, k) {
+    const L = ARCH.layers[3];
+    const zr = L.zTop + ((GROUND - L.box[1]) / L.box[3]) * (L.zBottom - L.zTop); // that row of the hill at rest
+    const r = (((5 - Z_ARCH) * k) / dist) * (Math.max(0.06, dist / k - (zr - Z_ARCH)) / (5 - zr)); // arch : hill
+    return [(DOOR.cx - 0.5 + x) * r - (DOOR.cx - 0.5), 0.5 - GROUND - (0.5 - GROUND - y) * r];
   }
 
   // the camera's slide with the look, taken back off the sky (pose units of plane 0), so that the sky stays put as the
@@ -627,7 +672,8 @@ class Entrance {
     const py = (PIVOT - 0.5) * (1 / kA - 1);
     // then the walk: the arch, the stair and the hill come on toward you together, all three as deep as the arch at
     // the hill's crest, so the arch stays standing on the hill (its feet and the cypress's never show); the door turns
-    // to face you. Past KC the lit opening grows on by itself (place(): the iris)
+    // to face you and comes on until its opening is the screen: the jambs go out past its sides, the crown over its
+    // top, and the hill and the stair, nearer still, go down under your feet
     const w = this.walk(p, this.crect, kA, true);
     let front = [px, py, 0];
     if (w.e > 0) {
@@ -641,15 +687,37 @@ class Entrance {
     }
     const sky = this.skyHold(lv, pv);
     this.pose(0, px + sky[0], py + sky[1], 0);
-    for (let z = 1; z < 4; z++) this.pose(z, front[0], front[1] + this.hand.y, front[2]);
+    const fy = front[1] + this.hand.y;
+    const ground = w.e > 0 ? this.ground(front[0], fy, dist, w.k) : [front[0], fy];
+    this.pose(1, front[0], fy, front[2]);
+    for (let z = 2; z < 4; z++) this.pose(z, ground[0], ground[1], front[2]);
     U.uMoonHide = this.hand.hide;
     U.uPortal = this.portal;
     U.uPeek = this.peek;
-    U.uLit = seg(p, 0.28, 0.45);
+    U.uLit = this.lit(p);
+    // the eye is on the room beyond: what comes up close to it softens
+    U.uNear = w.e > 0 ? NEAR[2] * smooth(seg(kA * w.k, NEAR[0], NEAR[1])) : 0;
+    this.thin(w.e > 0 ? smooth(seg(kA * w.k, 2.5, 8)) : 0);
+    U.uSkyFade = this.wideMq.matches ? 0.025 : 0;
     U.uLook = [d.view.look[0], d.view.look[1]];
     const cl = this.climb;
     U.uClimb = calm ? (cl.on ? [0.55, 1, 0] : [-1, 0, 0]) : [cl.pos, cl.amp, 1 - cl.amp];
     U.uLate = html.classList.contains("is-late") ? 1 : 0;
+  }
+
+  // up at the door the painting's life quietens (q 0..1), and the petals blowing over the hill thin out to the few that
+  // come through the door with you (the engine draws fewer of them with less life). Whatever the engine itself has
+  // settled on for a slow device is kept, and given back when the visitor steps back out
+  thin(q) {
+    const d = this.d;
+    if (q > 0) {
+      if (this.detail0 == null) this.detail0 = d.detail;
+      else if (Math.abs(d.detail - this.detailSet) > 1e-6) this.detail0 = Math.min(this.detail0, d.detail);
+      d.detail = this.detailSet = this.detail0 + (Math.min(this.detail0, 0.36) - this.detail0) * q;
+    } else if (this.detail0 != null) {
+      d.detail = Math.abs(d.detail - this.detailSet) > 1e-6 ? Math.min(this.detail0, d.detail) : this.detail0;
+      this.detail0 = null;
+    }
   }
 
   // this section's part of a plane's pose, as a change to what it set last: whatever the shell adds (the planes knocked
@@ -671,7 +739,7 @@ class Entrance {
       const r = this.probe.getBoundingClientRect();
       return { x: r.left, y: r.top, d: 0.077 * parseFloat(getComputedStyle(this.title).fontSize) };
     }
-    const c = this.canvas.getBoundingClientRect();
+    const c = this.frameEl.getBoundingClientRect();
     const m = (this.live && this.d?.cam && this.d.project(0, MU, MV)) || { x: c.left + MU * c.width, y: c.top + MV * c.height };
     return { x: m.x, y: m.y, d: MOON_D * c.height };
   }
@@ -683,16 +751,16 @@ class Entrance {
     this.capH = this.through.offsetHeight;
     this.headerH = parseFloat(getComputedStyle(html).getPropertyValue("--header-h")) || 64;
     if (this.rising) return;
-    const c = this.canvas.getBoundingClientRect();
+    const c = this.frameEl.getBoundingClientRect();
     const pr = this.probe.getBoundingClientRect();
     if (!c.width) return;
     this.rest = { x: pr.left - this.applied.x - c.left, y: pr.top - this.applied.y - c.top };
     if (calm) this.place();
   }
 
-  // reads first (the canvas, the projections), then writes
+  // reads first (the painting's box, the projections), then writes
   place() {
-    const c = this.canvas.getBoundingClientRect();
+    const c = this.frameEl.getBoundingClientRect();
     if (!c.width) return;
     this.crect = c;
     const d = this.live && this.d?.cam ? this.d : null;
@@ -754,32 +822,66 @@ class Entrance {
     this.flag("is-cramped", at.y - 18 - this.capH < this.headerH + 24);
     this.write(this.root, "--leave", leave.toFixed(3));
 
-    // the iris: the lit opening growing on past its stone. With the painting live it starts on the opening, which is
-    // already lit, so the hand-over cannot be seen; with only the still, it is the whole walk, and comes on as the
-    // lights do
-    const lit = seg(p, 0.28, 0.45);
-    const shown = d ? w.e > 0 && w.g > 1.0005 : lit > 0;
+    // the lit room. With the painting live, the stone itself comes past the screen's edges and the door's opening is
+    // lit in the painting (the hook): this layer of gesso only stands in for the painting once the opening is the whole
+    // screen, so it need not be drawn. With only the still, it is the still's doorway, lit as the lights come on, as
+    // the still comes on with it (walkStill), until it is the screen
+    const lit = this.lit(p);
+    const shown = d ? w.e >= 1 : lit > 0;
+    const to = !d && w.e > 0 ? this.stillTo(c, w) : null;
     this.flag("is-iris", shown);
     let through = w.e >= 1;
     if (shown) {
-      const I = this.irisAt(d0, d1, s, w, !d);
+      const I = this.irisAt(d0, d1, s, w, to);
       this.write(this.iris, "clipPath", I.path);
       this.write(this.iris, "opacity", d ? "" : lit.toFixed(3));
       through ||= I.left <= 0 && I.right >= W && I.spring <= 0;
     }
+    this.walkStill(c, w, to);
     this.covered = !!d && w.e >= 1;
     this.setThrough(through);
+    // through the door the entrance lifts off the Introduction hung behind it (and lets the pointer through to it)
+    const out = through ? seg(p, OUT[0], OUT[1]) : 0;
+    this.write(this.root, "opacity", out > 0 ? (1 - out).toFixed(3) : "");
+    this.flag("is-out", through);
     // the painting is not the shell's to name or part once the walk through its door has begun
     this.stageOn(w.e <= 0);
   }
 
+  // with only the still, where its door's pivot goes as the door comes on and turns to face you (client px): toward
+  // the middle of the screen at the eye's height, as far as the still's right edge stays off the screen
+  stillTo(c, w) {
+    const x = c.left + DOOR.cx * c.width;
+    const y = c.top + PIVOT * c.height;
+    return { x: this.doorX(x + (w.W / 2 - x) * w.f, w.g, c, w.W), y: y + (w.ey - y) * w.f };
+  }
+
+  // and the still comes on with the opening: drawn larger about the door's pivot as the iris grows and turns as it
+  // does (`to`: where the pivot goes), so the iris is its doorway, lit, and the hill and the cypress go out past the
+  // screen's edges
+  walkStill(c, w, to) {
+    const el = this.still;
+    if (!el) return;
+    if (!to) {
+      this.write(el, "transform", "");
+      this.write(el, "transformOrigin", "");
+      return;
+    }
+    const ox = DOOR.cx * c.width;
+    const oy = PIVOT * c.height;
+    const tx = to.x - c.left - ox;
+    const ty = to.y - c.top - oy;
+    this.write(el, "transformOrigin", `${ox.toFixed(1)}px ${oy.toFixed(1)}px`);
+    this.write(el, "transform", `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${w.g.toFixed(4)})`);
+  }
+
   /**
    * The iris: the door's own shape (a rectangle with a half-disc on top), the projected opening grown by w.g about its
-   * pivot, until it is wider and taller than the screen. With only the still (`turn`), the door does not come on and
-   * turn to face you by itself: the iris does that too. Returns the clip path and where the shape's sides and its
+   * pivot, until it is wider and taller than the screen. With only the still, it is the still's doorway as the still
+   * comes on (`to`: where its pivot goes, stillTo). Returns the clip path and where the shape's sides and its
    * springing line are on the screen.
    */
-  irisAt(d0, d1, s, w, turn) {
+  irisAt(d0, d1, s, w, to) {
     if (w.e >= 1) return { path: "none", left: -Infinity, right: Infinity, spring: -Infinity };
     const L = d0.x - s.left;
     const T = d0.y - s.top;
@@ -789,10 +891,11 @@ class Entrance {
     let py = B - 0.6 * (B - T);
     const up = py - T; // from the pivot to the top of the opening, and down to its threshold
     const down = B - py;
-    const g = w.g;
-    if (turn && w.e > 0) {
-      cx += (w.W / 2 - s.left - cx) * w.f;
-      py += (w.ey - s.top - py) * w.f;
+    let g = w.g;
+    if (to) {
+      cx = to.x - s.left;
+      py = to.y - s.top;
+      g *= LIP;
     }
     const hw = (g * (R - L)) / 2;
     const top = py - g * up;

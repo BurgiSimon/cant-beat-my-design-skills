@@ -16,8 +16,13 @@ html {
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 8px);
   background: var(--klein); /* the first paint is the entrance's blue, before a byte of the painting is in */
-  scrollbar-color: color-mix(in srgb, var(--ink-black) 45%, transparent) var(--gesso);
+  /* the scrollbar is the room's own: a thumb of its ink, thinned, on its wall (html carries the room you are in, so a
+     dark room has a dark track). Without scripts nothing follows the rooms: a neutral one, ink on gesso */
+  scrollbar-color: color-mix(in srgb, var(--ink) 45%, transparent) var(--wall);
   scrollbar-width: thin;
+}
+html.no-js {
+  scrollbar-color: color-mix(in srgb, var(--ink-black) 45%, transparent) var(--gesso);
 }
 html.lenis,
 html.lenis body {
@@ -294,7 +299,7 @@ p {
   padding: 16px 18px 15px;
   background: color-mix(in srgb, var(--ink) 4%, var(--wall));
   box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
-  font-size: 13.5px;
+  font-size: 0.84375rem; /* 13.5 px */
   line-height: 1.4;
   color: var(--ink);
 }
@@ -306,7 +311,7 @@ p {
   font-family: var(--f-display);
   font-style: italic;
   font-weight: 400;
-  font-size: 24px;
+  font-size: 1.5rem; /* 24 px */
   line-height: 1.05;
   letter-spacing: -0.005em;
   margin-block: 2px 4px;
@@ -488,7 +493,7 @@ p {
   min-width: 1.8em;
   padding: 3px 6px 2px;
   box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 -2px 0 var(--line);
-  font: 500 11px/1.3 var(--f-mono);
+  font: 500 0.6875rem/1.3 var(--f-mono); /* 11 px */
   text-align: center;
 }
 
@@ -788,6 +793,108 @@ input[type="range"].range__input {
 }
 .js:not(.is-calm) [data-draw] path.is-drawn {
   stroke-dashoffset: 0;
+}
+
+/* ── forced colours (Windows High Contrast and its kind): the visitor's own colours replace the rooms', and the
+   shadows and painted backgrounds this furniture is drawn with are dropped. Lines survive (borders, outlines), so
+   every edge that matters is redrawn as one; whatever carries a state (a switch's knob, a range's thumb and fill, the
+   lamp and rule of a selected tab) is painted in the system's own colours, the lit part in Highlight. The other
+   components keep their own blocks: the header, the Plan and its keypad (10-header.css), the toast (05-chrome.css). ── */
+@media (forced-colors: active) {
+  /* edges: a button's, a keycap's, a wall label's (outlines where a border would move the text) */
+  .btn {
+    border: 1px solid ButtonText;
+  }
+  .btn[disabled],
+  .btn[aria-disabled="true"] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+  .kbd,
+  .label {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  /* a quiet text button's hairline is painted: here it is an underline */
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .rule {
+    border-top: 1px solid GrayText;
+  }
+  /* the red dot: a dot still, in the text's colour */
+  [data-dot] {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  /* a switch: the track's edge, the knob in the text's colour; on, the track lights and the knob crosses */
+  .switch__track {
+    border: 1px solid CanvasText;
+  }
+  .switch__track::after {
+    top: 2px;
+    left: 2px;
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .switch[aria-checked="true"] .switch__track {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .switch[aria-checked="true"] .switch__track::after {
+    background: HighlightText;
+  }
+  /* a range: a track two lines thick, lit up to the thumb; the thumb square on it, ringed in the page's colour */
+  .range input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px;
+    forced-color-adjust: none;
+    background: linear-gradient(Highlight, Highlight) 0 0 / var(--fill) 100% no-repeat, CanvasText;
+  }
+  .range input[type="range"]::-webkit-slider-thumb {
+    margin-top: -6px;
+    forced-color-adjust: none;
+    background: linear-gradient(Highlight, Highlight), Canvas; /* (opaque, whatever the theme's Highlight) */
+    box-shadow: 0 0 0 3px Canvas;
+  }
+  .range input[type="range"]::-moz-range-track {
+    height: 2px;
+    background: CanvasText;
+  }
+  .range input[type="range"]::-moz-range-progress {
+    height: 2px;
+    background: Highlight;
+  }
+  .range input[type="range"]::-moz-range-thumb {
+    background: Highlight;
+  }
+  .range input[type="range"]:disabled::-webkit-slider-runnable-track,
+  .range input[type="range"]:disabled::-webkit-slider-thumb {
+    background: GrayText;
+  }
+  .range input[type="range"]:disabled::-moz-range-thumb {
+    background: GrayText;
+  }
+  /* tabs: every lamp has its edge; the selected one is lit, and its rule drawn under it */
+  .tab::before {
+    border: 1px solid CanvasText;
+  }
+  .tab[aria-selected="true"]::before,
+  .tab[aria-pressed="true"]::before,
+  .tab:has(input:checked)::before {
+    /* (important: a room may tint its own lamp, and its glow, with a stronger selector; here the system's colours win) */
+    forced-color-adjust: none;
+    background: Highlight !important;
+    border-color: Highlight !important;
+    box-shadow: none !important;
+  }
+  .tab::after {
+    height: 2px;
+    forced-color-adjust: none;
+    background: Highlight !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

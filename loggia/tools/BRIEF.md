@@ -58,8 +58,8 @@ only room titles do.
 | 99 | `#visit` | visit | visit | edition agent | Footer (`<footer>`, outside `<main>`): the arch at night | none |
 
 Every section root: `<section class="room NAME" id="ID" data-room="ROOM" data-module="NAME" aria-labelledby="ID-title">`
-(the footer is a `<footer>` with the same attributes). `main.js` tracks which room is across the middle of the screen
-and sets `html[data-room]` and emits `"room"`; since the room tokens are keyed on `[data-room]`, **the header and
+(the footer is a `<footer>` with the same attributes). `main.js` tracks which room's wall is under the header (its top past the header's foot; the entrance
+holds until `html.is-through`) and sets `html[data-room]` and emits `"room"`; since the room tokens are keyed on `[data-room]`, **the header and
 anything else outside the sections recolour to the current room by themselves.**
 
 The rooms **I–IV** open with a doorway (shell-owned, see below): put `<div class="doorway" aria-hidden="true"></div>`
@@ -543,9 +543,9 @@ Owns the **preloader** too (markup at the top of `20-entrance.html`, fixed; CSS 
 ## BEHIND `#behind` (70) — Conservation: behind the planes
 
 - Doorway (`data-kind="lights"`: the lights come up). Eyebrow "Conservation"; h2 "What the front planes *hide.*";
-  wall text: "Teodor Vass cut these planes, and like any good scenery they are painted further than you can see: sky
-  behind the hill, a valley floor under the pines. Lift the front plane and look. The ultramarine is paint nobody was
-  ever meant to see."
+  wall text: "Teodor Vass measured these planes and found them painted, like any good scenery, further than you can
+  see: sky behind the hill, a valley floor under the pines. Lift the front plane and look. The ultramarine is paint
+  nobody was ever meant to see."
 - **Centrepiece:** one Diorama, a white lab wall around it. **Tabs** for the five works (`.tabs`, roving tabindex):
   switching runs `d.change(id)` (strike-and-hang). **Lift the front plane** (a range 0–40°, Fuji ≤ 30°): the front
   plane hinges up about its top edge (`pose(z).hinge = "top"`, `angle`), showing what's behind it. **Show the cut**
@@ -563,7 +563,7 @@ Owns the **preloader** too (markup at the top of `20-entrance.html`, fixed; CSS 
 ## TAKE `#take` (80) — The Print Room: take one home
 
 - Eyebrow "The Print Room"; h2 "Take a room *home.*"; wall text: "Every work in the show is yours to keep, at the size
-  it was painted. We won't enlarge it; we'll only rehang it."
+  it was painted. We won't enlarge it; we'll only re-hang it."
 - **Re-hang for your screen** (2D canvas preview, the planes composited by their boxes): aspect presets as tabs —
   **Your screen** ("2560 × 1600", from `screen.width/height × devicePixelRatio`), **16:9**, **21:9**, **Phone**
   (9:19.5) — each re-composes rather than crops: a curated position per preset for the free planes (the planet, the
@@ -598,8 +598,8 @@ between plane 0 and plane 1 — so the arch and the hill stand in front of the w
 has **waxed 1% for every minute you spent inside** (track time on the page from `performance.now()` at boot; draw
 the lit part in a hook on plane 0 at `SCENES.arch.moon`). Copy: "Always open. Getting here: you're here." Columns: the
 rooms (anchors), Visit (Plan — `data-plan-open`, Take one home, the edition), More sites (`../`), credits: "Paintings:
-unknown painter, from a folder called layered-wallpapers. Curated by Noor Halloran; planes by Teodor Vass (both
-fictional). Type: Cormorant, Instrument Sans, DM Mono (SIL Open Font License). Motion: GSAP, Lenis. Drawn in WebGL2."
+unknown painter, from a folder called layered-wallpapers. Curated by Noor Halloran; planes measured and conserved by
+Teodor Vass (both fictional). Type: Cormorant, Instrument Sans, DM Mono (SIL Open Font License). Motion: GSAP, Lenis. Drawn in WebGL2."
 and "© {{YEAR}} Loggia". `addStage(d, { hold: true })`. Calm: one frame.
 
 ---

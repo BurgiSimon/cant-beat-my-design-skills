@@ -121,7 +121,7 @@
   gap: 18px;
   color: var(--muted);
 }
-@media (min-width: 1280px) {
+@media (min-width: 80em) { /* 1280px at 16px type; later for larger type */
   .behind__works {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: "legend tabs size";
@@ -623,7 +623,7 @@
   --sky: #0430b4;
   position: relative;
   aspect-ratio: 3421 / 1143; /* 1.6706 paintings wide, one high */
-  margin-bottom: 46px; /* the captions */
+  margin-bottom: calc(16px + 2.4 * var(--t-label)); /* the captions: two lines at most (46px at 16px type) */
 }
 .behind__twice-still {
   position: absolute;
@@ -694,11 +694,16 @@
 }
 .behind__tag--stair {
   left: 61.65%;
+  max-width: 38.35%; /* never past the plane's right edge: the size drops to a second line instead */
+  white-space: normal;
   opacity: 0;
   transition: opacity 0.6s var(--ease-ui) 1.4s;
 }
 .behind__twice-stage.is-out .behind__tag--stair {
   opacity: 1;
+}
+.behind__tag-size {
+  white-space: nowrap;
 }
 .behind__tag-no {
   display: inline-grid;
@@ -761,8 +766,9 @@
   }
 }
 
-/* ── the five tabs no longer fit across: they scroll sideways under the legend, out to the screen's edges ── */
-@media (max-width: 899px) {
+/* ── the five tabs no longer fit across: they scroll sideways under the legend, out to the screen's edges. In em, so
+   a visitor's larger default type brings this on earlier (56.1875em is 899px at 16px) ── */
+@media (max-width: 56.1875em) {
   .behind__tabs {
     margin-inline: calc(-1 * max(var(--margin), var(--safe-l) + 12px)) calc(-1 * max(var(--margin), var(--safe-r) + 12px));
     padding-inline: max(var(--margin), var(--safe-l) + 12px) max(var(--margin), var(--safe-r) + 12px);
@@ -855,6 +861,7 @@
   .behind__tag--stair {
     top: calc(100% + 14px);
     left: 19.189%;
+    max-width: 80.811%;
   }
   /* the plane's size on a line of its own, in figures */
   .behind__tag-size {
@@ -870,5 +877,60 @@
   }
   .behind__tag--stair {
     align-items: flex-start;
+  }
+}
+
+/* ── landscape phones, and any screen as short: a painting sized by the width alone would be taller than the screen,
+   and the lift would be out of sight while you lift. So the painting is held to the screen's height (under the
+   header, and the ruler over it where there is one) and the bench stands beside it, as on a light table: the
+   painting, the lift and the cut are in view together. The record follows underneath, in two columns ── */
+@media (orientation: landscape) and (max-height: 500px) {
+  .behind {
+    --behind-top: 26px; /* the ruler over the painting */
+  }
+  .behind__lab {
+    grid-template-columns: minmax(0, calc((100vh - var(--header-h) - var(--behind-top) - 12px) * 2048 / 1143)) minmax(184px, 1fr);
+    grid-template-columns: minmax(0, calc((100svh - var(--header-h) - var(--behind-top) - 12px) * 2048 / 1143)) minmax(184px, 1fr);
+    column-gap: clamp(24px, 3.6vw, 40px);
+  }
+  .behind__works {
+    grid-column: 1 / -1;
+  }
+  .behind__work {
+    grid-column: 1;
+    grid-row: 2;
+    margin-inline: 0;
+  }
+  .behind__stage {
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .behind__bench {
+    grid-column: 2;
+    grid-row: 2;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 22px;
+    padding-top: var(--behind-top); /* level with the painting's top edge */
+  }
+  .behind__lift {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
+  }
+  .behind__cap {
+    grid-column: 1;
+  }
+  .behind__record {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--gutter);
+    align-items: start;
+    margin-top: clamp(48px, 6vw, 72px);
+    padding-top: 0;
+  }
+}
+/* narrower, the rulers are put away: nothing over the painting */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 699px) {
+  .behind {
+    --behind-top: 0px;
   }
 }

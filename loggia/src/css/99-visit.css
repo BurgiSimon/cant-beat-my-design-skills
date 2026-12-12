@@ -6,6 +6,10 @@
   --visit-night: rgb(11 22 71);
   --wall: var(--visit-night);
   --line: color-mix(in srgb, var(--ink) 20%, transparent);
+  /* the foot's height: its padding and one row of 44 px (the way back in). The night above stands on it */
+  --visit-foot-t: 22px;
+  --visit-foot-b: max(26px, var(--safe-b) + 12px);
+  --visit-foot: calc(var(--visit-foot-t) + 44px + var(--visit-foot-b));
   padding-block: 0;
   background: var(--wall);
   overflow-x: clip;
@@ -156,6 +160,12 @@
     min-height: 44px;
   }
 }
+/* a screen with no keyboard to speak of: the Plan's keycap would offer what is not there (as in the header) */
+@media (hover: none) and (pointer: coarse) {
+  .visit__kbd {
+    display: none;
+  }
+}
 .visit__credits {
   max-width: 34em;
   padding-top: 10px;
@@ -229,14 +239,28 @@
    width and height). Past the cypress (0.966) there is only 3.4% of the painting: the right edge decides --k. */
 .visit__night {
   margin: 0;
+  container-type: inline-size; /* the stage's height is reckoned from its width */
 }
+/* The stage is the painting's shape, and at the page's end it stands on the foot. Where the screen is short for its
+   width it gives up some of the hill instead, so that the header covers no more of it than the flies (--flies: the
+   painting's top 8%, where the wires go up out of sight): the word, its wires and the moon stay in view. It never
+   shows less than the word and the hill under it (--floor, of the painting's height). */
 .visit__stage {
   --A: 1.7918; /* 2048 / 1143 */
   --k: 1.1;
   --u0: 0.073;
   --v0: 0.012;
+  --ratio: 1.7918; /* the stage's own shape */
+  --flies: 0.08;
+  --floor: 0.62;
+  --paint-h: calc(var(--k) * 100cqw / var(--A));
   position: relative;
-  aspect-ratio: 2048 / 1143;
+  width: 100%;
+  aspect-ratio: var(--ratio);
+  height: min(
+    calc(100cqw / var(--ratio)),
+    max(calc(var(--floor) * var(--paint-h)), calc(100svh - var(--header-h) - var(--visit-foot) + (var(--flies) - var(--v0)) * var(--paint-h)))
+  );
   overflow: hidden;
   container-type: size;
   background: var(--visit-night);
@@ -245,11 +269,15 @@
 /* phones: the window from just left of the moon to just past the cypress, the painting's full height: the moon is
    kept clear of the edge, the stage as tall as that allows (0.815 of the width × 1.7918 / 0.97 of the height) */
 @media (max-width: 759px) {
+  .visit {
+    /* the foot is two rows here: the year and the way back in, the moon's reading under them */
+    --visit-foot: calc(var(--visit-foot-t) + 44px + 16px + 1.4 * var(--t-mono) + var(--visit-foot-b));
+  }
   .visit__stage {
     --k: 1.227;
     --u0: 0.17;
     --v0: 0.005;
-    aspect-ratio: 1.505;
+    --ratio: 1.505;
   }
 }
 
@@ -389,13 +417,14 @@ html:not(.js) .visit__callout {
   }
 }
 
-/* ── the foot: the year, the moon's reading, and back in by the same door ── */
+/* ── the foot: the year, the moon's reading, and back in by the same door. Where the line is short, the reading folds
+   (its two parts, one over the other) before the way back in would ── */
 .visit__foot {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
   gap: 16px var(--gutter);
-  padding-block: 22px max(26px, var(--safe-b) + 12px);
+  padding-block: var(--visit-foot-t) var(--visit-foot-b);
 }
 .visit__copy {
   font: 500 var(--t-mono) / 1.4 var(--f-mono);

@@ -1,11 +1,16 @@
 // Loggia — Entrance: the threshold's own shader code, spliced into the engine's plane shader (see the brief, "hook").
 //   plane 0, the sky:        a shade deeper after 22:00; the painted moon waits under the sky while the preloader's
-//                            moon flies up to it (uMoonHide), so there are never two moons
+//                            moon flies up to it (uMoonHide), so there are never two moons; on wide screens its top
+//                            edge fades into the wall (uSkyFade), so that the stone, in front of it, can come on up
+//                            past it as the visitor walks through the door
 //   plane 1, arch, cypress:  the door is a portal: inside its opening (a rectangle up to the springing line and a
 //                            half-disc on top, as a signed distance) another room's still, mapped into the doorway,
-//                            with the door's own reveal shadowing its edge; peeked at, it glows and pushes in; lit,
-//                            it fills with gesso (the lights are on inside). Drawn behind the stone of this plane,
-//                            so the opening's painted edge stays exact and the room moves with the arch
+//                            with the door's own reveal shadowing its edge; peeked at, it glows and pushes in; as the
+//                            visitor walks up to it the lights come on inside: the room brightens and the light fills
+//                            the doorway from its middle out, until the opening is gesso. Drawn behind the stone of
+//                            this plane, so the opening's painted edge stays exact and the room moves with the arch
+//   planes 1–3, walked up to: the eye is on the lit room beyond the door, so the stone, the stair and the hill soften
+//                            as they come up close to it (uNear), the way anything near does when you look past it
 //   plane 3, the hillside:   the band of light that climbs the stair (the engine's own band climbs plane 2, which the
 //                            hill hides): slow and faint on its own, chased up the treads from the foot to the door
 //                            when the visitor is about to climb; and the light from the open door on the top step
@@ -28,9 +33,23 @@ uniform vec2 uLook;        // the camera's look, for the room's own parallax beh
 uniform vec3 uClimb;       // the chased band: position (0 foot .. 1 door), strength; and the idle band's strength
 uniform float uLate;       // after 22:00
 uniform float uMoonHide;   // 1 while the preloader's moon is in flight
+uniform float uNear;       // the walk: how soft the near planes are as they come up to the eye (a radius, in texels)
+uniform float uSkyFade;    // wide screens: the sky's top edge fades into the wall over this share of the frame
 
 const vec3 GESSO = vec3(0.949, 0.937, 0.910);
 const vec3 LAMP = vec3(1.0, 0.94, 0.80);
+
+// this plane out of focus: a disc of taps on its (premultiplied) texture, so its edges soften with it
+vec4 soft(vec2 uv, float r) {
+  vec2 e = uTexel * r;
+  vec4 s = texture(uTex, uv);
+  for (int i = 0; i < 12; i++) {
+    float an = float(i) * 2.399963;
+    s += texture(uTex, uv + vec2(cos(an), sin(an)) * sqrt((float(i) + 0.5) / 12.0) * e);
+  }
+  s /= 13.0;
+  return vec4(s.a > 1e-4 ? s.rgb / s.a : vec3(0.0), s.a);
+}
 
 // signed distance to the door's opening (frame heights, negative inside)
 float doorSd(vec2 f) {
@@ -68,24 +87,35 @@ vec4 hook(vec4 c, vec2 f, vec2 uv) {
       c.rgb = mix(c.rgb, sky, disc * uMoonHide);
     }
     c.rgb *= 1.0 - 0.2 * uLate;
+    if (uSkyFade > 0.0) c.a *= clamp(f.y / uSkyFade, 0.0, 1.0);
     return c;
   }
+  // walked up to, the near planes go out of focus (the stone only round the opening: inside it there is none)
+  float sd = doorSd(f);
+  if (uNear > 0.05 && (uLayer != 1 || sd > -0.012)) c = mix(c, soft(uv, uNear), clamp(uNear, 0.0, 1.0));
   if (uLayer == 1) {
     float open = max(uPortal, uLit);
     if (open <= 0.0) return c;
-    float sd = doorSd(f);
-    // the room's light on the stone of the jambs and the soffit
-    float spill = exp(-max(sd, 0.0) / 0.006) * step(0.0, sd);
-    c.rgb += LAMP * spill * (0.16 * uPeek + 0.45 * uLit) * open;
-    // a hair beyond the painted edge (it lies under the stone), and sharp at any size: the arch comes right up to the
-    // eye as the visitor walks through
+    // the room's light on the stone of the jambs and the soffit (and on whatever of it the eye sees softly over the
+    // opening's edge)
+    float spill = exp(-max(sd, 0.0) / 0.006);
+    // (lit stone comes up to a shade brighter than the gesso beyond, never to paper white)
+    c.rgb = min(c.rgb + LAMP * spill * (0.16 * uPeek + 0.45 * uLit) * open, max(c.rgb, vec3(0.99, 0.975, 0.945)));
+    // a hair beyond the painted edge (it lies under the stone; a little further while the stone is soft), and sharp at
+    // any size: the arch comes right up to the eye as the visitor walks through
     float aa = max(fwidth(sd), 1e-5);
-    float inside = 1.0 - smoothstep(-aa, aa, max(sd - 0.005, f.y - uDoor.z)); // (but not past the threshold)
+    float hair = 0.005 + 0.006 * uNear;
+    float inside = 1.0 - smoothstep(-aa, aa, max(sd - hair, f.y - uDoor.z)); // (but not past the threshold)
     if (inside <= 0.0) return c;
     vec3 rm = roomAt(f);
     rm *= mix(0.62, 1.0, smoothstep(0.0, 0.016, -sd)); // the reveal: the door's depth shadows the room's edge
     rm = rm * (1.0 + 0.14 * uPeek) + 0.03 * uPeek;
-    rm = mix(rm, GESSO, uLit);
+    // the lights come on inside: the room brightens, then the light fills the doorway from its middle out to its edges
+    float mid = 0.5 * (uDoor.y + uDoor.z);
+    vec2 dq = vec2((f.x - uDoor.x) * uAspect / uDoor.w, (f.y - mid) / (0.5 * (uDoor.z - uDoor.y) + uDoor.w));
+    float lit = max(smoothstep(0.0, 1.0, uLit * 2.6 - length(dq)), smoothstep(0.85, 1.0, uLit));
+    rm = mix(rm, mix(rm, vec3(1.0), 0.45), smoothstep(0.0, 0.5, uLit));
+    rm = mix(rm, GESSO, lit);
     float a = inside * open;
     float outA = c.a + a * (1.0 - c.a);
     return vec4((c.rgb * c.a + rm * a * (1.0 - c.a)) / max(outA, 1e-4), outA);
@@ -157,5 +187,7 @@ export function uniforms({ late = false } = {}) {
     uClimb: [-1, 0, 1],
     uLate: late ? 1 : 0,
     uMoonHide: 0,
+    uNear: 0,
+    uSkyFade: 0,
   };
 }

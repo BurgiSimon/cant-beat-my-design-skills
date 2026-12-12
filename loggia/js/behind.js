@@ -46,7 +46,7 @@ const WORKS = {
   valley: {
     front: "the branch",
     covers: 12.6,
-    alt: "Noon: a river winds through a green valley toward blue mountains under tall summer clouds, with pines in the middle distance and a leafy branch across the front.",
+    alt: "Noon: a river winds through a green valley towards blue mountains under tall summer clouds, with pines in the middle distance and a leafy branch across the front.",
     desc: "Noon, in four planes: the sky and ridges, the valley floor, the pines, and a branch in front. Lift the branch and the pines run on behind where it hung; under the pines the valley floor goes on too, 30.1% of it never seen.",
   },
   astronaut: {
@@ -60,7 +60,7 @@ const WORKS = {
     plural: true,
     covers: 16.4,
     alt: "Winter Print: snow-capped Mount Fuji rises from snowfields under a sky of seigaiha, rows of overlapping wave-scales in indigo. A flock of cranes crosses the sky, and snowy pines lean in from the right.",
-    desc: "Winter Print, in four planes: the seigaiha sky, Fuji and its snowfields, the cranes, and the pines in front. Lift the pines and the snowfields run on behind them; 14.7% of Fuji's plane is never seen. The cranes glide, so the sky behind them is seen in its turn and is not marked.",
+    desc: "Winter Print, in four planes: the seigaiha sky, Fuji and its snowfields, the cranes, and the pines in front. Lift the pines and the snowfields run on behind them; 14.7% of Fuji’s plane is never seen. The cranes glide, so the sky behind them is seen in its turn and is not marked.",
   },
   figure: {
     front: "the figure",
@@ -77,7 +77,18 @@ const LIMIT = Object.fromEntries(ORDER.map((id) => [id, Math.min(id === "fuji" ?
 const cap1 = (s) => s[0].toUpperCase() + s.slice(1);
 const fmt = (v) => `${+v.toFixed(1)}`; // 8.5, 12, 40
 const verb = (W, one, many) => (W.plural ? many : one);
-const depth = (z) => (z < 0 ? `${fmt(-z)} behind the picture plane` : z > 0 ? `${fmt(z)} in front of it` : "on the picture plane");
+// where a plane hangs, for the section's text: depths to the hundredth, as Teodor gives them (the Threshold's stair
+// comes down to 0.45, the hillside to 0.5), and "it" only once the picture plane has been named
+const far = (z) => `${+Math.abs(z).toFixed(2)}`;
+const side = (z) => (z < 0 ? "behind" : "in front of");
+function hangs(P) {
+  if (P.z != null) return P.z ? `hangs ${far(P.z)} ${side(P.z)} the picture plane` : "hangs on the picture plane";
+  const { zTop: a, zBottom: b } = P;
+  if (!a && !b) return "hangs on the picture plane";
+  if (a && b && (a < 0) === (b < 0)) return `runs from ${far(a)} to ${far(b)} ${side(a)} the picture plane`;
+  const from = a ? `${far(a)} ${side(a)} the picture plane` : "the picture plane";
+  return `runs from ${from} to ${b ? `${far(b)} ${side(b)} it` : "it"}`;
+}
 
 export default function init(root) {
   const stage = $("[data-behind-stage]", root);
@@ -221,10 +232,13 @@ export default function init(root) {
 
   // ── lift the front plane ──
   const wanted = (id = state.id) => Math.min(want[id], LIMIT[id]);
+  const stepOf = (id = state.id) => (LIMIT[id] < 20 ? 0.5 : 1);
+  // a hand's drag is continuous; the figures (and the words) go by the range's steps
+  const shown = () => Math.round(wanted() / stepOf()) * stepOf();
   function showWant() {
     const c = LIMIT[state.id];
-    const step = c < 20 ? 0.5 : 1;
-    const v = Math.round(wanted() / step) * step; // a hand's drag is continuous; the figures go by the range's steps
+    const step = stepOf();
+    const v = shown();
     range.max = String(c);
     range.step = String(step);
     range.value = String(v);
@@ -279,14 +293,11 @@ export default function init(root) {
       const id = state.id;
       const W = WORKS[id];
       const sc = SCENES[id];
-      const deg = wanted();
+      const deg = shown();
       const lift = still2d ? "" : deg ? ` ${cap1(W.front)} ${verb(W, "is", "are")} lifted ${fmt(deg)} degrees on ${verb(W, "its", "their")} hinge.` : ` ${cap1(W.front)} ${verb(W, "hangs", "hang")} as painted.`;
-      const cut = !still2d && state.cut ? " The cut is shown: paint hidden by the planes in front is hatched in ultramarine, and the front plane's cut edge and hinge are drawn." : "";
+      const cut = !still2d && state.cut ? " The cut is shown: paint hidden by the planes in front is hatched in ultramarine, and the front plane’s cut edge and hinge are drawn." : "";
       desc.textContent = W.desc + lift + cut;
-      const planes = sc.layers.map((P, z) => {
-        const at = P.z != null ? `hangs ${depth(P.z)}` : `runs from ${depth(P.zTop)} to ${depth(P.zBottom)}`;
-        return `plane ${z} (${P.label}) ${at}`;
-      });
+      const planes = sc.layers.map((P, z) => `plane ${z} (${P.label}) ${hangs(P)}`);
       const turned = deg && !still2d ? `, turned up ${fmt(deg)} degrees about its top edge` : "";
       secText.textContent = `Seen from the side, in painting-heights, your eye 5 in front of the picture plane: ${planes.join("; ")}${turned}.`;
     }, 250);
@@ -521,10 +532,12 @@ function twice(root) {
   btn.hidden = false;
   btn.addEventListener("click", () => pull(!fig.classList.contains("is-out"), { say: true }));
   if (calm) return;
-  // the figure rolls up as it comes into view; the stair plane waits in its place behind the hill until you are there
-  // to see it come out (on a phone the figure is a screen below its number, so each keeps its own cue)
+  // the figure rolls up from nothing the moment it comes into view (from just before, so its first sight is already
+  // moving): it may be read at once, at the foot of the screen, and must never be found standing at a figure that is
+  // not Teodor's. The stair plane waits in its place behind the hill until you are there to see it come out (on a
+  // phone the figure is a screen below its number, so each keeps its own cue)
   pull(false);
   big.set(0, { instant: true });
-  once(bigEl, () => big.set(99.9, { delay: 0.2 }), "0px 0px -18% 0px");
+  once(bigEl, () => big.set(99.9), "48px 0px");
   once(fig, () => pull(true), "0px 0px -28% 0px");
 }

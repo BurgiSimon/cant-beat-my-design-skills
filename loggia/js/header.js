@@ -10,6 +10,9 @@ import { $, $$, html, calm, on, taken, isLate, ROOMS } from "./core.js";
 // the name, so it rolls on from there when you come back to a work.
 const GUIDE = { entrance: 101, hang: 101, noon: 102, above: 103, print: 104, reach: 105, behind: 105, take: 105, edition: 105, visit: 105 };
 const AT = { hang: "hang", behind: "beyond", take: "beyond", edition: "beyond", visit: "beyond" };
+// and where a passage stands in the walk, for those who hear the header rather than see it: the introduction lies
+// between two works; every room after Room IV is beyond it (as the mini plan's last room says)
+const PASSAGE = { hang: "between the Entrance and Room I" };
 
 export default function init() {
   const header = $("[data-header]");
@@ -43,7 +46,7 @@ function rooms(header) {
       .forEach((d, i) => cols[i]?.style.setProperty("--n", d));
     guide?.classList.toggle("is-between", !work);
     if (passage && !work) passage.textContent = R?.name ?? "";
-    if (said) said.textContent = work ? `Guide ${n}: ${R.name}, ${R.title}` : `${R?.name ?? "The gallery"}, between the works`;
+    if (said) said.textContent = work ? `Guide ${n}: ${R.name}, ${R.title}` : R ? `${R.name}, ${PASSAGE[room] ?? "beyond Room IV"}` : "The gallery";
   };
   set(html.dataset.room || "entrance");
   on("room", set);

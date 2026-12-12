@@ -622,6 +622,17 @@ export class Diorama {
       this.#init();
       for (const id of [this.from, this.scene]) if (id) this.load(id);
     });
+    // the canvas is measured when its size changes (told by a ResizeObserver, or by the room's own d.resize()), never
+    // in render(): a frame that read the layout would make the browser lay the page out again on the spot, after
+    // whatever the other loops of that frame had already written
+    this.stale = false;
+    if (window.ResizeObserver) {
+      this.ro = new ResizeObserver((entries) => {
+        const r = entries[entries.length - 1].contentRect;
+        if (Math.abs(r.width - this.cw) > 0.5 || Math.abs(r.height - this.ch) > 0.5) this.stale = true;
+      });
+      this.ro.observe(canvas);
+    }
     this.resize();
   }
 
@@ -859,11 +870,19 @@ export class Diorama {
     if (now) for (const k of ["look", "push", "explode", "orbit", "light", "wind"]) this.view[k] = Array.isArray(this.target[k]) ? [...this.target[k]] : this.target[k];
   }
 
+  /** Measure the canvas (its CSS size) and size its pixels to match. Call it from a ResizeObserver. */
   resize() {
     const r = this.canvas.getBoundingClientRect();
-    const dpr = Math.min(devicePixelRatio || 1, this.dprCap);
+    this.stale = false;
     this.cw = Math.max(1, r.width);
     this.ch = Math.max(1, r.height);
+    this.#fit();
+  }
+
+  // the canvas's pixels for its CSS size (cw × ch) at the pixel ratio (the screen's, capped, and the governor's cap)
+  #fit() {
+    const dpr = Math.min(devicePixelRatio || 1, this.dprCap);
+    this.dpr = dpr;
     const w = Math.round(this.cw * dpr), h = Math.round(this.ch * dpr);
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
@@ -1241,7 +1260,10 @@ export class Diorama {
         done?.();
       }
     }
-    this.resize();
+    // measured only when the canvas has changed size; the pixel ratio (a window moved to another screen, the governor)
+    // costs nothing to look at
+    if (this.stale || !window.ResizeObserver) this.resize();
+    else if (Math.min(devicePixelRatio || 1, this.dprCap) !== this.dpr) this.#fit();
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     const sc = SCENES[this.scene];
     const bgA = hex(sc.bg);
@@ -1404,6 +1426,7 @@ export class Diorama {
   }
 
   destroy() {
+    this.ro?.disconnect();
     for (const t of this.extra?.values() ?? []) this.gl.deleteTexture(t);
     for (const t of this.textures.values()) this.gl.deleteTexture(t.tex);
     this.textures.clear();

@@ -1,6 +1,6 @@
 // The Plan: the whole gallery as a floor plan drawn in hairlines, in the colours of the room you are standing in (a
 // blueprint in the entrance, a washi proof in Room III). One way round: in by the arch, the introduction, four rooms
-// in an enfilade (their doorways on one axis), conservation, the print room, the shop, and out by the same door. Each
+// in an enfilade (their doorways on one axis), Conservation, the Print Room, the edition, and out by the same door. Each
 // room is a link that closes the plan and walks you there; "You are here" marks the room. A guide keypad takes the
 // five works' numbers (101–105) by touch, click or the keyboard's digits and Enter.
 // A modal <dialog>: Esc closes, focus stays inside it (Tab wraps), the page behind does not scroll.
@@ -79,7 +79,7 @@ const HERE = {
   reach: "Room IV",
   behind: "Conservation",
   take: "the Print Room",
-  edition: "the shop",
+  edition: "the edition",
   visit: "the doorway, on the way out",
 };
 

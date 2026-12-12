@@ -37,6 +37,8 @@ function scan() {
 
   for (const el of titles) {
     const run = () => {
+      // a face first used further down the page may still be on its way (rooms lay out late): wait for it too
+      if (document.fonts && document.fonts.status !== "loaded") return void document.fonts.ready.then(run);
       const s = split(el, "lines,words");
       if (!s) return el.classList.add("is-split");
       gsap.from(s.words, {

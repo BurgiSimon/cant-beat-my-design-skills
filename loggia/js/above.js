@@ -35,7 +35,7 @@ const HINTS = {
   hand: fine
     ? "Drag the ring, or use the arrow keys, to turn the lens. Move him if you like: he knows his mark."
     : "Drag the ring to turn the lens. Move him if you like: he knows his mark.",
-  paper: "This browser can't hang the planes apart, so the lens stays at 50 mm, as painted.",
+  paper: "This browser can’t hang the planes apart, so the lens stays at 50 mm, as painted.",
 };
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 
@@ -126,8 +126,9 @@ export default function init(root) {
     const now = performance.now();
     if (lens.pinned && !lens.manual && !lens.drag) lens.goal = ringAtScroll(lens.p);
     // until the canvas is in, what is seen is the still, and the still is the 50 mm picture: the lens says so (the
-    // camera moves on to where the lens is wanted once the canvas has faded in over it). Under calm it is simply there.
-    if (!live.on && !calm) {
+    // camera moves on to where the lens is wanted once the canvas has faded in over it). Under calm it is simply
+    // there, except while the context is lost: then the still is all there is, under calm too.
+    if (!live.on && (!calm || d?.lost)) {
       lens.t = T_PAINTED;
       lens.glide = null;
       return;
@@ -153,6 +154,10 @@ export default function init(root) {
     else lens.t = Math.abs(lens.goal - lens.t) < 1e-5 ? lens.goal : damp(lens.t, lens.goal, 5, Math.max(dt, real));
   }
   const moving = () => !!lens.glide || lens.drag || lens.intro || Math.abs(lens.goal - lens.t) > 2e-4;
+  // the camera is on a way of its own: gliding, or held at 50 mm while the canvas comes in over the still and then
+  // moving to where the lens is wanted. A stop it is at meanwhile is not yet where it will rest
+  const settling = () =>
+    !!lens.glide || lens.intro || performance.now() < lens.hold || (!live.on && !calm && !!(d || live.building) && Math.abs(lens.goal - lens.t) > 2e-4);
 
   // ── the lookout: held, pushed by keys, or going home ──
   function stepLookout(dt) {
@@ -235,7 +240,23 @@ export default function init(root) {
     if (seen && !calm) {
       lens.hold = performance.now() + 650;
       lens.intro = true;
-    } else lens.t = lens.goal;
+    } else {
+      lens.t = lens.goal;
+      if (calm) frameSoon(); // this frame was drawn at 50 mm: draw the lens where it is
+    }
+  }
+  // the context is gone (a GPU reset, a phone putting the tab away): the still is up again, and the still is the 50 mm
+  // picture, so until the planes are back the lens says 50 mm and he can't be moved. When the context is restored the
+  // canvas comes in as it did the first time, at 50 mm, and the camera moves on to where the lens is wanted.
+  function unlive() {
+    live.on = false;
+    stage.classList.remove("is-live");
+    lens.glide = null;
+    lens.intro = false;
+    lens.hold = 0;
+    if (document.activeElement === handle) ringEl.focus({ preventScroll: true });
+    handle.hidden = true;
+    frameSoon();
   }
   // calm (and changes while the loop sleeps): one frame
   let pending = 0;
@@ -324,6 +345,7 @@ export default function init(root) {
     writeValue(valueText(L));
   }
   let sayTimer = 0;
+  let booted = false; // the caption the page opens at is not news: it is said when the viewfinder comes into view
   function letter(s) {
     shown.stop = s;
     stopEls.forEach((li, i) => li.classList.toggle("is-now", i === s));
@@ -336,13 +358,19 @@ export default function init(root) {
       void caption.offsetWidth; // restart the lettering
       caption.classList.add("is-in");
     }
-    // tell a screen reader once the lens has rested at a stop (not every stop it sweeps past), unless it is on the
-    // ring: then the slider's own value has said it
+    if (booted) sayLater();
+  }
+  // tell a screen reader the caption once the lens has rested at a stop (not every stop it sweeps past), and only
+  // while the viewfinder is in view: never the one the page boots at, nor one turned to while the room is out of
+  // sight (that one is said when the viewfinder comes into view). Not while the ring has focus: its own value says it.
+  function sayLater() {
     clearTimeout(sayTimer);
-    if (s >= 0)
-      sayTimer = setTimeout(() => {
-        if (document.activeElement !== ringEl && say.textContent !== caption.textContent) say.textContent = caption.textContent;
-      }, 700);
+    sayTimer = setTimeout(() => {
+      if (!seen || shown.stop < 0 || document.activeElement === ringEl || d?.lost) return;
+      if (settling()) return sayLater(); // the camera is on a way of its own (coming in, gliding): ask again
+      const text = caption.textContent;
+      if (say.textContent !== text) say.textContent = text;
+    }, 700);
   }
 
   // ── the lookout by hand ──
@@ -520,7 +548,12 @@ export default function init(root) {
       d = dd;
       d.pose(3).pivot = [0.5, 0]; // he hangs from the top of his plane
       d.pick = pickFor(d);
-      canvas.addEventListener("webglcontextlost", () => stage.classList.remove("is-live"));
+      canvas.addEventListener("webglcontextlost", () => d?.canvas === canvas && unlive());
+      // the engine loads the planes again once the context is back; frame() hangs the canvas as soon as they are in.
+      // Under calm nothing is drawing meanwhile, so one frame is asked for when they are
+      canvas.addEventListener("webglcontextrestored", () => {
+        if (calm && d?.canvas === canvas) d.load(ID).then(() => d?.canvas === canvas && frameSoon(), () => {});
+      });
       if (!calm) lens.t = T_PAINTED; // the first frame is the still's own (the camera moves on once it is in)
       d.set({ dolly: lensAt(lens.t).k, depth: DEPTH }, true);
       live.off = addStage(d, { hold: false });
@@ -601,7 +634,17 @@ export default function init(root) {
   }
 
   glLife(root, build, teardown); // core: three live paintings at most
-  onScreen(frameEl, (vis) => (seen = vis), "0px");
+  let looked = false; // the observer's first word is where the page opened, not an arrival
+  onScreen(
+    frameEl,
+    (vis) => {
+      const arrived = vis && !seen && looked;
+      seen = vis;
+      looked = true;
+      if (arrived && booted) sayLater(); // the stop the lens rests at, now that it can be seen
+    },
+    "0px",
+  );
   if (window.ResizeObserver) {
     const ro = new ResizeObserver(() => resize());
     ro.observe(stage);
@@ -612,4 +655,5 @@ export default function init(root) {
 
   resize();
   show(lensAt(lens.t));
+  requestAnimationFrame(() => (booted = true)); // after the first frame's own look at the lens
 }

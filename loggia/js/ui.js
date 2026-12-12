@@ -101,11 +101,20 @@ function tab() {
     if (!R || id === "entrance") return "Loggia — Five Rooms Deep";
     return R.guide ? `${R.name} · ${R.title} — Loggia` : `${R.name} — Loggia`;
   };
+  // each room's wall, read once, now (one look at the page's styles, at the start), never at a change of room: there,
+  // in the middle of a walk, a read would have the browser work out the whole page's styles again on the spot
+  const walls = new Map();
+  const read = () => {
+    walls.clear();
+    for (const el of $$("main [data-room], body > footer[data-room]")) {
+      if (!walls.has(el.dataset.room)) walls.set(el.dataset.room, getComputedStyle(el).getPropertyValue("--wall").trim());
+    }
+  };
+  read();
   const fillOf = (id) => {
     if (id === "entrance" || id === "hang") return "#f2efe8"; // through the door the lights are on: gesso
     if (id === "visit") return "#f4e7b8"; // the arch at night, moonlit
-    const el = document.getElementById(id);
-    return (el && getComputedStyle(el).getPropertyValue("--wall").trim()) || "#f2efe8";
+    return walls.get(id) || "#f2efe8";
   };
   const set = () => {
     document.title = document.hidden ? "Someone is still in Room IV" : titleOf(room);
@@ -115,13 +124,21 @@ function tab() {
       setFavicon(icon);
     }
     // the browser's own chrome (phones) takes the room's wall
-    if (theme) theme.content = getComputedStyle(html).getPropertyValue("--wall").trim() || "#0a2fb4";
+    if (theme) theme.content = walls.get(room) || "#0a2fb4";
   };
   on("room", (id) => {
     room = id;
     set();
   });
   document.addEventListener("visibilitychange", set);
+  // after 22:00 the entrance's sky is a shade deeper (html.is-late, kept by the header): the walls are read again then
+  let late = html.classList.contains("is-late");
+  new MutationObserver(() => {
+    if (html.classList.contains("is-late") === late) return;
+    late = !late;
+    read();
+    set();
+  }).observe(html, { attributes: true, attributeFilter: ["class"] });
   set();
 }
 

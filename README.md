@@ -248,6 +248,29 @@ built round it, as the inside of that issue.
 No build step to publish: plain HTML, CSS and ES modules, copied into `dist/fieldnote/` by `build.mjs`; its page is
 assembled from `fieldnote/src/` by `fieldnote/tools/assemble.mjs`. See [`fieldnote/README.md`](fieldnote/README.md).
 
+## Loggia
+
+A twelfth project lives in [`loggia/`](loggia/): the site of **Loggia**, a (fictional) small gallery, and its show
+**Five Rooms Deep**. It is built from one folder of layered wallpapers: five paintings that arrived already cut into
+their planes. The gallery hangs each painting's planes in depth and gives it a room. Each room shows one way a flat
+picture pretends to be deep and lets you work that trick by hand:
+
+- the Threshold's perspective, walked up to and through its door;
+- the air in *Noon*, on a gauge from 0 to 80 km;
+- the scale in *Above*, by a dolly zoom on a lens ring;
+- the order in *Winter Print*, a woodblock print you pull block by block;
+- the light in *The Reach*, a candle you hold.
+
+| Part | What it is |
+| --- | --- |
+| The engine | `js/diorama.js`, raw WebGL2 with no library: each plane at its measured depth, so parallax, a push-in, a dolly zoom, a lifted front plane and an exploded view are all true to depth. Each plane has its own life in its shader (stars, a river, pines in the wind, cranes, snow), and rooms add their own GLSL hooks. Works change by strike-and-hang, never by a slide or a fade. At most three GL contexts are live, however you scroll |
+| The rooms | The Entrance; the Introduction, all 18 planes as stacks in a CSS 3D scenery dock; four rooms, a work in each; Conservation, where the front plane lifts on its hinge and the paint nobody sees is hatched in ultramarine; the Print Room, to re-hang any work for your screen and take it home; the edition in acrylic and oak; and the Threshold again at night |
+| The shell | A header in each room's colours, with a mini floor plan and a guide number that rolls like an odometer; doorways in the arch's shape between rooms; a cursor that names the plane under it; hold on a painting to part its planes; the Plan with a guide keypad; room tone in WebAudio |
+| Quality | Every room resting and complete under reduced motion and readable without scripts; keyboard, screen reader and forced colours throughout; 360 px to wide screens, landscape phones included |
+
+No build step to publish: plain HTML, CSS and ES modules, copied into `dist/loggia/` by `build.mjs`; its page is
+assembled from `loggia/src/` by `loggia/tools/assemble.mjs`. See [`loggia/README.md`](loggia/README.md).
+
 ## Develop
 
 Requires Node 20+. No dependencies to install.

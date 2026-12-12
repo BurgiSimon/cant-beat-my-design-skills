@@ -250,9 +250,9 @@ html.js:not(.is-ready) .header.is-handed .header__brand {
 }
 .odo {
   display: inline-flex;
-  height: 15px;
+  height: 0.9375rem; /* 15 px: one figure, as tall as its line */
   overflow: hidden;
-  font: 500 13px / 15px var(--f-mono);
+  font: 500 0.8125rem / 0.9375rem var(--f-mono); /* 13 px */
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
   transition: color 0.7s var(--ease-ui);
@@ -260,7 +260,7 @@ html.js:not(.is-ready) .header.is-handed .header__brand {
 .odo__col {
   display: flex;
   flex-direction: column;
-  translate: 0 calc(var(--n, 0) * -15px);
+  translate: 0 calc(var(--n, 0) * -0.9375rem);
   transition: translate 1.1s var(--ease-text);
 }
 .odo__col:nth-child(2) {
@@ -271,10 +271,10 @@ html.js:not(.is-ready) .header.is-handed .header__brand {
 }
 .odo__col > span {
   display: block;
-  height: 15px;
+  height: 0.9375rem;
 }
 .header__late {
-  font-size: 13px;
+  font-size: 0.8125rem; /* 13 px */
   line-height: 1.2;
   color: var(--muted);
   white-space: nowrap;
@@ -322,7 +322,7 @@ html.js:not(.is-ready) .header.is-handed .header__brand {
 .header__kbd {
   min-width: 0;
   padding: 3px 5px 2px;
-  font-size: 10.5px;
+  font-size: 0.65625rem; /* 10.5 px */
   line-height: 1;
   color: var(--muted);
 }
@@ -699,7 +699,7 @@ html.is-plan {
 }
 .plan__name,
 .plan__here {
-  font: 600 11.5px / 1.15 var(--f-text);
+  font: 600 0.71875rem / 1.15 var(--f-text); /* 11.5 px */
   font-stretch: 82%;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -709,11 +709,11 @@ html.is-plan {
 }
 /* (the display face is for titles at 34 px and up, and only room titles lean: the works are named in the text face) */
 .plan__work {
-  font: 500 15px / 1.25 var(--f-text);
+  font: 500 0.9375rem / 1.25 var(--f-text); /* 15 px */
   letter-spacing: 0;
 }
 .plan__no {
-  font: 500 11.5px / 1.2 var(--f-mono);
+  font: 500 0.71875rem / 1.2 var(--f-mono); /* 11.5 px */
   letter-spacing: 0.03em;
   color: var(--muted);
   white-space: nowrap;
@@ -759,6 +759,18 @@ html.is-plan {
 .plan__room--door .plan__name {
   color: var(--ink);
   white-space: nowrap;
+}
+/* the drawing's walls are fixed to its width, so a visitor's larger type grows a room's words only as far as the
+   drawing holds them: about their sizes at a 20 px default, where the drawing is narrowest (14 px and 18 px in a
+   700 px plan; the phone's below; the list without scripts flows, and needs no limit) */
+:where(html:not(.no-js, .no-plan)) .plan__map {
+  container-type: inline-size;
+}
+:where(html:not(.no-js, .no-plan)) :is(.plan__name, .plan__here, .plan__no) {
+  font-size: min(0.71875rem, 2cqi);
+}
+:where(html:not(.no-js, .no-plan)) .plan__work {
+  font-size: min(0.9375rem, 2.6cqi);
 }
 
 /* ── the guide keypad ── */
@@ -806,7 +818,7 @@ html.is-plan {
 }
 .keypad__say {
   min-height: 2.9em;
-  font-size: 13px;
+  font-size: 0.8125rem; /* 13 px */
   line-height: 1.45;
   color: var(--muted);
 }
@@ -823,7 +835,7 @@ html.is-plan {
 .keypad__key {
   min-height: 48px;
   background: var(--wall);
-  font: 500 17px / 1 var(--f-mono);
+  font: 500 1.0625rem / 1 var(--f-mono); /* 17 px */
   font-variant-numeric: tabular-nums;
   transition: background-color var(--dur-micro) var(--ease-ui), color var(--dur-micro) var(--ease-ui);
 }
@@ -833,7 +845,7 @@ html.is-plan {
   }
 }
 .keypad__key--word {
-  font: 600 11px / 1 var(--f-text);
+  font: 600 0.6875rem / 1 var(--f-text); /* 11 px */
   font-stretch: 82%;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -890,7 +902,7 @@ html.is-plan {
   }
   .plan__where {
     justify-self: center;
-    font-size: 11px;
+    font-size: 0.6875rem; /* 11 px */
   }
   .plan__close .kbd {
     display: none;
@@ -911,17 +923,20 @@ html.is-plan {
   .plan__map {
     max-width: 440px;
     justify-self: center;
+    container-type: inline-size; /* (its rooms' words are sized by it: below) */
   }
   .plan__room {
     padding: 8px;
     gap: 3px;
   }
+  /* here the drawing is as narrow as the phone, and a room's words must stay inside its walls: they grow with a
+     visitor's larger type only as far as the drawing does (14 px and 10.5 px in a 320 px plan, the narrowest) */
   .plan__work {
-    font-size: 14px;
+    font-size: min(0.875rem, 4.375cqi); /* 14 px */
   }
   .plan__name,
   .plan__here {
-    font-size: 10.5px;
+    font-size: min(0.65625rem, 3.28cqi); /* 10.5 px */
   }
   .plan__room--door {
     justify-content: flex-start;
@@ -933,7 +948,12 @@ html.is-plan {
   .plan__no {
     display: none;
   }
-  .plan__keys {
+}
+/* a screen with no keyboard to speak of (a phone, a tablet held in the hand): the keys' hints, and the keycaps beside
+   Plan and Close, would offer what is not there */
+@media (hover: none) and (pointer: coarse) {
+  .plan__keys,
+  .header__kbd {
     display: none;
   }
 }
@@ -977,4 +997,51 @@ html.is-plan {
 :is(.no-js, .no-plan) .plan__room--door {
   justify-content: flex-start;
   padding: clamp(10px, 1.1vw, 16px);
+}
+
+/* ── forced colours (see 01-base.css): the bar's and the sheet's hairlines as borders, the lamps that say where you are
+   in Highlight, the keypad's screen, slots and keys drawn in lines, and its Enter lit once a number is ready ── */
+@media (forced-colors: active) {
+  .header,
+  .plan__bar {
+    border-bottom: 1px solid CanvasText;
+  }
+  .header__dot {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .plan__lamp,
+  .plan__here::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .keypad__screen {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .keypad__digits > span {
+    border-bottom: 1px solid CanvasText;
+  }
+  .keypad__digits > span.is-next::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  /* the keys' grid is drawn by the gaps between them: here each key has its edge, and neighbours share theirs */
+  .keypad__keys {
+    gap: 0;
+    padding: 0 0 1px 1px;
+  }
+  .keypad__key {
+    margin: 0 0 -1px -1px;
+    border: 1px solid ButtonText;
+  }
+  .keypad__key[aria-disabled="true"] {
+    color: GrayText;
+  }
+  .keypad.is-ready .keypad__key--go {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
 }

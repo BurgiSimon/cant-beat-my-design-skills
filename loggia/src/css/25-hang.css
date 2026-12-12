@@ -41,13 +41,14 @@
   --hang-push: 0; /* the camera's walk toward the dock as it turns, of a stack's width */
   --hang-shift: 0; /* a turned stack moved sideways onto its own place (phones: its front planes would leave the row) */
   --hang-top: 0px; /* room above the stacks for the planes' names */
+  --hang-gap: clamp(56px, 7vw, 120px); /* the wall between the head and the dock */
   overflow-x: clip;
   padding-bottom: clamp(72px, 9vw, 152px);
 }
 
 /* ── the head: a line from the curator, and the show in three figures, hung where every room hangs its label ── */
 .hang__head {
-  margin-bottom: clamp(56px, 7vw, 120px);
+  margin-bottom: var(--hang-gap);
 }
 .hang__figures {
   grid-column: 9 / -1;
@@ -110,6 +111,9 @@
 /* ── the dock ── */
 .hang__dock {
   position: relative;
+  /* its own formatting context, as it has when pinned (fixed): the rack's lent margin (below) pulls the rack up inside
+     the dock, never the dock itself, so pinning it moves nothing */
+  display: flow-root;
 }
 .hang__rack {
   position: relative;
@@ -474,7 +478,14 @@
    middle of the screen while it turns ── */
 @media (min-width: 1000px) {
   .hang {
-    --hang-top: 132px;
+    /* the room the names need over a stack drawn out of the rack, which rises 0.281 of its width above its flat top
+       (turned, lifted, nearer the eye): their rows above that, in js/hang.js (CLEAR 22 + 3 × ROW 22 + half a name: 97
+       px for four planes), and 20 px of wall left under the head. A stack's width is a 5.46th of the row's, written
+       as a percentage, which both places that use the room (the row's top padding, the rack's margin) take of the
+       row's width. Half the room is lent by the head's margin (below), so it is at least twice what that margin can't
+       give: the names never rise into the wall text, however wide the dock */
+    --hang-names: calc(100% / 5.46 * 0.281 + 117px);
+    --hang-top: max(132px, 2 * (var(--hang-names) - var(--hang-gap)));
     --hang-rx: -11deg; /* the row is long and low: look down on it a little more, so the ground planes show */
     --hang-eye: 3.2;
     --hang-rise: 0.09;

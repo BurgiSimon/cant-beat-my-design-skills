@@ -11,6 +11,8 @@
 // moon well inside, and enough of the painting beyond every edge that no plane's edge comes into view as the eye
 // moves). The canvas and the planes-as-images share that one box, and the word is drawn where the CSS has hung the
 // HTML word, so with or without WebGL it is the same word in the same place.
+// The shell's cursor names the plane under it (d.pick); the engine's pick knows only the painting's own planes, so this
+// Diorama's pick looks for the board first, where the engine hangs it, and names it (pickFor).
 // Under calm: one frame (again when the moon has moved on a minute, and on resize).
 import { $, $$, calm, fine, clamp, damp, loopWhileVisible, onScreen, once, pointer, tilt, addStage, glLife } from "./core.js";
 import { Diorama, supported } from "./diorama.js";
@@ -20,6 +22,9 @@ import { HOOK, BASE, NIGHT, moonPath, skyColour, uniforms } from "./visit-shader
 const ARCH = SCENES.arch;
 const [MU, MV] = ARCH.moon;
 const WORD = "Loggia";
+// where the board hangs: in the gap after plane 0 (the sky), 55% of the way to plane 1 (the arch)
+const HUNG = { after: 0, at: 0.55 };
+const D = 5; // the engine's camera rests 5 units from z = 0 (js/diorama.js)
 // how far the eye may move (the engine's look, −1..1). The margins of the painting beyond the stage set these: past
 // the cypress only 1.5% of the painting is left, and the hill's corner must stay beyond it even at the far reach
 const REACH = { pointer: 0.5, tilt: 0.3, drift: [0.24, 0.14] };
@@ -58,6 +63,7 @@ class Visit {
     this.min = -1;
     this.board = document.createElement("canvas"); // the wordmark, cut from board
     this.box = null;
+    this.alpha = null; // the board's alpha, small, for the cursor (pickFor)
     this.at = { x: NaN, y: NaN };
     this.seen = [NaN, NaN, NaN, NaN]; // the view the callout was last placed for
     this.size = { w: 0, h: 0, x: 0, y: 0 }; // the stage, and where the canvas sits in it
@@ -147,6 +153,7 @@ class Visit {
       // the canvas is the painting's own shape (the CSS sizes it), so it simply holds the whole painting
       const d = new Diorama(this.canvas, { base: "assets/scenes/", dpr: 1.5, overscan: 1, fit: "contain", hook: HOOK, uniforms: this.U, transparent: true, particles: false, air: NIGHT });
       this.d = d;
+      d.pick = this.pickFor(d);
       this.canvas.addEventListener("webglcontextlost", () => {
         this.unlive();
         this.fallback();
@@ -252,12 +259,99 @@ class Visit {
     g.fillText(WORD, bx, by);
 
     this.box = [(x0 - fr.left) / fr.width, (y0 - fr.top) / fr.height, (x1 - x0) / fr.width, (y1 - y0) / fr.height];
+    this.alpha = null; // the board's shape, for the cursor, is read again when next asked
     if (this.d) this.d.insert = this.insert();
     return true;
   }
 
   insert() {
-    return { canvas: this.board, box: this.box, after: 0, at: 0.55, shadow: 0.35, offset: [-0.012, -0.016], air: 0, alpha: 1, dirty: true };
+    return { canvas: this.board, box: this.box, after: HUNG.after, at: HUNG.at, shadow: 0.35, offset: [-0.012, -0.016], air: 0, alpha: 1, dirty: true };
+  }
+
+  // ── the cursor over the word: the shell names the plane under the pointer with d.pick, and the engine's pick knows
+  // only the painting's own planes, so over the word it would name the sky behind it. Here the planes in front (the
+  // arch, the stair, the hill) answer first; then the board, found where the engine hangs it; then the sky ──
+  pickFor(d) {
+    const pick = d.pick.bind(d);
+    return (x, y) => {
+      const hit = pick(x, y);
+      if (hit && hit.z > HUNG.after) return hit;
+      let board = null;
+      try {
+        board = this.boardAt(d, x, y);
+      } catch {}
+      return board ?? hit;
+    };
+  }
+
+  // where a point of the screen lands on the board, and whether the board is there (its face, its edge, a wire)
+  boardAt(d, x, y) {
+    const I = d.insert;
+    const cam = d.cam;
+    if (!I?.box || !cam?.vp || d.scene !== "arch") return null;
+    const [bx, by, bw, bh] = I.box;
+    // the gap's depth at the board's middle, and the depth that sets its scale, as the engine reckons them: each plane
+    // at its depth (or, parted, on its card), the board `at` of the way from the one behind to the one in front
+    const v = d.view;
+    const ex = v.explode ?? 0;
+    const dk = v.depth ?? 1;
+    const n = ARCH.layers.length;
+    const fy = by + bh / 2;
+    const plane = (k) => {
+      const L = ARCH.layers[k];
+      const zt = ARCH.focusZ + ((L.z ?? L.zTop) - ARCH.focusZ) * dk;
+      const zb = ARCH.focusZ + ((L.z ?? L.zBottom) - ARCH.focusZ) * dk;
+      const z = zt + (zb - zt) * clamp((fy - L.box[1]) / L.box[3]);
+      const card = ARCH.focusZ + (k - (n - 1) / 2) * (v.spread ?? 1.6);
+      return [z + (card - z) * ex, z * (1 - ex)];
+    };
+    const [a, ar] = plane(I.after);
+    const [b, br] = plane(I.after + 1);
+    const at = I.at ?? 0.5;
+    const z = a + (b - a) * at;
+    const zr = ar + (br - ar) * at;
+    // the point of that flat plane (X, Y, z) that the camera sees at this point of the canvas: two equations in X, Y
+    const r = d.canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    const nx = ((x - r.left) / r.width) * 2 - 1;
+    const ny = 1 - ((y - r.top) / r.height) * 2;
+    const m = cam.vp;
+    const a11 = m[0] - nx * m[3];
+    const a12 = m[4] - nx * m[7];
+    const c1 = nx * (m[11] * z + m[15]) - (m[8] * z + m[12]);
+    const a21 = m[1] - ny * m[3];
+    const a22 = m[5] - ny * m[7];
+    const c2 = ny * (m[11] * z + m[15]) - (m[9] * z + m[13]);
+    const det = a11 * a22 - a12 * a21;
+    if (Math.abs(det) < 1e-12) return null;
+    const X = (c1 * a22 - a12 * c2) / det;
+    const Y = (a11 * c2 - c1 * a21) / det;
+    const s = (D - zr) / D;
+    const fu = X / (cam.A * s) + 0.5;
+    const fv = 0.5 - Y / s;
+    const cu = (fu - bx) / bw;
+    const cv = (fv - by) / bh;
+    if (cu < 0 || cu > 1 || cv < 0 || cv > 1 || !this.opaque(cu, cv)) return null;
+    // not one of the painting's planes: it hangs between plane 0 and plane 1, and says what it is
+    return { scene: "arch", z: HUNG.after + HUNG.at, insert: true, name: "Wordmark", label: `${WORD} · Board on two wires`, u: fu, v: fv };
+  }
+
+  // the board's alpha at a uv, from a small copy read once per cut
+  opaque(cu, cv) {
+    if (!this.alpha) {
+      const b = this.board;
+      if (!b.width || !b.height) return false;
+      const w = Math.min(480, b.width);
+      const h = Math.max(1, Math.round((b.height * w) / b.width));
+      const c = (this.alphaCanvas ??= document.createElement("canvas"));
+      c.width = w;
+      c.height = h;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(b, 0, 0, w, h);
+      this.alpha = { w, h, a: g.getImageData(0, 0, w, h).data };
+    }
+    const { w, h, a } = this.alpha;
+    return a[(Math.min(h - 1, Math.floor(cv * h)) * w + Math.min(w - 1, Math.floor(cu * w))) * 4 + 3] > 96;
   }
 
   // ── input, and sizes ──

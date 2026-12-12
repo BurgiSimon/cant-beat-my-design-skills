@@ -231,9 +231,11 @@ export function scrollTo(target, opts = {}) {
     el = null;
     opts = { ...opts, offset: 0 };
   }
-  if (lenis) lenis.scrollTo(el ?? target, { offset: opts.offset ?? 0, duration: opts.duration ?? 1.6 });
-  else if (typeof target === "number") window.scrollTo({ top: target + (opts.offset ?? 0), behavior: calm ? "auto" : "smooth" });
-  else el?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  if (lenis) return void lenis.scrollTo(el ?? target, { offset: opts.offset ?? 0, duration: opts.duration ?? 1.6 });
+  // without Lenis (touch) scroll to the same y Lenis would: scrollIntoView would add the page's scroll-padding on top
+  // of the offset, and a room would stop short of the header with the last room's wall showing under it
+  const y = typeof target === "number" ? target : el ? topOf(el) : null;
+  if (y !== null) window.scrollTo({ top: y + (opts.offset ?? 0), behavior: calm ? "auto" : "smooth" });
 }
 /** Walk to a room (or anything with an id): glide there, say so in the address bar, and take the focus along, so that
  *  keyboard and screen-reader users arrive where they went. A room's top meets the top of the screen (its doorway is

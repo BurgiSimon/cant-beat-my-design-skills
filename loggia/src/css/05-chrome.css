@@ -111,7 +111,7 @@
   background: color-mix(in srgb, var(--wall) 94%, transparent);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink);
-  font: 600 11px / 1.1 var(--f-text);
+  font: 600 0.6875rem / 1.1 var(--f-text); /* 11 px */
   font-stretch: 82%;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -252,7 +252,8 @@
   border-width: 0 2px 2px 0;
 }
 
-/* ── the toast: a note from the attendant, hung low on the left like a small label; polite, a few seconds ── */
+/* ── the toast: a note from the attendant, hung low on the left like a small label; polite, a few seconds. On a phone
+   or a tablet it hangs from the top instead (below) ── */
 .toast {
   position: fixed;
   left: max(var(--margin), var(--safe-l) + 12px);
@@ -281,18 +282,38 @@
 .toast__text:empty {
   display: none;
 }
-/* a small square lamp in the room's accent: this is a notice, not an alarm */
+/* a small square lamp in the room's accent: this is a notice, not an alarm (on the first line's middle, at any size
+   of type) */
 .toast__text::before {
   content: "";
   position: absolute;
   left: 14px;
-  top: 19px;
+  top: calc(13px + 0.43em);
   width: 6px;
   height: 6px;
   background: var(--accent);
 }
 .is-calm .toast {
   transition: none;
+}
+/* in the hand, the foot of the screen is where a room's controls are (Noon's slider and its branch's button, under the
+   painting you have just parted): there the note hangs from the top, under the header, and drops into place */
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  .toast {
+    top: calc(var(--header-h) + var(--safe-t) + 12px);
+    bottom: auto;
+    translate: 0 -12px;
+  }
+}
+@media (forced-colors: active) {
+  .toast__text {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .toast__text::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 
 /* ── the doorway (ui-doorway.js): the previous room's wall carries on over the top of this one, with the arch's
@@ -331,13 +352,10 @@
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
-/* the lights: the old room's dark carries on over the new one's top (the same colour: no edge where the two walls
-   meet), and the light rises through it from the floor, a soft line (±18% of the band) at --door-l (ui-doorway.js) */
+/* the lights: the old room's dark lies evenly over the new one (the same colour: no edge where the two walls meet at
+   first), and lifts as the lights come up: its opacity, from ui-doorway.js */
 .doorway--lights {
-  --door-l: 100%;
   background: var(--door-wall, var(--gesso));
-  -webkit-mask-image: linear-gradient(#000 calc(var(--door-l) - 18%), transparent calc(var(--door-l) + 18%));
-  mask-image: linear-gradient(#000 calc(var(--door-l) - 18%), transparent calc(var(--door-l) + 18%));
 }
 
 /* ── hold to part: a painting that can be parted keeps its press to itself (no callout, no selection) ── */

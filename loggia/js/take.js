@@ -44,8 +44,8 @@ const HINT = {
 const LIMIT = {
   t: "The top of the {name} was never painted. It can go up, not down.",
   b: "The foot of the {name} was never painted. It can go down, not up.",
-  l: "The {name} stops at the frame's edge, where the painter stopped. It can go further out, not in.",
-  r: "The {name} stops at the frame's edge, where the painter stopped. It can go further out, not in.",
+  l: "The {name} stops at the frame’s edge, where the painter stopped. It can go further out, not in.",
+  r: "The {name} stops at the frame’s edge, where the painter stopped. It can go further out, not in.",
   feet: "The arch was painted without feet: the hill always hid them. Wherever it goes, it stands in the hill.",
   sink: "Any lower and the hill would have it.",
   keep: "That is as far as it goes: some of it stays in the frame.",
@@ -735,8 +735,8 @@ export default function init(root) {
     el.size.textContent = `${frame.W} × ${frame.H}`;
     el.honest.textContent =
       frame.by === "height"
-        ? `The painting's own height, ${frame.H} px. Your screen may enlarge it; we won't.`
-        : `The painting's own width, ${frame.W} px: ${SHAPE_NAME[st.shape]} is wider than it was painted, so the top and the foot are trimmed instead. Your screen may enlarge it; we won't.`;
+        ? `The painting’s own height, ${frame.H} px. Your screen may enlarge it; we won’t.`
+        : `The painting’s own width, ${frame.W} px: ${SHAPE_NAME[st.shape]} is wider than it was painted, so the top and the foot are trimmed instead. Your screen may enlarge it; we won’t.`;
     el.word.textContent = T.word === "him" ? "him" : `the ${T.word}`;
     el.timeNote.textContent = `Set in Cormorant and hung between plane ${T.after} and plane ${T.after + 1}, so ${T.word === "him" ? "he stands" : `the ${T.word} ${T.word.endsWith("s") ? "stand" : "stands"}`} in front of it. In the download it stops: the time you took it home.`;
     el.aodField.hidden = st.id !== "figure";
@@ -748,7 +748,7 @@ export default function init(root) {
     planeList();
     const freeSay = free.length ? `Free to move: ${free.map((L) => `the ${L.cfg.name}`).join(" and ")}.` : "Neither plane moves.";
     const timeSay = st.time && st.clock ? ` The time, ${st.clock.text}, hangs behind ${T.word === "him" ? "the figure" : `the ${T.word}`}.` : "";
-    el.desc.textContent = `${ALT[st.id]} Re-hung for ${SHAPE_NAME[st.shape]} at ${frame.W} × ${frame.H} pixels, the rest cut to fit about the painting's focus. ${freeSay}${timeSay}${aodOn() ? " Shown in one bit, as an always-on display would." : ""}${choices().length ? " The arrow keys move the selected plane, with Shift further; Enter selects the next; Home puts it back." : ""}`;
+    el.desc.textContent = `${ALT[st.id]} Re-hung for ${SHAPE_NAME[st.shape]} at ${frame.W} × ${frame.H} pixels, the rest cut to fit about the painting’s focus. ${freeSay}${timeSay}${aodOn() ? " Shown in one bit, as an always-on display would." : ""}${choices().length ? " The arrow keys move the selected plane, with Shift further; Enter selects the next; Home puts it back." : ""}`;
     frameEl.setAttribute("aria-label", `Re-hang preview: ${sc.title}, ${frame.W} × ${frame.H}`);
   }
 

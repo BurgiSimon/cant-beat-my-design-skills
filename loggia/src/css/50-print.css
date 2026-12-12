@@ -1,6 +1,7 @@
 /* Loggia — Room III — Winter Print (fuji): pull the print. A sheet of washi hung on the wall, its kentō hugging its
-   bottom edge; the bench beside it, the controls first, then the four blocks, back to front. Without scripts and under
-   calm, the sheet is the finished print and the blocks (or their proofs) are laid out in a row beneath it. */
+   bottom edge; the bench beside it (under it on a phone held upright), the controls first, then the four blocks, back
+   to front. Without scripts and under calm, the sheet is the finished print and the blocks (or their proofs) are laid
+   out in a row beneath it. */
 
 .print {
   --sheet: #f1e9d7; /* the washi: the wall's paper, a little warmer */
@@ -386,10 +387,13 @@
   color: var(--ink);
 }
 
-/* ── wide screens: with the press running, the sheet and the bench side by side. The sheet takes nine columns, or as
-   many whole columns as the screen's height allows (rubbing needs it all in view, with its marks); the bench takes the
-   rest, from the next column line. The status and the button come first, level with the top of the sheet ── */
-@media (min-width: 1000px) {
+/* ── wide screens, and narrow ones held sideways: with the press running, the sheet and the bench side by side. The
+   sheet takes nine columns, or as many whole columns as the screen's height allows (rubbing needs it all in view, with
+   its marks), and never fewer than six; the bench takes the rest, from the next column line. The status and the button
+   come first, level with the top of the sheet. A phone held sideways is too short for the sheet across the room: it
+   would run past the foot of the screen, and, rubbable, take most of what is in view from the page's own swipe. Here it
+   takes half the room, whole in view, and the bench beside it is where a swipe scrolls ── */
+@media (min-width: 1000px), (min-aspect-ratio: 4/3) {
   .print.is-press .print__press {
     display: flex;
     align-items: flex-start;
@@ -397,24 +401,33 @@
     container-type: inline-size;
     --pitch: calc((100cqw - 11 * var(--gutter)) / 12 + var(--gutter));
     --tall: calc((100svh - var(--header-h) - 132px) / 0.6144); /* the sheet is 0.6144 of its width tall */
+    --most: 9; /* columns */
   }
   .print.is-press .print__work {
     flex: none;
-    width: min(9 * var(--pitch) - var(--gutter), var(--tall));
+    width: min(var(--most) * var(--pitch) - var(--gutter), var(--tall));
     width: clamp(
       6 * var(--pitch) - var(--gutter),
       round(down, var(--tall) + var(--gutter), var(--pitch)) - var(--gutter),
-      9 * var(--pitch) - var(--gutter)
+      var(--most) * var(--pitch) - var(--gutter)
     );
   }
   .print.is-press .print__bench {
     flex: 1 1 0;
     min-width: 0;
   }
-  /* a bench, not a catalogue: the block on it says what it carries; the others keep their note for screen readers */
+  /* a bench, not a catalogue: the block on it says what it carries; the others keep their note for screen readers.
+     A list, one block to a line (narrow screens otherwise lay it out as a row beneath the sheet) */
+  .print.is-press .print__blocks {
+    display: block;
+    border-top: 1px solid var(--line);
+  }
   .print.is-press .print__block {
     grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+    row-gap: 0;
     padding: 12px 0;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
   }
   .print.is-press .print__block:not(.is-current) .print__block-note {
     position: absolute;
@@ -424,6 +437,14 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+/* a narrow screen held sideways keeps at least four columns for the bench, so its list is not a column of words */
+@media (max-width: 999px) and (min-aspect-ratio: 4/3) {
+  .print.is-press .print__press {
+    --most: 8;
+  }
+}
+@media (min-width: 1000px) {
   /* calm and no JS: the finished print across the room, the blocks (or proofs) side by side beneath it */
   .print:not(.is-press) .print__blocks {
     display: grid;
@@ -443,7 +464,8 @@
   }
 }
 
-/* ── narrow screens: the sheet full width, the button right under it (within a thumb's reach), then the blocks ── */
+/* ── narrow screens: the sheet full width, the button right under it (within a thumb's reach), then the blocks (held
+   sideways, the press goes side by side, as above) ── */
 @media (max-width: 999px) {
   .print__controls {
     margin-bottom: 28px;
@@ -474,7 +496,8 @@
   }
 }
 
-/* the room's one art term, defined where it is used: upright (only room titles carry an italic word) */
+/* the room's one art term, defined where it is used: in italic, as a foreign term is set (and as Noon's repoussoir is).
+   A term, not emphasis: the title's one italic word is still the only emphasis in the room */
 .print__head dfn {
-  font-style: normal;
+  font-style: italic;
 }

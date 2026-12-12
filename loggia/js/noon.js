@@ -342,22 +342,122 @@ export default function init(root) {
       }
     }
   }
-  // which anchor each callout uses: the first that the stage shows (a phone shows only the left of the painting)
+  // which anchor each callout uses: the one the stylesheet places it at for this layout (its --u, --v: the same
+  // place it has without scripts) if the stage shows it, else the first of its own the stage shows (a phone held
+  // upright shows only the left of the painting). Each rests there (the engine moves it from there with the planes),
+  // and then the words are kept clear of one another.
   function anchor() {
     const r = stage.getBoundingClientRect();
     const w = stageWindow();
     if (!w) return;
-    for (const c of callouts) {
-      c.uv = c.at.find(([u, v]) => u > w.u0 + 0.012 && u < w.u0 + w.wu - 0.012 && v > w.v0 + 0.012 && v < w.v0 + w.hv - 0.012) ?? c.at[0];
-      if (paper || !d) {
-        // without the engine, place them on the still (or the paper) by the same window
-        const x = ((c.uv[0] - w.u0) / w.wu) * r.width;
-        const y = ((c.uv[1] - w.v0) / w.hv) * r.height;
-        c.shown = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
-        c.el.style.translate = c.shown;
-      }
-    }
+    const shows = ([u, v]) => u > w.u0 + 0.012 && u < w.u0 + w.wu - 0.012 && v > w.v0 + 0.012 && v < w.v0 + w.hv - 0.012;
+    const at = ([u, v]) => [((u - w.u0) / w.wu) * r.width, ((v - w.v0) / w.hv) * r.height];
     marks.classList.add("is-projected");
+    for (const c of callouts) {
+      unlay(c);
+      const cs = getComputedStyle(c.el);
+      const own = [parseFloat(cs.getPropertyValue("--u")), parseFloat(cs.getPropertyValue("--v"))];
+      const all = [own, ...c.at].filter((uv) => uv.every(Number.isFinite) && shows(uv));
+      c.choices = all.filter((uv, i) => all.findIndex((o) => o[0] === uv[0] && o[1] === uv[1]) === i);
+      if (!c.choices.length) c.choices = [c.at[0]];
+      c.uv = c.choices[0];
+      rest(c, at(c.uv));
+    }
+    lay(r, at);
+  }
+  function rest(c, [x, y]) {
+    c.shown = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+    c.el.style.translate = c.shown;
+  }
+
+  // ── the words kept clear: each is measured where it rests, as the stylesheet sets it; where a word would cross
+  // another or its leader, cover another's pin, or run off the painting, the one that can give way does: the far
+  // ridge's moves along the ridge, or stands higher on its upright; a word turns to the other side of its pin, or goes
+  // to its other anchor; last of all, the branch's word is cut to its figure. (In that order: the first arrangement
+  // that is clear wins, and where the stylesheet's own is clear, nothing moves.) ──
+  const CLEAR = 6; // px between two words
+  function unlay(c) {
+    c.el.classList.remove("is-to-left", "is-to-right", "is-terse");
+    c.el.style.removeProperty("--rise");
+  }
+  function lay(r, at) {
+    const W = r.width;
+    const H = r.height;
+    for (const c of callouts) {
+      const tag = $(".noon__tag", c.el);
+      const box = () => {
+        const t = tag.getBoundingClientRect();
+        const [x, y] = at(c.uv);
+        return [t.left - r.left - x, t.top - r.top - y, t.right - r.left - x, t.bottom - r.top - y];
+      };
+      c.box = box(); // its word, from its pin
+      const dir = getComputedStyle(c.el).flexDirection;
+      c.side = dir === "row" ? "right" : dir === "row-reverse" ? "left" : "up";
+      c.terse = 0; // the width of its word cut to its figure, if it says more than its figure
+      const say = $(".noon__tag-say", c.el);
+      if (say?.getClientRects().length) {
+        c.el.classList.add("is-terse");
+        const b = box();
+        c.terse = b[2] - b[0];
+        c.el.classList.remove("is-terse");
+      }
+      // what it may do, in the order it would rather
+      c.options = [];
+      for (const cut of c.terse ? [false, true] : [false])
+        for (const uv of c.choices)
+          for (const turn of c.side === "up" ? [false] : [false, true])
+            for (const rise of c.side === "up" ? [0, 8, 16, 24, 32, 44, 56, 72] : [0]) c.options.push({ uv, turn, cut, rise });
+      c.pick = c.options[0];
+    }
+    // where a callout's word and its leader would be (stage px)
+    const parts = (c, o) => {
+      let [l, t, rr, b] = c.box;
+      if (o.cut) c.side === "left" ? (l = rr - c.terse) : (rr = l + c.terse);
+      if (o.turn) [l, rr] = [-rr, -l];
+      const [x, y] = at(o.uv);
+      const word = [x + l, y + t - o.rise, x + rr, y + b - o.rise];
+      const lead =
+        c.side === "up" ? [x - 1, word[3], x + 1, y] : rr <= 0 ? [word[2], y - 1, x, y + 1] : [x, y - 1, word[0], y + 1];
+      return { word, lead, pin: [x - 4, y - 4, x + 4, y + 4] };
+    };
+    const meet = (a, b, pad = 0) =>
+      Math.max(0, Math.min(a[2], b[2]) + pad - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) + pad - Math.max(a[1], b[1]));
+    const area = (a) => (a[2] - a[0]) * (a[3] - a[1]);
+    const cost = (c, o) => {
+      const p = parts(c, o);
+      let k = (area(p.word) - meet(p.word, [2, 2, W - 2, H - 2])) * 100; // off the painting
+      for (const e of callouts) {
+        if (e === c) continue;
+        const q = parts(e, e.pick);
+        k += meet(p.word, q.word, CLEAR) + meet(p.word, q.lead) + meet(p.word, q.pin) + meet(q.word, p.lead) + meet(q.word, p.pin);
+      }
+      return k;
+    };
+    // the far ridge's gives way first; the branch's last (its word is the last to be cut)
+    const order = [...callouts].sort((a, b) => (b.side === "up") - (a.side === "up") || (a.terse > 0) - (b.terse > 0));
+    for (let pass = 0; pass < 3; pass++) {
+      let moved = false;
+      for (const c of order) {
+        let least = cost(c, c.pick);
+        if (!least) continue;
+        for (const o of c.options) {
+          const k = cost(c, o);
+          if (k < least) {
+            [c.pick, least, moved] = [o, k, true];
+            if (!k) break;
+          }
+        }
+      }
+      if (!moved) break;
+    }
+    for (const c of callouts) {
+      const o = c.pick;
+      c.uv = o.uv;
+      if (o.turn) c.el.classList.add(c.side === "left" ? "is-to-right" : "is-to-left");
+      if (o.cut) c.el.classList.add("is-terse");
+      if (o.rise) c.el.style.setProperty("--rise", `${o.rise}px`);
+      rest(c, at(c.uv));
+    }
   }
 
   // the part of the painting the stage shows (frame uv): the engine (or the paper) frames its own box — the canvas,
@@ -527,6 +627,8 @@ export default function init(root) {
   };
   if (window.ResizeObserver) new ResizeObserver(refit).observe(stage);
   else refit();
+  // the words are measured to keep them clear of one another: again once the type they are set in has arrived
+  document.fonts?.ready.then(() => anchor());
 
   setAir(+input.value || PAINTED);
   say(noteFor(state.km));

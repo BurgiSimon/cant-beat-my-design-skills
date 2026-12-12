@@ -83,14 +83,19 @@ export function focusMarks() {
     settle();
   });
   document.addEventListener("transitionend", (e) => target && e.target instanceof Element && e.target.contains(target) && follow(), true);
+  // a control that arrives by an animation outlasting that half second (the Plan's rooms rise into place as it opens,
+  // one after another, the focused one among them) is met where it comes to rest: the marks glide the last few px
+  document.addEventListener("animationend", (e) => target && e.target instanceof Element && e.target.contains(target) && place(true), true);
   document.addEventListener("focusout", (e) => {
     if (!e.relatedTarget) hide();
   });
-  // the control moves with the page (a scroll, a pin, a resize): follow it at once, no glide
+  // the control moves with the page (a scroll, a pin, a resize): follow it at once, no glide. Any scroll, not only the
+  // page's: a dialog that scrolls on a short screen, a row of tabs that scrolls sideways (a scroll does not bubble, so
+  // it is heard on its way down)
   const follow = () => {
     if (target && !raf) raf = requestAnimationFrame(() => place(false));
   };
-  addEventListener("scroll", follow, { passive: true });
+  document.addEventListener("scroll", follow, { capture: true, passive: true });
   addEventListener("resize", follow);
   // a control that grows or reflows under focus (a label that changes: "Hang it back")
   if (window.ResizeObserver) {

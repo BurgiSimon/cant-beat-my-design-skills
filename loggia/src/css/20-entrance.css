@@ -190,10 +190,11 @@
   transform-origin: 0 0;
   will-change: transform;
 }
+/* (its hit area: 6 px round the opening, and never under 48 px either way, however small the arch is drawn) */
 .entrance__door::before {
   content: "";
   position: absolute;
-  inset: -6px;
+  inset: min(-6px, (100% - 48px) / 2) min(-6px, (100% - 48px) / 2);
   border-radius: inherit;
 }
 /* focused, the opening is ringed in its own shape: gesso against the room beyond, Klein against the marble round it
@@ -341,9 +342,19 @@
     top: calc(var(--ty) - 0.206 * var(--S));
     width: calc(var(--A) * var(--S));
     height: var(--S);
-    /* where the painting's top is on the screen, its sky fades into the wall (the same blue) */
+    --ext: max(0px, var(--ty) - 0.206 * var(--S)); /* from the top of the screen down to the painting's */
+  }
+  /* where the painting's top is on the screen, its sky fades into the wall (the same blue): the still's here, the live
+     painting's in its own shader, which fades the sky alone. Its canvas runs on up to the top of the screen (and as far
+     below the painting, which it keeps in its middle), so that the stone, walked up to, can come on past the
+     painting's top edge, in front of the wall */
+  .entrance__still {
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 2.5%);
     mask-image: linear-gradient(to bottom, transparent, #000 2.5%);
+  }
+  .entrance__canvas {
+    top: calc(-1 * var(--ext));
+    height: calc(100% + 2 * var(--ext)); /* (a canvas is sized by its height, not its top and bottom) */
   }
   .entrance__copy {
     position: absolute;
@@ -379,6 +390,78 @@
   .entrance__label {
     right: max(var(--margin), (100% - var(--max)) / 2);
     bottom: clamp(20px, 4.5svh, 48px);
+  }
+}
+
+/* ── phones held sideways, and any wide screen under 500 px tall: the first screen is the screen and no taller, so
+   the ways on stay above its fold. The words close up and keep clear of a notch; the cypress may stand right up to the
+   header's foot; the tilt control keeps its square, beside the buttons (its name stays with it for a screen reader);
+   the wall label is one line at the bottom right, under the arch's feet, its painter and medium left to the screen
+   reader too ── */
+@media (min-width: 600px) and (min-aspect-ratio: 5/4) and (max-height: 500px),
+  (min-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .entrance,
+  .entrance__hero {
+    min-height: 0;
+  }
+  .entrance.is-pinned {
+    margin-bottom: -100svh;
+  }
+  .entrance__hero {
+    --x0: max(var(--margin), var(--safe-l) + 12px);
+    --fs: clamp(52px, min(11.5cqw, 20cqh, (0.7202 * (100cqw - var(--x0)) - 96px) / 5.66), 200px);
+    --ty: max(100cqh - 0.769 * var(--S), var(--header-h) + 0.191 * var(--S));
+  }
+  .entrance__copy {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 12px;
+    align-items: end;
+  }
+  .entrance__copy > :not(.entrance__actions, .entrance__tilt) {
+    grid-column: 1 / -1;
+  }
+  .entrance__lede {
+    max-width: 25em;
+    margin-top: calc(0.1 * var(--fs) + 6px);
+    font-size: 1.0625rem;
+    line-height: 1.32;
+  }
+  .entrance__actions {
+    margin-top: 14px;
+  }
+  .entrance__actions .btn {
+    min-height: 44px;
+  }
+  .entrance__tilt {
+    justify-self: start;
+    margin-top: 0;
+    padding: 0;
+  }
+  .entrance__tilt > span:not(.entrance__tilt-box),
+  .entrance__label .label__meta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .entrance__label {
+    right: max(var(--margin), var(--safe-r) + 12px);
+    bottom: max(14px, var(--safe-b) + 8px);
+    width: auto;
+    grid-auto-flow: column;
+    align-items: baseline;
+    gap: 12px;
+    padding: 9px 30px 9px 14px;
+  }
+  .entrance__label .label__title {
+    font-size: 1.25rem;
+    margin-block: 0;
+  }
+  .entrance__label .label__guide {
+    margin-top: 0;
   }
 }
 
@@ -500,11 +583,30 @@
   transition: none;
   opacity: calc(1 - var(--leave, 0) * 2);
 }
+/* gone from the wall, the words and the links stay in the page: a keyboard or a screen reader still finds the title and
+   the ways on (and is walked back to see them); only the pointer passes through */
 .entrance.is-gone :is(.entrance__copy, .entrance__through, .entrance__label, .entrance__door) {
-  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 .entrance.is-iris .entrance__iris {
   display: block;
+}
+/* the walk (wide screens): pinned, the entrance hangs in front of the Introduction, which its pin overlaps by a screen
+   (the margin goes to the pin's spacer), so that by the end of the walk the Introduction is behind the lit opening
+   exactly where it begins. Through the door, the entrance lifts off it (scripted) and lets the pointer through; its
+   spacer, which takes the margin and the z-index and runs on over the Introduction, always does */
+.entrance.is-pinned {
+  z-index: 1;
+  margin-bottom: calc(-1 * max(100svh, 480px));
+  pointer-events: auto;
+}
+.pin-spacer:has(> .entrance.is-pinned) {
+  pointer-events: none;
+}
+.entrance.is-out,
+.entrance.is-out * {
+  pointer-events: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
