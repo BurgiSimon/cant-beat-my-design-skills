@@ -34,7 +34,8 @@
  *   --boxes /path/b.json   write every visible text element's box and computed colour (CSS px; scale by "dpr"),
  *                          for tools/contrast.py: { dpr, viewport: { width, height }, boxes: [{ x, y, w, h,
  *                          color: "rgba(r, g, b, a)" (a: its opacity, ancestors' included), size, weight, text,
- *                          selector }] }
+ *                          selector }] }. Text visually hidden by a clip (inset(50%), rect(0 0 0 0)) is skipped; an
+ *                          element that paints its own background (a slip) has its text box trimmed to its own box.
  */
 import { createRequire } from "node:module";
 import { writeFileSync } from "node:fs";
@@ -165,13 +166,21 @@ for (const at of positions) {
           const cs = getComputedStyle(e);
           let op = 1;
           for (let a = e; a; a = a.parentElement) { op *= parseFloat(getComputedStyle(a).opacity); if (op < 0.05) break; }
-          if (cs.visibility !== "visible" || cs.display === "none" || op < 0.05 || e.closest(".sr-only, dialog:not([open]), .skydebug, .sky")) { byEl.set(e, null); continue; }
+          const hiddenByClip = (el) => { for (let a = el; a && a !== document.body; a = a.parentElement) { const c = getComputedStyle(a); if (/inset\(50%\)|rect\(0(px)? 0(px)? 0(px)? 0(px)?\)/.test(c.clipPath + " " + c.clip)) return true; } return false; };
+          if (cs.visibility !== "visible" || cs.display === "none" || op < 0.05 || e.closest(".sr-only, dialog:not([open]), .skydebug, .sky") || hiddenByClip(e)) { byEl.set(e, null); continue; }
           // what an ancestor clips (overflow, or a visually hidden 1 px box) does not show
           let cx0 = 0, cy0 = 0, cx1 = vw, cy1 = vh;
           for (let a = e; a && a !== document.body; a = a.parentElement) {
             const c = getComputedStyle(a);
             if (c.overflowX === "visible" && c.overflowY === "visible" && c.clipPath === "none") continue;
             const r = a.getBoundingClientRect();
+            cx0 = Math.max(cx0, r.left); cy0 = Math.max(cy0, r.top); cx1 = Math.min(cx1, r.right); cy1 = Math.min(cy1, r.bottom);
+          }
+          // a text element on its own slip (a background of its own): the slip is what is behind its letters, so its
+          // text box is trimmed to the element's box (tight display type's content area overhangs the slip)
+          const bg = cs.backgroundColor.match(/[\d.]+/g);
+          if ((bg && bg.length === 4 && parseFloat(bg[3]) > 0.5) || (bg && bg.length === 3) || cs.backgroundImage !== "none") {
+            const r = e.getBoundingClientRect();
             cx0 = Math.max(cx0, r.left); cy0 = Math.max(cy0, r.top); cx1 = Math.min(cx1, r.right); cy1 = Math.min(cy1, r.bottom);
           }
           b = { e, cs, op, clip: [cx0, cy0, cx1, cy1], x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, text: "" };

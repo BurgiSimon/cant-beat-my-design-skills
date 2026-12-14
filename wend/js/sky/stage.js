@@ -3,24 +3,30 @@
 //
 //   const sky = await createSky({ journey });       (main.js; throws when WebGL2 is missing → poster)
 //   sky.ready                  Promise: the first frame of the current leg drawn with its textures
-//   sky.assets.onProgress(fn)  fn({ loaded, total, label }) for the critical set → off
+//   sky.assets.onProgress(fn)  fn({ loaded, total, label, bytes, totalBytes }) for the critical set → off (called at once)
 //   sky.project(leg, k, u, v)  → { x, y } viewport px of frame-uv (u, v) on plane k as last drawn (or at rest), or null
 //   sky.scrim(key, rect | null, k)    a soft local scrim under DOM text ({x, y, w, h} viewport px; k 0..1; ≤ 6)
 //   sky.quality, sky.tier      "full" | "lite"; "l" | "s"
 //   sky.wake(ms)               keep drawing for ms
 //   sky.legReady(leg)          Promise: that leg's planes are built (or it failed and shows its still)
 //   sky.idle()                 true when nothing is loading, no wake is running and the last change was drawn
-//   sky.state                  { legs: resident ids, scale, dpr, fps, gpuMB, w, h }
+//   sky.state                  { legs: resident ids, scale, dpr, gpuMB, w, h, drawn (frames drawn so far) }
+//   sky.layout(leg), sky.data(leg)   the leg's computed layout (as ctx.layout) and its legs.json entry
+//   sky.start(), sky.stop(), sky.renderer, sky.debug { insts, seams, rt, renderer() }   (main.js and tools only)
 //
 // THE LEG CONTRACT (js/legs/<leg>.js, default export):
-//   { id, planes: [z…] | null (all), extras: [files under assets/], params: { … }, lite,
-//     build(ctx), layout(ctx), update(ctx, p, info), dispose(ctx) }
+//   { id, planes: [z…] | null (all), extras: [extra…], params: { … }, lite,
+//     build(ctx) (may be async), layout(ctx), update(ctx, p, info), dispose(ctx) }
+//   An extra is a file under assets/ loaded with the leg's planes (and counted in its readiness): "sprites/x-{tier}.webp"
+//   ({tier} → l | s), { l, s } (one per tier), or { file, data, wrap } (data: straight alpha, no mips; wrap: "mirror" |
+//   "repeat" | "repeat-x"). lines/ files default to data, tiles/ files to wrap "mirror". ctx.extra(x) hands it back.
+//   The leg is ready (its still gives way) once build() has resolved and every texture it asked for has arrived.
 //   info = { sec, role: "main" | "from" | "to", s, V, t, dt, params }. `this` is the leg object; this.params is reset
 //   to its defaults at the start of every frame, then the seam (if any) sets it, then update() runs.
 //   A leg that throws at build or update (or whose shaders fail) shows its still for the rest of the session.
 //
 // THE SEAM CONTRACT (js/seams/<seam>.js, default export):
-//   { id, from, to, uniforms, fragment, build(ctx), update(ctx, s, info), lite }
+//   { id, from, to, uniforms, fragment, build(ctx) (may be async), layout(ctx)?, update(ctx, s, info), lite }
 //   `fragment` defines  vec4 seam(vec2 uv)  (GLSL ES 3.00; uv 0..1, y up; return premultiplied rgba). The stage wraps it:
 //
 //     precision highp float;
@@ -39,14 +45,18 @@
 //     <your fragment>
 //     void main() { outColor = seam(vUv); }
 //
-//   info = { s, p, V, t, dt, from, to, params: { [leg]: params } }; ctx.params(leg) is the same object.
+//   info = { s, p, V, t, dt, from, to, params: { [leg]: params } }; ctx.params(leg) is the same object (both legs
+//   always have one; while a leg is still loading it is a throwaway). update() runs before both legs' updates.
+//   Until the seam is built (and every texture its build asked for has arrived) the stage shows tFrom below s 0.5
+//   and tTo from 0.5 (a cut).
 //   A seam that throws (or whose shader fails) falls back to the cross-fade for the session.
 //
 // ctx (legs and seams):
 //   THREE, w, h, dpr, portrait, phone, quality, lite, tier, time
-//   data(leg), layout(leg), plane(leg, k, { order, defaults }), tile(file, { order, mirror, box, repeat }),
+//   data(leg), layout(leg), plane(leg, k, { order, defaults, wrap }), tile(file, { order, mirror, box, repeat }),
 //   typePlane({ leg, text, lines, weight, colors, alpha, haze, order, … }), instances({…}), quad({…}),
-//   texture(file, { data }), buildRest(leg) → { planes: { z: Plane }, type }, grade(g | null), wake(ms),
+//   texture(file, { data, wrap }) → Promise<Texture>, extra(x) → Texture | null (a preloaded extra),
+//   buildRest(leg) → { planes: { z: Plane }, type }, grade(g | null), wake(ms),
 //   scene (this leg's), camera; seams also: overlay (a Scene drawn over the composite), rt { from, to, half },
 //   params(leg), leg(id) (that leg's object).
 import * as THREE from "three";
@@ -138,6 +148,11 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
   let quality = forcedQ === "lite" ? "lite" : "full";
   const measuring = !forcedQ;
 
+  // The page's one WebGL context, made here with exactly the attributes three asks for (three always asks for alpha:
+  // true and keeps `alpha: false` for its own clears), so three's getContext on this canvas returns this same context.
+  // A browser that has WebGL2 but can't make a context fails quietly here (main.js falls back to the poster book).
+  const GL_ATTRS = { alpha: true, depth: false, stencil: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false };
+  if (!canvas.getContext("webgl2", GL_ATTRS)) throw Object.assign(new Error("no WebGL2 context"), { quiet: true });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
   if (!renderer.capabilities.isWebGL2) throw new Error("WebGL2 unavailable");
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -405,19 +420,21 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
       // a file the leg listed in `extras`, already decoded: → Texture (or null if it failed)
       extra(x) { const e = extraSpec(x); return (e && I.preloaded.get(e.key)) || null; },
 
-      plane(leg = I.leg, k = 0, { order, defaults } = {}) {
+      // wrap: "mirror" | "repeat" | "repeat-x" gives the plane a wrapped texture (for set({ scroll })); list the plane
+      // in extras as { file: "planes/<leg>-z<k>-{tier}.webp", wrap } (and leave it out of `planes`) to preload it
+      plane(leg = I.leg, k = 0, { order, defaults, wrap = null } = {}) {
         const d = manifest[leg];
         const p = d?.planes.find((q) => q.z === +k);
         if (!p) throw new Error(`[wend] ${leg} has no plane z${k}`);
         const f = assets.pick(p.files);
-        let tex = I.preloaded.get(f) || null;
+        let tex = I.preloaded.get(wrap ? `${f}|${wrap}` : f) || null;
         const pl = new Plane(sysFor(leg), {
           tex, box: p.box, name: `${leg} z${k}`, order: order ?? 10 * (+k + 1), defaults,
           rest: () => layoutOf(leg).rest(k),
           soft: p.soft ? I.preloaded.get(p.soft) : null,
           holesTex: holes && p.holes ? I.preloaded.get(p.holes) : null,
         });
-        if (!tex) { const job = holdTex(I, f).then((t) => { pl.setTexture(t); dirty = true; }); I.pending.add(job); job.finally(() => I.pending.delete(job)); }
+        if (!tex) { const job = holdTex(I, f, { wrap }).then((t) => { pl.setTexture(t); dirty = true; }); I.pending.add(job); job.finally(() => I.pending.delete(job)); }
         pl.leg = leg; pl.z = +k;
         if (!I.byZ.has(`${leg}:${k}`)) I.byZ.set(`${leg}:${k}`, pl);
         return track(I.planes, pl, pl.mesh);
@@ -667,9 +684,9 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
       if (S && !S.failed) {
         owner = { kind: "seam", inst: S };
         try {
-          const params = {};
-          if (A?.def) params[st.from] = A.def.params;
-          if (B?.def) params[st.to] = B.def.params;
+          // both legs always have an object (a throwaway one while a leg is still loading), so a seam can write
+          // info.params[leg].x on any frame
+          const params = { [st.from]: A?.def?.params || {}, [st.to]: B?.def?.params || {} };
           S.def.update?.call(S.def, S.ctx, st.s, { s: st.s, p: st.p, V: st.V, t: t / 1000, dt, from: st.from, to: st.to, params });
         } catch (e) { failSeam(S, e); }
         owner = null;

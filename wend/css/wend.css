@@ -219,9 +219,10 @@ em, i, cite { font-style: italic; }
 .grid > * { grid-column: var(--c, auto) / span var(--span, var(--cols)); min-width: 0; }
 
 /* ── a section is a leg of the trip ──────────────────────────────────────────────────────────────────────────── */
+/* live: journey.js keeps the place itself (resize, auto sections); the browser's scroll anchoring would move it too */
+html.js:not(.poster), html.js:not(.poster) body { overflow-anchor: none; }
 .leg { position: relative; color: var(--ink); }
 .js:not(.poster) .leg { background: transparent; }
-.js:not(.poster) .leg[data-len]:not([data-len="auto"]) { contain: layout; }
 :is(.poster, .no-js) .leg { background: var(--paper); padding-block: calc(var(--header) + var(--s8)) var(--s9); scroll-margin-top: 0; }
 
 /* palettes: from data-ink first, then each country (every pair ≥ 4.5:1, measured) */
@@ -396,7 +397,7 @@ em, i, cite { font-style: italic; }
 .placeholder { padding-top: var(--s7); }
 .placeholder > * { max-width: 34em; }
 .placeholder > * + * { margin-top: var(--s4); }
-.js:not(.poster) .placeholder > * { width: fit-content; background: color-mix(in srgb, var(--paper) 88%, transparent); padding: 2px 8px; }
+.js:not(.poster) .placeholder > :not(.leg__name--painted) { width: fit-content; background: color-mix(in srgb, var(--paper) 88%, transparent); padding: 2px 8px; }
 
 /* ── 05-shell.css ── */
 /* Wend — the shell (foundation; read-only for everyone else): the Sky's stage, the header (wordmark, instruments,
@@ -411,7 +412,9 @@ em, i, cite { font-style: italic; }
 .sky__canvas, .sky__still { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sky__still { object-fit: cover; }
 :is(.poster, .no-js) .sky { display: none; }
-main, .arrival { position: relative; z-index: var(--z-main); }
+/* main and the footer are positioned (so they paint over the Sky) but form no stacking context: a section's own
+   full-screen layer (the board, z 90; a DOM blind) can rise above the header from inside its section */
+main, .arrival { position: relative; }
 
 /* ── the header ───────────────────────────────────────────────────────────────────────────────────────────────── */
 .hdr {

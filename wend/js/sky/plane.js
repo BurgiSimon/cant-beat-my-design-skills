@@ -7,8 +7,9 @@
 //   s, sx, sy     scale about pl.pivot (frame uv; default: the plane's box centre)
 //   rot, shear    radians, in the screen plane (shear is CSS skewX: the top moves right for a negative angle)
 //   alpha         0..1
-//   tint          [r, g, b, a]  mix toward a colour (rgb 0..1 or "#hex" + a); a = amount
-//   haze          [r, g, b, a]  like tint, but kept off the brightest pixels (air)
+//   tint          mix toward a colour by an amount: [r, g, b, a] (rgb 0..1), ["#hex", a], { color, amount } or
+//                 "#RRGGBBAA" (no amount given → no tint)
+//   haze          the same forms, but kept off the brightest pixels (air)
 //   lod           focus blur 0..3.5 (mip bias + a 4-tap rotated grid; from 2 it mixes toward the "-soft" copy if any)
 //   smear         [lengthPx, angleRad]  a trailing blur ≤ 6 taps (3 lite); the angle is the trail's direction
 //   shadow        { c:[u,v], r:[ru,rv], soft, k }   an ellipse in frame uv darkening this plane by k
@@ -53,9 +54,18 @@ export function declare(uniforms, code, skip = []) {
   }
   return out;
 }
+// a colour and an amount: [r, g, b, a] (0..1), ["#hex", a], { color: "#hex" | [r, g, b], amount }, or "#RRGGBBAA";
+// `a` is the amount when the value carries none
 export const toVec4 = (c, a) => {
   if (!c) return [1, 1, 1, 0];
-  if (typeof c === "string") { const s = c.replace("#", ""); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255).concat(a ?? 1); }
+  if (Array.isArray(c) && typeof c[0] === "string") return toVec4(c[0], c[1] ?? a);
+  if (typeof c === "object" && !Array.isArray(c) && "color" in c) return toVec4(typeof c.color === "string" ? c.color : [...c.color].slice(0, 3), c.amount ?? a);
+  if (typeof c === "string") {
+    let s = c.trim().replace("#", "");
+    if (s.length === 3 || s.length === 4) s = [...s].map((x) => x + x).join("");
+    const own = s.length === 8 ? parseInt(s.slice(6, 8), 16) / 255 : null;
+    return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255).concat(own ?? a ?? 1);
+  }
   return [c[0], c[1], c[2], c[3] ?? a ?? 1];
 };
 

@@ -304,8 +304,9 @@ function syncPA(prevSt, st) {
 }
 
 const prev = { index: -1, p: 0, J: -1, V: 0 };
+let holding = false;   // a resize is pending: hold the place until the relayout (see startJourney)
 function update(dt, force = false) {
-  if (!secs.length) return false;
+  if (!secs.length || holding) return false;
   yT = scrollPos();
   // a teleport (End, an anchor, a find-in-page) is not a flight: snap the ballast rather than fly past every seam
   if (Math.abs(yT - y) > 2.5 * unit && !(core.lenis && core.lenis.isScrolling === "smooth")) { y = yLast = yT; v = 0; V = 0; prevSnap = true; }
@@ -374,15 +375,20 @@ export function startJourney() {
   journey.layout();
   for (const s of secs) if (s.auto) autoObserver?.observe(s.el);
   // layout is read only on load, fonts.ready, resize (debounced; touch: height-only changes under 120 px are the URL bar)
-  let w = innerWidth, h = innerHeight, t = 0;
+  // The place is read at the first resize event of a burst, before anything has moved (text re-wrapping at the new
+  // width could move the scroll before the debounce ends; live mode also turns scroll anchoring off, see 01-base.css).
+  // Until the relayout the journey holds still (the scroll the browser shows meanwhile is the old layout's).
+  let w = innerWidth, h = innerHeight, t = 0, keep = null;
   addEventListener("resize", () => {
+    if (!fine && innerWidth === w && Math.abs(innerHeight - h) < 120) return;   // the URL bar: nothing to keep
+    if (!keep) { keep = journey.resolve(`${journey.state.id}:${journey.state.p}`); holding = true; }
     clearTimeout(t);
     t = setTimeout(() => {
-      if (!fine && innerWidth === w && Math.abs(innerHeight - h) < 120) return;
+      const k = keep;
+      keep = null; holding = false;
       w = innerWidth; h = innerHeight;
-      const keep = journey.resolve(`${journey.state.id}:${journey.state.p}`);
       journey.layout();
-      if (keep) journey.go(keep.id, keep.p, { snap: true });
+      if (k) journey.go(k.id, k.p, { snap: true });
     }, 150);
   });
 }

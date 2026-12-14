@@ -10,7 +10,9 @@
 .sky__canvas, .sky__still { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sky__still { object-fit: cover; }
 :is(.poster, .no-js) .sky { display: none; }
-main, .arrival { position: relative; z-index: var(--z-main); }
+/* main and the footer are positioned (so they paint over the Sky) but form no stacking context: a section's own
+   full-screen layer (the board, z 90; a DOM blind) can rise above the header from inside its section */
+main, .arrival { position: relative; }
 
 /* ── the header ───────────────────────────────────────────────────────────────────────────────────────────────── */
 .hdr {

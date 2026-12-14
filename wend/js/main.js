@@ -17,9 +17,10 @@ const html = document.documentElement;
 const qs = new URLSearchParams(location.search);
 const MODULES = ["departure", "climb", "clearline", "rome", "snowcoast", "verdigris", "stair", "umber", "fares", "gangway", "arrival"];
 
+// no probe canvas: there is one WebGL context on the page, ever (the stage's). If the browser has WebGL2 but can't
+// make a context, the stage's renderer throws and boot falls back to the poster book ("no Sky").
 function hasWebGL2() {
-  if (!("WebGL2RenderingContext" in window)) return false;
-  try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
+  return "WebGL2RenderingContext" in window;
 }
 function poster(why) {
   if (why) console.info(`[wend] poster mode: ${why}`);
@@ -67,8 +68,8 @@ async function boot() {
       const { createSky } = await import("./sky/stage.js");
       sky = await createSky({ journey });
     } catch (e) {
-      console.warn("[wend] the Sky could not start:", e);
-      mode = poster("no Sky");
+      if (e?.quiet) mode = poster("no WebGL2");
+      else { console.warn("[wend] the Sky could not start:", e); mode = poster("no Sky"); }
     }
     // the safety timer may have fired while we were loading
     if (html.classList.contains("poster") && mode === "live") { sky?.stop(); sky = null; mode = "poster"; }
