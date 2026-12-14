@@ -260,6 +260,11 @@ html.js:not(.poster), html.js:not(.poster) body { overflow-anchor: none; }
 
 /* ── beats: text that holds still on screen while part of the leg plays ─────────────────────────────────────── */
 /* journey.js sets each beat's top (at × len) and height ((to − at) × len + 100vh); its pane sticks under the header */
+/* a beat is (to − at) × len + 100vh tall, so its pane reaches into the next section's box; that box must not take
+   its clicks. Section boxes are transparent to pointers and their non-beat children opt back in. :where() keeps
+   both at zero specificity, so every section's own pointer-events rules still win. */
+:where(.js:not(.poster) .leg) { pointer-events: none; }
+:where(.js:not(.poster) .leg > :not(.beat)) { pointer-events: auto; }
 .js:not(.poster) .leg > .beat { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
 .js:not(.poster) .beat__in { position: sticky; top: var(--header); height: calc(100vh - var(--header)); }
 @media (max-width: 699px) { .js:not(.poster) .beat__in { height: calc(100svh - var(--header)); } }

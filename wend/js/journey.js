@@ -98,6 +98,9 @@ export const journey = {
   get sections() { return secs; },
   get Jend() { return Jend; },
   get vh() { return unit; },
+  // the real scroll position, read once at the start of this frame: use it in onFrame instead of scrollY,
+  // which would force a layout after the frame's style writes (state.y and p() follow the spring instead)
+  get scrollY() { return mode === "poster" ? scrollY : yT; },
 
   sec(id) { return byId.get(String(id).replace(/^#/, "")) || null; },
 
