@@ -197,6 +197,10 @@
 .no-js .sky__canvas {
   display: none;
 }
+/* the figure as a line drawing, for the printout only (js keeps it up to date) */
+.sky__print {
+  display: none;
+}
 .sky__stamp {
   position: absolute;
   top: 14px;
@@ -208,6 +212,11 @@
 }
 .sky__stamp .tape {
   font-variant-numeric: tabular-nums;
+}
+/* Fig. 2 has no plate to lie on: its tape heads it, over the dates' numbers, as Fig. 1's does on paper */
+.sky__stamp--chart {
+  position: static;
+  margin-bottom: 10px;
 }
 .sky__plate.is-dragging {
   cursor: grabbing;
@@ -372,7 +381,7 @@
   gap: 16px;
   margin-top: 14px;
   max-width: 980px;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--fg-muted);
 }
@@ -382,9 +391,13 @@
   text-transform: uppercase;
   color: var(--fg);
 }
+/* without scripts there is nothing to drag, press or locate, so nothing to say how (as on paper); the lede's own
+   word on it goes too */
+.no-js .sky__how,
 .no-js .sky__scrub,
 .no-js .sky__where,
-.no-js .sky__see {
+.no-js .sky__see,
+.no-js .sky__live {
   display: none;
 }
 
@@ -687,6 +700,15 @@
   letter-spacing: 0.04em;
   fill: var(--fg);
 }
+/* each date's dot on the line over the plot, and the short leader up to its number (or a bracket, for a run of them) */
+.sky__ch-lead {
+  fill: none;
+  stroke: var(--fg-muted);
+  stroke-width: 1;
+}
+.sky__ch-dot {
+  fill: var(--fg);
+}
 .sky__ch-len {
   font-family: var(--serif);
   font-style: italic;
@@ -709,14 +731,14 @@
   stroke-dashoffset: var(--len, 2000);
   transition: stroke-dashoffset 2.4s var(--ease-in-out);
 }
-.js:not(.is-calm) .sky__chart-svg :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len) {
+.js:not(.is-calm) .sky__chart-svg :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len, .sky__ch-lead, .sky__ch-dot) {
   opacity: 0;
   transition: opacity 1.2s var(--ease-out) 0.9s;
 }
 .js:not(.is-calm) .sky__chart-svg.is-drawn .sky__ch-line {
   stroke-dashoffset: 0;
 }
-.js:not(.is-calm) .sky__chart-svg.is-drawn :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len) {
+.js:not(.is-calm) .sky__chart-svg.is-drawn :is(.sky__ch-day, .sky__ch-twi, .sky__ch-dash, .sky__ch-ev, .sky__ch-n, .sky__ch-len, .sky__ch-lead, .sky__ch-dot) {
   opacity: 1;
 }
 
@@ -796,7 +818,7 @@
 }
 .sky__ev.is-next .sky__ev-state {
   background: var(--accent);
-  color: var(--paper);
+  color: var(--field); /* 5.2:1 on the lit rust */
 }
 .sky__ev.is-past .sky__ev-state {
   background: transparent;
@@ -859,7 +881,7 @@
   line-height: 1.5;
   color: var(--fg-muted);
 }
-.sky__sign span {
+.sky__sign-by {
   margin-left: 6px;
   font-family: var(--serif);
   font-style: italic;
@@ -1004,5 +1026,150 @@
   .sky__count-n {
     gap: 10px;
     font-size: min(64px, 16.2vw);
+  }
+}
+
+/* ── print: the issue's paper. Fig. 1 prints as a line drawing of the same sky (the canvas, and its night, would print
+   as a black block); the readouts and the almanac are text already; nothing that only works on a screen (the strip,
+   the buttons, the how-to) ── */
+@media print {
+  .sky__how,
+  .sky__where,
+  .sky__scrub,
+  .sky__see,
+  .sky__live {
+    display: none !important;
+  }
+  .js .sky__plate {
+    aspect-ratio: auto;
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+  }
+  .js .sky__still {
+    display: none;
+  }
+  .sky__stamp {
+    position: static;
+    margin-bottom: 3mm;
+  }
+  .sky__print {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line);
+  }
+  .sky__print .p-rule {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 0.7;
+    stroke-dasharray: 1 3;
+  }
+  .sky__print .p-rule--h {
+    stroke: var(--fg-muted);
+    stroke-dasharray: 3 3;
+  }
+  .sky__print .p-k,
+  .sky__print .p-h {
+    font: 500 8.5px/1 var(--mono);
+    letter-spacing: 0.06em;
+    fill: var(--fg-muted);
+    dominant-baseline: central;
+  }
+  .sky__print .p-h {
+    fill: var(--fg-soft);
+  }
+  .sky__print .p-name {
+    font: italic 400 10.5px/1 var(--serif);
+    fill: var(--fg-muted);
+  }
+  .sky__print .p-moor {
+    fill: rgb(21 23 15 / 0.06);
+    stroke: var(--fg);
+    stroke-width: 0.9;
+    stroke-linejoin: round;
+  }
+  .sky__print .p-thorn {
+    fill: var(--fg);
+  }
+  .sky__print .p-twig {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 0.9;
+  }
+  .sky__print .p-path {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .sky__print .p-under {
+    fill: none;
+    stroke: var(--fg-muted);
+    stroke-width: 1.5;
+    stroke-dasharray: 0 5;
+    stroke-linecap: round;
+  }
+  .sky__print .p-hr {
+    fill: var(--fg);
+  }
+  .sky__print .p-hr--under {
+    fill: var(--fg-muted);
+  }
+  .sky__print .p-tick {
+    stroke: var(--fg-muted);
+    stroke-width: 1;
+  }
+  .sky__print .p-sun {
+    fill: var(--accent);
+  }
+  .sky__print .p-edge {
+    fill: var(--fg);
+  }
+  .sky__print .p-sun-ring {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.3;
+  }
+  .sky__print .p-moon {
+    fill: rgb(21 23 15 / 0.28);
+  }
+  .sky__print .p-moon-lit {
+    fill: #fff;
+  }
+  .sky__print .p-moon-edge {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 0.9;
+  }
+  .sky__print .p-lab {
+    font: 600 8.5px/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    fill: var(--fg);
+    dominant-baseline: central;
+    paint-order: stroke;
+    stroke: #fff;
+    stroke-width: 3px;
+    stroke-linejoin: round;
+  }
+  /* Fig. 2, drawn and at rest */
+  .sky__chart-svg * {
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+  .sky__reel {
+    transition: none !important;
+  }
+  .sky__card,
+  .sky__ev,
+  .sky__count {
+    break-inside: avoid;
+  }
+  .sky__ev.is-next .sky__ev-state {
+    color: #fff;
   }
 }

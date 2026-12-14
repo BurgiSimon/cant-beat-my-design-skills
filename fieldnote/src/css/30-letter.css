@@ -1,7 +1,8 @@
 /* Editor's letter (p. 008): "Look up.", by Ines Calloway. The letter is set large in Bodoni on the field and read word
    by word (each word lights from faint to white as it passes the reader's eye line, as the low sun came in under the
-   storm); a rust W drops into it like the cover's own; she signs it at the end. Beside it, Fig. 1: the weather at the
-   moment of the cover, on teleprinter paper, with a vane. Below it, the issue in numbers and a clock to the release. */
+   storm); a rust W drops into it like the cover's own; she signs it at the end, and a P.S. and one quiet mono
+   dateline (when it is out, to the minute) close it. Beside it, Fig. 1: the weather at the moment of the cover, on
+   teleprinter paper, with a vane. */
 
 .letter {
   --lt-gap: clamp(16px, 2vw, 32px);
@@ -169,7 +170,8 @@
   color: var(--fg-muted);
 }
 
-/* ── Fig. 1: the weather at the moment of the cover, on a strip of teleprinter paper ── */
+/* ── Fig. 1: the weather at the moment of the cover, on a strip of teleprinter paper. As every figure in the issue:
+   its number on a strip of tape across the plate's top edge, and again at the head of its caption ── */
 .letter__wx {
   max-width: 440px;
 }
@@ -182,13 +184,9 @@
 .letter__wx-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "fig compass" "title compass";
-  align-items: start;
+  grid-template-areas: "title compass";
+  align-items: end;
   column-gap: 20px;
-  row-gap: 14px;
-}
-.letter__wx-fig {
-  grid-area: fig;
 }
 .letter__wx-title {
   grid-area: title;
@@ -249,10 +247,23 @@
   stroke: none;
 }
 
+/* the plate: the strip, held to the page by its tape (at its upwind corner: a gust lifts the free end) */
+.letter__plate {
+  position: relative;
+  margin-top: 30px;
+  transform-origin: 30px 0;
+}
+.letter__plate-no {
+  position: absolute;
+  top: -11px;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
 /* the paper: a strip of it between two hairlines, sprocket holes down both edges, the readings printed in mono */
 .letter__tape {
   position: relative;
-  margin: 26px 0 0;
+  margin: 0;
   padding: 10px 30px;
   border-block: 1px solid var(--line-strong);
   font: 500 12px/1.25 var(--mono);
@@ -324,203 +335,64 @@
   100% { opacity: 0; }
 }
 .letter__wx-cap {
-  margin-top: 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+  margin-top: 14px;
   max-width: 34em;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--fg-muted);
 }
-
-/* ── the foot: the issue in numbers, and the clock to the release ── */
-.letter__foot {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--lt-gap);
-  row-gap: 72px;
-  margin-top: clamp(96px, 11vw, 176px);
-  padding-top: clamp(28px, 3vw, 40px);
-  border-top: 1px solid var(--line);
-}
-.letter__k {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: clamp(20px, 2.4vw, 32px);
-  font: 500 11px/1.2 var(--mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
-}
-.letter__k::before {
-  content: "";
-  width: 28px;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.7;
-}
-.letter__numbers {
-  grid-column: 1 / span 4;
-}
-.letter__nums {
-  display: grid;
-}
-.letter__num {
-  display: flex;
-  align-items: baseline;
-  gap: 18px;
-  padding: 12px 0 14px;
-  border-top: 1px solid var(--line);
-}
-.letter__num:last-child {
-  border-bottom: 1px solid var(--line);
-}
-.letter__num-v {
-  order: -1;
-  flex: none;
-  min-width: 1.85em;
-  font-family: var(--serif);
-  font-size: clamp(40px, 3.6vw, 56px);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  text-align: right;
-  color: var(--fg);
-}
-.letter__num-k {
-  font: 500 11px/1.4 var(--mono);
+.letter__fig-no {
+  font: 500 10.5px/1.75 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--fg-muted);
-}
-.letter__num-w {
-  margin-left: 0.4em;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 17px;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--accent);
-}
-
-.letter__count {
-  grid-column: 6 / -1;
-}
-.letter__count-after,
-.letter__count[data-state="out"] .letter__count-before {
-  display: none;
-}
-.letter__count[data-state="out"] .letter__count-after {
-  display: inline;
-}
-/* the clock only shows once it is running (no scripts: the date says it) */
-.letter__count:not(.is-live) .letter__clock,
-.letter__count:not(.is-live) .letter__count-before {
-  display: none;
-}
-.letter__count:not(.is-live) .letter__k::after {
-  content: "Out on the solstice";
-}
-.letter__clock {
-  display: flex;
-  flex-wrap: nowrap;
-}
-.letter__count[data-state="out"] .letter__clock {
-  display: none;
-}
-.letter__unit {
-  display: grid;
-  gap: 12px;
-  padding: 0 clamp(14px, 2.2vw, 36px);
-  border-left: 1px solid var(--line);
-}
-.letter__unit:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.letter__digits {
-  display: flex;
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: clamp(46px, 7.4vw, 112px);
-  letter-spacing: 0;
   color: var(--fg);
 }
-/* one wheel of the odometer: a window a digit tall, the wheel's digits stacked inside it, fading at the window's lips */
-.letter__odo {
-  position: relative;
-  display: block;
-  width: 0.6em;
-  height: 1.1em;
-  overflow: hidden;
-  -webkit-mask: linear-gradient(transparent, #000 16%, #000 84%, transparent);
-  mask: linear-gradient(transparent, #000 16%, #000 84%, transparent);
-  line-height: 1.1;
-  text-align: center;
-}
-.letter__odo-col {
+
+/* ── the close: when it is out (and how long until then, to the minute), and the one way to have it ── */
+.letter__end {
+  grid-column: 6 / -1;
+  grid-row: 2;
   display: flex;
-  flex-direction: column;
-  transform: translateY(calc(var(--i, 1) * -1.1em));
-  transition: transform 0.75s var(--ease-out);
-  will-change: transform;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
+  margin-top: clamp(56px, 6vw, 96px);
+  padding-top: clamp(20px, 2vw, 28px);
+  border-top: 1px solid var(--line);
 }
-.letter__odo-col > span {
-  display: block;
-  height: 1.1em;
-}
-.letter__odo-col.is-snap {
-  transition: none;
-}
-.is-calm .letter__odo-col {
-  transition: none;
-}
-.letter__unit-k {
-  font: 500 10.5px/1.2 var(--mono);
-  letter-spacing: 0.14em;
+.letter__date {
+  flex: 1 1 18em;
+  font: 500 11px/1.7 var(--mono);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
+  text-wrap: balance;
 }
-.letter__out {
-  display: none;
-  font-family: var(--serif);
-  font-size: clamp(56px, 8vw, 120px);
-  line-height: 1;
-  letter-spacing: -0.03em;
-}
-.letter__out em {
-  font-style: italic;
-  color: var(--accent);
-}
-.letter__count[data-state="out"] .letter__out {
-  display: block;
-}
-.letter__when {
-  max-width: 34em;
-  margin-top: clamp(22px, 2.4vw, 32px);
-  font-size: 15px;
-  line-height: 1.55;
+.letter__date time {
   color: var(--fg-soft);
 }
+.letter__left {
+  white-space: nowrap;
+}
+.letter__left b {
+  margin-left: 0.5em;
+  font-weight: inherit;
+}
+/* the units are the issue's own, set small, as on the tape (41 mm, 1006 hPa) */
+.letter__left i {
+  font-style: normal;
+  text-transform: none;
+}
 .letter__cta {
-  margin-top: 28px;
+  flex: none;
 }
 
 /* ── the hidden states (only once js/letter.js has armed them: without scripts and under calm, all is shown) ── */
-.letter.is-armed [data-wx-tape] dt {
-  opacity: 0;
-  transition: opacity 0.25s linear;
-}
-.letter.is-armed [data-wx-tape] .letter__row {
-  --lead: 0;
-}
-.letter.is-armed [data-wx-tape] .letter__row::after {
-  transition: transform 0.5s var(--ease-out);
-}
-.letter.is-armed [data-wx-tape] .is-on dt {
-  opacity: 1;
-}
-.letter.is-armed [data-wx-tape] .is-on {
-  --lead: 1;
-}
 .letter.is-armed .letter__name,
 .letter.is-armed .letter__ps {
   opacity: 0;
@@ -568,30 +440,9 @@
   .letter__wx {
     max-width: 520px;
   }
-  .letter__foot {
-    display: block;
-  }
-  .letter__count {
-    margin-top: 80px;
-  }
-  .letter__nums {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: var(--lt-gap);
-  }
-  .letter__num,
-  .letter__num:last-child {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    border-bottom: 0;
-  }
-  .letter__num-v {
-    min-width: 0;
-    text-align: left;
-  }
-  .letter__num-w {
-    display: block;
-    margin: 4px 0 0;
+  .letter__end {
+    max-width: 680px;
+    margin-top: clamp(64px, 10vw, 96px);
   }
 }
 @media (max-width: 720px) {
@@ -605,9 +456,6 @@
   .letter__prose p + p {
     text-indent: 1.2em;
   }
-  .letter__nums {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 560px) {
   .letter__from {
@@ -618,19 +466,51 @@
     padding-inline: 26px;
     font-size: 11px;
   }
-  .letter__unit {
-    padding: 0 clamp(10px, 3.4vw, 16px);
-  }
-  .letter__digits {
-    font-size: clamp(40px, 12.4vw, 60px);
-  }
 }
 @media (max-width: 400px) {
   .letter__wx-head {
     column-gap: 14px;
   }
-  .letter__unit-k {
-    font-size: 10px;
-    letter-spacing: 0.1em;
+}
+
+/* ── print: the field prints as paper (01-base.css), and the letter as if it had been read to the end: every word
+   lit, signed, the P.S. shown, Fig. 1 printed and its vane in the wind. The countdown is the screen's: the paper
+   keeps the date ── */
+@media print {
+  .letter__w {
+    --l: 1 !important;
+  }
+  .letter__stroke path {
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+  .letter.is-armed .letter__name,
+  .letter.is-armed .letter__ps {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .letter__rest {
+    visibility: visible !important;
+  }
+  /* on paper the close is the dateline alone: the countdown and the Pre-order button are for a screen */
+  .letter__caret,
+  .letter__left,
+  .letter__cta {
+    display: none !important;
+  }
+  .letter__vane {
+    transform: rotate(-22.5deg) !important;
+  }
+  .letter__plate {
+    transform: none !important;
+  }
+  .letter__wx {
+    position: static !important;
+  }
+  .letter__head,
+  .letter__sign,
+  .letter__wx,
+  .letter__end {
+    break-inside: avoid;
   }
 }

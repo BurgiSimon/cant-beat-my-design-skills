@@ -6,29 +6,60 @@
 //   The shelf: all fourteen issues, drawn in CSS; drag it (with a little glide) or scroll it; arrow keys walk it.
 //   The order slip: one native <dialog> for every button. No backend and no payment: a design study.
 // Under reduced motion (calm): a still front, views switch at once, nothing rolls or glides.
-import { $, $$, calm, fine, loop, loopWhileVisible, damp, clamp, pointer, scramble, stopScroll, resumeScroll } from "./core.js";
+// In print: the front, flat (CSS), and nothing here measures the page again for the printer's width.
+import { $, $$, calm, fine, loop, loopWhileVisible, damp, clamp, pointer, scramble, stopScroll, resumeScroll, isOut, whenOut } from "./core.js";
 
 export default function init(root) {
   if (!root) return;
   const state = { region: "uk" };
-  posting(root);
+  whenOut(() => released(root));
+  photos(root);
   issue(root);
   prices(root, state);
   shelf(root);
   checkout(root, state);
 }
 
-// ── "Posting on Monday 21 December, in 10 days": counted from the reader's own calendar ──
-function posting(root) {
-  const el = $("[data-when]", root);
-  if (!el) return;
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = Math.round((new Date(2026, 11, 21) - today) / 864e5);
-  if (days > 1) el.textContent = `Posting on Monday 21 December, in ${days} days`;
-  else if (days === 1) el.textContent = "Posting tomorrow, Monday 21 December";
-  else if (days === 0) el.textContent = "Posting today, on the solstice";
-  else el.textContent = "Out now, posted from the Old Station";
+// ── the strings set here are typeset as tools/assemble.mjs typesets the page (with U+00A0): a number never ends a
+// line without its unit or its month, nor "Issue", "p." or a month without its number, and "240 × 300" holds ──
+const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December";
+const TIES = [
+  [new RegExp(`(\\d) (mm|cm|m|km|gsm|days|${MONTHS})(?![\\w])`, "g"), "$1\u00a0$2"],
+  [new RegExp(`\\b(${MONTHS}) (\\d{4})\\b`, "g"), "$1\u00a0$2"],
+  [/\b(Fig\.|p\.|No\.|Issue|Issues) (?=\d)/g, "$1\u00a0"],
+  [/ × /g, "\u00a0×\u00a0"],
+];
+const tie = (text) => TIES.reduce((t, [re, to]) => t.replace(re, to), String(text));
+
+// ── Issue 14 is out at 09:00 in London on the solstice (core.js: the moment the letter counts down to, the page's one
+// countdown): from then on the page sells it rather than pre-sells it; a page left open over that minute changes then ──
+function released(root) {
+  const set = (sel, html) => $$(sel, root).forEach((el) => (el.innerHTML = tie(html)));
+  set("[data-out-lede]", "Issue 14 left the Old Station on the winter solstice");
+  set("[data-when]", "Out now, posted from the Old Station");
+  set('[data-offer="issue"] .subscribe__offer-dek', "<i>Weather</i>, on its own: 176 pages.");
+  set('[data-offer="issue"] .subscribe__offer-meta', "In stock, posted now");
+  // every "Pre-order" (the offer, and No. 14 on the shelf) becomes "Order"
+  for (const b of $$('[data-order="issue"]', root)) {
+    $$(".roll > span", b).forEach((el) => (el.textContent = "Order"));
+    if (b.hasAttribute("aria-label")) b.setAttribute("aria-label", "Order Issue 14, Weather");
+  }
+  const st = $('.subscribe__bi[data-n="14"] .subscribe__bi-st', root);
+  if (st) st.textContent = "Out now";
+  OFFERS.issue.kind = "Out now";
+  OFFERS.issue.dek = "<i>Weather</i>, on its own: 176 pages, in the next post.";
+  OFFERS.year.dek = tie("Four issues from Issue 14, which goes in the next post; then 20 March, 21 June and 23 September.");
+}
+
+// ── the photographs of the cover: the cover's own colours wait underneath (CSS), and the picture settles in over them ──
+function photos(root) {
+  for (const img of $$(".subscribe__cv-photo", root)) {
+    if (img.complete && img.naturalWidth) continue;
+    img.classList.add("is-waiting");
+    const done = () => img.classList.remove("is-waiting");
+    img.addEventListener("load", done, { once: true });
+    img.addEventListener("error", done, { once: true });
+  }
 }
 
 // ── Fig. 1: the issue ──
@@ -36,10 +67,12 @@ const RAD = Math.PI / 180;
 // each view rests a little turned, as a thing on a table is seen: the front toward the light, so its pages show
 const VIEWS = { front: -14, spine: 78, back: 166 };
 const CAPTIONS = {
-  front: "Issue 14, <i>Weather</i>, from the front: 240 × 300 mm, the cover photographed in a hay meadow above the Old Station.",
-  spine: "The spine: <i>Fieldnote · 14 · Weather · Winter 2026</i>, on about 11 mm of sewn pages, so it lies flat wherever you stop.",
-  back: "The back page, p. 176: <i>Last light</i>, the field after the photograph, and the barcode. £16.",
+  front: tie("Issue 14, <i>Weather</i>, from the front: 240 × 300 mm, the cover photographed in a hay meadow above the Old Station."),
+  spine: tie("The spine: <i>Fieldnote · 14 · Weather · Winter 2026</i>, on about 11 mm of sewn pages."),
+  back: tie("The back page, p. 176: <i>Last light</i>, the field after the photograph, and the barcode. £16."),
 };
+// the second strip of tape at the figure's corner: which side of it you are looking at
+const TAPES = { front: tie("The front · 240 × 300 mm"), spine: tie("The spine · 11 mm"), back: tie("The back · p. 176") };
 // the low sun, from the left, a little above and in front (unit vector, CSS axes: y down, z toward you)
 const LIGHT = (() => {
   const v = [-0.56, -0.34, 0.76];
@@ -57,6 +90,7 @@ function issue(root) {
   const shadow = $("[data-shadow]", root);
   const contact = $("[data-contact]", root);
   const cap = $("[data-cap]", root);
+  const tape = $("[data-tape]", root);
   const hint = $("[data-hint]", root);
   const buttons = $$("[data-view]", root);
   const s = { a: 0, v: 0, target: 0, rx: 0, vrx: 0, ry: 0, vry: 0, view: "front", drag: null };
@@ -86,6 +120,7 @@ function issue(root) {
     s.view = view;
     buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
     if (cap) cap.innerHTML = CAPTIONS[view];
+    if (tape) tape.textContent = TAPES[view];
   };
 
   // draw one frame of the book from the state
@@ -305,6 +340,12 @@ function shelf(root) {
       sc.scrollLeft = to;
       return;
     }
+    // on a touch screen the shelf snaps cover by cover, and a snap would pull each small step of our own glide back:
+    // let the browser glide there, snapping as it lands
+    if (getComputedStyle(sc).scrollSnapType.startsWith("x")) {
+      sc.scrollTo({ left: to, behavior: "smooth" });
+      return;
+    }
     stopGlide = loop((t, dt) => {
       const x = damp(sc.scrollLeft, to, 7.5, dt);
       if (Math.abs(to - x) < 0.6) {
@@ -360,6 +401,7 @@ function shelf(root) {
   let queued = false;
   const update = () => {
     queued = false;
+    if (matchMedia("print").matches) return; // the printout is laid out before scripts hear of its width: leave it be
     const { stride, max, pad, cw } = metrics();
     const vis = clamp((sc.clientWidth - pad * 2 + (stride - cw)) / stride, 1, N);
     const p = max > 0 ? sc.scrollLeft / max : 0;
@@ -370,7 +412,7 @@ function shelf(root) {
     }
     const a = clamp(Math.round(f0) + 1, 1, N);
     const b = clamp(Math.round(f0 + vis), a, N);
-    if (count) count.textContent = a === 1 && b === N ? `All ${N} issues` : a === b ? `Issue ${a} of ${N}` : `Issues ${a}–${b} of ${N}`;
+    if (count) count.textContent = a === 1 && b === N ? `All ${N} issues` : tie(a === b ? `Issue ${a} of ${N}` : `Issues ${a}–${b} of ${N}`);
     if (prev) prev.disabled = sc.scrollLeft <= 2;
     if (next) next.disabled = sc.scrollLeft >= max - 2;
   };
@@ -470,9 +512,9 @@ const UK = new Set(["united kingdom", "uk", "u.k.", "great britain", "britain", 
 const NUM = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 const money = (v) => `£${Number.isInteger(Math.round(v * 100) / 100) ? Math.round(v) : v.toFixed(2)}`;
 const OFFERS = {
-  issue: { kind: "Pre-order", title: "Issue 14 alone", dek: "<i>Weather</i>, on its own: 176 pages, posted on the solstice.", price: 16, issues: 1, bill: "Issue 14" },
-  year: { kind: "A year · the editors’ choice", title: "A year", dek: "Four issues from Issue 14, posted on 21 December, 20 March, 21 June and 23 September.", price: 56, issues: 4, bill: "Four issues" },
-  two: { kind: "Two years", title: "Two years", dek: "Eight issues from Issue 14, and the <i>Weather</i> cover as a 40\u00a0×\u00a050\u00a0cm print.", price: 104, issues: 8, bill: "Eight issues and a print" },
+  issue: { kind: "Pre-order", title: tie("Issue 14 alone"), dek: "<i>Weather</i>, on its own: 176 pages, posted on the solstice.", price: 16, issues: 1, bill: tie("Issue 14") },
+  year: { kind: "A year · the editors’ choice", title: "A year", dek: tie("Four issues from Issue 14, posted on 21 December, 20 March, 21 June and 23 September."), price: 56, issues: 4, bill: "Four issues" },
+  two: { kind: "Two years", title: "Two years", dek: tie("Eight issues from Issue 14, and the <i>Weather</i> cover as a 40 × 50 cm print."), price: 104, issues: 8, bill: "Eight issues and a print" },
   gift: { kind: "A gift", title: "Give a year", dek: "Four issues for someone else, with a card written by hand at the Old Station.", price: 56, issues: 4, bill: "Four issues and a card", gift: true },
 };
 
@@ -510,8 +552,8 @@ function checkout(root, state) {
     const { off, post, total } = totals();
     q("[data-bill-price]").textContent = money(order.price);
     q("[data-bill-off]").hidden = !off;
-    q("[data-bill-off-v]").textContent = `–${money(off)}`;
-    q("[data-bill-post]").textContent = post ? `${money(post)} (${order.issues} × £3)` : "Free in the UK";
+    q("[data-bill-off-v]").textContent = `\u2212${money(off)}`; // a true minus
+    q("[data-bill-post]").textContent = post ? `${money(post)} (${order.issues}\u00a0×\u00a0£3)` : "Free in the UK";
     q("[data-bill-total]").textContent = money(total);
     q("[data-submit-total]").textContent = money(total);
   };
@@ -528,11 +570,11 @@ function checkout(root, state) {
       n,
       word: li.dataset.word,
       kind: "Back issue",
-      title: `Issue ${n}: ${li.dataset.word}`,
-      dek: `${li.dataset.season}. ${made}`,
+      title: tie(`Issue ${n}: ${li.dataset.word}`),
+      dek: tie(`${li.dataset.season}. ${made}`),
       price: 16,
       issues: 1,
-      bill: `Issue ${n}, ${li.dataset.word}`,
+      bill: tie(`Issue ${n}, ${li.dataset.word}`),
     };
   };
   const coverFor = (spec) => {
@@ -651,7 +693,19 @@ function checkout(root, state) {
     dlg.showModal();
     dlg.scrollTop = 0;
     stopScroll();
-    (order.gift ? f.to : f.name).focus({ preventScroll: true });
+    const first = order.gift ? f.to : f.name;
+    first.focus({ preventScroll: true });
+    // on a short window (a phone on its side, a page zoomed to 200%) the first field can sit below the fold of the
+    // slip: bring it, with its label, into view under the slip's sticky top
+    const top = q(".subscribe__slip-top");
+    const d = dlg.getBoundingClientRect();
+    const head = top ? top.getBoundingClientRect().height : 0;
+    const field = first.closest(".field") || first;
+    const group = first.closest("fieldset");
+    // its fieldset, with the legend, if that fits; else the field and its label
+    const box = group && group.getBoundingClientRect().height < d.height - head - 32 ? group : field;
+    const r = box.getBoundingClientRect();
+    if (field.getBoundingClientRect().bottom > d.bottom - 12 || r.top < d.top + head) dlg.scrollTop += r.top - d.top - head - 16;
   };
   const finish = () => {
     closing = false;
@@ -705,13 +759,15 @@ function checkout(root, state) {
     const to = f.to.value.trim();
     const email = f.email.value.trim();
     const ref = `FN-14-${String(Date.now()).slice(-5)}`;
-    let text = "Your copy leaves the Old Station on 21 December.";
-    if (order.gift) text = `The card for ${to} will be written by hand at the Old Station, and it leaves with Issue 14 on 21 December.`;
-    else if (order.issues > 1) text = "Your first copy leaves the Old Station on 21 December; the next follows on the spring equinox, 20 March.";
-    else if (order.back) text = `Your copy of ${order.word} leaves the Old Station on 21 December.`;
-    q("[data-done-text]").textContent = text;
+    const out = isOut();
+    const when = out ? "in the next post from the Old Station" : "on 21 December";
+    let text = out ? "Your copy goes in the next post from the Old Station." : "Your copy leaves the Old Station on 21 December.";
+    if (order.gift) text = `The card for ${to} will be written by hand at the Old Station, and it goes with Issue 14 ${when}.`;
+    else if (order.issues > 1) text = `Your first copy goes ${when}; the next follows on the spring equinox, 20 March.`;
+    else if (order.back) text = `Your copy of ${order.word} goes ${when}.`;
+    q("[data-done-text]").textContent = tie(text);
     q("[data-done-ref]").textContent = ref;
-    q("[data-done-note]").textContent = `Thank you, ${name}. Nothing has been taken: payment would be taken when it ships, and as this page is a design study, nothing was sent, not even to ${email}.`;
+    q("[data-done-note]").textContent = `Thank you, ${name}. Nothing has been taken, and nothing was sent: not even to ${email}.`;
     submit.removeAttribute("aria-busy");
     busy.textContent = "";
     body.hidden = true;

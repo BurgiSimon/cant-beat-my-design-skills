@@ -8,7 +8,7 @@
 // On a tall screen the figure stands still (CSS sticky) while the scroll turns the drum; on a short one the drum turns
 // as the figure goes by. Under reduced motion it is all drawn, the notes are up and the needle is at the week's end.
 // The margin notes of the excerpt are set beside the lines that call them (the spread).
-import { $, $$, calm, fine, gsap, ScrollTrigger, loopWhileVisible, onScreen, on, sound, clamp, lerp, map, damp, rnd, lenis, scramble } from "./core.js";
+import { $, $$, calm, fine, gsap, ScrollTrigger, loop, loopWhileVisible, onScreen, on, emit, sound, clamp, lerp, map, damp, rnd, lenis } from "./core.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const HEADER = 72;
@@ -18,14 +18,19 @@ const INHG = 33.8639; // hPa in an inch of mercury
 const DAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const DAY_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const DATE = [9, 10, 11, 12, 13, 14, 15];
-const SET = 1018.0; // where the set hand was left on Monday morning
+const SET = 1017.5; // where the set hand was left on Monday morning, when the chart went on
 const MINUS = "−";
+const NB = "\u00a0"; // a figure and its unit, a date and its month, never part at the end of a line
+// The page is being printed: layouts measured for the screen stand as they are (the printout's pages are counted
+// before scripts see its width, so nothing may change height now)
+const printing = matchMedia("print");
 
 // <week>
 const HOURS = 168;
+const START = 8; // the chart went on at 08:00 on Monday: the paper is ruled from midnight, the line starts here
 // the week, as the pen drew it: hour of the week (Mon 00:00 = 0) and hPa, read off the chart at the hours that matter
 const ANCHORS = [
-  [0, 1018.0], [6, 1017.6], [12, 1016.9], [18, 1016.0], [24, 1015.0],
+  [START, 1017.5], [12, 1016.9], [18, 1016.0], [24, 1015.0],
   [30, 1013.1], [36, 1009.0], [41, 1004.4], [46, 998.0], [49, 990.6], [51 + 40 / 60, 978.0],
   [54, 980.4], [57, 985.4], [60, 990.0], [66, 996.3], [72, 1001.0],
   [78, 1004.1], [84, 1006.2], [90, 1007.1], [96, 1008.0],
@@ -104,12 +109,15 @@ function monotone(pts) {
 }
 const curve = monotone(ANCHORS);
 /** The pressure under the pen at hour h of the week, as the reader reads the middle of the line (hPa). */
-const pressure = (h) => curve(Math.min(HOURS, Math.max(0, h))) + extra(h);
+const pressure = (h) => {
+  const x = Math.min(HOURS, Math.max(START, h));
+  return curve(x) + extra(x);
+};
 /** The line itself: what the pen drew, shaking in the gusts (h, hPa), finer where it shakes. */
 function trace() {
   const out = [];
   let i = 0;
-  for (let h = 0; h <= HOURS + 1e-9; ) {
+  for (let h = START; h <= HOURS + 1e-9; ) {
     const g = gale(h);
     const shake = g > 0.02 ? g * ((rnd(i * 7 + 3) * 2 - 1) * 0.62 + (i % 2 ? 0.38 : -0.38)) * 0.95 : 0;
     out.push([h, pressure(h) + shake]);
@@ -134,17 +142,19 @@ function when(h) {
 }
 const two = (n) => String(n).padStart(2, "0");
 const signed = (v) => (Math.abs(v) < 0.05 ? "0.0" : (v > 0 ? "+" : MINUS) + Math.abs(v).toFixed(1));
-/** The tendency over the last three hours, as an observer would give it. */
+/** The tendency over the last three hours, in an observer's words (the Met Office's): steady under 0.1 hPa in three
+ *  hours; rising or falling slowly to 1.5; rising or falling to 3.5; quickly to 6; very rapidly beyond that. */
 function tendency(h) {
-  const a = Math.max(0, h - 3);
+  const a = Math.max(START, h - 3);
   const d = h - a > 0.5 ? ((pressure(h) - pressure(a)) * 3) / (h - a) : (pressure(h + 0.5) - pressure(h)) * 6;
-  const word = Math.abs(d) < 0.5 ? "Steady" : d < 0 ? (d < -3.5 ? "Falling fast" : "Falling") : d > 3.5 ? "Rising fast" : "Rising";
+  const r = Math.round(Math.abs(d) * 10) / 10;
+  const word = r < 0.1 ? "Steady" : `${d < 0 ? "Falling" : "Rising"}${r <= 1.5 ? " slowly" : r <= 3.5 ? "" : r <= 6 ? " quickly" : " very rapidly"}`;
   return { d, word };
 }
 function sentence(h) {
   const w = when(h);
   const p = pressure(h);
-  return `${DAY_LONG[w.d]} ${DATE[w.d]} November, ${two(w.hh)}:${two(w.mi)}: ${p.toFixed(1)} hPa, ${tendency(h).word.toLowerCase()}`;
+  return `${DAY_LONG[w.d]} ${DATE[w.d]}${NB}November, ${two(w.hh)}:${two(w.mi)}: ${p.toFixed(1)}${NB}hPa, ${tendency(h).word.toLowerCase()}`;
 }
 
 const svgEl = (name, attrs = {}, parent) => {
@@ -182,7 +192,7 @@ export default function init(root) {
   const scratch = penSound(run);
 
   // ── the state: the hour the scroll (or the strip) asks for, and the hour the pen is at ──
-  let target = calm ? HOURS : 0;
+  let target = calm ? HOURS : START;
   let shown = target;
   let mode = calm ? "still" : "free"; // "run": sticky, scrubbed; "pass": the figure going by; "free": the strip only
   let st = null;
@@ -193,26 +203,40 @@ export default function init(root) {
   let dragging = false;
   let lastInt = -1;
 
-  const progOf = (h) => map(h, 0, HOURS, 0.04, 0.96);
-  const hourOf = (p) => clamp(map(p, 0.04, 0.96, 0, HOURS), 0, HOURS);
+  // a gust of the page's wind: the pen shivers with it, as it does when a gust leans on the house (set up below)
+  let gustAt = -1;
+  let gustK = 0;
+  const shiver = (t) => {
+    if (gustAt < 0) return 0;
+    const u = (performance.now() - gustAt) / 900; // over in under a second
+    if (u >= 1) {
+      gustAt = -1;
+      return 0;
+    }
+    const env = Math.min(1, u / 0.05) * Math.pow(1 - u, 2.4); // at once, then easing out
+    return gustK * env * 0.8 * (Math.sin(t * 47) * 0.6 + Math.sin(t * 73 + 1.3) * 0.4);
+  };
+
+  const progOf = (h) => map(h, START, HOURS, 0.04, 0.96);
+  const hourOf = (p) => clamp(map(p, 0.04, 0.96, START, HOURS), START, HOURS);
 
   const render = (t = 0, dt = 0) => {
     const g = gale(shown);
     // a gale shakes the pen and the needle even when the drum is still; a calm day leaves them be
     const gust = 0.55 + 0.45 * Math.sin(t * 1.3) * Math.sin(t * 0.71 + 2);
     const shake = calm ? 0 : g * gust * (Math.sin(t * 37) * 0.5 + Math.sin(t * 61 + 1.7) * 0.3 + Math.sin(t * 23 + 0.4) * 0.2) * 0.9;
-    fig.draw(shown, shake);
+    fig.draw(shown, shake + shiver(t));
     const p = pressure(shown);
     read.set(shown, p + shake * 0.35, dt);
     dial.set(p + shake, dt);
-    if (track) track.style.setProperty("--p", (shown / HOURS).toFixed(4));
+    if (track) track.style.setProperty("--p", ((shown - START) / (HOURS - START)).toFixed(4));
     const n = Math.round(shown);
     if (n !== lastInt) {
       lastInt = n;
       if (!dragging && hold < 0) input.value = String(n);
       input.setAttribute("aria-valuetext", sentence(+input.value));
     }
-    if (hint) root.classList.toggle("is-drawing", shown > 0.4);
+    if (hint) root.classList.toggle("is-drawing", shown > START + 0.4);
     scratch.set(shown, g);
   };
 
@@ -223,7 +247,7 @@ export default function init(root) {
     say = setTimeout(() => status && (status.textContent = sentence(+input.value)), 260);
   };
   const setHour = (h) => {
-    h = clamp(h, 0, HOURS);
+    h = clamp(h, START, HOURS);
     input.setAttribute("aria-valuetext", sentence(h));
     announce();
     if (calm) {
@@ -236,6 +260,7 @@ export default function init(root) {
       hold = h;
       holdUntil = performance.now() + 1400;
       const y = st.start + progOf(h) * (st.end - st.start);
+      emit("scroll:jump"); // the strip moves the page for the reader: the masthead stays as it is on the way
       if (lenis) lenis.scrollTo(y, { duration: clamp(0.5 + Math.abs(shown - h) / 60, 0.5, 1.4) });
       else window.scrollTo({ top: y, behavior: "instant" });
     } else {
@@ -247,7 +272,7 @@ export default function init(root) {
   input.addEventListener("keydown", (e) => {
     if (e.key !== "PageUp" && e.key !== "PageDown") return;
     e.preventDefault();
-    const v = clamp(+input.value + (e.key === "PageUp" ? 24 : -24), 0, HOURS);
+    const v = clamp(+input.value + (e.key === "PageUp" ? 24 : -24), START, HOURS);
     input.value = String(v);
     setHour(v);
   });
@@ -271,16 +296,43 @@ export default function init(root) {
   // ── read the chart anywhere: a crosshair along the hour's own curve ──
   fig.reader(() => shown);
 
+  // ── tap the glass: the dial is a button. The needle kicks the way the last three hours went, and the reading is said
+  function glass() {
+    const svgDial = $(".barograph__dial", root);
+    if (!svgDial || svgDial.parentElement.matches("button")) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "barograph__glass";
+    btn.dataset.cursor = "Tap";
+    btn.setAttribute("aria-label", "Tap the barometer’s glass");
+    svgDial.replaceWith(btn);
+    btn.appendChild(svgDial);
+    btn.addEventListener("click", () => {
+      const td = tendency(shown);
+      const r = Math.round(Math.abs(td.d) * 10) / 10;
+      const jump = r < 0.1 ? (rnd(Math.round(performance.now())) < 0.5 ? -0.1 : 0.1) : Math.sign(td.d) * clamp(0.3 + r * 0.03, 0.3, 0.6);
+      dial.kick(jump);
+      scratch.tick();
+      clearTimeout(say);
+      if (status) {
+        status.textContent = "";
+        say = setTimeout(() => (status.textContent = `You tap the glass, and the needle says: ${td.word.toLowerCase()}.`), 60);
+      }
+    });
+  }
+
   if (calm) {
     fig.ready();
     render();
+    glass();
     return;
   }
 
   // ── the drum turns with the scroll ──
   if (gsap && ScrollTrigger) {
     const mm = gsap.matchMedia();
-    mm.add({ tall: "(min-height: 560px)", short: "(max-height: 559.98px)" }, (ctx) => {
+    // (a printout keeps the mode the screen had: it is set flat by the print styles, whatever its height)
+    mm.add({ tall: "(min-height: 560px), print", short: "not print and (max-height: 559.98px)" }, (ctx) => {
       mode = ctx.conditions.tall ? "run" : "pass";
       st = ScrollTrigger.create(
         mode === "run"
@@ -300,6 +352,32 @@ export default function init(root) {
 
   fig.ready();
   render();
+  glass();
+
+  // ── a gust: only while the chart is on screen, never under reduced motion (nothing is sent then) ──
+  let plateOn = false;
+  onScreen(plate, (v) => (plateOn = v), "0px");
+  on("wind:gust", ({ strength = 0.6 } = {}) => {
+    if (!plateOn || document.hidden) return;
+    gustAt = performance.now();
+    gustK = clamp(strength, 0.3, 1);
+  });
+
+  // ── print: the dial and the readout come to rest at the week's end, beside the still of the whole week; the screen
+  //    has them back as they were afterwards ──
+  let onScreenAt = null;
+  addEventListener("beforeprint", () => {
+    if (onScreenAt == null) onScreenAt = shown;
+    shown = HOURS;
+    render(0, 0);
+  });
+  addEventListener("afterprint", () => {
+    if (onScreenAt == null) return;
+    shown = onScreenAt;
+    onScreenAt = null;
+    render(0, 0);
+  });
+
   loopWhileVisible(run, (t, dt) => {
     if (!st && !manual && !ScrollTrigger) {
       // no ScrollTrigger: read the scroll ourselves
@@ -384,15 +462,12 @@ function chart(svg, plate, samples, notes, root) {
     // the strip under the chart lines up with the chart's own week
     scrub?.style.setProperty("--x0", `${f1(g.x0)}px`);
     scrub?.style.setProperty("--xr", `${f1(w - g.x1)}px`);
+    scrub?.style.setProperty("--xs", `${f1(g.xOf(START))}px`); // the pen's strip starts where the chart went on
+    scrub?.style.setProperty("--s0", `${f1(((g.xOf(START) - g.x0) / (g.x1 - g.x0)) * 100)}%`);
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
     svg.setAttribute("width", w);
     svg.setAttribute("height", h);
     svg.replaceChildren();
-    const defs = svgEl("defs", {}, svg);
-    const grad = svgEl("linearGradient", { id: "baro-arm", gradientUnits: "userSpaceOnUse" }, defs);
-    svgEl("stop", { offset: "0", "stop-color": "currentColor", "stop-opacity": "0.95" }, grad);
-    svgEl("stop", { offset: "0.3", "stop-color": "currentColor", "stop-opacity": "0.6" }, grad);
-    svgEl("stop", { offset: "1", "stop-color": "currentColor", "stop-opacity": "0.12" }, grad);
 
     // the ruling: hectopascals every 2 (every 10 heavier), hours every 2 (noon and midnight heavier)
     let minor = "";
@@ -454,6 +529,25 @@ function chart(svg, plate, samples, notes, root) {
       svgEl("path", { class: "g-in", d: ticks }, lab);
       const ui = svgEl("text", { x: f1(g.xOf(HOURS) + g.bow(g.y0) + 9), y: f1(g.y0 - 12), class: "l-in l-unit-in" }, lab);
       ui.textContent = "in";
+    } else {
+      // a narrow chart keeps the inches too, as the caption says, in the margin it has: the two whole inches, in one
+      // column just clear of the week's last hour (inside the chart's own width), and the unit over it
+      const ins = [29, 30].map((inch) => {
+        const y = g.yOf(inch * INHG);
+        return { inch, y, x: g.xOf(HOURS) + g.bow(y) };
+      });
+      const t = ins.map(({ inch, y }) => {
+        const el = svgEl("text", { y: f1(y), class: "l-in" }, lab);
+        el.textContent = inch.toFixed(1);
+        return el;
+      });
+      const wide = Math.max(...t.map((el) => el.getComputedTextLength()));
+      const edge = Math.max(...ins.map((i) => i.x));
+      const col = Math.max(edge + 4, Math.min(edge + 7, g.w - 2 - wide));
+      t.forEach((el) => el.setAttribute("x", f1(col)));
+      svgEl("path", { class: "g-in", d: ins.map(({ x, y }) => `M${f1(x)} ${f1(y)}h${f1(Math.min(4, col - x - 2))}`).join("") }, lab);
+      const ui = svgEl("text", { x: f1(col), y: f1(ins[1].y - 14), class: "l-in l-unit-in" }, lab);
+      ui.textContent = "in";
     }
 
     // the line: what the pen drew. Its points, and how far along it each one is
@@ -494,15 +588,20 @@ function chart(svg, plate, samples, notes, root) {
     el.cLine = svgEl("path", { class: "c-line" }, cr);
     el.cDot = svgEl("circle", { class: "c-dot", r: "4" }, cr);
 
-    // the pen: a long arm from a pivot off to the right, and the nib at its end
+    // the pen: a steel rod from its pivot (off to the right, as on the instrument), its shadow on the paper, and at its
+    // end the nib, a little V of a reservoir holding the violet ink
     const pen = svgEl("g", { class: "barograph__pen" }, svg);
-    el.arm = svgEl("line", { class: "pen-arm", stroke: "url(#baro-arm)" }, pen);
-    el.armGrad = grad;
-    el.pivot = svgEl("circle", { class: "pen-pivot", r: "5" }, pen);
+    el.shadow = svgEl("line", { class: "pen-shadow" }, pen);
+    el.hubShadow = svgEl("circle", { class: "pen-shadow-hub", r: "7" }, pen);
+    el.arm = svgEl("line", { class: "pen-arm" }, pen);
+    el.armHi = svgEl("line", { class: "pen-arm-hi" }, pen);
+    el.pivot = svgEl("g", { class: "pen-pivot" }, pen);
+    svgEl("circle", { class: "pen-hub", r: "6.5" }, el.pivot);
+    svgEl("circle", { class: "pen-screw", r: "2" }, el.pivot);
     el.nib = svgEl("g", { class: "pen-nib" }, pen);
-    svgEl("path", { d: "M0 0l11 -3.2v6.4z" }, el.nib);
-    svgEl("path", { class: "pen-nib-slit", d: "M1.5 0h8" }, el.nib);
-    el.tip = svgEl("circle", { class: "pen-tip", r: "1.9" }, pen);
+    svgEl("path", { class: "pen-cup", d: "M0 0L10 -3.6L10 3.6Z" }, el.nib);
+    svgEl("path", { class: "pen-cup-edge", d: "M10 -3.6L0 0L10 3.6" }, el.nib);
+    el.tip = svgEl("circle", { class: "pen-tip", r: "1.5" }, pen);
 
     layoutNotes();
     built = true;
@@ -617,22 +716,32 @@ function chart(svg, plate, samples, notes, root) {
         slot.classList.toggle("is-empty", current < 0);
       }
     }
-    // the pen: its nib on the line (shivering in a gale), its arm back to the pivot
+    // the pen: its nib on the line (shivering in a gale), its rod back to the pivot
     const ny = y - shake * g.pxPerHpa;
     const nx = x + (g.bow(ny) - g.bow(y));
     const px = g.xOf(h) + g.R;
     const py = g.yc;
-    el.arm.setAttribute("x1", f1(nx));
-    el.arm.setAttribute("y1", f1(ny));
-    el.arm.setAttribute("x2", f1(px));
-    el.arm.setAttribute("y2", f1(py));
-    el.armGrad.setAttribute("x1", f1(nx));
-    el.armGrad.setAttribute("y1", f1(ny));
-    el.armGrad.setAttribute("x2", f1(px));
-    el.armGrad.setAttribute("y2", f1(py));
-    el.pivot.setAttribute("cx", f1(px));
-    el.pivot.setAttribute("cy", f1(py));
-    const ang = (Math.atan2(py - ny, px - nx) * 180) / Math.PI;
+    const len = Math.hypot(px - nx, py - ny) || 1;
+    const ux = (px - nx) / len;
+    const uy = (py - ny) / len;
+    const bx = nx + ux * 9; // the rod starts at the back of the nib
+    const by = ny + uy * 9;
+    const line = (l, x1, y1, x2, y2) => {
+      l.setAttribute("x1", f1(x1));
+      l.setAttribute("y1", f1(y1));
+      l.setAttribute("x2", f1(x2));
+      l.setAttribute("y2", f1(y2));
+    };
+    line(el.arm, bx, by, px, py);
+    // the light is from the upper left: a bright edge along the rod's top, a shadow down and to the right of it
+    const hx = uy; // the rod's upper side (the pivot is always to the right, so this is up)
+    const hy = -ux;
+    line(el.armHi, bx + hx * 0.55, by + hy * 0.55, px + hx * 0.55, py + hy * 0.55);
+    line(el.shadow, nx + 2, ny + 3.5, px + 2, py + 3.5);
+    el.hubShadow.setAttribute("cx", f1(px + 2));
+    el.hubShadow.setAttribute("cy", f1(py + 3.5));
+    el.pivot.setAttribute("transform", `translate(${f1(px)} ${f1(py)})`);
+    const ang = (Math.atan2(uy, ux) * 180) / Math.PI;
     el.nib.setAttribute("transform", `translate(${f1(nx)} ${f1(ny)}) rotate(${ang.toFixed(2)})`);
     el.tip.setAttribute("cx", f1(nx));
     el.tip.setAttribute("cy", f1(ny));
@@ -645,7 +754,8 @@ function chart(svg, plate, samples, notes, root) {
     if (x < g.x0 - 6 || x > g.xOf(HOURS) + g.bow(y) + 6 || y < g.y0 - 4 || y > g.y1 + 4) return hide();
     let h = clamp(g.hourAt(x, clamp(y, g.y0, g.y1)), 0, HOURS);
     h = Math.round(h * 6) / 6;
-    const drawn = h <= shownNow() + 0.01;
+    const before = h < START;
+    const drawn = !before && h <= shownNow() + 0.01;
     const p = pressure(h);
     const [px, py] = g.pt(h, p);
     el.cArc.setAttribute("d", g.arc(h));
@@ -655,7 +765,7 @@ function chart(svg, plate, samples, notes, root) {
     svg.classList.toggle("is-reading", true);
     svg.classList.toggle("is-ahead", !drawn);
     const w = when(h);
-    tag.textContent = `${DAY[w.d]} ${DATE[w.d]} · ${two(w.hh)}:${two(w.mi)} · ${drawn ? p.toFixed(1) + " hPa" : "not drawn yet"}`;
+    tag.textContent = `${DAY[w.d]}${NB}${DATE[w.d]} · ${two(w.hh)}:${two(w.mi)} · ${drawn ? p.toFixed(1) + NB + "hPa" : before ? "before the chart went on" : "not drawn yet"}`;
     const tw = tag.offsetWidth || 160;
     const ax = drawn ? px : x;
     const ay = drawn ? py : y;
@@ -702,6 +812,7 @@ function chart(svg, plate, samples, notes, root) {
 
   let speed = 0;
   const ro = new ResizeObserver(() => {
+    if (printing.matches) return;
     const w = Math.round(plate.clientWidth);
     const h = Math.round(plate.clientHeight);
     if (g && Math.abs(g.w - w) < 1 && Math.abs(g.h - h) < 1) return;
@@ -733,6 +844,8 @@ function readout(root) {
   const num = $("[data-baro-num]", root);
   const time = $("[data-baro-time]", root);
   const day = $("[data-baro-day]", root);
+  let moving = false; // the pen, this frame
+  const dayLine = ticker(day, () => moving);
   const tend = $("[data-baro-tend]", root);
   const delta = $("[data-baro-delta]", root);
   const since = $("[data-baro-since]", root);
@@ -752,8 +865,11 @@ function readout(root) {
     return { r, inner };
   };
   const ten = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
-  // the pressure: thousands (a ghost 0 under a thousand, as a counter prints it), hundreds, tens, units . tenths
+  // the pressure: thousands, hundreds, tens, units . tenths. Under a thousand the thousands' column folds away (978.0,
+  // as the table and every barometer write it), and opens again as its 1 rolls in
   const pr = [];
+  let kCol = null;
+  let kOpen = true;
   if (num) {
     const label = num.textContent;
     num.textContent = "";
@@ -768,6 +884,7 @@ function readout(root) {
       }
       num.appendChild(rr.r);
       pr[k] = rr.inner;
+      if (k === 4) kCol = rr.r;
     }
   }
   $("[data-baro-read]", root)?.setAttribute("aria-hidden", "true"); // the strip's value text and the status say it in words
@@ -801,7 +918,10 @@ function readout(root) {
   let lastSince = "";
   let lastSparkH = -1;
 
+  let lastH = null;
   function set(h, p, dt) {
+    moving = lastH != null && Math.abs(h - lastH) > 1e-3;
+    lastH = h;
     pd = pd == null || calm || !dt ? p : damp(pd, p, 14, dt);
     // the odometer
     const v = Math.max(0, pd * 10);
@@ -824,6 +944,12 @@ function readout(root) {
         pr[k].style.transform = `translateY(${(-pos * 1.1).toFixed(3)}em)`;
       }
     }
+    // (with a little give either side of 1000, so a trembling pen does not make it flutter)
+    const open = kOpen ? pd >= 999.85 : pd >= 999.95;
+    if (kCol && open !== kOpen) {
+      kOpen = open;
+      kCol.classList.toggle("is-folded", !open);
+    }
     // the time, ten minutes at a time
     const w = when(h);
     const digits = [Math.floor(w.hh / 10), w.hh % 10, Math.floor(w.mi / 10)];
@@ -835,9 +961,7 @@ function readout(root) {
     });
     if (time) time.setAttribute("data-t", `${two(w.hh)}:${two(w.mi)}`);
     if (day && w.d !== lastDay) {
-      const text = `${DAY[w.d]} ${DATE[w.d]} Nov`;
-      if (lastDay < 0 || calm) day.textContent = text;
-      else scramble(day, text, { duration: 0.5 });
+      dayLine(`${DAY[w.d]} ${DATE[w.d]}${NB}Nov`, lastDay >= 0 && !!dt);
       lastDay = w.d;
     }
     const td = tendency(h);
@@ -846,7 +970,7 @@ function readout(root) {
       lastWord = td.word;
       tend.dataset.dir = td.word === "Steady" ? "0" : td.d < 0 ? "-1" : "1";
     }
-    const dText = `${signed(td.d)} hPa in 3 h`;
+    const dText = `${signed(td.d)}${NB}hPa in 3${NB}h`;
     if (delta && dText !== lastDelta) {
       delta.textContent = dText;
       lastDelta = dText;
@@ -863,7 +987,7 @@ function readout(root) {
       let d = "";
       for (let i = 0; i <= 12; i++) {
         const hh = h - 3 + i * 0.25;
-        const pp = hh < 0 ? pressure(0) : pressure(hh);
+        const pp = pressure(hh); // (held level before the chart went on)
         const y = clamp(10 - (pp - pe) * 0.75, 1, 19);
         d += `${i ? "L" : "M"}${(i * 3).toFixed(1)} ${y.toFixed(2)}`;
       }
@@ -873,13 +997,56 @@ function readout(root) {
   return { set };
 }
 
+// A short reading that always reads right (the Beaufort readout's way): while the pen is moving it is simply set, the
+// true value every frame; once the pen has come to rest on it, its figures (only the figures, as figures) turn over
+// into place, the way a teleprinter's settle. Letters never turn, so the line never changes length or says nonsense.
+function ticker(el, busy = () => false) {
+  let text = el?.textContent || "";
+  let timer = 0;
+  let stop = null;
+  const settle = () => {
+    if (busy()) {
+      timer = setTimeout(settle, 140);
+      return;
+    }
+    const start = performance.now();
+    const run = loop(() => {
+      const p = Math.min(1, (performance.now() - start) / 360);
+      const fixed = Math.floor(p * text.length);
+      let out = "";
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        out += i < fixed || c < "0" || c > "9" ? c : String((Math.random() * 10) | 0);
+      }
+      el.textContent = out;
+      if (p >= 1) {
+        run();
+        if (stop === run) stop = null;
+      }
+    });
+    stop = run;
+  };
+  return (next, animate) => {
+    if (!el || next === text) return;
+    text = next;
+    stop?.();
+    stop = null;
+    clearTimeout(timer);
+    el.textContent = next;
+    if (animate && !calm && /[0-9]/.test(next)) timer = setTimeout(settle, 280);
+  };
+}
+
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // The aneroid dial: the needle follows the pressure under the pen on a spring (a little past, and back), and
-// trembles in the gale. The set hand stays where it was set on Monday.
+// trembles in the gale. The set hand stays where it was set on Monday. Tap the glass, as people tap a hall barometer
+// to see which way it is going, and the needle jumps a little the way the pressure is moving, and settles.
 function gauge(root) {
   const needle = $("[data-baro-needle]", root);
   let a = null;
   let v = 0;
+  let o = 0; // the tap's kick, degrees, on its own softer spring
+  let ov = 0;
   let last = "";
   const angle = (p) => -135 + (clamp(p, 945, 1055) - 950) * 2.7;
   function set(p, dt) {
@@ -895,13 +1062,25 @@ function gauge(root) {
       v += (k * (want - a) - c * v) * dt;
       a += v * dt;
     }
-    const s = a.toFixed(2);
+    if (o || ov) {
+      // the kick dies away in about a second, with one small swing back
+      const step = Math.min(dt || 0, 1 / 30);
+      ov += (-36 * o - 6 * ov) * step;
+      o += ov * step;
+      if (Math.abs(o) < 0.005 && Math.abs(ov) < 0.05) o = ov = 0;
+    }
+    const s = (a + o).toFixed(2);
     if (s !== last) {
       last = s;
       needle.setAttribute("transform", `rotate(${s} 150 150)`);
     }
   }
-  return { set };
+  /** A tap on the glass: a jump of about `hpa` (signed), on a spring that peaks near it. */
+  function kick(hpa) {
+    if (calm || !needle) return;
+    ov += hpa * 2.7 * 11;
+  }
+  return { set, kick };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -916,6 +1095,7 @@ function sidenotes(root) {
   const mq = matchMedia("(min-width: 760px)");
   const wide = matchMedia("(min-width: 1200px)");
   const place = () => {
+    if (printing.matches) return;
     if (!mq.matches) {
       spread.classList.remove("is-aligned");
       sides.forEach((s) => (s.style.top = ""));
@@ -972,8 +1152,9 @@ function daySparks(root) {
     const s = svgEl("svg", { class: "barograph__dayline", viewBox: "0 0 48 20", "aria-hidden": "true", focusable: "false" });
     let path = "";
     for (let i = 0; i <= 48; i++) {
+      if (d * 24 + i / 2 < START) continue; // Monday's line starts when the chart went on
       const p = pressure(d * 24 + i / 2);
-      path += `${i ? "L" : "M"}${i} ${(19 - ((p - 975) / 55) * 18).toFixed(2)}`;
+      path += `${path ? "L" : "M"}${i} ${(19 - ((p - 975) / 55) * 18).toFixed(2)}`;
     }
     svgEl("path", { d: path }, s);
     cell.after(s);
@@ -982,26 +1163,34 @@ function daySparks(root) {
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Sound (only with the page's sound on): the nib on the paper, a dry whisper that comes with the pen's speed, rougher
-// in the gale. Quiet: it never rises much above −30 dBFS.
+// in the gale, and a small tick when the glass is tapped. Quiet: it never rises much above −30 dBFS (the tick, −24).
+// The audio is built only once the figure is on screen with the sound on, after the visitor has touched the page; when
+// it falls silent (the pen at rest, the sound off, the figure gone, the tab hidden) it fades and, a moment later, the
+// audio thread is let go (suspended) until the pen moves again.
 function penSound(el) {
+  const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null;
   let gain = null;
   let band = null;
+  let noise = null;
   let visible = false;
   let level = 0;
   let lastH = null;
   let lastT = 0;
-  const start = () => {
-    if (ctx || !sound.on) return;
+  let rest = 0;
+  const may = () => !!navigator.userActivation?.hasBeenActive;
+  const live = () => sound.on && visible && !calm && !document.hidden;
+  const build = () => {
+    if (ctx || !AC) return !!ctx;
     try {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      ctx = new AC();
     } catch {
       ctx = null;
-      return;
+      return false;
     }
     const len = ctx.sampleRate * 2;
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const ch = buf.getChannelData(0);
+    noise = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = noise.getChannelData(0);
     let b = 0;
     for (let i = 0; i < len; i++) {
       // a grainy noise: paper fibres under a steel nib
@@ -1010,7 +1199,7 @@ function penSound(el) {
       ch[i] = (Math.random() < 0.02 ? w * 2.2 : b) * 0.6;
     }
     const src = ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = noise;
     src.loop = true;
     band = ctx.createBiquadFilter();
     band.type = "bandpass";
@@ -1020,19 +1209,33 @@ function penSound(el) {
     gain.gain.value = 0;
     src.connect(band).connect(gain).connect(ctx.destination);
     src.start();
+    return true;
   };
-  on("sound", (v) => {
-    if (v) start(); // the switch was a gesture: the context may start now
-    else if (gain && ctx) gain.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
-  });
+  // let the audio thread go a little after the sound has faded, unless something wants it again by then
+  const sleep = () => {
+    clearTimeout(rest);
+    rest = setTimeout(() => {
+      rest = 0;
+      if (ctx && ctx.state === "running" && !(live() && level > 0)) ctx.suspend().catch(() => {});
+    }, 1200);
+  };
+  const hush = (tc = 0.08) => {
+    if (!ctx) return;
+    gain.gain.setTargetAtTime(0, ctx.currentTime, tc);
+    level = 0;
+    sleep();
+  };
+  const wake = () => {
+    clearTimeout(rest);
+    rest = 0;
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+  };
+  on("sound", (v) => !v && hush());
   onScreen(el, (v) => {
     visible = v;
-    if (!v && gain && ctx) gain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+    if (!v) hush(0.1);
   });
-  // the AudioContext may only start after a gesture on the page
-  const gesture = () => sound.on && start();
-  addEventListener("pointerdown", gesture, { passive: true });
-  addEventListener("keydown", gesture);
+  document.addEventListener("visibilitychange", () => document.hidden && hush(0.05));
   return {
     set(h, galeK) {
       const now = performance.now();
@@ -1040,19 +1243,37 @@ function penSound(el) {
       lastT = now;
       const v = lastH == null ? 0 : Math.abs(h - lastH) / dtS; // hours a second
       lastH = h;
-      if (!ctx || !gain) return;
-      if (!sound.on || !visible || calm) {
-        if (level) gain.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
-        level = 0;
-        return;
-      }
-      if (ctx.state === "suspended") ctx.resume().catch(() => {});
-      const want = clamp(v / 40, 0, 1) * (0.022 + 0.03 * galeK);
-      if (Math.abs(want - level) > 0.001) {
-        level = want;
-        gain.gain.setTargetAtTime(want, ctx.currentTime, 0.06);
-        band.frequency.setTargetAtTime(2600 + 1600 * galeK + 900 * clamp(v / 40, 0, 1), ctx.currentTime, 0.1);
-      }
+      const want = live() ? clamp(v / 40, 0, 1) * (0.022 + 0.03 * galeK) : 0;
+      if (want > 0.001 && !ctx && may()) build();
+      if (!ctx) return;
+      if (want > 0.001) {
+        wake();
+        if (Math.abs(want - level) > 0.001) {
+          level = want;
+          gain.gain.setTargetAtTime(want, ctx.currentTime, 0.06);
+          band.frequency.setTargetAtTime(2600 + 1600 * galeK + 900 * clamp(v / 40, 0, 1), ctx.currentTime, 0.1);
+        }
+      } else if (level > 0) hush();
+    },
+    // a fingernail on the glass: a short bright click
+    tick() {
+      if (!sound.on || calm || !build()) return;
+      wake();
+      const t = ctx.currentTime + 0.01;
+      const src = ctx.createBufferSource();
+      src.buffer = noise;
+      const hp = ctx.createBiquadFilter();
+      hp.type = "bandpass";
+      hp.frequency.value = 4200;
+      hp.Q.value = 1.4;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(0.16, t + 0.002);
+      env.gain.exponentialRampToValueAtTime(0.0005, t + 0.045);
+      src.connect(hp).connect(env).connect(ctx.destination);
+      src.start(t, Math.random() * 1.5, 0.06);
+      src.onended = () => src.disconnect();
+      if (level === 0) sleep();
     },
   };
 }

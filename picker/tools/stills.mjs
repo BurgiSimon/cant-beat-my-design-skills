@@ -18,9 +18,9 @@
  * round the car; Lansen's is its painted meadow with the type painted out; Meridian's is its footer's engraved
  * viaduct, train and steam as they rest, without the type, cut from wider renders round the engine (its one card
  * opens all three versions of the page); Fieldnote's is its cover's meadow without the steel word, the poster its
- * cover shows until the WebGL field is drawn; Loggia's is its first work, The Threshold, flattened from its planes;
- * Wend's is its first painting, the green valley, flattened from its four planes without the WEND type, in the
- * valley's morning grade.
+ * cover shows until the WebGL field is drawn; Loggia's is its first work, The Threshold, flattened from its planes.
+ * Shortwave’s is Desert Drift, the broadcast tower against the setting sun. Wend's is its first painting, the green
+ * valley, flattened from its four planes without the WEND type, in the valley's morning grade.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
 import { promises as fs } from "node:fs";
@@ -189,6 +189,13 @@ const loggia = async (page, viewport) => {
   await page.evaluate(() => new Promise((ok) => { const i = new Image(); i.onload = ok; i.src = getComputedStyle(document.body).backgroundImage.slice(5, -2); }));
 };
 
+// Shortwave: centre the tall crop on Desert Drift’s broadcast tower, keeping the sun in the frame.
+const shortwave = async (page) => {
+  await page.setContent(`<body style="margin:0"><img src="${site}/shortwave/assets/desert.webp"
+    style="width:100vw;height:100vh;object-fit:cover;object-position:87% center"></body>`);
+  await page.locator("img").evaluate((image) => image.decode());
+};
+
 // Wend: its first painting, the green valley, flattened from its four planes (legs.json gives each plane's box in the
 // frame) without the WEND type, cover-fit like its hero and in the valley's morning grade; the wide one as the hero
 // frames it, the tall one round the river's bend under the cumulus.
@@ -222,7 +229,7 @@ const wend = async (page, viewport) => {
   }, { planes, frame: valley.frame.l, focus: tall ? [0.6, 0.5] : [0.55, 0.5], grade: valley.grade });
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, wend })) {
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave, wend })) {
   if (only.length && !only.includes(name)) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go);
   await shoot(TALL, `stills/${name}-tall.jpg`, go);

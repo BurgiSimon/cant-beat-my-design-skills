@@ -15,7 +15,7 @@ void main() {
 const rad = (deg) => (deg * Math.PI / 180).toFixed(6);
 const FRAG = /* glsl */`
 ${LIGHT}
-uniform sampler2D uSky; uniform float uTime; uniform float uSunny;
+uniform sampler2D uSky; uniform float uTime; uniform float uSunny; uniform float uBroad;
 varying vec3 vDir;
 const vec3 SUN_SEEN = vec3(${SUN_SEEN.join(', ')});
 // Undo the baker's curve: sqrt to 8 bit, a soft shoulder above KNEE.
@@ -24,7 +24,7 @@ vec3 decode(vec3 e) {
   vec3 hi = ${SKY.knee.toFixed(1)} - ${(SKY.top - SKY.knee).toFixed(1)} * log(max(vec3(0.004), 1.0 - (y - ${SKY.knee.toFixed(1)}) / ${(SKY.top - SKY.knee).toFixed(1)}));
   return mix(y, hi, step(${SKY.knee.toFixed(1)}, y));
 }
-vec3 broad(vec2 uv) { return decode(textureLod(uSky, uv, 7.5).rgb); }
+vec3 broad(vec2 uv) { return decode(textureLod(uSky, uv, uBroad).rgb); }
 // The plate with its broad light divided out: the clouds' own shapes, free to drift under a light that stays put.
 vec3 shapes(vec2 uv) { return decode(texture2D(uSky, uv).rgb) / max(broad(uv), vec3(0.03)); }
 void main() {
@@ -52,9 +52,13 @@ void main() {
   gl_FragColor = vec4(pack(c) + (dn - 0.5) / 255.0, 0.0);
 }`;
 
+// The broad light is the plate seen through mip level 7.5 of its full 3072 px width; a smaller plate (a phone's) reaches
+// the same breadth that many levels sooner.
+const FULL = 3072;
 export function createSky(shared, texture) {
   const geo = new THREE.SphereGeometry(1, 48, 24);
-  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...shared, uSky: { value: texture } }, side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth });
+  const broad = 7.5 - Math.log2(FULL / (texture.image?.width || FULL));
+  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...shared, uSky: { value: texture }, uBroad: { value: broad } }, side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 9;
   return { mesh, dispose() { geo.dispose(); mat.dispose(); } };
 }
