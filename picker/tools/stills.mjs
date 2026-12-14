@@ -18,7 +18,9 @@
  * round the car; Lansen's is its painted meadow with the type painted out; Meridian's is its footer's engraved
  * viaduct, train and steam as they rest, without the type, cut from wider renders round the engine (its one card
  * opens all three versions of the page); Fieldnote's is its cover's meadow without the steel word, the poster its
- * cover shows until the WebGL field is drawn; Loggia's is its first work, The Threshold, flattened from its planes.
+ * cover shows until the WebGL field is drawn; Loggia's is its first work, The Threshold, flattened from its planes;
+ * Wend's is its first painting, the green valley, flattened from its four planes without the WEND type, in the
+ * valley's morning grade.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
 import { promises as fs } from "node:fs";
@@ -187,7 +189,40 @@ const loggia = async (page, viewport) => {
   await page.evaluate(() => new Promise((ok) => { const i = new Image(); i.onload = ok; i.src = getComputedStyle(document.body).backgroundImage.slice(5, -2); }));
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia })) {
+// Wend: its first painting, the green valley, flattened from its four planes (legs.json gives each plane's box in the
+// frame) without the WEND type, cover-fit like its hero and in the valley's morning grade; the wide one as the hero
+// frames it, the tall one round the river's bend under the cumulus.
+const wend = async (page, viewport) => {
+  const tall = viewport.height > viewport.width;
+  const dir = path.join(ROOT, "wend", "assets");
+  const valley = JSON.parse(await fs.readFile(path.join(dir, "legs.json"), "utf8")).valley;
+  const planes = await Promise.all(valley.planes.map(async (p) => ({ box: p.box, src: `data:image/webp;base64,${(await fs.readFile(path.join(dir, p.files.l))).toString("base64")}` })));
+  await page.setContent(`<body style="margin:0;background:#14213D"><canvas style="display:block"></canvas></body>`);
+  await page.evaluate(async ({ planes, frame, focus, grade }) => {
+    const c = document.querySelector("canvas");
+    const vw = (c.width = innerWidth), vh = (c.height = innerHeight);
+    const k = Math.max(vw / frame[0], vh / frame[1]), dw = frame[0] * k, dh = frame[1] * k;
+    const ox = Math.min(0, Math.max(vw - dw, vw / 2 - focus[0] * dw)), oy = Math.min(0, Math.max(vh - dh, vh / 2 - focus[1] * dh));
+    const g = c.getContext("2d");
+    g.imageSmoothingQuality = "high";
+    for (const p of planes) {
+      const img = new Image();
+      img.src = p.src;
+      await img.decode();
+      g.drawImage(img, ox + p.box[0] * dw, oy + p.box[1] * dh, p.box[2] * dw, p.box[3] * dh);
+    }
+    // the grade, as legs.json defines it: c = pow(max(c * gain + lift * (1 - c), 0), 1 / gamma), then mix toward tint
+    const d = g.getImageData(0, 0, vw, vh), px = d.data, t = grade.tint;
+    for (let i = 0; i < px.length; i += 4) for (let ch = 0; ch < 3; ch++) {
+      let v = px[i + ch] / 255;
+      v = Math.pow(Math.max(v * grade.gain[ch] + grade.lift[ch] * (1 - v), 0), 1 / grade.gamma[ch]);
+      px[i + ch] = Math.round(Math.min(1, v * (1 - t[3]) + t[ch] * t[3]) * 255);
+    }
+    g.putImageData(d, 0, 0);
+  }, { planes, frame: valley.frame.l, focus: tall ? [0.6, 0.5] : [0.55, 0.5], grade: valley.grade });
+};
+
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, wend })) {
   if (only.length && !only.includes(name)) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go);
   await shoot(TALL, `stills/${name}-tall.jpg`, go);

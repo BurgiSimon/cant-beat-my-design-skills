@@ -1,0 +1,256 @@
+/* Wend — base (foundation; read-only for everyone else): reset, type classes, the day grid, sections and beats, the
+   components (.slip .perf .eyebrow .btn .link .icon .tt .facts .punch .rule), and poster mode.
+
+   Modes: live is `.js:not(.poster)`; the poster book is `:is(.poster, .no-js)` (calm, ?poster, no WebGL2, the gl-lite
+   tier, a lost context twice, and no JS at all). */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--indigo); color-scheme: light; }
+body {
+  margin: 0;
+  min-width: 320px;
+  background: transparent;
+  color: var(--ink);
+  font: 400 var(--t-body) / var(--lh-body) var(--f-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+:is(.poster, .no-js) body { background: var(--cloud); }
+h1, h2, h3, h4, p, ol, ul, dl, dd, figure, blockquote { margin: 0; }
+ol, ul { padding: 0; }
+img, svg, canvas, picture { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+table { border-collapse: collapse; }
+[hidden] { display: none !important; }
+
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; border-radius: 0; }
+:focus:not(:focus-visible) { outline: none; }
+
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.skip {
+  position: fixed; left: var(--margin); top: 8px; z-index: 100; padding: 10px 14px;
+  background: var(--indigo); color: var(--cloud); text-decoration: none;
+  font: 600 var(--t-label) / var(--lh-label) var(--f-display); font-stretch: 78%; letter-spacing: 0.09em; text-transform: uppercase;
+  translate: 0 -200%;
+}
+.skip:focus-visible { translate: 0 0; }
+
+/* ── type ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.t-h1 {
+  font-family: var(--f-display); font-size: var(--t-h1); line-height: var(--lh-h1);
+  font-stretch: 110%; font-weight: 700; letter-spacing: -0.01em;
+  transform: skewX(var(--lean)); transform-origin: 0 100%;
+}
+.t-name {
+  font-family: var(--f-display); font-size: var(--t-name); line-height: var(--lh-name);
+  font-stretch: var(--fit-stretch, 125%); font-weight: var(--alt-wght); letter-spacing: 0;
+  transform: skewX(var(--lean)); transform-origin: 0 100%;
+}
+/* under 64 px a display word never goes thinner than 450 */
+@media (max-width: 1066px) { .t-name { font-weight: max(450, var(--alt-wght)); } }
+.t-voice { font-family: var(--f-text); font-style: italic; font-weight: 400; font-size: var(--t-voice); line-height: var(--lh-voice); }
+.t-lede { font-family: var(--f-text); font-weight: 400; font-size: var(--t-lede); line-height: var(--lh-lede); }
+.t-body { font-family: var(--f-text); font-weight: 400; font-size: var(--t-body); line-height: var(--lh-body); }
+.t-label {
+  font-family: var(--f-display); font-size: var(--t-label); line-height: var(--lh-label);
+  font-stretch: 78%; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase;
+}
+.t-mono {
+  font-family: var(--f-mono); font-size: var(--t-mono); line-height: var(--lh-mono);
+  font-stretch: 100%; font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none;
+}
+.t-board { font-family: var(--f-mono); font-size: var(--t-board); line-height: var(--lh-board); font-stretch: 100%; font-weight: 400; font-variant-numeric: tabular-nums; }
+.t-figure { font-family: var(--f-mono); font-size: var(--t-figure); line-height: var(--lh-figure); font-stretch: 87.5%; font-weight: 300; font-variant-numeric: tabular-nums; }
+.t-poster { font-family: var(--f-display); font-size: var(--t-poster); line-height: var(--lh-poster); font-stretch: var(--fit-stretch, 125%); font-weight: var(--alt-wght); }
+.t-label .t-mono, .eyebrow .t-mono { font-size: 1em; line-height: inherit; }
+em, i, cite { font-style: italic; }
+
+/* ── the day grid ─────────────────────────────────────────────────────────────────────────────────────────────── */
+.wrap { width: 100%; max-width: var(--maxw); margin-inline: auto; padding-inline: var(--margin); }
+.grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); }
+.grid > * { grid-column: var(--c, auto) / span var(--span, var(--cols)); min-width: 0; }
+
+/* ── a section is a leg of the trip ──────────────────────────────────────────────────────────────────────────── */
+.leg { position: relative; color: var(--ink); }
+.js:not(.poster) .leg { background: transparent; }
+.js:not(.poster) .leg[data-len]:not([data-len="auto"]) { contain: layout; }
+:is(.poster, .no-js) .leg { background: var(--paper); padding-block: calc(var(--header) + var(--s8)) var(--s9); scroll-margin-top: 0; }
+
+/* palettes: from data-ink first, then each country (every pair ≥ 4.5:1, measured) */
+.leg[data-ink="day"] { --paper: var(--cloud); --ink: var(--indigo); --muted: #4F5D73; --rule: var(--ink); --slip: var(--cloud); --slip-ink: var(--indigo); }
+.leg[data-ink="night"] { --paper: var(--umber); --ink: var(--cloud); --muted: #A89C86; --rule: var(--ink); --slip: var(--night-paper); --slip-ink: var(--cloud); }
+.leg.departure { --paper: var(--meander-sky); --ink: var(--pine); --muted: #3C5A55; --slip: var(--cloud); --slip-ink: var(--indigo); }
+.leg.climb { --paper: var(--cloud); --ink: var(--indigo); --muted: #4F5D73; }
+.leg.clearline { --paper: var(--clear-teal); --ink: var(--indigo); --muted: var(--indigo); --slip: var(--cloud); --slip-ink: var(--indigo); }
+.leg.rome { --paper: var(--umber); --ink: var(--cloud); --muted: #A89C86; --slip: var(--cloud); --slip-ink: var(--indigo); }
+.leg.snowcoast { --paper: var(--snow); --ink: var(--print-indigo); --muted: #4A5B74; --slip: var(--snow); --slip-ink: var(--print-indigo); }
+.leg.verdigris { --paper: var(--verdigris-deep); --ink: var(--cloud); --muted: #9FC7B0; --slip: var(--verdigris-deep); --slip-ink: var(--cloud); }
+.leg.stair { --paper: var(--ultramarine); --ink: var(--cloud); --muted: #B9C6F2; --slip: var(--ultramarine); --slip-ink: var(--cloud); }
+.leg:is(.umber, .fares, .gangway) { --paper: var(--umber); --ink: var(--cloud); --muted: #A89C86; --slip: var(--night-paper); --slip-ink: var(--cloud); }
+.leg.arrival { --paper: var(--dawn); --ink: var(--indigo); --muted: #5A4A4A; --slip: var(--cloud); --slip-ink: var(--indigo); }
+:is(.poster, .no-js) .leg:is(.fares, .gangway) { background: var(--night-paper); }
+
+/* the leg's still: shown only in the poster book */
+.leg__poster { display: none; }
+:is(.poster, .no-js) .leg__poster { display: block; margin: 0 auto var(--s7); max-width: var(--maxw); padding-inline: var(--margin); }
+.leg__poster img { width: 100%; height: auto; }
+
+/* the section's h2. Where the name is painted into the landscape (a type plane), it is visually hidden in live mode */
+.leg__name { color: var(--ink); }
+.js:not(.poster) .leg__name--painted {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+:is(.poster, .no-js) .leg__name {
+  font-family: var(--f-display); font-size: var(--t-poster); line-height: var(--lh-poster);
+  font-stretch: var(--fit-stretch, 125%); font-weight: max(450, var(--alt-wght)); transform: none;
+  max-width: var(--maxw); margin: 0 auto var(--s6); padding-inline: var(--margin); overflow-wrap: anywhere;
+}
+.leg__name:focus { outline: none; }
+
+/* ── beats: text that holds still on screen while part of the leg plays ─────────────────────────────────────── */
+/* journey.js sets each beat's top (at × len) and height ((to − at) × len + 100vh); its pane sticks under the header */
+.js:not(.poster) .leg > .beat { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
+.js:not(.poster) .beat__in { position: sticky; top: var(--header); height: calc(100vh - var(--header)); }
+@media (max-width: 699px) { .js:not(.poster) .beat__in { height: calc(100svh - var(--header)); } }
+.js:not(.poster) .beat__in > * { pointer-events: auto; }
+:is(.poster, .no-js) .beat, :is(.poster, .no-js) .beat__in { position: static; height: auto !important; }
+:is(.poster, .no-js) .beat + .beat { margin-top: var(--s7); }
+
+/* text rising into a beat: 14 px, 700 ms, staggered 70 ms by DOM order (journey writes --i) */
+.js:not(.poster) .beat [data-rise] {
+  opacity: 0; translate: 0 14px;
+  transition: opacity 700ms var(--ease-buoy), translate 700ms var(--ease-buoy);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.js:not(.poster) .beat.is-on [data-rise] { opacity: 1; translate: 0 0; }
+/* width unfolds when a beat turns on (live only; never the h1) */
+.js:not(.poster) .beat .t-name { font-stretch: 62%; transition: font-stretch 1s var(--ease-buoy); }
+.js:not(.poster) .beat.is-on .t-name { font-stretch: var(--fit-stretch, 125%); }
+
+/* ── PA lines live in the sections, in reading order: hidden in live mode (the shell's toast shows them) ──────── */
+.js:not(.poster) .pa {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+:is(.poster, .no-js) .pa {
+  max-width: 46ch; margin: var(--s7) auto 0; padding-inline: var(--margin); box-sizing: content-box;
+  font-family: var(--f-text); font-style: italic; font-size: var(--t-voice); line-height: var(--lh-voice); color: var(--ink);
+}
+.pa__who {
+  font-family: var(--f-display); font-style: normal; font-stretch: 78%; font-weight: 600; font-size: var(--t-label);
+  line-height: var(--lh-label); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); margin-right: 0.4em;
+}
+:is(.poster, .no-js) .pa__who { display: block; margin-bottom: var(--s2); }
+
+/* ── components ──────────────────────────────────────────────────────────────────────────────────────────────── */
+/* a slip: solid paper with a perforated top edge. The paper is painted by ::before, so real holes (core.holes) and the
+   perforation are cut out of it while the slip's own content and focus rings stay whole. */
+.slip {
+  --perf-img: radial-gradient(circle at 5px 7px, #0000 2px, #000 2.6px);
+  position: relative; isolation: isolate; color: var(--slip-ink);
+  padding: calc(var(--s5) + 4px) var(--s5) var(--s5);
+}
+.slip::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--slip);
+  -webkit-mask-image: var(--perf-img), var(--holes-img, linear-gradient(#000 0 0));
+  mask-image: var(--perf-img), var(--holes-img, linear-gradient(#000 0 0));
+  -webkit-mask-size: 10px 100%, 100% 100%; mask-size: 10px 100%, 100% 100%;
+  -webkit-mask-repeat: repeat-x, no-repeat; mask-repeat: repeat-x, no-repeat;
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.slip--cloud { --slip: var(--cloud); --slip-ink: var(--indigo); --muted: #4F5D73; }
+.slip--night { --slip: var(--night-paper); --slip-ink: var(--cloud); --muted: #A89C86; }
+.slip--green { --slip: var(--verdigris-deep); --slip-ink: var(--cloud); --muted: #9FC7B0; }
+.slip--snow { --slip: var(--snow); --slip-ink: var(--print-indigo); --muted: #4A5B74; }
+.slip--indigo { --slip: var(--indigo); --slip-ink: var(--cloud); --muted: #B4B9C8; }
+.slip :is(.t-label, .t-mono, .t-body, .t-lede, .t-voice, .t-board) { color: inherit; }
+.slip .muted, .muted { color: var(--muted); }
+
+/* the one perforation motif as a strip of its own: a 14 px band of --perf-bg (default: the slip) with a row of 4 px
+   holes at 10 px pitch (a tear line, the timetable's head) */
+.perf {
+  display: block; height: 14px; background: var(--perf-bg, var(--slip));
+  -webkit-mask: radial-gradient(circle at 5px 50%, #0000 2px, #000 2.6px) 0 0 / 10px 100% repeat-x;
+  mask: radial-gradient(circle at 5px 50%, #0000 2px, #000 2.6px) 0 0 / 10px 100% repeat-x;
+}
+
+.eyebrow { color: var(--muted); }
+.eyebrow .t-mono { color: var(--ink); }
+.slip .eyebrow .t-mono { color: var(--slip-ink); }
+
+/* buttons: square, a punched notch at the left edge that punches through on hover (0 → 6 px) */
+.btn {
+  --btn-bg: transparent; --btn-ink: currentColor;
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: 40px; padding: 0 var(--s4) 0 calc(var(--s4) + 4px); border: 0; background: none; color: var(--btn-ink);
+  font-family: var(--f-display); font-size: 13px; line-height: 16px; font-stretch: 78%; font-weight: 600;
+  letter-spacing: 0.09em; text-transform: uppercase; text-decoration: none; white-space: nowrap;
+  transition: color 140ms var(--ease-buoy);
+}
+.btn::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--btn-bg);
+  box-shadow: inset 0 0 0 2px var(--btn-edge, transparent);
+  -webkit-mask-image: radial-gradient(circle at 0 50%, #0000 var(--hole), #000 calc(var(--hole) + 0.6px));
+  mask-image: radial-gradient(circle at 0 50%, #0000 var(--hole), #000 calc(var(--hole) + 0.6px));
+  transition: --hole 140ms var(--ease-buoy), background-color 140ms var(--ease-buoy);
+}
+.btn:is(:hover, :focus-visible)::before { --hole: 6px; }
+.btn--primary { --btn-bg: var(--indigo); --btn-ink: var(--cloud); }
+.btn--on-dark { --btn-bg: var(--cloud); --btn-ink: var(--indigo); }
+.btn:not(.btn--primary, .btn--on-dark) { --btn-edge: currentColor; }
+@media (pointer: coarse) { .btn { min-height: 44px; } }
+
+.link {
+  display: inline-flex; align-items: center; gap: var(--s2); min-height: 40px;
+  font-family: var(--f-display); font-size: 13px; line-height: 16px; font-stretch: 78%; font-weight: 600;
+  letter-spacing: 0.09em; text-transform: uppercase; color: inherit;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px;
+}
+@media (pointer: coarse) { .link { min-height: 44px; } }
+
+/* icons sit on a 20 grid, 1.75 px strokes, butt caps (<svg class="icon"><use href="#i-arrow-down"/></svg>) */
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: butt; stroke-linejoin: miter; }
+
+/* a 2 px rule, timetable-style */
+.rule { display: block; height: 0; margin: 0; border: 0; border-top: 2px solid var(--rule); }
+
+/* a timetable table: 2 px rules top and bottom, mono figures, label heads */
+.tt { width: 100%; border-block: 2px solid var(--rule); font-family: var(--f-mono); font-size: var(--t-mono); line-height: var(--lh-mono); font-variant-numeric: tabular-nums; text-align: left; }
+.tt caption { caption-side: top; text-align: left; padding-bottom: var(--s3); font-family: var(--f-text); font-size: var(--t-body); line-height: var(--lh-body); }
+.tt th { font-family: var(--f-display); font-size: var(--t-label); line-height: var(--lh-label); font-stretch: 78%; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; text-align: left; }
+.tt :is(th, td) { padding: var(--s3) var(--s4) var(--s3) 0; vertical-align: baseline; }
+.tt thead th { border-bottom: 2px solid var(--rule); }
+.tt tbody tr + tr :is(th, td) { border-top: 1px solid color-mix(in srgb, var(--rule) 22%, transparent); }
+
+/* a two-column fact list: label / value */
+.facts { display: grid; grid-template-columns: max-content 1fr; column-gap: var(--s5); row-gap: var(--s3); align-items: baseline; }
+.facts dt { font-family: var(--f-display); font-size: var(--t-label); line-height: var(--lh-label); font-stretch: 78%; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.facts dd { font-family: var(--f-mono); font-variant-numeric: tabular-nums; margin: 0; }
+
+/* a punched hole, 8 px. A real hole: the paper round it is cut by core.holes(slip). Until a slip is holed (or without
+   JS) it shows as a shadowed disc. .punch--on: a 2 px signal ring round it. */
+.punch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; vertical-align: middle; background: color-mix(in srgb, currentColor 30%, transparent); }
+.is-holed .punch { background: transparent; }
+.punch--on { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+/* ── the poster book: no motion at all ──────────────────────────────────────────────────────────────────────── */
+:is(.poster, .no-js) *, :is(.poster, .no-js) *::before, :is(.poster, .no-js) *::after {
+  transition: none !important; animation: none !important;
+}
+:is(.poster, .no-js) .btn:is(:hover, :focus-visible)::before { --hole: 0px; }
+:is(.poster, .no-js) :is(.t-h1, .t-name) { transform: none; }
+.no-js .js-only { display: none !important; }
+.js .no-js-only { display: none !important; }
+
+/* foundation placeholders (removed as each section lands) */
+.placeholder { padding-top: var(--s7); }
+.placeholder > * { max-width: 34em; }
+.placeholder > * + * { margin-top: var(--s4); }
+.js:not(.poster) .placeholder > * { width: fit-content; background: color-mix(in srgb, var(--paper) 88%, transparent); padding: 2px 8px; }

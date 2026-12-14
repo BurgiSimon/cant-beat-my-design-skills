@@ -1,0 +1,390 @@
+// Wend — the journey (foundation; read-only). The only scroll reader on the page.
+//
+// Every section is a leg of the trip and its height is its duration (data-len × vh; data-len-phone × svh under
+// 700 px; data-len-short "L P" when the pointer isn't fine or under 700 px; "auto" is its own height). The stage's
+// position follows the scroll through a critically damped spring (ballast), and everything else derives from it:
+//
+//   journey.state     { J, V, id, index, p, seam, s, from, to, prev, leg, time, alt, ink, y, settled }
+//   journey.sec(id)   { el, id, index, module, leg, seam, span, states, top, len, P, auto, ink }
+//   journey.p(id)     that section's damped progress (0..1; 0..P for a short section)
+//   journey.onFrame(fn) → off      fn(state) on every frame the journey moves: DOM writes only, never layout reads
+//   journey.go(id, p, { cut = false, snap = true, smooth = false, duration })
+//   journey.resolve("rome:f1310" | "rome:0.5" | "#rome") → { id, p } | null   ("#rome": the end of its seam)
+//   journey.layout()  (the foundation calls it: load, fonts.ready, resize, mode)
+import { mode, fine, clamp, damp, minutes, emit, jumpTo, _setPhone } from "./core.js";
+import * as core from "./core.js";
+import { frame } from "./frame.js";
+import { STOPS } from "./route.js";
+
+const secs = [];
+const byId = new Map();
+const frameFns = new Set();
+let vh = innerHeight, svh = innerHeight, unit = innerHeight, phone = innerWidth < 700, maxY = 0, Jend = 1;
+let yT = 0, yLast = 0, y = 0, v = 0, V = 0, still = 0, primed = false, prevSnap = true, lastLegShown = null;
+const played = new Set();
+
+const pairs = (s) => (s || "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => x.split(/\s+/));
+function keyframes(attr, time = false) {
+  const out = [];
+  let add = 0, prev = -Infinity;
+  for (const [p, val] of pairs(attr)) {
+    let x = time ? minutes(val) : parseFloat(val);
+    if (time) { x += add; if (x < prev) { add += 1440; x += 1440; } prev = x; }
+    out.push([parseFloat(p), x]);
+  }
+  return out;
+}
+function interp(kf, p) {
+  if (!kf.length) return 0;
+  if (p <= kf[0][0]) return kf[0][1];
+  for (let i = 1; i < kf.length; i++) {
+    if (p <= kf[i][0]) { const [a, va] = kf[i - 1], [b, vb] = kf[i]; return va + ((vb - va) * (p - a)) / (b - a || 1); }
+  }
+  return kf[kf.length - 1][1];
+}
+
+function parse() {
+  secs.length = 0; byId.clear();
+  document.querySelectorAll(".leg[data-leg]").forEach((el, index) => {
+    const d = el.dataset;
+    const span = d.seamSpan ? d.seamSpan.trim().split(/\s+/).map(Number) : null;
+    const short = d.lenShort ? d.lenShort.trim().split(/\s+/).map(Number) : null;
+    const states = {};
+    for (const [k, p] of pairs(d.states)) states[k] = parseFloat(p);
+    const stop = STOPS.find((s) => s.section === el.id);
+    const s = {
+      el, id: el.id, index, module: d.module, leg: d.leg, ink: d.ink || "day",
+      seam: d.seam && span ? d.seam : null, span: d.seam && span ? span : null, states,
+      time: keyframes(d.time, true), alt: keyframes(d.alt),
+      lenAttr: d.len, lenPhone: d.lenPhone || d.len, short, clockWide: d.clockWide ? d.clockWide.trim().split(/\s+/).map(Number) : null,
+      auto: d.len === "auto", top: 0, len: 1, P: 1, stop,
+      beats: [...el.querySelectorAll(":scope > .beat")].map((b) => ({ el: b, at: parseFloat(b.dataset.at) || 0, to: parseFloat(b.dataset.to ?? 1), on: false })),
+      pas: [...el.querySelectorAll(".pa[data-pa-at]")].map((p) => ({ el: p, key: p.dataset.pa, at: parseFloat(p.dataset.paAt) })),
+    };
+    s.beats.forEach((b) => b.el.querySelectorAll("[data-rise]").forEach((r, i) => r.style.setProperty("--i", i)));
+    secs.push(s); byId.set(s.id, s); byId.set(s.module, s);
+  });
+}
+
+let probes = null;
+function measureViewport() {
+  if (!probes) {
+    probes = ["100vh", "100svh"].map((h) => {
+      const d = document.createElement("div");
+      d.setAttribute("aria-hidden", "true");
+      d.style.cssText = `position:fixed;left:-10px;top:0;width:1px;height:${h};visibility:hidden;pointer-events:none`;
+      document.body.appendChild(d);
+      return d;
+    });
+  }
+  vh = probes[0].offsetHeight || innerHeight;
+  svh = probes[1].offsetHeight || vh;
+}
+
+const scrollPos = () => (core.lenis ? core.lenis.animatedScroll : scrollY);
+
+export const journey = {
+  state: { J: 0, V: 0, id: null, index: 0, p: 0, seam: null, s: 0, from: null, to: null, prev: null, leg: null, time: 430, alt: 186, ink: "day", y: 0, settled: true },
+  get sections() { return secs; },
+  get Jend() { return Jend; },
+  get vh() { return unit; },
+
+  sec(id) { return byId.get(String(id).replace(/^#/, "")) || null; },
+
+  p(id) {
+    const s = journey.sec(id);
+    if (!s) return 0;
+    return progressAt(s, mode === "poster" ? scrollY : y);
+  },
+
+  timeAt(id, p) { const s = journey.sec(id); return s ? interp(s.time, p) % 1440 : 0; },
+  altAt(id, p) { const s = journey.sec(id); return s ? interp(s.alt, p) : 0; },
+  // the section's arrival on the clock: the stop's own time if it is a stop, else its first keyframe
+  arrivalOf(id) {
+    const s = journey.sec(id);
+    if (!s) return { time: 0, alt: 0 };
+    if (s.stop) return { time: minutes(s.stop.arrives || s.stop.departs), alt: s.stop.alt };
+    return { time: interp(s.time, 0) % 1440, alt: interp(s.alt, s.span ? s.span[1] : 0) };
+  },
+
+  // a clock time (minutes) → where on the page the ship is then: { id, p } (preferring section `prefer` if it has it)
+  locate(clock, prefer = null) {
+    const trip = (m) => (((m - 430) % 1440) + 1440) % 1440;
+    const T = trip(clock);
+    let hit = null;
+    for (const s of secs) {
+      let add = 0, last = -1;
+      const kf = s.time.map(([p, m]) => { let t = trip(m) + add; if (t < last) { add += 1440; t += 1440; } last = t; return [p, t]; });
+      for (let i = 1; i < kf.length; i++) {
+        const [pa, ta] = kf[i - 1], [pb, tb] = kf[i];
+        if (tb > ta && T >= ta && T <= tb) {
+          const r = { id: s.id, p: pa + ((pb - pa) * (T - ta)) / (tb - ta) };
+          if (s.id === prefer) return r;
+          hit ||= r;
+        }
+      }
+    }
+    return hit;
+  },
+
+  onFrame(fn) { frameFns.add(fn); frame.wake(); return () => frameFns.delete(fn); },
+
+  resolve(target) {
+    if (!target) return null;
+    let [id, q] = String(target).replace(/^#/, "").split(":");
+    const s = journey.sec(id);
+    if (!s) return null;
+    // "#rome" alone means the section's arrival: the end of its seam (p 0 where it has none); "rome:0" is p 0
+    let p = q == null && s.span ? s.span[1] : 0;
+    if (q != null && q !== "") {
+      if (q in s.states) p = s.states[q];
+      else if (!Number.isNaN(parseFloat(q))) p = parseFloat(q);
+      else console.warn(`[wend] no state "${q}" in #${s.id} (it has: ${Object.keys(s.states).join(", ") || "none"})`);
+    }
+    return { id: s.id, p: clamp(p, 0, s.P) };
+  },
+
+  // the scroll position for a section's progress
+  yFor(id, p = 0) {
+    const s = journey.sec(id);
+    if (!s) return 0;
+    // the poster book: keep the section under the observer's line (38–40% down the screen) whatever p is
+    if (mode === "poster") return s.el.getBoundingClientRect().top + scrollY + clamp(p, 0, 1) * Math.max(0, s.el.offsetHeight - 0.42 * innerHeight);
+    return clamp(s.top + (clamp(p, 0, s.P) / s.P) * s.len, 0, maxY);
+  },
+
+  go(id, p = 0, { cut = false, snap = true, smooth = false, duration = 1.2 } = {}) {
+    const s = journey.sec(id);
+    if (!s) return Promise.resolve();
+    if (cut) return jumpTo(`${s.id}:${p}`);
+    const ty = journey.yFor(s.id, p);
+    if (smooth && mode !== "poster" && !core.calm) {
+      if (core.lenis) core.lenis.scrollTo(ty, { duration, easing: core.ease.buoy, force: true });
+      else scrollTo({ top: ty, behavior: "smooth" });
+      frame.wake(duration * 1000 + 600);
+      return Promise.resolve();
+    }
+    if (core.lenis) core.lenis.scrollTo(ty, { immediate: true, force: true });
+    scrollTo(0, ty);
+    if (mode === "poster") return Promise.resolve();   // the IntersectionObserver reports where we are
+    if (snap) { y = yT = yLast = ty; v = 0; V = 0; prevSnap = true; }
+    update(0, true);
+    frame.wake(300);
+    return Promise.resolve();
+  },
+
+  layout() {
+    parse.done || (parse(), (parse.done = true));
+    phone = innerWidth < 700;
+    _setPhone(phone);
+    if (mode === "poster") {
+      for (const s of secs) { s.el.style.height = ""; s.beats.forEach((b) => { b.el.style.top = b.el.style.height = ""; b.el.classList.add("is-on"); }); }
+      for (const s of secs) { s.top = s.el.getBoundingClientRect().top + scrollY; s.len = s.el.offsetHeight || 1; }
+      emit("resize");
+      return;
+    }
+    measureViewport();
+    unit = phone ? svh : vh;
+    const short = !fine || phone;
+    // writes first …
+    secs.forEach((s, i) => {
+      s.P = 1;
+      if (s.auto) { s.el.style.height = ""; return; }
+      let L = parseFloat(phone ? s.lenPhone : s.lenAttr) || 100;
+      if (short && s.short) { L = s.short[0]; s.P = s.short[1]; }
+      s.len = (L * unit) / 100;
+      s.el.style.height = `${s.len + (i === secs.length - 1 ? unit : 0)}px`;
+      for (const b of s.beats) {
+        b.el.style.top = `${b.at * s.len}px`;
+        b.el.style.height = `${Math.max(0, b.to - b.at) * s.len + unit}px`;
+      }
+    });
+    // … then one pass of reads
+    measure();
+    if (!primed) { y = yT = yLast = scrollPos(); primed = true; }
+    update(0, true);
+    emit("resize");
+  },
+};
+
+// the reads: every section's top, the auto sections' lengths, the end
+function measure() {
+  for (const s of secs) {
+    s.top = s.el.getBoundingClientRect().top + scrollY;
+    if (s.auto) s.len = Math.max(1, s.el.offsetHeight);
+  }
+  maxY = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+  const last = secs[secs.length - 1];
+  if (last && !last.auto) last.len = Math.max(1, maxY - last.top);
+  Jend = last ? last.index + last.P : 1;
+  core.lenis?.resize();
+}
+
+// An auto-length section can change height after layout (a <details> opening, late content, a title re-wrapping at a
+// new altitude weight). Re-measure, and keep the ship where it is: when the change is above the reader, the browser's
+// scroll anchoring has already moved the scroll by it (if it hasn't, we do), and the spring moves with it.
+// (It runs inside the ResizeObserver callback: after the layout that moved things, before the next frame reads them.)
+function remeasure() {
+  if (mode === "poster" || !primed) return;
+  const cur = journey.sec(journey.state.id);
+  const top0 = cur ? cur.top : 0;
+  measure();
+  const d = cur ? cur.top - top0 : 0;
+  if (Math.abs(d) > 0.5) {
+    const moved = scrollPos() - yT;   // what anchoring already did since the last frame read the scroll
+    if (Math.abs(moved - d) > 1) {
+      const to = scrollPos() + (d - moved);
+      if (core.lenis) core.lenis.scrollTo(to, { immediate: true, force: true });
+      scrollTo(0, to);
+    }
+    y += d; yLast += d; yT += d;
+  }
+  update(0, true);
+  frame.wake(100);
+}
+const autoObserver = typeof ResizeObserver === "function" ? new ResizeObserver((entries) => {
+  // compare with what the model measured (not with the observer's first report, which can come after a change)
+  if (entries.some((e) => { const s = secs.find((q) => q.el === e.target); return s && Math.abs(e.target.offsetHeight - s.len) > 0.5; })) remeasure();
+}) : null;
+
+function progressAt(s, yy) {
+  return clamp((yy - s.top) / s.len, 0, 1) * s.P;
+}
+function activeAt(yy) {
+  let a = secs[0];
+  for (const s of secs) if (s.top <= yy + 0.5) a = s;
+  return a;
+}
+
+function compute(yy) {
+  const st = journey.state;
+  const a = activeAt(yy);
+  if (!a) return st;
+  const p = progressAt(a, yy);
+  const prevSec = secs[a.index - 1] || null;
+  let seam = null, s = 0;
+  if (a.span && prevSec && p >= a.span[0] && p < a.span[1]) { seam = a.seam; s = (p - a.span[0]) / (a.span[1] - a.span[0]); }
+  st.id = a.id; st.index = a.index; st.p = p; st.J = a.index + p; st.y = yy;
+  st.seam = seam; st.s = s; st.prev = prevSec?.id || null;
+  st.from = seam ? prevSec.leg : null; st.to = a.leg;
+  st.leg = seam && s < 0.5 ? prevSec.leg : a.leg;
+  st.time = interp(a.time, p) % 1440;
+  st.alt = interp(a.alt, p);
+  st.ink = a.ink;
+  st.V = V;
+  return st;
+}
+
+// beats: .is-on while the pane is on screen, with hysteresis (from the real scroll: the DOM moves with it)
+function syncBeats(yy) {
+  const hdr = phone ? 56 : 64, H = innerHeight, inner = unit - hdr;
+  for (const s of secs) {
+    if (s.auto) continue;
+    for (const b of s.beats) {
+      const bt = s.top + b.at * s.len, sticky = s.top + b.to * s.len;
+      const top = yy < bt - hdr ? bt - yy : yy <= sticky ? hdr : sticky + hdr - yy;
+      const bottom = top + inner;
+      const on = b.on ? top < 0.78 * H && bottom > 0.22 * H : top < 0.68 * H && bottom > 0.32 * H;
+      if (on !== b.on) { b.on = on; b.el.classList.toggle("is-on", on); }
+    }
+  }
+}
+
+function syncPA(prevSt, st) {
+  if (prevSnap) return;
+  const a = secs[st.index];
+  if (!a || !a.pas.length) return;
+  // from the same section, or from the one before it (a slow frame can cross the boundary and the line together);
+  // a frame that skips whole sections is flying past them, and says nothing
+  const from = prevSt.index === st.index ? prevSt.p : prevSt.index === st.index - 1 ? -1 : null;
+  if (from == null) return;
+  for (const pa of a.pas) {
+    if (!played.has(pa.key) && from < pa.at && st.p >= pa.at) { played.add(pa.key); emit("pa", { key: pa.key, el: pa.el }); }
+  }
+}
+
+const prev = { index: -1, p: 0, J: -1, V: 0 };
+function update(dt, force = false) {
+  if (!secs.length) return false;
+  yT = scrollPos();
+  // a teleport (End, an anchor, a find-in-page) is not a flight: snap the ballast rather than fly past every seam
+  if (Math.abs(yT - y) > 2.5 * unit && !(core.lenis && core.lenis.isScrolling === "smooth")) { y = yLast = yT; v = 0; V = 0; prevSnap = true; }
+  if (dt > 0) {
+    const raw = (yT - yLast) / dt;
+    V = damp(V, raw, 0.25, dt);
+    // a critically damped spring: half-life 160 ms with Lenis, 120 ms on touch
+    const hl = core.lenis ? 0.16 : 0.12;
+    const w = (4 * Math.LN2) / hl / 2;
+    const j0 = y - yT, j1 = v + j0 * w, e = Math.exp(-w * dt);
+    y = e * (j0 + j1 * dt) + yT;
+    v = e * (v - j1 * w * dt);
+    if (Math.abs(y - yT) < 0.02 && Math.abs(v) < 0.5) { y = yT; v = 0; }
+    if (Math.abs(V) < 0.5 && yT === yLast) V = 0;
+  }
+  yLast = yT;
+  const st = compute(y);
+  const moved = force || Math.abs(st.J - prev.J) > 1e-7 || Math.abs(V - prev.V) > 0.01;
+  still = Math.abs(st.J - prev.J) < 1e-5 && Math.abs(V) < 2 ? still + 1 : 0;
+  st.settled = still >= 3 && y === yT;
+  syncBeats(yT);
+  syncPA(prev, st);
+  if (st.leg !== lastLegShown) { lastLegShown = st.leg; emit("leg", { id: st.leg, sec: st.id }); }
+  prev.index = st.index; prev.p = st.p; prev.J = st.J; prev.V = V;
+  prevSnap = false;
+  if (moved) dirty = true;
+  return !st.settled;
+}
+
+let dirty = true;
+function dispatch() {
+  if (!dirty) return false;
+  dirty = false;
+  for (const fn of frameFns) {
+    try { fn(journey.state); } catch (e) { if (!fn.err) { fn.err = true; console.error("[wend] onFrame:", e); } }
+  }
+  return false;
+}
+
+// ── poster mode: no ballast; the active section comes from an IntersectionObserver ──────────────────────────────
+function startPoster() {
+  const vis = new Map();
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) vis.set(e.target, e.isIntersecting);
+    const a = secs.filter((s) => vis.get(s.el)).pop() || secs[0];
+    const st = journey.state;
+    if (a && st.id !== a.id) {
+      const arr = journey.arrivalOf(a.id);
+      Object.assign(st, { id: a.id, index: a.index, p: 0, J: a.index, seam: null, s: 0, from: null, to: a.leg, leg: a.leg, time: arr.time, alt: arr.alt, ink: a.ink, V: 0, settled: true });
+      emit("leg", { id: a.leg, sec: a.id });
+      dirty = true;
+      dispatch();
+    }
+  }, { rootMargin: "-38% 0px -60% 0px" });
+  secs.forEach((s) => io.observe(s.el));
+}
+
+let started = false;
+export function startJourney() {
+  if (started) return;
+  started = true;
+  parse(); parse.done = true;
+  if (mode === "poster") { journey.layout(); startPoster(); return; }
+  frame.add((t, dt) => update(dt), 0);
+  frame.add(() => dispatch(), 20);
+  journey.layout();
+  for (const s of secs) if (s.auto) autoObserver?.observe(s.el);
+  // layout is read only on load, fonts.ready, resize (debounced; touch: height-only changes under 120 px are the URL bar)
+  let w = innerWidth, h = innerHeight, t = 0;
+  addEventListener("resize", () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      if (!fine && innerWidth === w && Math.abs(innerHeight - h) < 120) return;
+      w = innerWidth; h = innerHeight;
+      const keep = journey.resolve(`${journey.state.id}:${journey.state.p}`);
+      journey.layout();
+      if (keep) journey.go(keep.id, keep.p, { snap: true });
+    }, 150);
+  });
+}
+document.fonts?.ready.then(() => { if (started) journey.layout(); });
+export const _internal = { played };

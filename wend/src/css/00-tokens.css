@@ -1,0 +1,137 @@
+/* Wend — tokens (foundation; read-only for everyone else).
+   Fonts, colours, the type scale, eases, spacing and the day grid. Sections use these; they never redefine them. */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("../assets/fonts/archivo-latin-standard-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+/* the wdth 125 instance, only for type planes drawn on a canvas (a canvas can't set wdth); loads when first used */
+@font-face {
+  font-family: "Archivo X";
+  src: url("../assets/fonts/archivo-x125.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Brygada";
+  src: url("../assets/fonts/brygada-1918-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Brygada";
+  src: url("../assets/fonts/brygada-1918-latin-wght-italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Martian Mono";
+  src: url("../assets/fonts/martian-mono-latin-standard-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 112.5%;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* registered so they can transition (the ticket's holes, the clock's width) */
+@property --hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --clock-wdth { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
+
+:root {
+  /* families */
+  --f-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-x: "Archivo X", "Archivo", system-ui, sans-serif;
+  --f-text: "Brygada", Georgia, "Times New Roman", serif;
+  --f-mono: "Martian Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* the house: three colours */
+  --cloud: #F6EAD3;
+  --indigo: #14213D;
+  --signal: #DE4E2A;           /* marks only: never text, never a dot */
+  --night-paper: #1E1A15;
+  --umber: #16130F;
+  --ink-line: #2E3A45;
+  --lamp: #F2D9A6;
+
+  /* the country palettes' grounds (paintings' own colours are for shaders and marks, never text) */
+  --meander-sky: #DAF4F5;
+  --pine: #122926;
+  --clear-teal: #72A0A0;
+  --snow: #F1EDE0;
+  --print-indigo: #192D4D;
+  --verdigris-deep: #183F3E;
+  --ultramarine: #022EB3;
+  --dawn: #F3C9A8;
+
+  /* the section palette (set again by each section from data-ink and its class; see 01-base.css) */
+  --paper: var(--cloud);
+  --ink: var(--indigo);
+  --muted: #4F5D73;
+  --rule: var(--indigo);
+  --slip: var(--cloud);
+  --slip-ink: var(--indigo);
+
+  /* type scale: size tokens, with their line-heights beside them (use the .t-* classes in 01-base.css) */
+  --t-h1: clamp(40px, 5.2vw, 96px);        --lh-h1: 0.98;
+  --t-name: clamp(44px, 6vw, 112px);       --lh-name: 0.95;
+  --t-rome: clamp(56px, 8vw, 160px);       --lh-rome: 1;
+  --t-poster: clamp(48px, 10vw, 200px);    --lh-poster: 0.92;
+  --t-voice: clamp(22px, 2.2vw, 34px);     --lh-voice: 1.25;
+  --t-lede: clamp(20px, 1.6vw, 24px);      --lh-lede: 1.45;
+  --t-body: 19px;                          --lh-body: 30px;
+  --t-label: 12px;                         --lh-label: 16px;
+  --t-mono: 13px;                          --lh-mono: 20px;
+  --t-board: 15px;                         --lh-board: 22px;
+  --t-figure: clamp(36px, 4vw, 72px);      --lh-figure: 1;
+
+  /* thin air, thin type: the shell writes --alt-wght (900 − 700 × alt / 2400, quantised to 25) when it changes */
+  --alt-wght: 850;
+  /* the lean of display type with scroll speed (≤ −5°), written by the shell */
+  --lean: 0deg;
+
+  /* eases */
+  --ease-buoy: cubic-bezier(.3, 0, .1, 1);
+  --ease-trim: cubic-bezier(.6, 0, .4, 1);
+  --ease-whip: cubic-bezier(.7, 0, .25, 1);
+  --ease-print: steps(14);
+
+  /* spacing, on an 8 px baseline */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+  --s6: 32px; --s7: 48px; --s8: 72px; --s9: 112px; --s10: 176px;
+
+  /* the day grid: 24 columns (one per hour) ≥ 1200 px, 12 from 700, 4 below */
+  --cols: 24;
+  --margin: 3.5vw;
+  --gutter: 16px;
+  --maxw: 1680px;
+
+  /* the header */
+  --header: 64px;
+  --rule-w: 2px;
+
+  /* layers */
+  --z-sky: 0;
+  --z-main: 1;
+  --z-header: 50;
+  --z-pa: 55;
+  --z-cut: 80;
+  --z-board: 90;
+}
+@media (max-width: 1199px) {
+  :root { --cols: 12; }
+}
+@media (max-width: 699px) {
+  :root {
+    --cols: 4;
+    --margin: 20px;
+    --header: 56px;
+    --t-body: 18px; --lh-body: 28px;
+  }
+}

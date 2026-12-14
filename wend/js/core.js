@@ -1,0 +1,248 @@
+// Wend — core (foundation; read-only). The shared toolkit every module imports:
+//   mode, calm, fine, phone · gsap, CustomEase, SplitText, Flip · lenis · on/emit · ease/easeCSS · maths · fmt ·
+//   fitWidth · holes · jumpTo · store · sound
+import { gsap } from "gsap";
+import { CustomEase } from "gsap/CustomEase.js";
+import { SplitText } from "gsap/SplitText.js";
+import { Flip } from "gsap/Flip.js";
+
+gsap.registerPlugin(CustomEase, SplitText, Flip);
+export { gsap, CustomEase, SplitText, Flip };
+
+// ── mode ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+// live bindings: main.js decides them before any section's init runs
+export let mode = document.documentElement.classList.contains("poster") ? "poster" : "live";
+export let calm = document.documentElement.classList.contains("calm");
+export const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+export let phone = innerWidth < 700;
+export let lenis = null;
+export function _setMode(m) { mode = m; }
+export function _setLenis(l) { lenis = l; }
+export function _setPhone(v) { phone = v; }
+
+// ── events ───────────────────────────────────────────────────────────────────────────────────────────────────────
+// "boarded" · "leg" {id} · "stop" {id} · "loop" · "jump" {to} · "resize" · (shell) "pa" {key}
+const bus = new Map();
+export function on(type, fn) {
+  if (!bus.has(type)) bus.set(type, new Set());
+  bus.get(type).add(fn);
+  return () => bus.get(type)?.delete(fn);
+}
+export function emit(type, detail) {
+  for (const fn of [...(bus.get(type) || [])]) {
+    try { fn(detail); } catch (e) { console.error(`[wend] "${type}" listener:`, e); }
+  }
+}
+
+// ── eases ────────────────────────────────────────────────────────────────────────────────────────────────────────
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = (t) => ((ax * t + bx) * t + cx) * t;
+  const sy = (t) => ((ay * t + by) * t + cy) * t;
+  const dx = (t) => (3 * ax * t + 2 * bx) * t + cx;
+  return (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 6; i++) {
+      const e = sx(t) - x, d = dx(t);
+      if (Math.abs(e) < 1e-6) return sy(t);
+      if (Math.abs(d) < 1e-6) break;
+      t -= e / d;
+    }
+    let lo = 0, hi = 1;
+    t = x;
+    for (let i = 0; i < 30; i++) {
+      const v = sx(t);
+      if (Math.abs(v - x) < 1e-6) break;
+      if (v < x) lo = t; else hi = t;
+      t = (lo + hi) / 2;
+    }
+    return sy(t);
+  };
+}
+export const easeCSS = {
+  buoy: "cubic-bezier(.3,0,.1,1)",
+  trim: "cubic-bezier(.6,0,.4,1)",
+  whip: "cubic-bezier(.7,0,.25,1)",
+  print: "steps(14)",
+};
+export const ease = {
+  buoy: bezier(0.3, 0, 0.1, 1),
+  trim: bezier(0.6, 0, 0.4, 1),
+  whip: bezier(0.7, 0, 0.25, 1),
+  // once on the site: the Stair's hillside settling as the mooring line takes the weight
+  backOut: (s = 1.2) => (t) => { t = Math.min(Math.max(t, 0), 1) - 1; return t * t * ((s + 1) * t + s) + 1; },
+  linear: (t) => t,
+};
+// GSAP knows them by name: gsap.to(el, { ease: "buoy" })
+CustomEase.create("buoy", "M0,0 C0.3,0 0.1,1 1,1");
+CustomEase.create("trim", "M0,0 C0.6,0 0.4,1 1,1");
+CustomEase.create("whip", "M0,0 C0.7,0 0.25,1 1,1");
+
+// ── maths ────────────────────────────────────────────────────────────────────────────────────────────────────────
+export const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const mix = lerp;
+export const remap = (v, a, b, c, d) => c + (d - c) * clamp((v - a) / (b - a || 1e-9), 0, 1);
+export const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a || 1e-9), 0, 1); return t * t * (3 - 2 * t); };
+export const span = (p, a, b) => clamp((p - a) / (b - a || 1e-9), 0, 1);
+// rises over a→b, holds 1 over b→c, falls over c→d (linear: put an ease on it)
+export const plateau = (p, [a, b, c, d]) => (p < b ? span(p, a, b) : p <= c ? 1 : 1 - span(p, c, d));
+// exponential smoothing toward b; halfLife and dt in the same unit (seconds)
+export const damp = (a, b, halfLife, dt) => b + (a - b) * Math.pow(2, -dt / Math.max(halfLife, 1e-6));
+// stable 0..1 for any number (integer-ish inputs give well-spread outputs)
+export function hash(n) {
+  let x = Math.floor(n * 1000003) | 0;
+  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+  x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+}
+
+// ── formatting ───────────────────────────────────────────────────────────────────────────────────────────────────
+const nf = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
+export const fmt = {
+  // minutes since midnight (any number: wraps, floors) → "07:10"
+  time(m) {
+    const t = ((Math.floor(m) % 1440) + 1440) % 1440;
+    return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+  },
+  alt: (m) => `${nf.format(Math.round(m))} m`,
+  money: (n) => `£${nf.format(n)}`,
+  int: (n) => nf.format(n),
+};
+// "07:10" → 430
+export const minutes = (s) => { const [h, m] = String(s).trim().split(":").map(Number); return h * 60 + (m || 0); };
+// thin air, thin type: 900 − 700 × alt / 2400, quantised to 25
+export const altWeight = (alt) => Math.round((900 - (700 * clamp(alt, 0, 2400)) / 2400) / 25) * 25;
+// the lean of display type with scroll speed (degrees, ≤ 5 either way; forwards leans to −5°)
+export const leanOf = (V) => -5 * clamp(V / 3000, -1, 1);
+
+// ── fitWidth: solve font-stretch (62–125) so a display word fills its measure; again on every resize ─────────────
+const fitted = new Set();
+export function fitWidth(el, { min = 62, max = 125 } = {}) {
+  if (!el) return 100;
+  fitted.add({ el, min, max });
+  return solveFit(el, min, max);
+}
+function solveFit(el, min, max) {
+  const measure = el.clientWidth;
+  if (!measure) return null;
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const widthAt = (s) => { el.style.setProperty("--fit-stretch", `${s}%`); el.style.fontStretch = `${s}%`; return range.getBoundingClientRect().width; };
+  let lo = min, hi = max, s = max;
+  if (widthAt(max) <= measure) s = max;
+  else if (widthAt(min) > measure) s = min;
+  else {
+    for (let i = 0; i < 9; i++) { s = (lo + hi) / 2; if (widthAt(s) > measure) hi = s; else lo = s; }
+    s = lo;
+  }
+  s = Math.round(s * 10) / 10;
+  el.style.fontStretch = "";
+  el.style.setProperty("--fit-stretch", `${s}%`);
+  return s;
+}
+on("resize", () => { for (const f of fitted) { if (!f.el.isConnected) fitted.delete(f); else solveFit(f.el, f.min, f.max); } });
+
+// ── holes: real punched holes. Cuts every `.punch` in `el` out of its paper (a .slip's ::before, or el's own mask) ──
+// const h = holes(slip); h.open(i, true|false, animate) · h.layout() (call on resize; done for you on "resize")
+const holed = new Set();
+export function holes(el, { selector = ".punch", r = 4, open = true } = {}) {
+  const punches = [...el.querySelectorAll(selector)];
+  const st = punches.map(() => ({ r: open ? r : 0, x: 0, y: 0 }));
+  let w = 0, h = 0, raf = 0;
+  const own = !el.classList.contains("slip");
+  el.classList.add("is-holed");
+  const write = () => {
+    let d = `M0 0H${w}V${h}H0Z`;
+    for (const s of st) if (s.r > 0.05) d += `M${(s.x - s.r).toFixed(2)} ${s.y.toFixed(2)}a${s.r.toFixed(2)} ${s.r.toFixed(2)} 0 1 0 ${(2 * s.r).toFixed(2)} 0a${s.r.toFixed(2)} ${s.r.toFixed(2)} 0 1 0 ${(-2 * s.r).toFixed(2)} 0Z`;
+    const url = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'><path fill-rule='evenodd' d='${d}'/></svg>`)}")`;
+    if (own) { el.style.maskImage = url; el.style.webkitMaskImage = url; el.style.maskSize = "100% 100%"; el.style.maskRepeat = "no-repeat"; }
+    else el.style.setProperty("--holes-img", url);
+  };
+  const ctl = {
+    el,
+    layout() {
+      const b = el.getBoundingClientRect();
+      w = Math.max(1, Math.round(b.width)); h = Math.max(1, Math.round(b.height));
+      punches.forEach((p, i) => { const q = p.getBoundingClientRect(); st[i].x = q.left - b.left + q.width / 2; st[i].y = q.top - b.top + q.height / 2; });
+      write();
+    },
+    // open (or close) hole i; animate: the hole opens in 120 ms
+    open(i, on = true, animate = true) {
+      const s = st[i];
+      if (!s) return;
+      const to = on ? r : 0;
+      if (!animate || calm || mode === "poster") { s.r = to; write(); return; }
+      const from = s.r, t0 = performance.now();
+      cancelAnimationFrame(raf);
+      const step = (t) => {
+        const k = clamp((t - t0) / 120);
+        s.r = from + (to - from) * ease.buoy(k);
+        write();
+        if (k < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    },
+    isOpen: (i) => (st[i]?.r || 0) > 0.05,
+    punches,
+  };
+  holed.add(ctl);
+  ctl.layout();
+  return ctl;
+}
+on("resize", () => { for (const h of holed) { if (!h.el.isConnected) holed.delete(h); else h.layout(); } });
+
+// ── jumps (the shell installs the timetable cut) ─────────────────────────────────────────────────────────────────
+let jumper = null;
+export function _setJumper(fn) { jumper = fn; }
+// "#fares", "rome:0.9", "rome:f1310" → there, through the timetable cut when it is more than one section away
+export function jumpTo(target) {
+  if (jumper) return jumper(target);
+  const id = String(target).replace(/^#/, "").split(":")[0];
+  document.getElementById(id)?.scrollIntoView();
+  return Promise.resolve();
+}
+
+// ── session store (sessionStorage, prefixed wend:) ───────────────────────────────────────────────────────────────
+export const store = {
+  get(k) { try { return sessionStorage.getItem(`wend:${k}`); } catch { return null; } },
+  set(k, v) { try { if (v == null) sessionStorage.removeItem(`wend:${k}`); else sessionStorage.setItem(`wend:${k}`, String(v)); } catch {} },
+};
+export const prefs = {
+  get(k) { try { return localStorage.getItem(`wend:${k}`); } catch { return null; } },
+  set(k, v) { try { if (v == null) localStorage.removeItem(`wend:${k}`); else localStorage.setItem(`wend:${k}`, String(v)); } catch {} },
+};
+
+// ── cabin sound: opt-in, synthesised (no files). Off by default; the timetable's switch turns it on. ─────────────
+let ac = null;
+const audio = () => (ac ||= new (window.AudioContext || window.webkitAudioContext)());
+function tone(freq, t0, dur, gain, type = "sine") {
+  const a = audio(), o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, a.currentTime + t0);
+  g.gain.linearRampToValueAtTime(gain, a.currentTime + t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + t0 + dur);
+  o.connect(g).connect(a.destination);
+  o.start(a.currentTime + t0); o.stop(a.currentTime + t0 + dur + 0.05);
+}
+export const sound = {
+  get on() { return store.get("sound") === "on"; },
+  set on(v) { store.set("sound", v ? "on" : null); if (v) audio().resume?.(); },
+  // the PA's two-note chime
+  chime() { if (!sound.on || calm) return; try { tone(659.25, 0, 0.9, 0.06); tone(523.25, 0.32, 1.2, 0.05); } catch {} },
+  // a ticket punch: a short dry click
+  punch() {
+    if (!sound.on || calm) return;
+    try {
+      const a = audio(), n = Math.floor(a.sampleRate * 0.03), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 6);
+      const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+      f.type = "bandpass"; f.frequency.value = 2400; f.Q.value = 1.2; g.gain.value = 0.5;
+      s.buffer = b; s.connect(f).connect(g).connect(a.destination); s.start();
+    } catch {}
+  },
+};
