@@ -28,6 +28,8 @@
  *                 what fieldnote/tools/assemble.mjs assembles)
  *   loggia/      →  /loggia/      Loggia, a gallery that hangs five layered paintings in depth, the same way (its src/ is
  *                 what loggia/tools/assemble.mjs assembles)
+ *   wend/        →  /wend/        Wend, an airship line whose one route runs through seven layered paintings, the same way
+ *                 (its src/ is what wend/tools/assemble.mjs assembles)
  * Mist used to live at the root, so each of its old page URLs gets a small redirect into /mist/.
  *
  * Mist pages live in src/pages/*.html and may include partials from src/partials with
@@ -40,7 +42,7 @@
  *                 + /asterpay for AsterPay, + /vizen for Vizen, + /unorouter for UnoRouter, + /offform for OFFFORM,
  *                 + /oquro for OQURO, + /crestora for Crestora, + /lansen for Lansen, + /meridian for Meridian,
  *                 + /meridian-refined for the refined Meridian, + /meridian-impeccable for the Impeccable Meridian,
- *                 + /fieldnote for Fieldnote, + /loggia for Loggia)
+ *                 + /fieldnote for Fieldnote, + /loggia for Loggia, + /wend for Wend)
  *   {{BASE}}      URL path that site is served under, with trailing slash (env BASE_PATH, + mist/ for Mist)
  *   {{VERSION}}   content hash of that site's CSS + JS, for cache-busting
  *   {{YEAR}}      current year
@@ -82,6 +84,8 @@ const FIELDNOTE = path.join(ROOT, "fieldnote");
 const FIELDNOTE_PRIVATE = new Set(["README.md", "tools", "src"]); // kept in the repo, not published (src is what tools/assemble.mjs assembles)
 const LOGGIA = path.join(ROOT, "loggia");
 const LOGGIA_PRIVATE = new Set(["README.md", "tools", "src"]); // kept in the repo, not published (src is what tools/assemble.mjs assembles)
+const WEND = path.join(ROOT, "wend");
+const WEND_PRIVATE = new Set(["README.md", "tools", "src"]); // kept in the repo, not published (src is what tools/assemble.mjs assembles)
 // Sites with no build step, published as written under /<name>/ (their README and tools stay behind).
 const PLAIN_SITES = [
   { dir: ASTERPAY, name: "asterpay", private: ASTERPAY_PRIVATE },
@@ -96,6 +100,7 @@ const PLAIN_SITES = [
   { dir: MERIDIAN_IMPECCABLE, name: "meridian-impeccable", private: MERIDIAN_IMPECCABLE_PRIVATE },
   { dir: FIELDNOTE, name: "fieldnote", private: FIELDNOTE_PRIVATE },
   { dir: LOGGIA, name: "loggia", private: LOGGIA_PRIVATE },
+  { dir: WEND, name: "wend", private: WEND_PRIVATE },
 ];
 
 const argv = process.argv.slice(2);
@@ -283,7 +288,7 @@ async function build() {
     }
   }
 
-  // ── AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, Fieldnote and Loggia, each under /<name>/ ──
+  // ── AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, Fieldnote, Loggia and Wend, each under /<name>/ ──
   // Plain files, published as they are; their pages get the tokens, with a version hash of their own CSS and JS.
   for (const site of PLAIN_SITES) {
     const files = (await listFiles(site.dir)).filter((f) => !site.private.has(path.relative(site.dir, f).split(path.sep)[0]));
@@ -328,6 +333,7 @@ async function build() {
     `${SITE_URL}/meridian-impeccable/`,
     `${SITE_URL}/fieldnote/`,
     `${SITE_URL}/loggia/`,
+    `${SITE_URL}/wend/`,
   ];
   const sitemap =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
@@ -338,7 +344,7 @@ async function build() {
   await fs.writeFile(path.join(OUT, ".nojekyll"), "");
 
   for (const w of warnings) console.warn(`  ⚠ ${w}`);
-  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian, the Impeccable Meridian, Fieldnote and Loggia → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
+  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian, the Impeccable Meridian, Fieldnote, Loggia and Wend → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
 }
 
 const MIME = {
