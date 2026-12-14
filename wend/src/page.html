@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en-GB" class="no-js">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Wend · The long way round, on purpose</title>
+  <meta name="description" content="Wend is an airship line with one route: a twenty-three-hour loop from Meander over seven painted countries, and back in time for tea. Daily at 07:10, except Tuesdays." />
+  <meta name="theme-color" content="#14213D" />
+  <meta name="color-scheme" content="light" />
+  <link rel="canonical" href="{{SITE_URL}}/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{{SITE_URL}}/" />
+  <meta property="og:site_name" content="Wend" />
+  <meta property="og:title" content="Wend · The long way round, on purpose" />
+  <meta property="og:description" content="One slow airship, one route: a twenty-three-hour loop over seven painted countries, and back in time for tea. Daily at 07:10, except Tuesdays." />
+  <meta property="og:image" content="{{SITE_URL}}/assets/img/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WEND, set like a range of hills in a wide green valley at morning, a river winding toward far mountains under a towering white cloud." />
+  <meta property="og:locale" content="en_GB" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/brygada-1918-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/martian-mono-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="vendor/lenis/lenis.css" />
+  <link rel="stylesheet" href="css/wend.css?v={{VERSION}}" />
+  <script type="importmap">{ "imports": {
+    "three": "./vendor/three/three.module.js",
+    "gsap": "./vendor/gsap/index.js", "gsap/": "./vendor/gsap/",
+    "lenis": "./vendor/lenis/lenis.js" } }</script>
+  <script>
+    // Before the CSS paints: which book is this? Calm (reduced motion, unless the seatbelt sign was switched off; or the
+    // seatbelt sign on; or ?calm) and ?poster read the poster book. A first visit in this tab boards at the departure
+    // board (not on a deep link). If the scripts never get there, the poster book shows after 8 s.
+    (function (h) {
+      h.className = h.className.replace("no-js", "js");
+      var q = location.search;
+      function get(s, k) { try { return window[s].getItem(k); } catch (e) { return null; } }
+      var belt = get("localStorage", "wend:seatbelt");
+      var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var calm = belt === "on" || (belt !== "off" && reduced) || /[?&]calm(?:[=&]|$)/.test(q);
+      if (calm) h.classList.add("calm");
+      if (calm || /[?&]poster(?:[=&]|$)/.test(q) || get("sessionStorage", "wend:poster") === "1") h.classList.add("poster");
+      else if (!get("sessionStorage", "wend:boarded") && !/[?&]at=/.test(q) && location.hash.length < 2) h.classList.add("board");
+      window.__wendSafety = setTimeout(function () {
+        if (!h.classList.contains("is-live") && !h.classList.contains("poster")) { h.classList.add("poster"); h.classList.remove("board"); }
+      }, 8000);
+    })(document.documentElement);
+  </script>
+  <script type="module" src="js/main.js?v={{VERSION}}"></script>
+  <link rel="modulepreload" href="js/core.js" />
+  <link rel="modulepreload" href="js/frame.js" />
+  <link rel="modulepreload" href="js/journey.js" />
+  <link rel="modulepreload" href="js/route.js" />
+  <link rel="modulepreload" href="js/shell.js" />
+  <link rel="modulepreload" href="vendor/gsap/index.js" />
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"Organization","name":"Wend","description":"A fictional airship line with one route.","url":"{{SITE_URL}}/"}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the trip</a>
+
+  <!-- icons: a 20 grid, 1.75 px strokes, butt caps. Use <svg class="icon" aria-hidden="true"><use href="#i-…"/></svg> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-arrow-down" viewBox="0 0 20 20"><path d="M10 2.5v14M4.25 10.75 10 16.5l5.75-5.75" /></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 20 20"><path d="M2.5 10h14M10.75 4.25 16.5 10l-5.75 5.75" /></symbol>
+    <symbol id="i-close" viewBox="0 0 20 20"><path d="M4.25 4.25l11.5 11.5M15.75 4.25l-11.5 11.5" /></symbol>
+    <symbol id="i-timetable" viewBox="0 0 20 20"><path d="M2.5 4.75h15M2.5 10h15M2.5 15.25h15M7.25 2.5v15" /></symbol>
+    <symbol id="i-seatbelt" viewBox="0 0 20 20"><path class="icon__lamp" d="M2.75 4.75h14.5v10.5H2.75z" /><path d="M5.5 10h3.25M11.25 10h3.25M8.75 8.25h2.5v3.5h-2.5z" /></symbol>
+    <symbol id="i-pa" viewBox="0 0 20 20"><path d="M2.75 7.75v4.5h3.5l5 3.75V4L6.25 7.75zM14 7.25c1.5 1.5 1.5 4 0 5.5M16.25 5c2.75 2.75 2.75 7.25 0 10" /></symbol>
+    <symbol id="i-sound" viewBox="0 0 20 20"><path d="M2.75 7.75v4.5h3.5l5 3.75V4L6.25 7.75zM14 7.25c1.5 1.5 1.5 4 0 5.5" /></symbol>
+  </svg>
+
+  <!-- the Sky: one fixed WebGL stage behind the whole document (never created in the poster book) -->
+  <div id="sky" class="sky" aria-hidden="true">
+    <canvas class="sky__canvas"></canvas>
+    <img id="sky-still" class="sky__still" alt="" hidden />
+  </div>
+
+  <header class="hdr" id="hdr" data-theme="day">
+    <div class="hdr__in wrap grid">
+      <div class="hdr__left">
+        <a class="hdr__mark hdr__slip" href="#departure" data-jump aria-label="Wend, back to Pier 3">
+          <span class="mark" aria-hidden="true">WEND<svg class="mark__ship" viewBox="0 0 26 10"><ellipse cx="13" cy="5" rx="12.5" ry="4.5" /></svg></span>
+        </a>
+        <p class="hdr__inst hdr__slip">
+          <span class="sr-only">Ship time </span><span class="hdr__clock t-board" id="hdr-clock">07:10</span>
+          <span class="hdr__alt t-mono"><span class="sr-only">, altitude </span><span class="hdr__altv">186 m</span></span>
+          <span class="hdr__spd t-mono"><span class="sr-only">, airspeed </span><span class="hdr__spdv">80</span> km/h</span>
+        </p>
+      </div>
+      <nav class="hdr__ticket" aria-label="The route">
+        <ol class="ticket">
+          <li><a class="ticket__stop" href="#departure" data-jump data-stop="0"><span class="t-label">Meander</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#clearline" data-jump data-stop="1"><span class="t-label">Clearline</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#rome" data-jump data-stop="2"><span class="t-label">Rome</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#snow-coast" data-jump data-stop="3"><span class="t-label">Snow Coast</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#verdigris" data-jump data-stop="4"><span class="t-label">Verdigris</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#stair" data-jump data-stop="5"><span class="t-label">The Stair</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#umber" data-jump data-stop="6"><span class="t-label">The Umber</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#arrival" data-jump data-stop="7"><span class="t-label">Meander</span><span class="punch" aria-hidden="true"></span></a></li>
+        </ol>
+        <svg class="ticket__heading" viewBox="0 0 20 8" aria-hidden="true"><ellipse cx="11.5" cy="4" rx="8" ry="3.25" /><path d="M3.5 4H0.5M3.5 4 1.25 1M3.5 4 1.25 7" /></svg>
+      </nav>
+      <div class="hdr__right">
+        <a class="hdr__tt hdr__slip no-js-only" href="#gangway"><svg class="icon" aria-hidden="true"><use href="#i-timetable" /></svg><span class="hdr__ttl">Timetable</span></a>
+        <button class="hdr__tt hdr__slip js-only" type="button" aria-haspopup="dialog" aria-controls="timetable"><svg class="icon" aria-hidden="true"><use href="#i-timetable" /></svg><span class="hdr__ttl">Timetable</span></button>
+        <button class="hdr__belt hdr__slip js-only" type="button" role="switch" aria-checked="false" aria-label="Seatbelt sign. Nothing on this page will move until you switch it off." title="Seatbelt sign"><svg class="icon" aria-hidden="true"><use href="#i-seatbelt" /></svg></button>
+        <a class="hdr__book btn btn--primary" href="#fares" data-jump>Hold a berth</a>
+      </div>
+    </div>
+    <div class="hdr__line" aria-hidden="true"><span class="hdr__fill"></span></div>
+  </header>
+
+  <!-- the PA: a copy of the line the shell is playing (the text itself is in its section) -->
+  <div id="pa" class="patoast" aria-hidden="true">
+    <div class="patoast__slip"><p class="patoast__who t-label"></p><p class="patoast__line t-voice"></p></div>
+  </div>
+
+  <!-- the timetable cut: two frames of indigo and a departure-board line -->
+  <div id="cut" class="cut" aria-hidden="true">
+    <p class="cut__line"><span class="cut__time t-figure"></span><span class="cut__name t-label"></span></p>
+  </div>
+
+  <dialog id="timetable" class="ttd" aria-labelledby="ttd-title">
+    <div class="ttd__in">
+      <div class="ttd__head">
+        <h2 class="ttd__title t-label" id="ttd-title">The timetable · the <em>Unhurried</em>, daily except Tuesdays</h2>
+        <button class="ttd__close" type="button" aria-label="Close the timetable"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
+      </div>
+      <span class="perf ttd__perf" aria-hidden="true"></span>
+      <table class="tt ttd__table">
+        <caption class="sr-only">Every stop on the loop, with its times. Each stop is a button that takes you there.</caption>
+        <thead><tr><th scope="col">Stop</th><th scope="col">Arrives</th><th scope="col">Departs</th><th scope="col">Altitude</th><th scope="col">Rhymes with</th></tr></thead>
+        <tbody class="ttd__rows"></tbody>
+      </table>
+      <ul class="ttd__more">
+        <li><button class="ttd__go" type="button" data-to="#fares"><span class="t-label">Fares</span><span class="ttd__note">Bunk, Cabin, Stateroom · hold a berth</span></button></li>
+        <li><button class="ttd__go" type="button" data-to="#gangway"><span class="t-label">Questions</span><span class="ttd__note">at the gangway, and the full timetable</span></button></li>
+      </ul>
+      <div class="ttd__now">
+        <h3 class="t-label">Where is she now?</h3>
+        <p class="ttd__where t-body"></p>
+        <button class="btn btn--primary ttd__join" type="button">Join her there</button>
+      </div>
+      <ul class="ttd__switches">
+        <li><button class="sw" type="button" role="switch" aria-checked="false" data-switch="seatbelt"><span class="sw__box" aria-hidden="true"></span><span class="sw__label">Seatbelt sign <span class="sw__note">nothing on the page moves</span></span></button></li>
+        <li><button class="sw" type="button" role="switch" aria-checked="true" data-switch="announcements"><span class="sw__box" aria-hidden="true"></span><span class="sw__label">Announcements <span class="sw__note">from the flight deck, the galley and the porter</span></span></button></li>
+        <li><button class="sw" type="button" role="switch" aria-checked="false" data-switch="sound"><span class="sw__box" aria-hidden="true"></span><span class="sw__label">Cabin sound <span class="sw__note">a chime and a punch, quietly</span></span></button></li>
+      </ul>
+    </div>
+  </dialog>
+
+  <main id="main">
+    <!-- @include sections/10-departure.html -->
+    <!-- @include sections/20-climb.html -->
+    <!-- @include sections/30-clearline.html -->
+    <!-- @include sections/40-rome.html -->
+    <!-- @include sections/50-snowcoast.html -->
+    <!-- @include sections/60-verdigris.html -->
+    <!-- @include sections/70-stair.html -->
+    <!-- @include sections/80-umber.html -->
+    <!-- @include sections/85-fares.html -->
+    <!-- @include sections/87-gangway.html -->
+  </main>
+  <!-- @include sections/90-arrival.html -->
+</body>
+</html>

@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en-GB" class="no-js">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Wend · The long way round, on purpose</title>
+  <meta name="description" content="Wend is an airship line with one route: a twenty-three-hour loop from Meander over seven painted countries, and back in time for tea. Daily at 07:10, except Tuesdays." />
+  <meta name="theme-color" content="#14213D" />
+  <meta name="color-scheme" content="light" />
+  <link rel="canonical" href="{{SITE_URL}}/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{{SITE_URL}}/" />
+  <meta property="og:site_name" content="Wend" />
+  <meta property="og:title" content="Wend · The long way round, on purpose" />
+  <meta property="og:description" content="One slow airship, one route: a twenty-three-hour loop over seven painted countries, and back in time for tea. Daily at 07:10, except Tuesdays." />
+  <meta property="og:image" content="{{SITE_URL}}/assets/img/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WEND, set like a range of hills in a wide green valley at morning, a river winding toward far mountains under a towering white cloud." />
+  <meta property="og:locale" content="en_GB" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/brygada-1918-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/martian-mono-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="vendor/lenis/lenis.css" />
+  <link rel="stylesheet" href="css/wend.css?v={{VERSION}}" />
+  <script type="importmap">{ "imports": {
+    "three": "./vendor/three/three.module.js",
+    "gsap": "./vendor/gsap/index.js", "gsap/": "./vendor/gsap/",
+    "lenis": "./vendor/lenis/lenis.js" } }</script>
+  <script>
+    // Before the CSS paints: which book is this? Calm (reduced motion, unless the seatbelt sign was switched off; or the
+    // seatbelt sign on; or ?calm) and ?poster read the poster book. A first visit in this tab boards at the departure
+    // board (not on a deep link). If the scripts never get there, the poster book shows after 8 s.
+    (function (h) {
+      h.className = h.className.replace("no-js", "js");
+      var q = location.search;
+      function get(s, k) { try { return window[s].getItem(k); } catch (e) { return null; } }
+      var belt = get("localStorage", "wend:seatbelt");
+      var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var calm = belt === "on" || (belt !== "off" && reduced) || /[?&]calm(?:[=&]|$)/.test(q);
+      if (calm) h.classList.add("calm");
+      if (calm || /[?&]poster(?:[=&]|$)/.test(q) || get("sessionStorage", "wend:poster") === "1") h.classList.add("poster");
+      else if (!get("sessionStorage", "wend:boarded") && !/[?&]at=/.test(q) && location.hash.length < 2) h.classList.add("board");
+      window.__wendSafety = setTimeout(function () {
+        if (!h.classList.contains("is-live") && !h.classList.contains("poster")) { h.classList.add("poster"); h.classList.remove("board"); }
+      }, 8000);
+    })(document.documentElement);
+  </script>
+  <script type="module" src="js/main.js?v={{VERSION}}"></script>
+  <link rel="modulepreload" href="js/core.js" />
+  <link rel="modulepreload" href="js/frame.js" />
+  <link rel="modulepreload" href="js/journey.js" />
+  <link rel="modulepreload" href="js/route.js" />
+  <link rel="modulepreload" href="js/shell.js" />
+  <link rel="modulepreload" href="vendor/gsap/index.js" />
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"Organization","name":"Wend","description":"A fictional airship line with one route.","url":"{{SITE_URL}}/"}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the trip</a>
+
+  <!-- icons: a 20 grid, 1.75 px strokes, butt caps. Use <svg class="icon" aria-hidden="true"><use href="#i-…"/></svg> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-arrow-down" viewBox="0 0 20 20"><path d="M10 2.5v14M4.25 10.75 10 16.5l5.75-5.75" /></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 20 20"><path d="M2.5 10h14M10.75 4.25 16.5 10l-5.75 5.75" /></symbol>
+    <symbol id="i-close" viewBox="0 0 20 20"><path d="M4.25 4.25l11.5 11.5M15.75 4.25l-11.5 11.5" /></symbol>
+    <symbol id="i-timetable" viewBox="0 0 20 20"><path d="M2.5 4.75h15M2.5 10h15M2.5 15.25h15M7.25 2.5v15" /></symbol>
+    <symbol id="i-seatbelt" viewBox="0 0 20 20"><path class="icon__lamp" d="M2.75 4.75h14.5v10.5H2.75z" /><path d="M5.5 10h3.25M11.25 10h3.25M8.75 8.25h2.5v3.5h-2.5z" /></symbol>
+    <symbol id="i-pa" viewBox="0 0 20 20"><path d="M2.75 7.75v4.5h3.5l5 3.75V4L6.25 7.75zM14 7.25c1.5 1.5 1.5 4 0 5.5M16.25 5c2.75 2.75 2.75 7.25 0 10" /></symbol>
+    <symbol id="i-sound" viewBox="0 0 20 20"><path d="M2.75 7.75v4.5h3.5l5 3.75V4L6.25 7.75zM14 7.25c1.5 1.5 1.5 4 0 5.5" /></symbol>
+  </svg>
+
+  <!-- the Sky: one fixed WebGL stage behind the whole document (never created in the poster book) -->
+  <div id="sky" class="sky" aria-hidden="true">
+    <canvas class="sky__canvas"></canvas>
+    <img id="sky-still" class="sky__still" alt="" hidden />
+  </div>
+
+  <header class="hdr" id="hdr" data-theme="day">
+    <div class="hdr__in wrap grid">
+      <div class="hdr__left">
+        <a class="hdr__mark hdr__slip" href="#departure" data-jump aria-label="Wend, back to Pier 3">
+          <span class="mark" aria-hidden="true">WEND<svg class="mark__ship" viewBox="0 0 26 10"><ellipse cx="13" cy="5" rx="12.5" ry="4.5" /></svg></span>
+        </a>
+        <p class="hdr__inst hdr__slip">
+          <span class="sr-only">Ship time </span><span class="hdr__clock t-board" id="hdr-clock">07:10</span>
+          <span class="hdr__alt t-mono"><span class="sr-only">, altitude </span><span class="hdr__altv">186 m</span></span>
+          <span class="hdr__spd t-mono"><span class="sr-only">, airspeed </span><span class="hdr__spdv">80</span> km/h</span>
+        </p>
+      </div>
+      <nav class="hdr__ticket" aria-label="The route">
+        <ol class="ticket">
+          <li><a class="ticket__stop" href="#departure" data-jump data-stop="0"><span class="t-label">Meander</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#clearline" data-jump data-stop="1"><span class="t-label">Clearline</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#rome" data-jump data-stop="2"><span class="t-label">Rome</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#snow-coast" data-jump data-stop="3"><span class="t-label">Snow Coast</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#verdigris" data-jump data-stop="4"><span class="t-label">Verdigris</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#stair" data-jump data-stop="5"><span class="t-label">The Stair</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#umber" data-jump data-stop="6"><span class="t-label">The Umber</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#arrival" data-jump data-stop="7"><span class="t-label">Meander</span><span class="punch" aria-hidden="true"></span></a></li>
+        </ol>
+        <svg class="ticket__heading" viewBox="0 0 20 8" aria-hidden="true"><ellipse cx="11.5" cy="4" rx="8" ry="3.25" /><path d="M3.5 4H0.5M3.5 4 1.25 1M3.5 4 1.25 7" /></svg>
+      </nav>
+      <div class="hdr__right">
+        <a class="hdr__tt hdr__slip no-js-only" href="#gangway"><svg class="icon" aria-hidden="true"><use href="#i-timetable" /></svg><span class="hdr__ttl">Timetable</span></a>
+        <button class="hdr__tt hdr__slip js-only" type="button" aria-haspopup="dialog" aria-controls="timetable"><svg class="icon" aria-hidden="true"><use href="#i-timetable" /></svg><span class="hdr__ttl">Timetable</span></button>
+        <button class="hdr__belt hdr__slip js-only" type="button" role="switch" aria-checked="false" aria-label="Seatbelt sign. Nothing on this page will move until you switch it off." title="Seatbelt sign"><svg class="icon" aria-hidden="true"><use href="#i-seatbelt" /></svg></button>
+        <a class="hdr__book btn btn--primary" href="#fares" data-jump>Hold a berth</a>
+      </div>
+    </div>
+    <div class="hdr__line" aria-hidden="true"><span class="hdr__fill"></span></div>
+  </header>
+
+  <!-- the PA: a copy of the line the shell is playing (the text itself is in its section) -->
+  <div id="pa" class="patoast" aria-hidden="true">
+    <div class="patoast__slip"><p class="patoast__who t-label"></p><p class="patoast__line t-voice"></p></div>
+  </div>
+
+  <!-- the timetable cut: two frames of indigo and a departure-board line -->
+  <div id="cut" class="cut" aria-hidden="true">
+    <p class="cut__line"><span class="cut__time t-figure"></span><span class="cut__name t-label"></span></p>
+  </div>
+
+  <dialog id="timetable" class="ttd" aria-labelledby="ttd-title">
+    <div class="ttd__in">
+      <div class="ttd__head">
+        <h2 class="ttd__title t-label" id="ttd-title">The timetable · the <em>Unhurried</em>, daily except Tuesdays</h2>
+        <button class="ttd__close" type="button" aria-label="Close the timetable"><svg class="icon" aria-hidden="true"><use href="#i-close" /></svg></button>
+      </div>
+      <span class="perf ttd__perf" aria-hidden="true"></span>
+      <table class="tt ttd__table">
+        <caption class="sr-only">Every stop on the loop, with its times. Each stop is a button that takes you there.</caption>
+        <thead><tr><th scope="col">Stop</th><th scope="col">Arrives</th><th scope="col">Departs</th><th scope="col">Altitude</th><th scope="col">Rhymes with</th></tr></thead>
+        <tbody class="ttd__rows"></tbody>
+      </table>
+      <ul class="ttd__more">
+        <li><button class="ttd__go" type="button" data-to="#fares"><span class="t-label">Fares</span><span class="ttd__note">Bunk, Cabin, Stateroom · hold a berth</span></button></li>
+        <li><button class="ttd__go" type="button" data-to="#gangway"><span class="t-label">Questions</span><span class="ttd__note">at the gangway, and the full timetable</span></button></li>
+      </ul>
+      <div class="ttd__now">
+        <h3 class="t-label">Where is she now?</h3>
+        <p class="ttd__where t-body"></p>
+        <button class="btn btn--primary ttd__join" type="button">Join her there</button>
+      </div>
+      <ul class="ttd__switches">
+        <li><button class="sw" type="button" role="switch" aria-checked="false" data-switch="seatbelt"><span class="sw__box" aria-hidden="true"></span><span class="sw__label">Seatbelt sign <span class="sw__note">nothing on the page moves</span></span></button></li>
+        <li><button class="sw" type="button" role="switch" aria-checked="true" data-switch="announcements"><span class="sw__box" aria-hidden="true"></span><span class="sw__label">Announcements <span class="sw__note">from the flight deck, the galley and the porter</span></span></button></li>
+        <li><button class="sw" type="button" role="switch" aria-checked="false" data-switch="sound"><span class="sw__box" aria-hidden="true"></span><span class="sw__label">Cabin sound <span class="sw__note">a chime and a punch, quietly</span></span></button></li>
+      </ul>
+    </div>
+  </dialog>
+
+  <main id="main">
+    <!-- departure — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<section class="leg departure"
+         id="departure"
+         data-module="departure"
+         data-leg="valley"
+         data-time="0 07:10, 1 07:18"
+         data-alt="0 186, 1 400"
+         data-ink="day"
+         data-len="160"
+         data-len-phone="120"
+         data-states="rest 0, castoff 0.3, lift 0.65, end 1"
+         aria-labelledby="departure-title">
+  <picture class="leg__poster">
+    <source media="(max-width: 699px)" srcset="assets/stills/valley-port-s.webp 720w, assets/stills/valley-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
+    <img src="assets/stills/valley-land-s.webp" srcset="assets/stills/valley-land-s.webp 1280w, assets/stills/valley-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="A wide green valley in morning light: a river winds through fields between pine-covered slopes toward far mountains under a towering white cloud. Pine branches and tall grass frame the left foreground." decoding="async" fetchpriority="high" />
+  </picture>
+  <div class="beat" data-at="0" data-to="0.45"><div class="beat__in">
+    <div class="departure__text wrap">
+      <p class="eyebrow t-label" data-rise>Pier 3, Meander · daily at <span class="t-mono">07:10</span> except Tuesdays</p>
+      <h1 class="leg__name t-h1" id="departure-title" data-rise>The long way round, on purpose.</h1>
+      <p class="t-lede" data-rise>Wend is an airship line with one route: a twenty-three-hour loop from Meander over seven painted countries, and back in time for tea. Daily at 07:10, except Tuesdays.</p>
+      <p class="departure__acts" data-rise><a class="btn btn--primary" href="#fares" data-jump>Hold a berth</a> <a class="link" href="#climb" data-jump>Ride the loop <svg class="icon" aria-hidden="true"><use href="#i-arrow-down" /></svg></a></p>
+    </div>
+  </div></div>
+  <p class="pa" data-pa="departure" data-pa-at="0.05"><span class="pa__who">From the flight deck:</span> good morning. We're casting off.</p>
+</section>
+    <!-- climb — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<section class="leg climb"
+         id="climb"
+         data-module="climb"
+         data-leg="astronaut"
+         data-seam="white"
+         data-seam-span="0 0.85"
+         data-time="0 07:18, 1 07:52"
+         data-alt="0 400, 1 2400"
+         data-ink="day"
+         data-len="200"
+         data-len-phone="150"
+         data-states="whiteout 0.45, ink 0.72, clear 0.9"
+         aria-labelledby="climb-title">
+  <div class="beat" data-at="0.26" data-to="0.62"><div class="beat__in">
+    <div class="wrap placeholder">
+      <h2 class="leg__name t-name" id="climb-title" data-rise>The <em>Unhurried</em></h2>
+      <p class="t-body" data-rise>Envelope 131 m long, 32 m across. 48 berths, a crew of 11, 80 km/h. (Placeholder: the climb's whiteout page.)</p>
+    </div>
+  </div></div>
+  <p class="pa" data-pa="climb" data-pa-at="0.25"><span class="pa__who">From the flight deck:</span> we're climbing through the cloud base. It'll go white for about a minute. That's normal.</p>
+</section>
+    <!-- clearline — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<section class="leg clearline"
+         id="clearline"
+         data-module="clearline"
+         data-leg="astronaut"
+         data-time="0 07:52, 1 11:40"
+         data-alt="0 2400, 1 2400"
+         data-ink="day"
+         data-len="200"
+         data-len-phone="160"
+         data-states="approach 0.25, stop 0.5, pass 0.72, end 1"
+         aria-labelledby="clearline-title">
+  <picture class="leg__poster">
+    <source media="(max-width: 699px)" srcset="assets/stills/astronaut-port-s.webp 720w, assets/stills/astronaut-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
+    <img src="assets/stills/astronaut-land-s.webp" srcset="assets/stills/astronaut-land-s.webp 1280w, assets/stills/astronaut-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="Above a sea of white cloud under a teal sky, a huge cratered planet with rings hangs high on the right. On a small floating island of rock in the foreground, a figure in an orange suit stands looking out." loading="lazy" decoding="async" />
+  </picture>
+  <div class="beat" data-at="0.05" data-to="0.40"><div class="beat__in">
+    <div class="wrap placeholder">
+      <h2 class="leg__name t-name leg__name--painted" id="clearline-title" data-rise>Clearline</h2>
+      <p class="eyebrow t-label" data-rise><span class="t-mono">09:40</span> · 2,400 m · drawn in ink</p>
+      <p class="t-lede" data-rise>Above the weather, everything has an outline, even the weather.</p>
+    </div>
+  </div></div>
+  <p class="pa" data-pa="clearline" data-pa-at="0.42"><span class="pa__who">From the flight deck:</span> we'll pause here for twenty minutes. He's always here. He waves. We've never asked.</p>
+</section>
+    <!-- rome — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<section class="leg rome"
+         id="rome"
+         data-module="rome"
+         data-leg="rome"
+         data-seam="obscura"
+         data-seam-span="0 0.22"
+         data-time="0 11:40, 0.22 12:10, 0.46 12:15, 0.58 12:30, 0.70 13:10, 0.82 13:30, 1 13:40"
+         data-alt="0 2400, 0.22 52, 1 52"
+         data-ink="night"
+         data-len="260"
+         data-len-phone="210"
+         data-states="table 0.30, ashore 0.42, f1215 0.50, f1230 0.62, f1310 0.74, f1330 0.90"
+         aria-labelledby="rome-title">
+  <picture class="leg__poster">
+    <source media="(max-width: 699px)" srcset="assets/stills/rome-port-s.webp 720w, assets/stills/rome-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
+    <img src="assets/stills/rome-land-s.webp" srcset="assets/stills/rome-land-s.webp 1280w, assets/stills/rome-land-l.webp 1920w" sizes="(min-width: 1680px) 1680px, 100vw" width="1920" height="1080" alt="A view of Rome in warm afternoon light: a great triumphal arch of weathered stone stands across a sandy road, the curved wall of the ancient amphitheatre visible through and beside it. Travellers in long coats and cloaks stand and talk in the road; ruined arches and trees stand at the left." loading="lazy" decoding="async" />
+  </picture>
+  <div class="beat" data-at="0.22" data-to="0.40"><div class="beat__in">
+    <div class="wrap placeholder">
+      <h2 class="leg__name t-name" id="rome-title" data-rise>Rome</h2>
+      <p class="eyebrow t-label" data-rise><span class="t-mono">12:10</span> · moored 90 min · 52 m · painted in oil, as a view to take home</p>
+      <p class="t-lede" data-rise>Rome is the only stop that kept its own name. It wouldn&rsquo;t answer to anything else.</p>
+    </div>
+  </div></div>
+  <p class="pa" data-pa="rome" data-pa-at="0.02"><span class="pa__who">From the flight deck:</span> coming down into Rome. The camera obscura on C deck shows it upside down for a moment. That's optics, not us.</p>
+</section>
+    <!-- snow-coast — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<section class="leg snowcoast"
+         id="snow-coast"
+         data-module="snowcoast"
+         data-leg="fuji"
+         data-seam="skein"
+         data-seam-span="0 0.18"
+         data-time="0 13:40, 1 17:10"
+         data-alt="0 52, 1 1100"
+         data-ink="day"
+         data-len="260"
+         data-len-phone="200"
+         data-states="printed 0.28, fuji-gone 0.6, coast 0.9"
+         aria-labelledby="snow-coast-title">
+  <picture class="leg__poster">
+    <source media="(max-width: 699px)" srcset="assets/stills/fuji-port-s.webp 720w, assets/stills/fuji-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
+    <img src="assets/stills/fuji-land-s.webp" srcset="assets/stills/fuji-land-s.webp 1280w, assets/stills/fuji-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="A woodblock-style winter scene: snow-capped Mount Fuji rises over rolling white hills beneath a sky patterned with indigo waves. Cranes fly across the middle distance, and snow-laden pines with a gnarled branch fill the foreground." loading="lazy" decoding="async" />
+  </picture>
+  <div class="beat" data-at="0.18" data-to="0.45"><div class="beat__in">
+    <div class="wrap placeholder">
+      <h2 class="leg__name t-name leg__name--painted" id="snow-coast-title" data-rise>The Snow Coast</h2>
+      <p class="eyebrow t-label" data-rise><span class="t-mono">15:05</span> · 1,100 m · printed in four blocks</p>
+      <p class="t-lede" data-rise>After lunch the world is printed: indigo first, then snow.</p>
+    </div>
+  </div></div>
+  <p class="pa" data-pa="snow-coast" data-pa-at="0.3"><span class="pa__who">From the galley:</span> tea is served over the Snow Coast. The cranes are not on the menu.</p>
+</section>
+    <!-- verdigris — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<section class="leg verdigris"
+         id="verdigris"
+         data-module="verdigris"
+         data-leg="verdigris"
+         data-seam="whip"
+         data-seam-span="0 0.24"
+         data-time="0 17:10, 1 18:05"
+         data-alt="0 1100, 1 1800"
+         data-ink="night"
+         data-len="180"
+         data-len-phone="150"
+         data-states="arrive 0.24, pass 0.45, hold 0.6, gone 0.9"
+         aria-labelledby="verdigris-title">
+  <picture class="leg__poster">
+    <source media="(max-width: 699px)" srcset="assets/stills/verdigris-port-s.webp 720w, assets/stills/verdigris-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
+    <img src="assets/stills/verdigris-land-s.webp" srcset="assets/stills/verdigris-land-s.webp 1280w, assets/stills/verdigris-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1152" alt="Four dark, long-nosed craft streak to the right over an emerald sea of cloud lined in yellow. A white sun sets behind dark peaks on the right, where a distant flight of smaller craft crosses it." loading="lazy" decoding="async" />
+  </picture>
+  <div class="beat" data-at="0.26" data-to="0.56"><div class="beat__in">
+    <div class="wrap placeholder">
+      <h2 class="leg__name t-name leg__name--painted" id="verdigris-title" data-rise>The Verdigris</h2>
+      <p class="eyebrow t-label" data-rise><span class="t-mono">17:40</span> · 1,800 m · screen-printed in five inks</p>
+      <p class="t-lede" data-rise>At sunset the sky goes green and everything in it is in a hurry.</p>
+    </div>
+  </div></div>
+  <p class="pa" data-pa="verdigris" data-pa-at="0.04"><span class="pa__who">From the flight deck:</span> we're turning for home. Hold your tea.</p>
+</section>
+    <!-- stair — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<section class="leg stair"
+         id="stair"
+         data-module="stair"
+         data-leg="arch"
+         data-seam="groundrush"
+         data-seam-span="0 0.25"
+         data-time="0 18:05, 1 19:30"
+         data-alt="0 1800, 1 690"
+         data-ink="night"
+         data-len="220"
+         data-len-phone="170"
+         data-states="rush 0.12, settle 0.25, orbit 0.5, moored 0.8"
+         aria-labelledby="stair-title">
+  <picture class="leg__poster">
+    <source media="(max-width: 699px)" srcset="assets/stills/arch-port-s.webp 720w, assets/stills/arch-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
+    <img src="assets/stills/arch-land-s.webp" srcset="assets/stills/arch-land-s.webp 1280w, assets/stills/arch-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="Under a deep ultramarine sky with a thin moon, a white marble stair climbs a green hillside scattered with red poppies to a lone stone arch beside a tall cypress at the top. Through the arch there is only sky." loading="lazy" decoding="async" />
+  </picture>
+  <div class="beat" data-at="0.27" data-to="0.45"><div class="beat__in">
+    <div class="wrap placeholder">
+      <h2 class="leg__name t-name leg__name--painted" id="stair-title" data-rise>The Stair</h2>
+      <p class="eyebrow t-label" data-rise><span class="t-mono">18:20</span> · moored 70 min · 690 m · painted flat</p>
+      <p class="t-lede" data-rise>Two hundred and twelve steps to an arch that opens onto nothing.</p>
+    </div>
+  </div></div>
+  <p class="pa" data-pa="stair" data-pa-at="0.28"><span class="pa__who">From the flight deck:</span> we're moored for seventy minutes. It's two hundred and twelve steps. Take your time.</p>
+</section>
+    <!-- umber — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<section class="leg umber"
+         id="umber"
+         data-module="umber"
+         data-leg="figure"
+         data-seam="nightfall"
+         data-seam-span="0 0.30"
+         data-time="0 19:30, 1 00:30"
+         data-alt="0 690, 1 300"
+         data-ink="night"
+         data-len="180"
+         data-len-phone="140"
+         data-states="lamp 0.70, rest 0.9"
+         aria-labelledby="umber-title">
+  <picture class="leg__poster">
+    <source media="(max-width: 699px)" srcset="assets/stills/figure-port-s.webp 720w, assets/stills/figure-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
+    <img src="assets/stills/figure-land-s.webp" srcset="assets/stills/figure-land-s.webp 1280w, assets/stills/figure-land-l.webp 1344w" sizes="(min-width: 1680px) 1680px, 100vw" width="1344" height="756" alt="In near darkness, a gaunt figure draped in black looks upward into a shaft of light falling from the upper left, one hand on his chest and the other arm reaching out, palm open." loading="lazy" decoding="async" />
+  </picture>
+  <div class="beat" data-at="0.32" data-to="0.6"><div class="beat__in">
+    <div class="wrap placeholder">
+      <h2 class="leg__name t-name leg__name--painted" id="umber-title" data-rise>The Umber</h2>
+      <p class="eyebrow t-label" data-rise><span class="t-mono">23:50</span> · 300 m · oil on a dark ground</p>
+      <p class="t-lede" data-rise>We don&rsquo;t land in the Umber. We fly low with the lamp on, and the people there come out to look.</p>
+    </div>
+  </div></div>
+  <p class="pa" data-pa="umber" data-pa-at="0.24"><span class="pa__who">From the night porter:</span> quiet hours from eleven. The lamp under the hull stays on.</p>
+</section>
+    <!-- fares — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<section class="leg fares"
+         id="fares"
+         data-module="fares"
+         data-leg="figure"
+         data-time="0 00:30, 1 01:00"
+         data-alt="0 300, 1 300"
+         data-ink="night"
+         data-len="auto"
+         data-len-phone="auto"
+         aria-labelledby="fares-title">
+  <div class="wrap placeholder">
+    <h2 class="leg__name t-name" id="fares-title">Fares, please.</h2>
+    <p class="t-body">Bunk £390 · Cabin £640 per person · Stateroom £1,180 per person. (Placeholder: the fares.)</p>
+  </div>
+</section>
+    <!-- gangway — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<section class="leg gangway"
+         id="gangway"
+         data-module="gangway"
+         data-leg="figure"
+         data-time="0 01:00, 1 01:00"
+         data-alt="0 300, 1 300"
+         data-ink="night"
+         data-len="auto"
+         data-len-phone="auto"
+         aria-labelledby="gangway-title">
+  <div class="wrap placeholder">
+    <h2 class="leg__name t-name" id="gangway-title">Questions at the gangway</h2>
+    <p class="t-body">Pier 3, Meander. Open 05:30–21:00. Ask for Ines. (Placeholder: the questions and the full timetable.)</p>
+  </div>
+</section>
+  </main>
+  <!-- arrival — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<footer class="leg arrival"
+        id="arrival"
+        data-module="arrival"
+        data-leg="dawn"
+        data-seam="blind"
+        data-seam-span="0 0.45"
+        data-time="0 01:00, 0.11 01:00, 0.315 06:02, 0.45 06:15, 0.72 06:15, 1 07:10"
+        data-alt="0 300, 1 186"
+        data-ink="day"
+        data-len="320"
+        data-len-phone="230"
+        data-len-short="230 0.72"
+        data-clock-wide="0.11 0.315"
+        data-states="down 0.11, dawn 0.225, raise 0.34, pier 0.55, turnaround 0.8"
+        aria-labelledby="arrival-title">
+  <picture class="leg__poster">
+    <source media="(max-width: 699px)" srcset="assets/stills/dawn-port-s.webp 720w, assets/stills/dawn-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
+    <img src="assets/stills/dawn-land-s.webp" srcset="assets/stills/dawn-land-s.webp 1280w, assets/stills/dawn-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="The same green valley at dawn: rose-gold light on the river and the far mountains, and WEND standing in the valley like a range of hills." loading="lazy" decoding="async" />
+  </picture>
+  <div class="beat" data-at="0.45" data-to="0.75"><div class="beat__in">
+    <div class="wrap placeholder">
+      <h2 class="leg__name t-name" id="arrival-title" data-rise>Back at Pier 3</h2>
+      <p class="eyebrow t-label" data-rise></p>
+      <p class="t-lede" data-rise>We land where we left. The ship turns round in fifty-five minutes.</p>
+    </div>
+  </div></div>
+  <p class="pa" data-pa="arrival" data-pa-at="0.3"><span class="pa__who">From the night porter:</span> good morning. It's six. Tea.</p>
+  <p class="pa" data-pa="loop"><span class="pa__who">From the flight deck:</span> welcome aboard. Again.</p>
+</footer>
+</body>
+</html>
