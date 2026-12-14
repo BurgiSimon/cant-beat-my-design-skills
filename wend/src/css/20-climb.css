@@ -1,1 +1,196 @@
-/* #climb — owned by its section. Scope everything under .climb (placeholder: empty). */
+/* #climb: through the cloud base. The whiteout is the page: the h2, the ship's ink elevation and her facts, in indigo
+   on the cloud's cream, on the day grid (columns 4–21 from 1200 px, 2–11 from 700, all four below).
+
+   The elevation is drawn in metres, and its 131 m run exactly from the first column's edge to the last's: the sheet
+   is 138 m wide (the axis runs out past both ends), so the figure is 138/131 of its columns and hangs 3 m into the
+   gutter on the left (and 4 m on the right). Its strokes are 1.5 px (1 px for dimensions, leaders, hatching and the
+   faint gores) at any size: in the poster book and without JS by `vector-effect: non-scaling-stroke`; live, where
+   climb.js draws each line with a dash (which a non-scaling stroke would measure in screen pixels), by scaling the
+   width with --px, the viewBox units per CSS pixel, which climb.js measures. The labels over it sit at --x/--y,
+   percentages of the viewBox. The deck callouts lie on the drawing with leaders while the drawing is at least 600 px
+   wide, and become a list under it below that (a container query on the figure).
+
+   Live, the page is laid out round the PA toast's place (the line plays at p 0.1, as the cloud closes, and stays 6 s):
+   on desktops the toast docks under the header in the left columns, so the heading stands to the right of it, over
+   the ship's tail; on portrait tablets it starts below the toast's band; on phones the toast docks at the foot, so
+   the page keeps clear of that band. */
+
+.climb { --px: 0.14; --ratio: 138 / 60; --climb-dock: 0px; }
+@media (max-width: 1199px) { .climb { --px: 0.17; } }
+@media (max-width: 699px) { .climb { --px: 0.4; } }
+
+/* ── the page ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.climb__page { row-gap: var(--s6); align-content: center; }
+.climb__head, .climb__plan, .climb__facts, .climb__pa { --c: 4; --span: 18; }
+@media (max-width: 1199px) { .climb__head, .climb__plan, .climb__facts, .climb__pa { --c: 2; --span: 10; } }
+@media (max-width: 699px) { .climb__head, .climb__plan, .climb__facts, .climb__pa { --c: 1; --span: 4; } }
+
+.climb__eyebrow { margin-bottom: var(--s3); }
+.climb__eyebrow .t-mono { white-space: nowrap; }
+.climb__name { color: var(--ink); white-space: nowrap; }
+.climb__name em { font-style: italic; }
+
+/* ── the elevation ──────────────────────────────────────────────────────────────────────────────────────────── */
+/* the nose (x 0) on the columns' left edge, the tail (x 131) on their right edge */
+.climb__plan { container: climb-plan / inline-size; position: relative; margin: 0; width: calc(100% * 138 / 131); }
+.climb__sheet { position: relative; aspect-ratio: var(--ratio); translate: calc(-3 / 138 * 100%) 0; }
+.climb__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.climb__svg :is(path, rect) { vector-effect: non-scaling-stroke; }
+.climb__l { --w: 1.5; fill: none; stroke: var(--ink); stroke-width: var(--w); stroke-linecap: butt; stroke-linejoin: round; }
+.climb__l--thin, .climb__l--dim, .climb__l--hatch { --w: 1; }
+.climb__l--gore { --w: 1; opacity: 0.38; }
+/* the centre line, as drafted: a long dash and a dot */
+.climb__l--axis { --w: 1; opacity: 0.55; stroke-dasharray: 22 4 3 4; }
+.climb__l--glass { --w: 1; stroke-dasharray: 3 2.5; }
+.climb__win { --w: 1; fill: none; stroke: var(--ink); stroke-width: var(--w); }
+.climb__arrow { fill: var(--ink); stroke: none; }
+
+/* labels over the drawing: dimensions in mono, above (or beside) their lines */
+.climb__dim { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); color: var(--ink); white-space: nowrap; }
+.climb__dim--len { translate: -50% calc(-100% - 2px); }
+.climb__dim--dia { translate: calc(-100% - 10px) -50%; }
+.climb__dim--gon { translate: -50% 3px; }
+
+/* the decks: on the drawing, each label line centred on its leader's shoulder */
+.climb__decks { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: var(--ratio); translate: calc(-3 / 138 * 100%) 0; pointer-events: none; }
+.climb__deck { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); translate: 0 -12px; max-width: calc(100% - var(--x) * 1% - 2%); line-height: 22px; pointer-events: auto; }
+.climb__deck dt { display: inline; margin-right: 0.6em; color: var(--ink); }
+.climb__deck dd { display: inline; margin: 0; font: 400 16px / 22px var(--f-text); color: var(--ink); }
+.climb__deck dd .t-mono { font-size: 14px; line-height: 1; }
+.climb__deck--a { max-width: 50%; text-wrap: balance; }
+
+/* the maker's mark: the line's ellipse, once, stamped in the sheet's lower right corner (placed on the sheet, whose
+   height is 60/138 of the figure's width, so it stays there when the callouts become a list under the drawing) */
+.climb__mark {
+  position: absolute; left: calc(var(--x) * 1% - 3 / 138 * 100%); top: calc(var(--y) * 1cqw * 60 / 138);
+  translate: -100% -50%; display: flex; align-items: center; gap: var(--s2); color: var(--muted); white-space: nowrap;
+}
+.climb__ellipse { width: 26px; height: 10px; flex: none; fill: var(--signal); }
+
+/* a smaller hand where the drawing is smaller */
+@container climb-plan (max-width: 759px) {
+  .climb__deck { line-height: 19px; translate: 0 -10px; }
+  .climb__deck dd { font-size: 14px; line-height: 19px; }
+}
+/* where the drawing is narrow: the leaders go, the decks are a list under it */
+@container climb-plan (max-width: 599px) {
+  .climb__leads { display: none; }
+  .climb__decks { position: static; aspect-ratio: auto; translate: none; margin-top: var(--s5); display: grid; gap: var(--s2); }
+  .climb__deck { position: static; translate: none; max-width: none; line-height: 22px; }
+  .climb__deck--a { max-width: none; }
+  .climb__deck dd { font-size: 16px; line-height: 22px; }
+}
+@container climb-plan (max-width: 500px) {
+  .climb__l--gore { display: none; }
+  .climb__decks { width: calc(100vw - 2 * var(--margin)); }
+  .climb__deck { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: var(--s3); align-items: baseline; }
+  .climb__deck dt { margin: 0; }
+}
+
+/* where the drawing is narrowest the mark says only "to scale" (in a smaller hand, the whole line is still read) */
+@container climb-plan (max-width: 300px) {
+  .climb__mark-what { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* ── the facts ──────────────────────────────────────────────────────────────────────────────────────────────── */
+.climb__facts {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s5) var(--s4);
+  padding-top: var(--s4); border-top: 2px solid var(--rule);
+}
+.climb__fact { min-width: 0; }
+.climb__fact dt { margin-bottom: var(--s2); }
+.climb__fact dd { color: var(--ink); white-space: nowrap; }
+.climb__fact .t-figure { color: var(--ink); }
+.climb__unit { margin-left: 0.35em; font: 400 var(--t-mono) / 1 var(--f-mono); font-variant-numeric: tabular-nums; }
+.climb__say { display: block; margin-top: var(--s2); max-width: 11em; font: italic 400 16px / 22px var(--f-text); white-space: normal; text-wrap: pretty; }
+/* the gas is not a number: its line runs the strip's width under the six figures, a dry footnote to them */
+.climb__fact--gas { flex: 1 0 100%; display: flex; align-items: baseline; gap: var(--s4); }
+.climb__fact--gas dt { margin: 0; }
+.climb__fact--gas .climb__say { margin-top: 0; max-width: none; font-size: 22px; line-height: 28px; }
+
+/* phones: the facts are two columns (the first as wide as its figures, so the lounge's line has room), each label
+   over its figure, between two rules; the gas runs the width */
+@media (max-width: 699px) {
+  .climb__page { row-gap: var(--s5); }
+  .climb__facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s3) var(--s5); padding-block: var(--s3); border-bottom: 2px solid var(--rule); }
+  .climb__fact dt { margin-bottom: 2px; }
+  .climb__fact .t-figure { font-size: 28px; }
+  .climb__say { margin-top: 2px; max-width: none; font-size: 15px; line-height: 19px; }
+  .climb__fact--gas { grid-column: 1 / -1; display: block; }
+  .climb__fact--gas dt { margin-bottom: 2px; }
+  .climb__fact--gas .climb__say { font-size: 17px; line-height: 22px; }
+}
+
+/* ── live ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* the page fills the held pane and is centred in it; climb.js condenses it out of the cloud (its opacity) and back,
+   and measures --climb-rest (everything in the pane but the drawing) so the drawing takes the height that is left,
+   and --plan-r (where the drawn tail ends) so the heading and the facts end where the ship does */
+.js:not(.poster) .climb__page { height: 100%; row-gap: var(--s5); padding-block: var(--s5) calc(var(--s6) + var(--climb-dock)); pointer-events: none; }
+.js:not(.poster) .climb__plan { --fit: calc((100vh - var(--header) - var(--climb-rest, 400px)) * 138 / 60); }
+.js:not(.poster) .climb__facts { max-width: var(--plan-r, none); }
+
+/* desktops: the heading over the tail, right of the toast (which docks in columns 2–11) */
+@media (min-width: 1200px) {
+  .js:not(.poster) .climb__head { --c: 13; --span: 9; max-width: var(--head-w, none); }
+}
+/* small desktops and landscape tablets: the toast is 560 px from the margin, so the heading starts 24 px past it */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .js:not(.poster) .climb__head { --c: 1; --span: 11; padding-left: 584px; max-width: var(--head-w, none); }
+}
+/* portrait tablets: the page starts below the toast's band */
+@media (min-width: 700px) and (max-width: 999px) {
+  .js:not(.poster) .climb__page { padding-top: calc(var(--s3) + 104px + var(--s5)); }
+}
+/* never so small that the callouts leave the drawing (the rest would grow as the drawing shrank, without end) */
+@media (min-width: 700px) {
+  .js:not(.poster) .climb__plan { width: clamp(min(100%, 600px), var(--fit), 100% * 138 / 131); }
+}
+/* phones: the toast docks at the foot (3 lines, about 124 px, 12 px up), so the page keeps clear of that band */
+@media (max-width: 699px) {
+  .climb { --climb-dock: 136px; }
+  .js:not(.poster) .climb__page { row-gap: var(--s4); padding-block: var(--s3) calc(var(--s3) + var(--climb-dock)); }
+  .js:not(.poster) .climb__plan { --fit: calc((100svh - var(--header) - var(--climb-rest, 400px)) * 138 / 60); width: clamp(76%, var(--fit), 100% * 138 / 131); }
+  .js:not(.poster) .climb__facts { max-width: none; }
+}
+/* short screens (laptops): the strip closes up and its figures follow the height */
+@media (min-width: 700px) and (max-height: 860px) {
+  .js:not(.poster) .climb__page { row-gap: var(--s4); padding-block: var(--s4) var(--s5); }
+  .js:not(.poster) .climb__facts { padding-top: var(--s3); row-gap: var(--s3); }
+  .js:not(.poster) .climb__fact .t-figure { font-size: clamp(30px, 5.4vh, var(--t-figure)); }
+  .js:not(.poster) .climb__fact dt { margin-bottom: var(--s1); }
+  .js:not(.poster) .climb__say { margin-top: var(--s1); }
+  .js:not(.poster) .climb__fact--gas .climb__say { font-size: 19px; line-height: 24px; }
+}
+@media (min-width: 700px) and (max-width: 999px) and (max-height: 860px) {
+  .js:not(.poster) .climb__page { padding-top: calc(var(--s3) + 104px + var(--s4)); }
+}
+/* phones too short for that band (under 720 px tall): the page takes the whole pane, and the toast, while it shows
+   (6 s from p 0.1), covers the foot of the facts */
+@media (max-width: 699px) and (max-height: 719px) { .climb { --climb-dock: 0px; } }
+/* short phones: the figures close up so everything fits above the toast's band */
+@media (max-width: 699px) and (max-height: 799px) {
+  .js:not(.poster) .climb__page { row-gap: var(--s3); padding-block: var(--s2) calc(var(--s2) + var(--climb-dock)); }
+  .js:not(.poster) .climb__plan { width: clamp(72%, var(--fit), 100% * 138 / 131); }
+  .js:not(.poster) .climb__decks { margin-top: var(--s3); gap: 2px; }
+  .js:not(.poster) .climb__deck { line-height: 20px; }
+  .js:not(.poster) .climb__deck dd { font-size: 15px; line-height: 20px; }
+  .js:not(.poster) .climb__facts { row-gap: var(--s2); padding-block: var(--s2); }
+  .js:not(.poster) .climb__fact .t-figure { font-size: 24px; }
+}
+/* the elevation draws itself: every line is one dash (pathLength 1) moved along by climb.js, with widths in viewBox
+   units (non-scaling strokes measure dashes in screen pixels); the dashed lines (the centre line, the glass floor)
+   keep their own pattern, scaled the same way, and are shown rather than drawn */
+.js:not(.poster) .climb__svg :is(path, rect) { vector-effect: none; }
+.js:not(.poster) .climb__svg :is(.climb__l, .climb__win) { stroke-width: calc(var(--w) * var(--px)); }
+.js:not(.poster) .climb__svg [data-draw] { stroke-dasharray: 1 2; }
+.js:not(.poster) .climb__svg .climb__l--axis { stroke-dasharray: calc(22 * var(--px)) calc(4 * var(--px)) calc(3 * var(--px)) calc(4 * var(--px)); }
+.js:not(.poster) .climb__svg .climb__l--glass { stroke-dasharray: calc(3 * var(--px)) calc(2.5 * var(--px)); }
+/* the name unfolds as the page condenses (the beat itself turns on while the page is still cloud) */
+.js:not(.poster) .climb__page:not(.is-white) .climb__name { font-stretch: 62%; }
+
+/* ── the poster book ──────────────────────────────────────────────────────────────────────────────────────────── */
+/* no painting: a cream page with the h2, the elevation (complete) and the facts; the name is set at the weight of the
+   middle of the climb (about 1,200 m), the same with or without JS */
+:is(.poster, .no-js) .climb__page { row-gap: var(--s7); }
+:is(.poster, .no-js) .climb__name { white-space: normal; margin-bottom: 0; font-weight: 550; }
+:is(.poster, .no-js) .climb__said .climb__pa { max-width: 46ch; margin: var(--s8) 0 0; padding: 0; }

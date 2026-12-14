@@ -1,4 +1,103 @@
-// Wend — the whip seam. A cross-fade stub until its owner replaces it (see js/sky/stubs.js).
-import { stubSeam } from "../sky/stubs.js";
+// Wend: the whip (fuji → verdigris, s over the Verdigris's p 0–0.24). The ship turns for home over the sea at the
+// end of the Snow Coast. The view whips left: the woodblock print slides out, accelerating, and smears along its
+// motion; the smear changes ink into the Verdigris's five, so at the midpoint the screen is nothing but speed lines in
+// the new inks; then the Verdigris decelerates in from the right, its own smear shortening to nothing (the leg's
+// `arrive`), until only the streaks painted in its sky are left of the turn. z0 lands with the sun exactly where it
+// is painted, because the push is done here on the two finished prints, never by moving the sky.
+//
+// The smear is striated, not soft: the screen is cut into rows 2–7 px tall, and each row gets its own smear length,
+// its own small lead or lag, and its own offset for the taps, so the print tears into lines the way a screen print's
+// speed lines do. The inks follow the motion, never lead it: they come with the speed (a row's long smear first) and
+// go with it, so the woodblock is still itself while it begins to slide. Where the two prints meet, each row tears at
+// its own place, so the join is ragged, never a ruled edge. Everything is a function of s alone (and the screen
+// size): backwards plays it backwards exactly.
+//
+// Designed fallback (if this ever has to ship): the same push and ink remap with uLen = 0 (no striation).
+import { ease, smoothstep } from "../core.js";
 
-export default stubSeam("whip");
+// the pan's speed, normalised to 1 at its peak (the whip's ease is fastest near the middle, at PEAK_S)
+const H = 1e-3;
+const rate = (s) => (ease.whip(Math.min(1, s + H)) - ease.whip(Math.max(0, s - H))) / (Math.min(1, s + H) - Math.max(0, s - H));
+let PEAK = 0, PEAK_S = 0.5;
+for (let i = 0; i <= 400; i++) { const r = rate(i / 400); if (r > PEAK) { PEAK = r; PEAK_S = i / 400; } }
+const speed = (s) => (s <= 0 || s >= 1 ? 0 : rate(s) / PEAK);
+
+export default {
+  id: "whip",
+  from: "fuji",
+  to: "verdigris",
+  uniforms: { uOff: { value: 0 }, uVel: { value: 0 }, uInk: { value: 0 }, uLen: { value: 0.42 }, uTaps: { value: 12 } },
+  fragment: /* glsl */ `
+uniform float uOff;    // how far the strip has slid left, in screen widths (ease-whip of s)
+uniform float uVel;    // the pan's speed, 0..1 (1 at the middle of the turn)
+uniform float uInk;    // how far the colours have gone over to the five inks
+uniform float uLen;    // the longest smear, in screen widths, at full speed
+uniform float uTaps;   // 12 (6 on phones and in lite)
+
+float h11(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
+
+// the Verdigris's five inks, darkest to lightest, by luma (near-flat steps: a screen print)
+vec3 inks(float l) {
+  vec3 c = vec3(0.094, 0.247, 0.243);                                   // #183F3E
+  c = mix(c, vec3(0.067, 0.510, 0.459), smoothstep(0.20, 0.26, l));     // #118275
+  c = mix(c, vec3(0.627, 0.816, 0.506), smoothstep(0.44, 0.50, l));     // #A0D081
+  c = mix(c, vec3(0.878, 0.910, 0.455), smoothstep(0.66, 0.72, l));     // #E0E874
+  c = mix(c, vec3(1.0, 1.0, 0.992), smoothstep(0.86, 0.92, l));         // #FFFFFD
+  return c;
+}
+
+// the two prints side by side: the Snow Coast on [0, J), the Verdigris from J on, J being this row's tear (near 1).
+// Past its own edge a print is read mirrored, so a row torn a little early or late carries on in its own picture
+vec3 strip(float X, float y, float J) {
+  return X < J ? texture(tFrom, vec2(1.0 - abs(1.0 - clamp(X, 0.0, 2.0)), y)).rgb
+               : texture(tTo, vec2(abs(clamp(X - 1.0, -1.0, 1.0)), y)).rgb;
+}
+
+vec4 seam(vec2 uv) {
+  // rows 2–7 px tall: the screen in bands of 24 px, each band cut into rows of its own height
+  float py = (1.0 - uv.y) * uRes.y;
+  float band = floor(py / 24.0);
+  float rh = 2.0 + floor(h11(band + 0.37) * 6.0);
+  float row = band * 13.0 + floor((py - band * 24.0) / rh);
+  float k1 = h11(row + 1.71), k2 = h11(row * 1.37 + 5.13), k3 = h11(row * 0.73 + 9.91);
+  // this row's smear (towards where the print has been: it moves left, so its trail lies to the right on screen)
+  float len = uLen * uVel * (0.12 + 0.88 * k1 * k1);
+  float X = uv.x + uOff + (k2 - 0.5) * 0.05 * uVel;
+  // where this row tears from one print to the other: up to 3 % of the screen either side of the join, and never
+  // further than the join is from the screen's edge (so s 0 is the Snow Coast exactly, and s 1 the Verdigris)
+  float J = 1.0 + (h11(row * 3.07 + 1.93) - 0.5) * 2.0 * min(0.03, min(uOff, 1.0 - uOff));
+  vec3 c = vec3(0.0);
+  float wsum = 0.0;
+  for (int i = 0; i < 12; i++) {
+    if (float(i) >= uTaps) break;
+    float t = (float(i) + k3) / uTaps;
+    float w = 1.0 - 0.65 * t;              // the newest position strongest: a head and a fading tail
+    c += w * strip(X - len * t, uv.y, J);
+    wsum += w;
+  }
+  c /= wsum;
+  // each row is pulled a little lighter or darker before it is inked, and a few rows much more, so the smear lands
+  // in the five inks as speed lines (bright heads, deep-green gaps) rather than as one flat colour
+  float k4 = h11(row * 2.17 + 3.3), k5 = h11(row * 0.51 + 7.7);
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  l += uVel * ((k4 - 0.5) * 0.34 + 0.42 * step(0.9, k5) - 0.3 * step(k5, 0.1));
+  // a row goes over to the inks with its own smear: the long streaks first, the whole screen only at full speed
+  float r = uLen > 0.0 ? len / uLen : uVel;
+  float ink = uInk * max(smoothstep(0.04, 0.3, r), uVel * uVel);
+  return vec4(mix(c, inks(l), ink), 1.0);
+}`,
+
+  update(ctx, s, info) {
+    const v = speed(s);
+    const u = this.uniforms;
+    u.uOff.value = ease.whip(s);
+    u.uVel.value = v;
+    u.uTaps.value = ctx.lite || ctx.phone ? 6 : 12;
+    // the ink comes with the speed and goes with it, so it never runs ahead of the motion (the Verdigris lands in
+    // its own inks, so letting go there changes little)
+    u.uInk.value = smoothstep(0.12, 0.6, v);
+    // the Verdigris's own smear shortens to nothing as the turn decelerates it in (from the fastest moment, where
+    // 1 - v is 0, so it starts without a step)
+    info.params.verdigris.arrive = s < PEAK_S ? 0 : 1 - v;
+  },
+};

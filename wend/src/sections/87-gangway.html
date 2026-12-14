@@ -1,4 +1,8 @@
-<!-- gangway — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<!-- #gangway: questions at the gangway, 01:00, over the Umber in the quiet hours. Auto height, on night-paper slips laid
+     over the figure (the leg's `gangway` state: the rest, dimmed 75%, still). Eight questions as <details>, the full
+     timetable as a real table (its columns on the day grid's hours; a stacked list on phones, CSS only), then the
+     ticket office. The now-tick on the timetable (a 2 px signal rule) is set by js/gangway.js from the visitor's
+     clock; without JS there is none. Identical in the poster book. -->
 <section class="leg gangway"
          id="gangway"
          data-module="gangway"
@@ -9,8 +13,72 @@
          data-len="auto"
          data-len-phone="auto"
          aria-labelledby="gangway-title">
-  <div class="wrap placeholder">
-    <h2 class="leg__name t-name" id="gangway-title">Questions at the gangway</h2>
-    <p class="t-body">Pier 3, Meander. Open 05:30–21:00. Ask for Ines. (Placeholder: the questions and the full timetable.)</p>
+  <div class="wrap grid gangway__grid">
+    <h2 class="leg__name t-name gangway__title" id="gangway-title">Questions at the gangway</h2>
+
+    <div class="slip slip--night gangway__slip gangway__faq">
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">What if the weather’s bad?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>We fly in most of it; above 2,400 m there usually isn’t any. If the wind at Pier 3 is over 35 km/h at 06:40 we don’t cast off, and you choose: the next morning, or your fare back, in full, that day.</p></div>
+      </details>
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">Can I stay on in Rome?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>You can leave the loop at any stop and rejoin tomorrow’s at the same time; tell Ines by noon. Rome is the popular one. Nobody has ever stayed in the Umber.</p></div>
+      </details>
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">Is boarding step-free?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>Yes. Pier 3 has a lift to the gangway, A and B decks are level, and one cabin of each class is fitted for wheelchairs. The stair walk is two hundred and twelve steps; the view from the bottom is also good.</p></div>
+      </details>
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">Children and dogs?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>Under-12s ride for half. Dogs ride free if they’re calm at altitude; there’s a blanket for them too.</p></div>
+      </details>
+    </div>
+
+    <div class="slip slip--night gangway__slip gangway__faq gangway__faq--b">
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">How much luggage?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>One bag each, up to 15 kg. She’s lighter than air and would like to stay so.</p></div>
+      </details>
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">Can I get a refund?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>In full, up to 48 hours before departure. After that, we’ll move you to another morning at no charge.</p></div>
+      </details>
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">Will I be airsick?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>There’s nothing to be sick about. She moves like a slow lift, and the lounge is quieter than most libraries.</p></div>
+      </details>
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">What should I wear?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>Layers. It’s 4 °C over the Snow Coast and warm in Rome. Cloaks are lent at the gangway in Rome.</p></div>
+      </details>
+    </div>
+
+    <!-- the full timetable: columns on the day grid (Stop 4 h, Arrives 2, Departs 2, Altitude 3, Manner 6, Rhymes 5) -->
+    <div class="slip slip--night gangway__slip gangway__sheet">
+      <table class="tt gangway__tt" role="table">
+        <caption class="gangway__cap">The <i>Unhurried</i>, daily except Tuesdays</caption>
+        <colgroup><col class="gangway__c4" /><col class="gangway__c2" /><col class="gangway__c2" /><col class="gangway__c3" /><col class="gangway__c6" /><col class="gangway__c5" /></colgroup>
+        <thead role="rowgroup">
+          <tr role="row"><th scope="col" role="columnheader">Stop</th><th scope="col" role="columnheader">Arrives</th><th scope="col" role="columnheader">Departs</th><th scope="col" role="columnheader">Altitude</th><th scope="col" role="columnheader">Manner</th><th scope="col" role="columnheader">Rhymes with</th></tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr role="row" data-stop="0"><th scope="row" role="rowheader">Meander</th><td role="cell" data-h="Arrives" data-none>—</td><td role="cell" data-h="Departs">07:10</td><td role="cell" data-h="Altitude">186 m</td><td role="cell" data-h="Manner">painted wet, in gouache</td><td role="cell" data-h="Rhymes with" data-none>—</td></tr>
+          <tr role="row" data-stop="1"><th scope="row" role="rowheader">Clearline</th><td role="cell" data-h="Arrives">09:40</td><td role="cell" data-h="Departs">10:00</td><td role="cell" data-h="Altitude">2,400 m</td><td role="cell" data-h="Manner">drawn in ink</td><td role="cell" data-h="Rhymes with">the Verdigris: both skies</td></tr>
+          <tr role="row" data-stop="2"><th scope="row" role="rowheader">Rome</th><td role="cell" data-h="Arrives">12:10</td><td role="cell" data-h="Departs">13:40</td><td role="cell" data-h="Altitude">52 m, moored</td><td role="cell" data-h="Manner">painted in oil, as a view to take home</td><td role="cell" data-h="Rhymes with">the Stair: both arches</td></tr>
+          <tr role="row" data-stop="3"><th scope="row" role="rowheader">Snow Coast</th><td role="cell" data-h="Arrives">15:05</td><td role="cell" data-h="Departs" data-none>—</td><td role="cell" data-h="Altitude">1,100 m</td><td role="cell" data-h="Manner">printed in four blocks</td><td role="cell" data-h="Rhymes with" data-none>—</td></tr>
+          <tr role="row" data-stop="4"><th scope="row" role="rowheader">Verdigris</th><td role="cell" data-h="Arrives">17:40</td><td role="cell" data-h="Departs" data-none>—</td><td role="cell" data-h="Altitude">1,800 m</td><td role="cell" data-h="Manner">screen-printed in five inks</td><td role="cell" data-h="Rhymes with">Clearline: both skies</td></tr>
+          <tr role="row" data-stop="5"><th scope="row" role="rowheader">The Stair</th><td role="cell" data-h="Arrives">18:20</td><td role="cell" data-h="Departs">19:30</td><td role="cell" data-h="Altitude">690 m, moored</td><td role="cell" data-h="Manner">painted flat, in acrylic</td><td role="cell" data-h="Rhymes with">Rome: both arches</td></tr>
+          <tr role="row" data-stop="6"><th scope="row" role="rowheader">The Umber</th><td role="cell" data-h="Arrives">23:50</td><td role="cell" data-h="Departs" data-none>—</td><td role="cell" data-h="Altitude">300 m</td><td role="cell" data-h="Manner">oil on a dark ground</td><td role="cell" data-h="Rhymes with" data-none>—</td></tr>
+          <tr role="row" data-stop="7"><th scope="row" role="rowheader">Meander</th><td role="cell" data-h="Arrives">06:15</td><td role="cell" data-h="Departs">07:10</td><td role="cell" data-h="Altitude">186 m</td><td role="cell" data-h="Manner">painted wet, in gouache</td><td role="cell" data-h="Rhymes with" data-none>—</td></tr>
+        </tbody>
+      </table>
+      <p class="gangway__now js-only" hidden><span class="gangway__tick" aria-hidden="true"></span><span class="gangway__where"></span></p>
+    </div>
+
+    <div class="slip slip--night gangway__slip gangway__office">
+      <p class="gangway__desk">Pier 3, Meander. Open <span class="t-mono">05:30–21:00</span>. Ask for Ines.</p>
+      <a class="btn btn--on-dark gangway__book" href="#fares" data-jump>Hold a berth <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></a>
+    </div>
   </div>
 </section>

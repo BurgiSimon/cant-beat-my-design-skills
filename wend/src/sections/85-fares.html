@@ -1,4 +1,17 @@
-<!-- fares — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<!-- #fares: Fares, please. 00:30, over the Umber at 300 m, in the quiet hours. The stage is the figure leg in its
+     `fares` state (owned by UMBER): the rest dimmed 50% and, on landscape screens, the figure stepped 12% of the frame
+     to the left and grown 1.08, so that his open hand points into this section's column.
+     - The opening (live, landscape): a held screen. "Fares, please." is set just beyond his open hand, on the same
+       column edge as the paperwork below (js/fares.js); a 2 px guide line then draws out of the palm to the F, shallow,
+       like a leader; it is taken back before the block leaves. On phones and portrait screens the h2 sits under the
+       figure's crop, no line.
+     - The paperwork is the booking form itself, a grid of night-paper slips in the column his hand points into: the
+       fares; the ticket office (date, berth); the plan of B deck, a band of its own across the day grid (the ship seen
+       for the second and last time, from above); the counter (name, print) with the slot at its foot; and the tray the
+       boarding pass feeds into. The tray keeps its room whether or not a pass is in it, so printing never changes the
+       section's length (the stage's hand-over to the gangway is measured from the section's end).
+     - The poster book (calm, no JS): a detail of his arm and hand beside the h2, then the slips; the plan unlit. Calm
+       books with no feed; without JS the form is replaced by one line, and the table and the plan stay. -->
 <section class="leg fares"
          id="fares"
          data-module="fares"
@@ -8,9 +21,297 @@
          data-ink="night"
          data-len="auto"
          data-len-phone="auto"
+         data-states="gag 0, leave 0.13, table 0.2, book 0.36, plan 0.52, pass 0.62"
          aria-labelledby="fares-title">
-  <div class="wrap placeholder">
-    <h2 class="leg__name t-name" id="fares-title">Fares, please.</h2>
-    <p class="t-body">Bunk £390 · Cabin £640 per person · Stateroom £1,180 per person. (Placeholder: the fares.)</p>
+
+  <div class="fares__open">
+    <div class="fares__hold">
+      <picture class="leg__poster fares__poster">
+        <img src="assets/stills/figure-land-s.webp" srcset="assets/stills/figure-land-s.webp 1280w, assets/stills/figure-land-l.webp 1344w" sizes="(min-width: 1200px) 50vw, 100vw" width="1344" height="756" alt="A detail of the painting: his arm held out of the dark, the hand open and palm up." loading="lazy" decoding="async" />
+      </picture>
+      <div class="fares__gag">
+        <h2 class="leg__name t-name fares__title" id="fares-title"><span class="fares__word">Fares,</span> <span class="fares__word">please.</span></h2>
+        <p class="fares__aside">He isn’t staff. He just does that.</p>
+      </div>
+      <span class="fares__guide" aria-hidden="true"></span>
+    </div>
   </div>
+
+  <!-- the paperwork: one form (it sends nothing; js/fares-book.js) laid out on the day grid. Without JS only the
+       fares, the ticket office's one line and the plan show. -->
+  <form class="wrap grid fares__grid" method="dialog" novalidate autocomplete="off">
+
+    <!-- the fares: a real table (Berth, Price, What you get); a list when its slip is narrow, CSS only -->
+    <div class="slip slip--night fares__sheet fares__fares">
+      <h3 class="t-label fares__label"><span aria-hidden="true"><span class="t-mono">00:30</span> · 300 m · </span>The fares</h3>
+      <table class="tt fares__tt" role="table">
+        <caption class="fares__cap">Fares for one loop, Meander to Meander: <span class="t-mono">23 h 05 min</span>.</caption>
+        <thead role="rowgroup">
+          <tr role="row"><th scope="col" role="columnheader">Berth</th><th scope="col" role="columnheader">Price</th><th scope="col" role="columnheader">What you get</th></tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr role="row" data-class="bunk"><th scope="row" role="rowheader">Bunk</th><td role="cell" class="fares__price"><span class="t-figure">£390</span></td><td role="cell" class="fares__get">a curtained berth in a four-berth cabin</td></tr>
+          <tr role="row" data-class="cabin"><th scope="row" role="rowheader">Cabin</th><td role="cell" class="fares__price"><span class="t-figure">£640</span> <span class="fares__pp">per person</span></td><td role="cell" class="fares__get">two berths, a window</td></tr>
+          <tr role="row" data-class="stateroom"><th scope="row" role="rowheader">Stateroom</th><td role="cell" class="fares__price"><span class="t-figure">£1,180</span> <span class="fares__pp">per person</span></td><td role="cell" class="fares__get">a glass floor panel, a bath that faces forward</td></tr>
+        </tbody>
+      </table>
+      <ul class="fares__notes">
+        <li>Under-12s ride for half.</li>
+        <li>Dogs ride free, if they’re calm at altitude.</li>
+        <li>Lunch ashore in Rome is included, and so is the cloak.</li>
+      </ul>
+      <p class="fares__incl">“Included: every meal, tea at six, the stair walk, a blanket. Not included: the weather.”</p>
+    </div>
+
+    <!-- the ticket office: 1 the date, 2 the berth -->
+    <div class="slip slip--night fares__sheet fares__office">
+      <h3 class="t-label fares__label" id="fares-book-title">The ticket office · your boarding pass</h3>
+      <p class="fares__nojs no-js-only">Booking needs JavaScript. Every fare and departure is on this page.</p>
+
+      <fieldset class="fares__step fares__step--date js-only">
+        <legend class="t-label fares__legend"><span class="fares__n t-mono" aria-hidden="true">1</span> Date <span class="fares__note">daily at <span class="t-mono">07:10</span>, except Tuesdays</span></legend>
+        <div class="fares__dates"></div>
+      </fieldset>
+
+      <fieldset class="fares__step fares__step--berth js-only">
+        <legend class="t-label fares__legend"><span class="fares__n t-mono" aria-hidden="true">2</span> Berth</legend>
+        <div class="fares__berths">
+          <label class="fares__opt" data-class="bunk">
+            <input class="fares__radio" type="radio" name="berth" value="bunk" data-berth="14C" />
+            <span class="punch" aria-hidden="true"></span>
+            <span class="fares__opt-name">Bunk</span>
+            <span class="fares__opt-price t-mono">£390</span>
+            <span class="fares__opt-get">a curtained berth in a four-berth cabin</span>
+          </label>
+          <label class="fares__opt" data-class="cabin">
+            <input class="fares__radio" type="radio" name="berth" value="cabin" data-berth="24A" />
+            <span class="punch" aria-hidden="true"></span>
+            <span class="fares__opt-name">Cabin</span>
+            <span class="fares__opt-price t-mono">£640 <span class="fares__pp">per person</span></span>
+            <span class="fares__opt-get">two berths, a window</span>
+          </label>
+          <label class="fares__opt" data-class="stateroom">
+            <input class="fares__radio" type="radio" name="berth" value="stateroom" data-berth="32A" />
+            <span class="punch" aria-hidden="true"></span>
+            <span class="fares__opt-name">Stateroom</span>
+            <span class="fares__opt-price t-mono">£1,180 <span class="fares__pp">per person</span></span>
+            <span class="fares__opt-get">a glass floor panel, a bath that faces forward</span>
+          </label>
+        </div>
+      </fieldset>
+    </div>
+
+    <!-- B deck in plan, bow to the right: the ship seen for the second and last time, now from above, on a band of its
+         own across the day grid. Lines are an SVG (non-scaling 1.5 px strokes); the numbers, the side names and the key
+         are HTML on the same box, so they stay legible at any width. On phones the band scrolls sideways, at a size
+         you can read, to the cabin you chose. -->
+    <figure class="slip slip--night fares__deck">
+      <figcaption class="fares__deck-head">
+        <span class="t-label fares__label">B deck · the berths</span>
+        <span class="fares__sides">Seen from above: port side at the top, the bow on the right.</span>
+      </figcaption>
+      <div class="fares__strip">
+        <div class="fares__plan" role="img" aria-label="B deck in plan, bow to the right, either side of a central corridor, even numbers to port: Bunk, cabins 11 to 16, four berths each, aft; Cabin, 21 to 28, two berths each, with windows, amidships; Stateroom, 31 to 34, two berths each, with a glass floor panel and a bath, forward.">
+          <div class="fares__draw">
+            <svg class="fares__lines" viewBox="0 0 1120 260" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <path class="fares__hull" d="M40 6H994C1064 6 1106 78 1112 130C1106 182 1064 254 994 254H40L14 228V32Z"/>
+                <rect class="fares__cab" data-cab="12" data-class="bunk" x="92" y="6" width="100" height="110"/>
+                <rect class="fares__cab" data-cab="11" data-class="bunk" x="92" y="144" width="100" height="110"/>
+                <rect class="fares__cab" data-cab="14" data-class="bunk" x="192" y="6" width="100" height="110"/>
+                <rect class="fares__cab" data-cab="13" data-class="bunk" x="192" y="144" width="100" height="110"/>
+                <rect class="fares__cab" data-cab="16" data-class="bunk" x="292" y="6" width="100" height="110"/>
+                <rect class="fares__cab" data-cab="15" data-class="bunk" x="292" y="144" width="100" height="110"/>
+                <rect class="fares__cab" data-cab="22" data-class="cabin" x="392" y="6" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="21" data-class="cabin" x="392" y="144" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="24" data-class="cabin" x="480" y="6" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="23" data-class="cabin" x="480" y="144" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="26" data-class="cabin" x="568" y="6" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="25" data-class="cabin" x="568" y="144" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="28" data-class="cabin" x="656" y="6" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="27" data-class="cabin" x="656" y="144" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="32" data-class="stateroom" x="744" y="6" width="125" height="110"/>
+                <rect class="fares__cab" data-cab="31" data-class="stateroom" x="744" y="144" width="125" height="110"/>
+                <rect class="fares__cab" data-cab="34" data-class="stateroom" x="869" y="6" width="125" height="110"/>
+                <rect class="fares__cab" data-cab="33" data-class="stateroom" x="869" y="144" width="125" height="110"/>
+                <path d="M92 116V144M994 6V254"/>
+                <path class="fares__fine" d="M40 86H78V174H40ZM40 98.6H78M40 111.1H78M40 123.7H78M40 136.3H78M40 148.9H78M40 161.4H78"/>
+                <rect x="100" y="14" width="32" height="74"/>
+                <path class="fares__fine" d="M100 24H132"/>
+                <rect x="152" y="14" width="32" height="74"/>
+                <path class="fares__fine" d="M152 24H184"/>
+                <rect x="100" y="172" width="32" height="74"/>
+                <path class="fares__fine" d="M100 236H132"/>
+                <rect x="152" y="172" width="32" height="74"/>
+                <path class="fares__fine" d="M152 236H184"/>
+                <rect x="200" y="14" width="32" height="74"/>
+                <path class="fares__fine" d="M200 24H232"/>
+                <rect x="252" y="14" width="32" height="74"/>
+                <path class="fares__fine" d="M252 24H284"/>
+                <rect x="200" y="172" width="32" height="74"/>
+                <path class="fares__fine" d="M200 236H232"/>
+                <rect x="252" y="172" width="32" height="74"/>
+                <path class="fares__fine" d="M252 236H284"/>
+                <rect x="300" y="14" width="32" height="74"/>
+                <path class="fares__fine" d="M300 24H332"/>
+                <rect x="352" y="14" width="32" height="74"/>
+                <path class="fares__fine" d="M352 24H384"/>
+                <rect x="300" y="172" width="32" height="74"/>
+                <path class="fares__fine" d="M300 236H332"/>
+                <rect x="352" y="172" width="32" height="74"/>
+                <path class="fares__fine" d="M352 236H384"/>
+                <rect x="400" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M400 24H426"/>
+                <rect x="446" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M446 24H472"/>
+                <rect class="fares__win" x="421" y="3.5" width="30" height="5"/>
+                <rect x="400" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M400 236H426"/>
+                <rect x="446" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M446 236H472"/>
+                <rect class="fares__win" x="421" y="251.5" width="30" height="5"/>
+                <rect x="488" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M488 24H514"/>
+                <rect x="534" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M534 24H560"/>
+                <rect class="fares__win" x="509" y="3.5" width="30" height="5"/>
+                <rect x="488" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M488 236H514"/>
+                <rect x="534" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M534 236H560"/>
+                <rect class="fares__win" x="509" y="251.5" width="30" height="5"/>
+                <rect x="576" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M576 24H602"/>
+                <rect x="622" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M622 24H648"/>
+                <rect class="fares__win" x="597" y="3.5" width="30" height="5"/>
+                <rect x="576" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M576 236H602"/>
+                <rect x="622" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M622 236H648"/>
+                <rect class="fares__win" x="597" y="251.5" width="30" height="5"/>
+                <rect x="664" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M664 24H690"/>
+                <rect x="710" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M710 24H736"/>
+                <rect class="fares__win" x="685" y="3.5" width="30" height="5"/>
+                <rect x="664" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M664 236H690"/>
+                <rect x="710" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M710 236H736"/>
+                <rect class="fares__win" x="685" y="251.5" width="30" height="5"/>
+                <rect x="751" y="14" width="24" height="70"/>
+                <path class="fares__fine" d="M751 24H775"/>
+                <rect x="778" y="14" width="24" height="70"/>
+                <path class="fares__fine" d="M778 24H802"/>
+                <rect class="fares__glass" x="808" y="22" width="32" height="76"/>
+                <rect x="847" y="16" width="16" height="56"/>
+                <rect class="fares__fine" x="850" y="19" width="10" height="50"/>
+                <rect x="751" y="176" width="24" height="70"/>
+                <path class="fares__fine" d="M751 236H775"/>
+                <rect x="778" y="176" width="24" height="70"/>
+                <path class="fares__fine" d="M778 236H802"/>
+                <rect class="fares__glass" x="808" y="162" width="32" height="76"/>
+                <rect x="847" y="188" width="16" height="56"/>
+                <rect class="fares__fine" x="850" y="191" width="10" height="50"/>
+                <rect x="876" y="14" width="24" height="70"/>
+                <path class="fares__fine" d="M876 24H900"/>
+                <rect x="903" y="14" width="24" height="70"/>
+                <path class="fares__fine" d="M903 24H927"/>
+                <rect class="fares__glass" x="933" y="22" width="32" height="76"/>
+                <rect x="972" y="16" width="16" height="56"/>
+                <rect class="fares__fine" x="975" y="19" width="10" height="50"/>
+                <rect x="876" y="176" width="24" height="70"/>
+                <path class="fares__fine" d="M876 236H900"/>
+                <rect x="903" y="176" width="24" height="70"/>
+                <path class="fares__fine" d="M903 236H927"/>
+                <rect class="fares__glass" x="933" y="162" width="32" height="76"/>
+                <rect x="972" y="188" width="16" height="56"/>
+                <rect class="fares__fine" x="975" y="191" width="10" height="50"/>
+                <rect class="fares__ring" data-for="14" x="192" y="6" width="100" height="110"/>
+                <rect class="fares__ring" data-for="24" x="480" y="6" width="88" height="110"/>
+                <rect class="fares__ring" data-for="32" x="744" y="6" width="125" height="110"/>
+                </svg>
+            <div class="fares__labels">
+              <span class="fares__side fares__side--port"><span class="fares__long">Port</span><span class="fares__short">Port</span></span>
+              <span class="fares__side fares__side--stbd"><span class="fares__long">Starboard</span><span class="fares__short">Stbd</span></span>
+              <span class="fares__no fares__no--port" data-cab="12" style="--x:12.7%">12</span>
+              <span class="fares__no fares__no--stbd" data-cab="11" style="--x:12.7%">11</span>
+              <span class="fares__no fares__no--port" data-cab="14" style="--x:21.6%">14</span>
+              <span class="fares__no fares__no--stbd" data-cab="13" style="--x:21.6%">13</span>
+              <span class="fares__no fares__no--port" data-cab="16" style="--x:30.5%">16</span>
+              <span class="fares__no fares__no--stbd" data-cab="15" style="--x:30.5%">15</span>
+              <span class="fares__no fares__no--port" data-cab="22" style="--x:38.9%">22</span>
+              <span class="fares__no fares__no--stbd" data-cab="21" style="--x:38.9%">21</span>
+              <span class="fares__no fares__no--port" data-cab="24" style="--x:46.8%">24</span>
+              <span class="fares__no fares__no--stbd" data-cab="23" style="--x:46.8%">23</span>
+              <span class="fares__no fares__no--port" data-cab="26" style="--x:54.6%">26</span>
+              <span class="fares__no fares__no--stbd" data-cab="25" style="--x:54.6%">25</span>
+              <span class="fares__no fares__no--port" data-cab="28" style="--x:62.5%">28</span>
+              <span class="fares__no fares__no--stbd" data-cab="27" style="--x:62.5%">27</span>
+              <span class="fares__no fares__no--port" data-cab="32" style="--x:72%">32</span>
+              <span class="fares__no fares__no--stbd" data-cab="31" style="--x:72%">31</span>
+              <span class="fares__no fares__no--port" data-cab="34" style="--x:83.2%">34</span>
+              <span class="fares__no fares__no--stbd" data-cab="33" style="--x:83.2%">33</span>
+              <span class="fares__letter" data-for="14" style="--x:23.9%;--y:22.3%">C</span>
+              <span class="fares__letter" data-for="24" style="--x:44.7%;--y:21.5%">A</span>
+              <span class="fares__letter" data-for="32" style="--x:68.1%;--y:21.5%">A</span>
+            </div>
+          </div>
+          <div class="fares__key">
+            <span class="fares__grp" data-class="bunk"><b>Bunk</b> <span class="t-mono">11–16</span> <i>four berths each</i></span>
+            <span class="fares__grp" data-class="cabin"><b>Cabin</b> <span class="t-mono">21–28</span> <i>two each, a window</i></span>
+            <span class="fares__grp" data-class="stateroom"><b>Stateroom</b> <span class="t-mono">31–34</span> <i>two each, a glass floor panel</i></span>
+          </div>
+        </div>
+      </div>
+      <p class="fares__where js-only" aria-live="polite">Choose a berth and it lights up on the plan.</p>
+    </figure>
+
+    <!-- the counter: 3 the name, 4 print; the slot at its foot is where the pass comes out -->
+    <div class="slip slip--night fares__sheet fares__counter js-only">
+      <div class="fares__step fares__step--name">
+        <label class="t-label fares__legend" for="fares-name"><span class="fares__n t-mono" aria-hidden="true">3</span> Name on the pass</label>
+        <input class="fares__name" id="fares-name" name="name" type="text" maxlength="22" spellcheck="false" autocapitalize="words" placeholder="Passenger" aria-describedby="fares-name-note" />
+        <p class="fares__note fares__note--name" id="fares-name-note">Optional. Leave it and we print PASSENGER. It goes nowhere but the pass.</p>
+      </div>
+      <div class="fares__step fares__step--print">
+        <button class="btn btn--on-dark fares__print" type="submit"><span class="fares__n t-mono" aria-hidden="true">4</span> Print my boarding pass</button>
+      </div>
+      <span class="fares__slot" aria-hidden="true"></span>
+    </div>
+
+    <!-- the tray: what comes out of the slot (js/fares-pass.js fills it in; it feeds down in 14 steps, or is simply
+         there under calm). In live mode it keeps its room, invisible, until a pass is printed. -->
+    <div class="fares__sheet fares__out js-only is-empty">
+      <div class="fares__feed">
+        <div class="fares__pass" role="group" aria-label="Your boarding pass">
+          <div class="fares__main">
+            <p class="fares__head"><span class="fares__mark"><span aria-hidden="true">WEND</span><span class="sr-only">Wend</span><svg viewBox="0 0 26 10" aria-hidden="true"><ellipse cx="13" cy="5" rx="12.5" ry="4.5" /></svg></span> <span class="fares__sep" aria-hidden="true">·</span> <i>Unhurried</i> <span class="fares__route">MEANDER → MEANDER</span></p>
+            <dl class="fares__fields">
+              <div class="fares__f fares__f--time"><dt>Departs</dt><dd>07:10</dd></div>
+              <div class="fares__f"><dt>Pier</dt><dd>3</dd></div>
+              <div class="fares__f"><dt>Boards</dt><dd>06:40</dd></div>
+              <div class="fares__f fares__f--date"><dt>Date</dt><dd data-f="date">Wed 16 Dec</dd></div>
+              <div class="fares__f fares__f--berth"><dt>Berth</dt><dd data-f="berth">14C</dd></div>
+              <div class="fares__f fares__f--name"><dt>Name</dt><dd data-f="name">Passenger</dd></div>
+            </dl>
+            <div class="fares__code" aria-hidden="true"><span class="fares__bars"></span><span class="fares__digits t-mono"></span></div>
+          </div>
+          <div class="fares__stub">
+            <p class="fares__stub-head">Stub</p>
+            <p class="fares__stub-berth"><span class="fares__k">Berth</span> <span data-f="berth">14C</span></p>
+            <p class="fares__stub-line"><span data-f="date">Wed 16 Dec</span><br /><span class="fares__nb">07:10 ·</span> <span class="fares__nb">Pier 3</span></p>
+            <p class="fares__stub-line" data-f="name">Passenger</p>
+          </div>
+        </div>
+      </div>
+      <div class="fares__then">
+        <button class="btn fares__tear" type="button">Tear off the stub</button>
+        <button class="btn btn--on-dark fares__hold-btn" type="button">Hold this berth</button>
+      </div>
+      <p class="slip slip--night fares__held">Held, in spirit. Wend is a design study and no ship leaves. If one did, berth <span data-f="berth">14C</span> would be yours.</p>
+    </div>
+    <p class="sr-only fares__said js-only" aria-live="polite"></p>
+
+  </form>
 </section>

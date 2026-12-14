@@ -1,1 +1,429 @@
-/* #fares — owned by its section. Scope everything under .fares (placeholder: empty). */
+/* #fares: Fares, please. 00:30 over the Umber, on the figure leg's `fares` state (dimmed, and on landscape screens
+   stepped left so his open hand points into this section's column).
+   - The opening (live, landscape): a held screen; js/fares.js sets the h2 just beyond his hand, on the paperwork's
+     column edge (--fc), and draws the guide line from the palm to the F. Under 700 px and on portrait screens the h2
+     sits under the figure's crop.
+   - The paperwork is the form, on the day grid: night slips in the column his hand points into (js/fares.js picks
+     the first column clear of his fingertips: --fc, 16 by default at 24 columns), the plan of B deck as a band of its
+     own (columns 3–24), and the tray the pass feeds into, which keeps its room in live mode so printing never changes
+     the section's length. Slips are size containers: a narrow one turns its table into a list and its pass portrait.
+   - The poster book (calm, and no JS): a detail of his arm and hand beside the h2, then the same slips, the plan
+     unlit. */
+
+.fares {
+  --fr-rule: color-mix(in srgb, var(--cloud) 22%, transparent);
+  --fr-line: color-mix(in srgb, var(--cloud) 70%, transparent);
+  --fr-slot: #0B0907;
+  --fr-inset: var(--s5);          /* a slip's padding, and the slot's inset */
+  --fr-gap: var(--s8);            /* between the slips */
+  --fr-lip: 8px;                  /* the counter's paper below its slot */
+}
+
+/* ── the opening ─────────────────────────────────────────────────────────────────────────────────────────────── */
+.fares__title { font-weight: 885; color: var(--cloud); }
+.fares__word { display: inline-block; }
+.fares__aside { font: italic 400 20px / 28px var(--f-text); color: var(--cloud); }
+.fares__guide { display: none; }
+
+/* live, landscape: one held screen (the pane holds for half a screen of scrolling before the paperwork comes up) */
+@media (min-width: 700px) and (min-aspect-ratio: 4/5) {
+  .js:not(.poster) .fares__open { height: 150vh; }
+  .js:not(.poster) .fares__hold { position: sticky; top: var(--header); height: calc(100vh - var(--header)); pointer-events: none; }
+  .js:not(.poster) .fares__gag { position: absolute; left: 0; top: 0; width: max-content; translate: 60vw 40vh; }
+  .js:not(.poster) .fares__word { display: block; }
+  .js:not(.poster) .fares__aside { margin-top: var(--s5); padding-left: 0.06em; }
+  /* the guide: a 2 px line from his palm to the F. js/fares.js writes its length and its transform (from the palm,
+     turned to the F, and scaled back to nothing before the pane leaves); the stroke itself draws out on arrival */
+  .js:not(.poster) .fares__guide {
+    display: block; position: absolute; left: 0; top: -1px; width: var(--glen, 0px); height: 2px;
+    transform-origin: 0 50%; transform: scaleX(0);
+  }
+  .js:not(.poster) .fares__guide::before {
+    content: ""; position: absolute; inset: 0; background: var(--fr-line);
+    transform-origin: 0 50%; transform: scaleX(0); transition: transform 200ms var(--ease-buoy);
+  }
+  /* on, when the block has come to rest: the h2 unfolds (62% → its fitted width, 1 s), the line draws out of his palm,
+     then the aside rises; off (back up into the Umber), all three go at once */
+  .js:not(.poster) .fares__title { opacity: 0; font-stretch: 62%; transition: opacity 400ms var(--ease-buoy), font-stretch 1s var(--ease-buoy); }
+  .js:not(.poster) .fares__open.is-on .fares__title { opacity: 1; font-stretch: var(--fit-stretch, 125%); transition: opacity 700ms var(--ease-buoy), font-stretch 1s var(--ease-buoy); }
+  .js:not(.poster) .fares__open.is-on .fares__guide::before { transform: scaleX(1); transition: transform 560ms var(--ease-buoy) 420ms; }
+  .js:not(.poster) .fares__aside { opacity: 0; translate: 0 14px; transition: opacity 300ms var(--ease-buoy), translate 300ms var(--ease-buoy); }
+  .js:not(.poster) .fares__open.is-on .fares__aside { opacity: 1; translate: 0 0; transition: opacity 700ms var(--ease-buoy) 900ms, translate 700ms var(--ease-buoy) 900ms; }
+}
+
+/* live, phones and portrait screens: the figure fills the top of the screen; the h2 sits under its crop */
+@media (max-width: 699px), (max-aspect-ratio: 4/5) {
+  .js:not(.poster) .fares__open {
+    display: flex; flex-direction: column; justify-content: flex-end;
+    min-height: calc(100svh - var(--header)); padding-bottom: var(--s7);
+  }
+  .js:not(.poster) .fares__hold { width: 100%; max-width: var(--maxw); margin-inline: auto; padding-inline: var(--margin); }
+  .js:not(.poster) .fares__word { display: block; }
+  .js:not(.poster) .fares__aside { margin-top: var(--s3); }
+  .js:not(.poster) .fares__title { font-stretch: 62%; transition: font-stretch 1s var(--ease-buoy); }
+  .js:not(.poster) .fares__open.is-on .fares__title { font-stretch: 125%; }
+}
+@media (max-aspect-ratio: 4/5) and (min-width: 700px) {
+  .js:not(.poster) .fares__hold { padding-inline: calc(var(--margin) + (100% - 2 * var(--margin) + var(--gutter)) / 12); }
+  .js:not(.poster) .fares__aside { font-size: 22px; line-height: 30px; }
+}
+
+/* ── the paperwork: the form, a grid of night slips ──────────────────────────────────────────────────────────── */
+.fares__grid { row-gap: var(--fr-gap); }
+.js:not(.poster) .fares__grid { padding-bottom: var(--s8); }
+.fares__sheet { grid-column: 1 / -1; container: fares-sheet / inline-size; }
+.fares__deck { grid-column: 1 / -1; }
+.fares .slip { padding: calc(var(--fr-inset) + 4px) var(--fr-inset) var(--fr-inset); }
+@media (min-width: 700px) and (min-aspect-ratio: 4/5) {
+  .js:not(.poster) .fares__sheet { grid-column: var(--fc, 8) / -1; }
+}
+@media (min-width: 1200px) {
+  .fares { --fr-inset: var(--s6); }
+}
+@media (min-width: 1200px) and (min-aspect-ratio: 4/5) {
+  .js:not(.poster) .fares__sheet { grid-column: var(--fc, 16) / -1; }
+  .js:not(.poster) .fares__deck { grid-column: 3 / -1; }
+}
+@media (max-aspect-ratio: 4/5) and (min-width: 700px) {
+  .js:not(.poster) .fares__sheet { grid-column: 2 / span 10; }
+}
+
+.fares__label { color: var(--muted); margin-bottom: var(--s5); }
+.fares__label .t-mono { color: var(--slip-ink); }
+
+/* ── the fare table ──────────────────────────────────────────────────────────────────────────────────────────── */
+.fares__tt { --rule: var(--cloud); color: var(--slip-ink); }
+.fares__tt caption.fares__cap { padding-bottom: var(--s4); font: 400 var(--t-lede) / var(--lh-lede) var(--f-text); color: var(--slip-ink); text-wrap: balance; }
+.fares__cap .t-mono { font-size: 0.78em; white-space: nowrap; }
+.fares__tt thead th { color: var(--muted); }
+.fares__tt tbody tr + tr :is(th, td) { border-top: 2px solid var(--fr-rule); }
+.fares__tt tbody :is(th, td) { padding-block: var(--s4); vertical-align: top; }
+.fares__tt tbody th { padding-top: calc(var(--s4) + 6px); color: var(--slip-ink); white-space: nowrap; }
+.fares__price { white-space: nowrap; }
+.fares__price .t-figure { display: block; font-size: clamp(36px, 3.3vw, 60px); letter-spacing: -0.02em; }
+.fares__pp {
+  display: block; margin-top: var(--s2); color: var(--muted);
+  font: 600 var(--t-label) / var(--lh-label) var(--f-display); font-stretch: 78%; letter-spacing: 0.09em; text-transform: uppercase;
+}
+.fares__get { font: 400 17px / 25px var(--f-text); padding-top: calc(var(--s4) + 3px) !important; text-wrap: pretty; }
+.fares__tt :is(th, td):last-child { padding-right: 0; }
+
+.fares__notes { list-style: none; margin-top: var(--s5); display: grid; row-gap: var(--s2); }
+.fares__notes li { display: grid; grid-template-columns: 20px 1fr; align-items: baseline; font: 400 17px / 25px var(--f-text); }
+.fares__notes li::before { content: ""; width: 12px; border-top: 2px solid var(--muted); translate: 0 -5px; }
+.fares__incl {
+  margin-top: var(--s6); padding-top: var(--s5); border-top: 2px solid var(--fr-rule);
+  font: italic 400 clamp(21px, 1.7vw, 27px) / 1.32 var(--f-text); text-wrap: pretty;
+}
+
+/* a narrow slip (phones, and the right-hand column on narrower desktops): the fare table as a list, each berth a
+   block (the roles in the markup keep it a table) */
+@container fares-sheet (max-width: 479px) {
+  .fares__tt { display: block; border-bottom: 0; }
+  .fares__tt caption.fares__cap { display: block; font-size: var(--t-body); line-height: var(--lh-body); }
+  .fares__tt thead { display: none; }
+  .fares__tt tbody { display: block; border-bottom: 2px solid var(--rule); }
+  .fares__tt tr { display: grid; grid-template-columns: 1fr auto; column-gap: var(--s4); align-items: baseline; padding: var(--s4) 0; }
+  .fares__tt tbody tr:first-child { border-top: 2px solid var(--rule); }
+  .fares__tt tbody tr + tr { border-top: 2px solid var(--fr-rule); }
+  .fares__tt tbody tr + tr :is(th, td) { border-top: 0; }
+  .fares__tt tbody :is(th, td) { display: block; padding: 0 !important; }
+  .fares__tt tbody th { align-self: start; padding-top: 6px !important; }
+  .fares__price { text-align: right; }
+  .fares__price .t-figure { font-size: 38px; }
+  .fares__pp { margin-top: var(--s1); }
+  .fares__get { grid-column: 1 / -1; margin-top: var(--s2); }
+  .fares__incl { font-size: 20px; }
+}
+
+/* ── the ticket office: the date and the berth ──────────────────────────────────────────────────────────────── */
+.fares__nojs { font: 400 var(--t-lede) / var(--lh-lede) var(--f-text); max-width: 26em; }
+.fares__step { margin: 0; padding: 0; border: 0; min-width: 0; }
+.fares__step + .fares__step { margin-top: var(--s6); }
+.fares__legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); padding: 0; margin-bottom: var(--s4); color: var(--slip-ink); }
+.fares__n {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border: 2px solid currentColor;
+  font-size: 11px; line-height: 1; translate: 0 -1px;
+}
+.fares__note { font: italic 400 15px / 22px var(--f-text); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.fares__note .t-mono { font-size: 12px; font-style: normal; }
+
+/* 1 · the date: a strip of the next fourteen departures, seven to a row (two weeks, Tuesdays in one column). The
+   rows have fixed heights, so the strip has its room before js/fares-book.js has filled it in. */
+.fares__dates { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 76px; gap: var(--s2); min-height: calc(2 * 76px + var(--s2)); }
+.fares__date { position: relative; display: block; cursor: pointer; }
+.fares__date input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.fares__day {
+  display: grid; justify-items: center; align-content: center; row-gap: 2px; height: 100%; padding: var(--s2) 2px;
+  border: 2px solid var(--fr-rule); color: var(--slip-ink); text-align: center;
+  transition: background-color 140ms var(--ease-buoy), color 140ms var(--ease-buoy), border-color 140ms var(--ease-buoy);
+}
+.fares__dow, .fares__mon { font: 600 11px / 14px var(--f-display); font-stretch: 78%; letter-spacing: 0.09em; text-transform: uppercase; }
+.fares__dnum { font: 400 22px / 26px var(--f-mono); font-variant-numeric: tabular-nums; }
+.fares__date:hover .fares__day { border-color: color-mix(in srgb, var(--cloud) 55%, transparent); }
+.fares__date input:checked + .fares__day { background: var(--cloud); border-color: var(--cloud); color: var(--indigo); }
+.fares__date:has(input:focus-visible) { outline: 2px solid var(--signal); outline-offset: 3px; }
+.fares__date.is-wash { cursor: not-allowed; }
+.fares__date.is-wash .fares__day { color: var(--muted); border-style: dashed; border-color: var(--fr-rule); }
+.fares__date.is-wash .fares__dnum { position: relative; }
+.fares__date.is-wash .fares__dnum::after { content: ""; position: absolute; left: -3px; right: -3px; top: 50%; border-top: 2px solid currentColor; }
+.fares__wash { font: italic 400 11px / 12px var(--f-text); }
+@container fares-sheet (max-width: 479px) {
+  .fares__dates { gap: 4px; }
+}
+/* a phone: one row of fourteen that scrolls sideways under the thumb (the next cell, cut by the slip's edge, says
+   there is more); each cell is a full touch target */
+@media (max-width: 479px) {
+  .fares__dates {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 52px; grid-auto-rows: 72px; gap: 6px;
+    min-height: calc(72px + 2 * var(--s2)); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--fr-inset)); padding: var(--s2) var(--fr-inset); scroll-padding-inline: var(--fr-inset);
+  }
+  .fares__dates::-webkit-scrollbar { display: none; }
+  .fares__dnum { font-size: 20px; line-height: 24px; }
+}
+
+/* 2 · the berth: three rows, each with a punched-hole lamp that lights (the signal ring) when chosen */
+.fares__berths { display: grid; border-block: 2px solid var(--fr-rule); }
+.fares__opt {
+  position: relative; display: grid; grid-template-columns: 20px auto 1fr; column-gap: var(--s4); align-items: baseline;
+  padding: var(--s4) 0; cursor: pointer;
+}
+.fares__opt + .fares__opt { border-top: 2px solid var(--fr-rule); }
+.fares__opt .fares__radio { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.fares__opt .punch { justify-self: center; align-self: center; width: 10px; height: 10px; background: color-mix(in srgb, var(--cloud) 26%, transparent); transition: background-color 140ms var(--ease-buoy); }
+.fares__opt-name { font: 600 13px / 20px var(--f-display); font-stretch: 78%; letter-spacing: 0.09em; text-transform: uppercase; }
+.fares__opt-price { justify-self: end; font-size: 15px; white-space: nowrap; }
+.fares__opt-price .fares__pp { display: inline; margin: 0 0 0 4px; }
+.fares__opt-get { grid-column: 2 / -1; font: 400 16px / 23px var(--f-text); color: var(--muted); }
+.fares__opt:hover .punch { background: color-mix(in srgb, var(--cloud) 50%, transparent); }
+.fares__opt:has(.fares__radio:checked) .punch { background: var(--lamp); outline: 2px solid var(--signal); outline-offset: 2px; }
+.fares__opt:has(.fares__radio:checked) .fares__opt-get { color: var(--slip-ink); }
+.fares__opt:has(.fares__radio:focus-visible) { outline: 2px solid var(--signal); outline-offset: 3px; }
+
+/* ── the plan of B deck: a band of its own; lines in cloud, 1.5 px; numbers in mono, port above and starboard below;
+   the key under the cabins, one bracket per class ─────────────────────────────────────────────────────────────── */
+.fares__deck { margin: 0; }
+.fares__deck-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s6); margin-bottom: var(--s4); }
+.fares__deck-head .fares__label { margin: 0; color: var(--slip-ink); }
+.fares__sides { font: italic 400 15px / 22px var(--f-text); color: var(--muted); }
+.fares__plan { position: relative; padding-top: 34px; }
+.fares__draw { position: relative; aspect-ratio: 1120 / 260; margin-bottom: 34px; }
+.fares__lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--cloud); stroke-width: 1.5; stroke-linejoin: miter; }
+.fares__lines * { vector-effect: non-scaling-stroke; }
+.fares__lines .fares__fine { stroke: color-mix(in srgb, var(--cloud) 55%, transparent); stroke-width: 1; }
+.fares__lines .fares__win { fill: var(--slip); stroke-width: 1.5; }
+.fares__lines .fares__glass { stroke-dasharray: 4 3; stroke: color-mix(in srgb, var(--cloud) 80%, transparent); }
+.fares__lines .fares__cab { fill: transparent; transition: fill 260ms var(--ease-buoy); }
+.fares__lines .fares__ring { stroke: transparent; stroke-width: 2; }
+.fares__labels { position: absolute; inset: 0; pointer-events: none; }
+.fares__no {
+  position: absolute; left: var(--x); translate: -50% 0;
+  font: 400 13px / 16px var(--f-mono); font-variant-numeric: tabular-nums; color: var(--muted);
+  transition: color 260ms var(--ease-buoy);
+}
+.fares__no--port, .fares__side--port { bottom: 100%; margin-bottom: 9px; }
+.fares__no--stbd, .fares__side--stbd { top: 100%; margin-top: 9px; }
+.fares__side {
+  position: absolute; left: 0;
+  font: 600 13px / 16px var(--f-display); font-stretch: 78%; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted);
+}
+.fares__short { display: none; }
+/* under 1100 the stern is too short for STARBOARD at 13 px beside cabin 11: Stbd */
+@media (max-width: 1099px) { .fares__long { display: none; } .fares__short { display: inline; } }
+.fares__letter {
+  position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; opacity: 0;
+  font: 500 14px / 1 var(--f-mono); color: var(--cloud); transition: opacity 260ms var(--ease-buoy);
+}
+/* the key's columns are the plan's own: stern to the bunks, the bunks (8.2-35%), the cabins (-66.4%), the
+   staterooms (-88.75%), the bow. A grid, so the key is as tall as its longest note at any width. */
+.fares__key { display: grid; grid-template-columns: 8.2% 26.8% 31.4% 22.35% 1fr; align-items: start; }
+.fares__grp {
+  grid-row: 1; min-width: 0; margin-right: var(--s3); padding: var(--s2) var(--s2) 0 0;
+  border-top: 2px solid var(--fr-rule); color: var(--muted); transition: color 260ms var(--ease-buoy), border-color 260ms var(--ease-buoy);
+  font: italic 400 15px / 20px var(--f-text);
+}
+.fares__grp[data-class="bunk"] { grid-column: 2; }
+.fares__grp[data-class="cabin"] { grid-column: 3; }
+.fares__grp[data-class="stateroom"] { grid-column: 4; }
+.fares__grp b { font: 600 13px / 16px var(--f-display); font-stretch: 78%; letter-spacing: 0.09em; text-transform: uppercase; color: var(--slip-ink); }
+.fares__grp .t-mono { font-size: 13px; font-style: normal; color: var(--slip-ink); white-space: nowrap; }
+.fares__grp i { display: block; font-style: italic; }
+/* lit: the chosen class's cabins at 15% and its bracket in cloud; the assigned cabin ringed in signal, with its
+   berth letter */
+.fares__plan[data-lit="bunk"] .fares__cab[data-class="bunk"],
+.fares__plan[data-lit="cabin"] .fares__cab[data-class="cabin"],
+.fares__plan[data-lit="stateroom"] .fares__cab[data-class="stateroom"] { fill: color-mix(in srgb, var(--cloud) 15%, transparent); }
+.fares__plan[data-lit="bunk"] .fares__ring[data-for="14"],
+.fares__plan[data-lit="cabin"] .fares__ring[data-for="24"],
+.fares__plan[data-lit="stateroom"] .fares__ring[data-for="32"] { stroke: var(--signal); }
+.fares__plan[data-lit="bunk"] .fares__letter[data-for="14"],
+.fares__plan[data-lit="cabin"] .fares__letter[data-for="24"],
+.fares__plan[data-lit="stateroom"] .fares__letter[data-for="32"] { opacity: 1; }
+.fares__plan[data-lit="bunk"] .fares__no[data-cab="14"],
+.fares__plan[data-lit="cabin"] .fares__no[data-cab="24"],
+.fares__plan[data-lit="stateroom"] .fares__no[data-cab="32"] { color: var(--cloud); }
+.fares__plan[data-lit="bunk"] .fares__grp[data-class="bunk"],
+.fares__plan[data-lit="cabin"] .fares__grp[data-class="cabin"],
+.fares__plan[data-lit="stateroom"] .fares__grp[data-class="stateroom"] { color: var(--slip-ink); border-color: var(--cloud); }
+.fares__where { margin-top: var(--s4); min-height: 25px; font: 400 17px / 25px var(--f-text); color: var(--slip-ink); }
+.fares__where:not(.is-lit) { font-style: italic; color: var(--muted); }
+/* a phone: the plan at a size you can read, in a strip that scrolls sideways (js/fares-book.js brings the chosen
+   cabin into view) */
+@media (max-width: 699px) {
+  .fares__strip {
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--fr-inset)); padding-inline: var(--fr-inset);
+  }
+  .fares__strip::-webkit-scrollbar { display: none; }
+  .fares__strip:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+  .fares__plan { width: 180%; padding-top: 30px; }
+  .fares__draw { margin-bottom: 30px; }
+  .fares__long { display: none; }
+  .fares__short { display: inline; }
+  .fares__grp { font-size: 14px; line-height: 19px; }
+  .fares__where { min-height: 50px; }
+}
+
+/* ── the counter: the name and print; the slot at its foot ──────────────────────────────────────────────────── */
+.fares__name {
+  display: block; width: 100%; min-height: 48px; padding: var(--s2) 0; border: 0; border-bottom: 2px solid var(--fr-line);
+  border-radius: 0; background: transparent; color: var(--slip-ink); font: 400 var(--t-lede) / 1.3 var(--f-text);
+}
+.fares__name::placeholder { color: var(--muted); opacity: 1; }
+.fares__name:focus-visible { outline-offset: 4px; }
+.fares__note--name { margin-top: var(--s2); }
+.fares__print { justify-self: start; min-height: 48px; }
+.fares__print .fares__n { width: auto; height: auto; border: 0; font-size: 11px; margin-right: 2px; opacity: 0.7; translate: none; }
+/* the slot: a dark slit across the foot of the counter, with a lip of paper below it; the pass comes out of it */
+.fares .fares__counter { padding-bottom: var(--fr-lip); }
+.fares__slot { display: block; height: 6px; margin: var(--s6) calc(var(--s3) - var(--fr-inset)) 0; background: var(--fr-slot); }
+
+/* ── the tray and the boarding pass: cloud paper, indigo ink, a perforated stub ─────────────────────────────── */
+/* the tray starts at the slot's lower edge (over the lip), so the paper comes straight out of the slit */
+.fares__out { position: relative; margin-top: calc(-1 * (var(--fr-gap) + var(--fr-lip))); padding-inline: var(--s3); }
+/* live: its room is kept, invisible, until a pass is printed (the section's length never changes) */
+.js:not(.poster) .fares__out.is-empty { visibility: hidden; }
+.poster .fares__out.is-empty { display: none; }
+.fares__feed { overflow: hidden; padding: 0 2px; }
+.fares__pass {
+  --perf-y: radial-gradient(circle at 100% 50%, #0000 2px, #000 2.6px) 0 0 / 100% 10px repeat-y;
+  --perf-y-l: radial-gradient(circle at 0 50%, #0000 2px, #000 2.6px) 0 0 / 100% 10px repeat-y;
+  --tear: 0;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(112px, 30%, 160px);
+  color: var(--indigo); font-family: var(--f-mono);
+}
+.fares__main, .fares__stub { background: var(--cloud); padding: var(--s5) var(--s5) var(--s4); min-width: 0; }
+/* the perforation: half-holes on each side of the tear line, so together they are whole holes */
+.fares__main { -webkit-mask: var(--perf-y); mask: var(--perf-y); padding-right: calc(var(--s5) + 4px); }
+.fares__stub { -webkit-mask: var(--perf-y-l); mask: var(--perf-y-l); padding-inline: calc(var(--s4) + 4px) var(--s4); }
+.fares__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding-bottom: var(--s3); border-bottom: 2px solid var(--indigo); font: 600 12px / 16px var(--f-display); font-stretch: 78%; letter-spacing: 0.09em; text-transform: uppercase; }
+.fares__mark { display: inline-flex; align-items: center; gap: 2px; font: 800 16px / 1 var(--f-display); font-stretch: 125%; letter-spacing: 0.01em; }
+.fares__mark svg { width: 16px; height: 6px; fill: var(--signal); }
+.fares__head i { font: italic 400 16px / 16px var(--f-text); letter-spacing: 0; text-transform: none; }
+.fares__sep { color: #4F5D73; }
+/* the route takes a line of its own under the mark: the pass reads like the brass plate on a carriage door */
+.fares__route { flex-basis: 100%; margin-top: 4px; white-space: nowrap; font-size: 13px; letter-spacing: 0.12em; }
+.fares__fields { display: grid; grid-template-columns: repeat(3, max-content); justify-content: space-between; gap: var(--s3) var(--s4); margin: var(--s4) 0; }
+.fares__f { min-width: 0; }
+.fares__f dt, .fares__k, .fares__stub-head { font: 600 10px / 14px var(--f-display); font-stretch: 78%; letter-spacing: 0.09em; text-transform: uppercase; color: #4F5D73; }
+.fares__f dd { margin: 2px 0 0; font: 400 17px / 22px var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fares__f--time dd, .fares__f--berth dd { font-size: 26px; line-height: 30px; font-weight: 500; }
+.fares__f--name { grid-column: 1 / -1; }
+.fares__f--name dd { text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.fares__code { display: grid; grid-template-columns: max-content; row-gap: 4px; }
+.fares__bars { display: flex; gap: 3px; width: 132px; height: 30px; }
+.fares__bars > span { background: var(--indigo); }
+.fares__digits { font-size: 9px; line-height: 12px; letter-spacing: 0.04em; }
+.fares__stub { display: grid; align-content: start; row-gap: var(--s3); font-size: 12px; line-height: 17px; }
+.fares__stub-berth { display: grid; }
+.fares__stub-berth [data-f] { font: 500 26px / 30px var(--f-mono); }
+.fares__stub-line { overflow: hidden; text-overflow: ellipsis; }
+.fares__nb { white-space: nowrap; }
+.fares__stub-line[data-f="name"] { text-transform: uppercase; white-space: nowrap; }
+
+/* the stub: dragged, it starts to come away from the top of the perforation; torn, it turns 3° and drops 40 px */
+.fares__stub { transform-origin: 0 100%; rotate: calc(var(--tear) * 1.6deg); translate: 0 calc(var(--tear) * 6px); }
+.fares__pass.is-pulling .fares__stub { transition: none; }
+.fares__pass:not(.is-pulling) .fares__stub { transition: rotate 260ms var(--ease-buoy), translate 260ms var(--ease-buoy); }
+.fares__pass.is-torn .fares__stub {
+  transform-origin: 0 0; rotate: 3deg; translate: 0 40px; opacity: 0; visibility: hidden;
+  transition: rotate 600ms var(--ease-buoy), translate 600ms var(--ease-buoy), opacity 600ms var(--ease-buoy), visibility 0s 600ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fares__pass:not(.is-torn) .fares__stub { cursor: grab; touch-action: none; }
+  .fares__pass.is-pulling .fares__stub { cursor: grabbing; }
+}
+
+/* the actions come once the pass is out (js/fares-pass.js: after the feed; at once under calm) */
+.fares__then { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: var(--s3); margin-top: var(--s5); transition: opacity 260ms var(--ease-buoy); }
+.fares__then.is-waiting { opacity: 0; }
+.fares__then .btn { min-height: 44px; }
+.fares__tear { color: var(--cloud); }
+/* the honest answer, on a night slip of its own: invisible (live: its room kept) until the berth is held */
+.fares .fares__held { margin: var(--s5) calc(-1 * var(--s3)) 0; font: 400 var(--t-lede) / var(--lh-lede) var(--f-text); color: var(--cloud); text-wrap: pretty; }
+.fares__out:not(.is-held) .fares__held { visibility: hidden; }
+:is(.poster, .no-js) .fares__out:not(.is-held) .fares__held { display: none; }
+
+/* a narrow tray (phones, narrower desktops): a portrait pass, the stub its foot below a perforation across it */
+@container fares-sheet (max-width: 479px) {
+  .fares__pass {
+    --perf-x: radial-gradient(circle at 50% 100%, #0000 2px, #000 2.6px) 0 0 / 10px 100% repeat-x;
+    --perf-x-t: radial-gradient(circle at 50% 0, #0000 2px, #000 2.6px) 0 0 / 10px 100% repeat-x;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fares__main { -webkit-mask: var(--perf-x); mask: var(--perf-x); padding: var(--s4) var(--s4) calc(var(--s4) + 4px); }
+  .fares__stub {
+    -webkit-mask: var(--perf-x-t); mask: var(--perf-x-t); padding: calc(var(--s3) + 4px) var(--s4) var(--s4);
+    grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s5); row-gap: 2px; align-items: end;
+  }
+  .fares__stub-head { grid-column: 1 / -1; }
+  .fares__stub-berth { grid-row: 2 / span 2; }
+  .fares__stub-line { grid-column: 2; }
+  .fares__f dd { font-size: 15px; }
+  .fares__f--time dd, .fares__f--berth dd, .fares__stub-berth [data-f] { font-size: 22px; line-height: 26px; }
+  .fares__head { font-size: 11px; }
+  .fares__bars { width: 112px; height: 26px; }
+}
+
+/* ── phones ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 699px) {
+  .fares { --fr-inset: var(--s4); --fr-gap: var(--s6); }
+  .fares__aside { font-size: 18px; line-height: 26px; }
+  .fares__out { padding-inline: var(--s2); }
+}
+
+/* ── the poster book: his arm and the words, then the slips (calm books with no feed; no JS: one line) ──────── */
+:is(.poster, .no-js) .fares__hold {
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); align-items: end;
+  max-width: var(--maxw); margin: 0 auto var(--s8); padding-inline: var(--margin);
+}
+/* the still is the painting at its own resolution: the crop is at most 1.6 times it, so it stays sharp */
+:is(.poster, .no-js) .fares__poster { grid-column: 1 / span 12; margin: 0; padding: 0; max-width: none; aspect-ratio: 16 / 10; overflow: hidden; background: var(--umber); }
+:is(.poster, .no-js) .fares__poster img { width: 100%; height: 100%; object-fit: cover; object-position: 70% 78%; scale: 1.6; transform-origin: 70% 78%; }
+:is(.poster, .no-js) .fares__gag { grid-column: 13 / span 12; padding-bottom: var(--s2); }
+:is(.poster, .no-js) .fares .leg__name { margin: 0 0 var(--s5); padding: 0; font-size: clamp(48px, 7.6vw, 150px); font-weight: 885; }
+:is(.poster, .no-js) .fares__word { display: block; }
+:is(.poster, .no-js) .fares__aside { font-size: clamp(20px, 1.6vw, 26px); line-height: 1.35; }
+:is(.poster, .no-js) .fares__grid { align-items: start; }
+:is(.poster, .no-js) .fares__fares { grid-column: 1 / span 12; }
+:is(.poster, .no-js) .fares__office, :is(.poster, .no-js) .fares__counter, :is(.poster, .no-js) .fares__out { grid-column: 13 / span 12; }
+:is(.poster, .no-js) .fares__deck { grid-column: 1 / -1; }
+:is(.poster, .no-js) .fares__grid { padding-bottom: var(--s9); }
+@media (max-width: 1199px) {
+  :is(.poster, .no-js) .fares__poster { grid-column: 1 / span 6; }
+  :is(.poster, .no-js) .fares__gag { grid-column: 7 / span 6; }
+  :is(.poster, .no-js) :is(.fares__fares, .fares__office, .fares__counter, .fares__out) { grid-column: 2 / span 10; }
+}
+@media (max-width: 699px) {
+  :is(.poster, .no-js) .fares__poster { grid-column: 1 / -1; margin-bottom: var(--s6); }
+  :is(.poster, .no-js) .fares__gag { grid-column: 1 / -1; }
+  :is(.poster, .no-js) .fares .leg__name { font-size: clamp(48px, 15vw, 72px); }
+  :is(.poster, .no-js) :is(.fares__fares, .fares__office, .fares__counter, .fares__out) { grid-column: 1 / -1; }
+}
+
+/* on paper: the pass comes out whole and in its own colours; the empty tray and its buttons stay off the page */
+@media print {
+  .fares__pass { break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .fares__out.is-empty, .fares__then, .fares__slot { display: none; }
+}

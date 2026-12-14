@@ -1,1 +1,163 @@
-/* #stair — owned by its section. Scope everything under .stair (placeholder: empty). */
+/* #stair: the Stair, 18:20, blue hour. The copy sits straight on the painted ultramarine (cloud is 8.6:1 on it), in
+   the sky's open corner under the painted name, and never on the hill: the line, the visitors' book (one entry at a
+   time, cross-fading in place) and the numbers, which step up towards the arch like the stair does.
+   Live: js/stair.js measures where the painted name ends (--st-top, the copy's top edge in viewport px) and lays each
+   beat's copy down only inside its own window of p (.is-shown), so the groundrush and the circle to moor play with
+   nothing over the hill. The current entry of the book is root[data-entry]. */
+
+.stair { --st-step: var(--s5); --st-tread: color-mix(in srgb, var(--cloud) 26%, transparent); }
+
+/* ── the copy ────────────────────────────────────────────────────────────────────────────────────────────────── */
+.stair__copy { --c: 1; --span: 9; }
+.stair__copy--book { --span: 10; }
+.stair__copy--numbers { --span: 11; }
+@media (max-width: 1199px) {
+  .stair__copy { --span: 6; }
+  .stair__copy--book, .stair__copy--numbers { --span: 7; }
+}
+@media (max-width: 699px) {
+  .stair__copy, .stair__copy--book, .stair__copy--numbers { --span: 4; }
+}
+
+.stair .stair__eyebrow { margin-bottom: var(--s4); }
+.stair__line { max-width: 27em; }
+/* the rhyme, smaller, under a 2 px rule: Rome's arch had a city behind it */
+.stair__rhyme {
+  max-width: 34em; margin-top: var(--s5); padding-top: var(--s4); border-top: 2px solid var(--st-tread);
+  font: italic 400 var(--t-body) / var(--lh-body) var(--f-text);
+}
+
+/* the visitors' book: big italic voices, the hand that wrote each in mono */
+.stair__label { margin-bottom: var(--s4); color: var(--muted); }
+.stair__book { list-style: none; margin: 0; padding: 0; }
+.stair__quote { margin: 0; max-width: 17em; font-size: clamp(28px, 3vw, 48px); line-height: 1.2; text-wrap: pretty; }
+.stair__quote p { margin: 0; }
+.stair__who { margin-top: var(--s4); color: var(--muted); }
+
+/* the numbers: each figure stands on a tread (a 2 px rule), the second column a step higher than the first */
+.stair__figs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, max-content); column-gap: var(--s7); row-gap: var(--s4); align-items: start; }
+.stair__fig { display: flex; flex-direction: column; gap: var(--s2); padding-top: var(--s2); border-top: 2px solid var(--st-tread); }
+.stair__fig:nth-child(odd) { margin-top: var(--st-step); }
+.stair__fig .t-figure { color: var(--ink); white-space: nowrap; }
+.stair__fig .t-label { color: var(--muted); }
+.stair__aside { margin-top: 2px; font: italic 400 15px / 22px var(--f-text); color: var(--ink); max-width: 24em; }
+.stair__cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-top: var(--s6); }
+.stair__cta-text { font: italic 400 var(--t-lede) / var(--lh-lede) var(--f-text); }
+
+@media (max-width: 699px) {
+  .stair { --st-step: var(--s4); }
+  .stair__line { font-size: var(--t-body); line-height: var(--lh-body); }
+  .stair__rhyme { margin-top: var(--s3); padding-top: var(--s3); font-size: 16px; line-height: 24px; }
+  .stair__label { margin-bottom: var(--s3); }
+  .stair__who { margin-top: var(--s3); }
+  /* phones: one figure a row, its caption beside it */
+  .stair__figs { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .stair__fig { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 0 var(--s3); padding-top: 4px; }
+  .stair__fig:nth-child(odd) { margin-top: 0; }
+  .stair__fig .t-figure { grid-row: span 2; font-size: 26px; }
+  .stair__fig .stair__aside { grid-column: 2; }
+  .stair__aside { font-size: 14px; line-height: 19px; }
+  .stair__cta { margin-top: var(--s4); gap: var(--s2) var(--s4); }
+  .stair__cta-text { font-size: var(--t-body); line-height: var(--lh-body); }
+}
+
+/* ── live: each beat's copy holds in its sticky pane under the painted name, laid down and lifted by js/stair.js ─ */
+.js:not(.poster) .stair__grid { padding-top: max(var(--s5), calc(var(--st-top, 30vh) - var(--header))); }
+.js:not(.poster) .stair__copy { width: fit-content; opacity: 0; transition: opacity 240ms var(--ease-buoy); }
+.js:not(.poster) .stair__beat.is-shown .stair__copy {
+  opacity: 1; transition: opacity 700ms var(--ease-buoy);
+  animation: stair-lay 700ms var(--ease-buoy);
+}
+@keyframes stair-lay { from { translate: 0 14px; } }
+/* the keyboard can reach Hold a berth from anywhere: whatever p is, the copy holding focus is shown */
+.js:not(.poster) .stair__beat:focus-within .stair__copy { opacity: 1; animation: none; }
+/* the numbers fill the open corner, on the day grid (the figures at its columns 1 and 6); the fare stands apart,
+   under the painted name, nearer the arch. On 12 columns the figures take columns 1–6 and the fare 7–9, left of the
+   arch; in portrait (the Sky's port composition, the arch low on the right) the figures keep to columns 1–8 and the
+   fare takes its own row under them. */
+.js:not(.poster) .stair__copy--numbers { --span: 24; width: auto; display: grid; grid-template-columns: subgrid; align-items: start; }
+.js:not(.poster) .stair__copy--numbers .stair__figs { grid-column: 1 / span 11; grid-template-columns: subgrid; column-gap: normal; }
+.js:not(.poster) .stair__copy--numbers .stair__fig:nth-child(odd) { grid-column: 1 / span 5; }
+.js:not(.poster) .stair__copy--numbers .stair__fig:nth-child(even) { grid-column: 6 / span 6; }
+/* the widest figure (41,000-odd) stays inside its six columns, so the fare keeps its distance at any width */
+.js:not(.poster) .stair__copy--numbers .stair__fig .t-figure { font-size: min(var(--t-figure), 3.4vw, 58px); }
+.js:not(.poster) .stair__copy--numbers .stair__cta { grid-column: 13 / span 7; margin-top: 0; flex-direction: column; align-items: flex-start; }
+@media (max-width: 1199px) {
+  .js:not(.poster) .stair__copy--numbers { --span: 12; }
+  .js:not(.poster) .stair__copy--numbers .stair__figs { grid-column: 1 / span 6; }
+  .js:not(.poster) .stair__copy--numbers .stair__fig:nth-child(odd) { grid-column: 1 / span 3; }
+  .js:not(.poster) .stair__copy--numbers .stair__fig:nth-child(even) { grid-column: 4 / span 3; }
+  .js:not(.poster) .stair__copy--numbers .stair__figs { row-gap: var(--s3); }
+  .js:not(.poster) .stair__copy--numbers .stair__fig:nth-child(odd) { margin-top: 0; }
+  .js:not(.poster) .stair__copy--numbers .stair__fig .t-figure { font-size: min(var(--t-figure), 3.2vw); }
+  .js:not(.poster) .stair__copy--numbers .stair__cta { grid-column: 7 / span 3; }
+}
+@media (min-width: 700px) and (max-width: 1199px) and (max-aspect-ratio: 4/5) {
+  .js:not(.poster) .stair__copy--numbers .stair__figs { grid-column: 1 / span 8; row-gap: var(--s4); }
+  .js:not(.poster) .stair__copy--numbers .stair__fig:nth-child(odd) { grid-column: 1 / span 4; margin-top: var(--st-step); }
+  .js:not(.poster) .stair__copy--numbers .stair__fig:nth-child(even) { grid-column: 5 / span 4; }
+  .js:not(.poster) .stair__copy--numbers .stair__fig .t-figure { font-size: var(--t-figure); }
+  .js:not(.poster) .stair__copy--numbers .stair__cta { grid-column: 1 / span 8; margin-top: var(--s6); flex-direction: row; align-items: center; }
+}
+@media (max-width: 699px) {
+  .js:not(.poster) .stair__copy--numbers { --span: 4; display: block; }
+  .js:not(.poster) .stair__copy--numbers .stair__figs { grid-template-columns: minmax(0, 1fr); }
+  .js:not(.poster) .stair__copy--numbers .stair__fig:nth-child(n) { grid-column: auto; }
+  .js:not(.poster) .stair__copy--numbers .stair__fig .t-figure { font-size: 26px; }
+  .js:not(.poster) .stair__copy--numbers .stair__cta { margin-top: var(--s3); align-items: flex-start; }
+  /* phones: the copy keeps left of the cypress (its left edge is about 9% of the screen's height in from the right
+     at the port zoom), and the rhyme takes the line's place rather than following it */
+  .js:not(.poster) .stair__copy { max-width: calc(100% + 8px - 9svh); }
+  .js:not(.poster) .stair__copy--line { display: grid; }
+  .js:not(.poster) .stair__copy--line > :is(.stair__line, .stair__rhyme) { grid-area: 2 / 1; transition: opacity 500ms var(--ease-buoy); }
+  .js:not(.poster) .stair__rhyme { margin-top: 0; align-self: start; }
+  .js:not(.poster) .stair.is-rhyme .stair__line, .js:not(.poster) .stair:not(.is-rhyme) .stair__rhyme { opacity: 0; }
+}
+/* a phone on its side (700 px wide or more, under 500 px tall): the sky over the hill is a band, so the rhyme takes
+   the line's place as on phones, and the figures stand one a row with the caption beside */
+@media (min-width: 700px) and (max-height: 499px) {
+  .js:not(.poster) .stair__copy--line { display: grid; }
+  .js:not(.poster) .stair__copy--line > :is(.stair__line, .stair__rhyme) { grid-area: 2 / 1; transition: opacity 500ms var(--ease-buoy); }
+  .js:not(.poster) .stair__rhyme { margin-top: 0; align-self: start; }
+  .js:not(.poster) .stair.is-rhyme .stair__line, .js:not(.poster) .stair:not(.is-rhyme) .stair__rhyme { opacity: 0; }
+  .js:not(.poster) .stair__copy--numbers .stair__figs { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .js:not(.poster) .stair__copy--numbers .stair__fig:nth-child(n) {
+    grid-column: auto; margin-top: 0; padding-top: 4px;
+    display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 0 var(--s3);
+  }
+  .js:not(.poster) .stair__copy--numbers .stair__fig .t-figure { grid-row: span 2; font-size: 26px; }
+  .js:not(.poster) .stair__copy--numbers .stair__fig .stair__aside { grid-column: 2; font-size: 14px; line-height: 19px; }
+}
+/* the book: every entry in one cell (the tallest sets its height), the current one shown */
+.js:not(.poster) .stair__book { display: grid; }
+.js:not(.poster) .stair__entry { grid-area: 1 / 1; width: fit-content; opacity: 0; transition: opacity 360ms var(--ease-buoy); }
+.js:not(.poster) .stair[data-entry="1"] .stair__entry:nth-child(1),
+.js:not(.poster) .stair[data-entry="2"] .stair__entry:nth-child(2),
+.js:not(.poster) .stair[data-entry="3"] .stair__entry:nth-child(3),
+.js:not(.poster) .stair[data-entry="4"] .stair__entry:nth-child(4) { opacity: 1; transition: opacity 700ms var(--ease-buoy) 220ms; }
+
+/* ── the poster book (calm, and no JS): the still, the name, the line; the book in full; the numbers in a row ─── */
+:is(.poster, .no-js) .stair__copy { --span: 24; }
+:is(.poster, .no-js) .stair__copy--line > :not(.leg__name, .stair__eyebrow) { max-width: 43rem; }
+:is(.poster, .no-js) .stair .leg__name { margin-bottom: var(--s6); }
+:is(.poster, .no-js) .stair__book { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s7) var(--s8); }
+:is(.poster, .no-js) .stair__entry { padding-top: var(--s4); border-top: 2px solid var(--st-tread); }
+:is(.poster, .no-js) .stair__quote { max-width: 20em; }
+:is(.poster, .no-js) .stair__figs { grid-template-columns: repeat(4, minmax(0, max-content)); column-gap: var(--s8); }
+:is(.poster, .no-js) .stair__fig { margin-top: calc(var(--n) * var(--st-step)); }
+:is(.poster, .no-js) .stair__fig:nth-child(1) { --n: 3; }
+:is(.poster, .no-js) .stair__fig:nth-child(2) { --n: 2; }
+:is(.poster, .no-js) .stair__fig:nth-child(3) { --n: 1; }
+:is(.poster, .no-js) .stair__fig:nth-child(4) { --n: 0; }
+@media (max-width: 1199px) {
+  :is(.poster, .no-js) .stair__copy { --span: 12; }
+  :is(.poster, .no-js) .stair__figs { grid-template-columns: repeat(2, minmax(0, max-content)); }
+  :is(.poster, .no-js) .stair__fig:nth-child(odd) { --n: 1; }
+  :is(.poster, .no-js) .stair__fig:nth-child(even) { --n: 0; }
+}
+@media (max-width: 699px) {
+  :is(.poster, .no-js) .stair__copy { --span: 4; }
+  :is(.poster, .no-js) .stair__book { grid-template-columns: minmax(0, 1fr); row-gap: var(--s6); }
+  :is(.poster, .no-js) .stair__figs { grid-template-columns: minmax(0, 1fr); }
+  :is(.poster, .no-js) .stair__fig:nth-child(n) { --n: 0; }
+}

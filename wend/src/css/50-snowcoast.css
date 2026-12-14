@@ -1,1 +1,116 @@
-/* #snow-coast — owned by its section. Scope everything under .snowcoast (placeholder: empty). */
+/* #snow-coast: the Snow Coast, 15:05, printed in four blocks. Two snow slips laid over the print, set like the
+   paperwork of a good journey: the line, upper left, while the print is still (beat 0.18–0.45), then who's flying,
+   on the right, while the print travels behind it once Fuji has gone by (0.56–0.86). The slips never travel; the
+   world does.
+
+   Neither slip ever sits where the PA toast plays (the galley's line, p 0.26, under the header in columns 2–11 on
+   desktop and tablets, at the foot on phones): the line starts below the toast's band, or, where the screen is too
+   short for that, goes to the right of it; the crew is right of it, or below it on tablets. On phones, tablets and
+   short screens the crew slip shows one of the six at a time (js/snowcoast.js turns the page as the print goes by;
+   all six stay readable to a screen reader). */
+
+/* --sc-clear: the PA toast's band under the header (its offset, its height, a gap) */
+.snowcoast { --sc-pad: var(--s5); --sc-clear: 136px; }
+
+/* ── the slips ──────────────────────────────────────────────────────────────────────────────────────────────── */
+.snowcoast__slip { padding: calc(var(--sc-pad) + 6px) var(--sc-pad) var(--sc-pad); }
+.snowcoast__slip--line { --c: 2; --span: 10; }
+.snowcoast__crew { --c: 16; --span: 8; }
+@media (min-width: 1680px) { .snowcoast__slip--line { --span: 9; } }
+@media (max-width: 1199px) {
+  .snowcoast__slip--line { --c: 1; --span: 7; }
+  .snowcoast__crew { --c: 7; --span: 6; }
+}
+@media (max-width: 699px) {
+  .snowcoast { --sc-pad: var(--s4); }
+}
+/* a small phone: a little less paper round the line, so it stays clear of the name painted below it */
+@media (max-width: 379px) {
+  .snowcoast { --sc-pad: var(--s3); }
+}
+@media (max-width: 699px) {
+  .snowcoast__slip--line, .snowcoast__crew { --c: 1; --span: 4; }
+}
+
+/* the name comes first (it is the section's heading); the eyebrow is shown above it */
+.snowcoast__slip--line { display: flex; flex-direction: column; }
+.snowcoast .snowcoast__eyebrow { order: -1; margin-bottom: var(--s3); }
+.snowcoast__line { max-width: 31em; text-wrap: pretty; }
+
+/* who's flying: the role muted, the name in ink, the crew's own line in the voice face */
+.snowcoast__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding-bottom: var(--s3); border-bottom: 2px solid var(--slip-ink); }
+.snowcoast__count { display: none; color: var(--muted); }
+.snowcoast__who { padding-block: var(--s3); }
+.snowcoast__who + .snowcoast__who { border-top: 2px solid color-mix(in srgb, var(--slip-ink) 22%, transparent); }
+.snowcoast__who:last-child { padding-bottom: 0; }
+.snowcoast__role { color: var(--muted); margin-right: 0.35em; }
+.snowcoast__who dd { margin: var(--s1) 0 0; font: italic 400 var(--t-body) / var(--lh-body) var(--f-text); }
+
+@media (max-width: 699px) {
+  .snowcoast__line { font-size: var(--t-body); line-height: var(--lh-body); }
+}
+
+/* ── live: the beats' panes ─────────────────────────────────────────────────────────────────────────────────── */
+/* desktop: the line below the toast's band, the crew under the header right of it */
+.js:not(.poster) .snowcoast__grid { padding-top: var(--sc-clear); align-items: start; }
+.js:not(.poster) .snowcoast__grid--crew { padding-top: var(--s5); }
+/* a short desktop: the line goes right of the toast, under the header (clear of the type below) */
+@media (min-width: 1200px) and (max-height: 819px) {
+  .js:not(.poster) .snowcoast__grid--line { padding-top: var(--s3); }
+  .js:not(.poster) .snowcoast__slip--line { --c: 15; --span: 9; }
+}
+/* tablets: no room beside the toast, so both slips start below its band */
+@media (max-width: 1199px) {
+  .js:not(.poster) .snowcoast__grid--crew { padding-top: var(--sc-clear); }
+}
+/* each slip is laid down when its beat begins and lifted as the page carries it off (js/snowcoast.js), so the
+   skein and the coast play with no paper over them */
+.js:not(.poster) .snowcoast__slip { opacity: 0; transition: opacity 240ms var(--ease-buoy); }
+.js:not(.poster) .snowcoast__beat.is-shown .snowcoast__slip {
+  opacity: 1; transition: opacity 700ms var(--ease-buoy);
+  animation: snowcoast-lay 700ms var(--ease-buoy);
+}
+@keyframes snowcoast-lay { from { translate: 0 14px; } }
+
+/* phones and tall portrait screens: both slips full width at the head of the screen (the toast is at the foot on
+   phones; on a portrait tablet the slips start below its band) */
+@media (max-width: 1199px) and (max-aspect-ratio: 4/5), (max-width: 699px) {
+  .js:not(.poster) .snowcoast__slip--line, .js:not(.poster) .snowcoast__crew { --c: 1; --span: var(--cols); }
+}
+@media (max-width: 699px) {
+  .js:not(.poster) .snowcoast__grid, .js:not(.poster) .snowcoast__grid--crew { padding-top: var(--s3); }
+}
+/* the crew one at a time: phones, tablets, and screens too short for the whole list. Every entry stays in the
+   accessibility tree; the ones not on the page are only transparent */
+@media (max-width: 1199px), (max-height: 819px) {
+  .js:not(.poster) .snowcoast__count { display: inline; }
+  .js:not(.poster) .snowcoast__list { display: grid; }
+  .js:not(.poster) .snowcoast__who { grid-area: 1 / 1; padding-bottom: 0; border-top: 0; opacity: 0; translate: 0 6px; pointer-events: none; transition: opacity 260ms var(--ease-buoy), translate 260ms var(--ease-buoy); }
+  .js:not(.poster) .snowcoast__who.is-now { opacity: 1; translate: 0 0; pointer-events: auto; transition-delay: 60ms; }
+}
+
+/* ── the poster book (calm, and no JS): the print, its name, the line, and the crew as a printed list ────────── */
+:is(.poster, .no-js) .snowcoast__slip { padding: 0; }
+:is(.poster, .no-js) .snowcoast__alt { display: none; }
+:is(.poster, .no-js) .snowcoast__slip::before { display: none; }
+:is(.poster, .no-js) .snowcoast__slip--line { --c: 1; --span: 24; }
+:is(.poster, .no-js) .snowcoast__slip--line > .snowcoast__line { max-width: 40rem; }
+:is(.poster, .no-js) .snowcoast .leg__name { margin-bottom: var(--s5); }
+:is(.poster, .no-js) .snowcoast__crew { --c: 1; --span: 24; margin-top: var(--s8); }
+:is(.poster, .no-js) .snowcoast__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--gutter); }
+:is(.poster, .no-js) .snowcoast__who { padding: var(--s4) var(--s5) var(--s4) 0; }
+:is(.poster, .no-js) .snowcoast__who + .snowcoast__who { border-top: 0; }
+:is(.poster, .no-js) .snowcoast__who:nth-child(n + 4) { border-top: 2px solid color-mix(in srgb, var(--slip-ink) 22%, transparent); }
+:is(.poster, .no-js) .snowcoast__who dd { font-size: var(--t-body); line-height: var(--lh-body); }
+@media (max-width: 1199px) {
+  :is(.poster, .no-js) .snowcoast__slip--line, :is(.poster, .no-js) .snowcoast__crew { --span: 12; }
+  :is(.poster, .no-js) .snowcoast__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :is(.poster, .no-js) .snowcoast__who:nth-child(n + 3) { border-top: 2px solid color-mix(in srgb, var(--slip-ink) 22%, transparent); }
+}
+@media (max-width: 699px) {
+  :is(.poster, .no-js) .snowcoast__slip--line, :is(.poster, .no-js) .snowcoast__crew { --span: 4; }
+  :is(.poster, .no-js) .snowcoast__crew { margin-top: var(--s7); }
+  :is(.poster, .no-js) .snowcoast__list { grid-template-columns: minmax(0, 1fr); }
+  :is(.poster, .no-js) .snowcoast__who { padding-right: 0; }
+  :is(.poster, .no-js) .snowcoast__who + .snowcoast__who { border-top: 2px solid color-mix(in srgb, var(--slip-ink) 22%, transparent); }
+}
