@@ -18,6 +18,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **Meridian**, a footer recreated from three frames (a steam train crossing an engraved viaduct), drawn and set in motion in code, and grown into the landing page it belongs to; then made twice more, after an anti-UI-slop pass and after an Impeccable pass, with one page to view any of the three or slide between two | [`/meridian/versions/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian/versions/) (all three), [`/meridian/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian/), [`/meridian-refined/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-refined/), [`/meridian-impeccable/`](https://burgisimon.github.io/cant-beat-my-design-skills/meridian-impeccable/) |
 | **Fieldnote**, a print quarterly's site for its issue on weather, built round a live hero: [Lifelike Heroes](https://burgisimon.github.io/lifelike-heroes/)' Meadow, a steel word standing in a WebGL field of grass, is the issue's cover | [`/fieldnote/`](https://burgisimon.github.io/cant-beat-my-design-skills/fieldnote/) |
 | **Loggia**, an online gallery built from a folder of layered wallpapers: five paintings already cut into their planes, hung in depth in raw WebGL2, a room each | [`/loggia/`](https://burgisimon.github.io/cant-beat-my-design-skills/loggia/) |
+| **Shortwave**, an illustrated radio with five original scores performed in the browser | [`/shortwave/`](https://burgisimon.github.io/cant-beat-my-design-skills/shortwave/) |
 
 ## The picker
 
@@ -37,10 +38,12 @@ Vizen has no card: it is left out of the picker, and still published at [`/vizen
   sows grass that springs up in its wake and leans with the wind, a flower now and then, and thistledown blows off it;
   on Loggia, an enfilade of doorways in the shape of its arch's opening recedes at the pointer, five rooms deep, the
   far ones lagging behind a move as far planes do, and the lights are on in the last.
+  On Shortwave a pulse travels out from the pointer on every beat of the opening station.
 - **Choose one** and the card grows to fill the screen, its still giving way to the colour that site paints
   first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of UnoRouter,
   OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog, Meridian's white paper,
-  the dark field Fieldnote's cover is first typed on, the Klein blue of Loggia's threshold sky.
+  the dark field Fieldnote's cover is first typed on, the Klein blue of Loggia's threshold sky,
+  the orange of Shortwave's desert sunset.
   The site's own entrance then plays from there, so the move from picker to site has no seam.
 - While the cards fit the screen they stand in the middle. With more sites than fit, the line becomes
   endless: it drifts when left alone, and the wheel, a drag or the arrow keys move it.
@@ -271,6 +274,17 @@ picture pretends to be deep and lets you work that trick by hand:
 No build step to publish: plain HTML, CSS and ES modules, copied into `dist/loggia/` by `build.mjs`; its page is
 assembled from `loggia/src/` by `loggia/tools/assemble.mjs`. See [`loggia/README.md`](loggia/README.md).
 
+## Shortwave
+
+The thirteenth project, [Shortwave](shortwave/), is a radio that plays five landscapes. Turn the dial
+from a desert mast to a lighthouse, Tokyo Tower, a fire lookout and a dish under the stars. The new
+picture opens out from its beacon. Press Play and the beacon sends out a wave on every beat.
+
+Each station has its own arrangement in Web Audio. The dial fades the music into static between
+stations and catches the nearest one on release. The waveform beside the frequency comes from the
+audio output. The URL keeps the station, the clock keeps local time, and the heart saves a preset
+in the browser. See [the station guide and controls](shortwave/README.md).
+
 ## Develop
 
 Requires Node 20+. No dependencies to install.
@@ -315,6 +329,7 @@ meridian-refined/      Meridian after an anti-slop pass, published under /meridi
 meridian-impeccable/   Meridian after an Impeccable pass, published under /meridian-impeccable/ (README, PRODUCT, DESIGN, .impeccable/, src/, tools/ stay behind)
 fieldnote/             separate project, published under /fieldnote/ (its README, src/ and tools/ stay behind)
 loggia/                separate project, published under /loggia/ (its README, src/ and tools/ stay behind)
+shortwave/             separate project, published under /shortwave/ (its README and tools/ stay behind)
 ```
 
 ## Deploy
@@ -377,6 +392,9 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   [Instrument Sans](https://github.com/Instrument/instrument-sans) and [DM Mono](https://github.com/googlefonts/dm-mono)
   (SIL Open Font License, licences in `loggia/assets/fonts/`); GSAP with ScrollTrigger and SplitText, and Lenis (MIT),
   vendored; the planes are drawn by a small WebGL2 engine of its own.
+- Shortwave's five fictional stations play original scores synthesized in Web Audio. The illustrations were
+  generated for this site with OpenAI image generation. Inter Tight and DM Mono are under the SIL Open
+  Font License (licences in `shortwave/assets/fonts/`).
 - Mist, its customers, people, quotes and numbers are fictional, and its footer says so. The hero's backers are
   two of the other fictional sites here, UnoRouter and AsterPay, linked to theirs. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are

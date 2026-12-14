@@ -19,6 +19,7 @@
  * viaduct, train and steam as they rest, without the type, cut from wider renders round the engine (its one card
  * opens all three versions of the page); Fieldnote's is its cover's meadow without the steel word, the poster its
  * cover shows until the WebGL field is drawn; Loggia's is its first work, The Threshold, flattened from its planes.
+ * Shortwave’s is Desert Drift, the broadcast tower against the setting sun.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
 import { promises as fs } from "node:fs";
@@ -187,7 +188,14 @@ const loggia = async (page, viewport) => {
   await page.evaluate(() => new Promise((ok) => { const i = new Image(); i.onload = ok; i.src = getComputedStyle(document.body).backgroundImage.slice(5, -2); }));
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia })) {
+// Shortwave: centre the tall crop on Desert Drift’s broadcast tower, keeping the sun in the frame.
+const shortwave = async (page) => {
+  await page.setContent(`<body style="margin:0"><img src="${site}/shortwave/assets/desert.webp"
+    style="width:100vw;height:100vh;object-fit:cover;object-position:87% center"></body>`);
+  await page.locator("img").evaluate((image) => image.decode());
+};
+
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave })) {
   if (only.length && !only.includes(name)) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go);
   await shoot(TALL, `stills/${name}-tall.jpg`, go);

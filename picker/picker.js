@@ -754,6 +754,39 @@ TRACES.loggia = (() => {
   };
 })();
 
+// Shortwave: the tower sends a pulse out from wherever the pointer was on each beat.
+TRACES.shortwave = (() => {
+  const waves = [];
+  let beat = 0;
+  return {
+    reset() { waves.length = 0; beat = 0; },
+    draw(r, o, on, dt) {
+      if (o < 0.01) return false;
+      const p = on && inside(r, ptr) ? ptr : { x: r.left + r.width * 0.76, y: r.top + r.height * 0.19 };
+      beat -= dt;
+      if (beat <= 0) {
+        waves.push({ x: p.x - r.left, y: p.y - r.top, age: 0 });
+        beat = 60 / 78;
+      }
+      within(r);
+      for (const wave of waves) {
+        wave.age += dt;
+        const t = Math.min(1, wave.age / 2.4);
+        g.strokeStyle = `rgba(255,242,190,${o * (1 - t) ** 2})`;
+        g.lineWidth = 1.5 - t;
+        g.beginPath();
+        g.arc(r.left + wave.x, r.top + wave.y, 3 + t * r.width * 0.55, 0, Math.PI * 2);
+        g.stroke();
+      }
+      if (waves[0].age >= 2.4) waves.shift();
+      g.fillStyle = `rgba(255,248,216,${o})`;
+      g.beginPath(); g.arc(p.x, p.y, 2 + beat, 0, Math.PI * 2); g.fill();
+      g.restore();
+      return true;
+    },
+  };
+})();
+
 function within(r) { g.save(); g.beginPath(); g.roundRect(r.left, r.top, r.width, r.height, 14); g.clip(); }
 
 function draw(dt) {
