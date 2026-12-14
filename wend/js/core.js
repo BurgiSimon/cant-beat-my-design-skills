@@ -104,9 +104,10 @@ export function hash(n) {
 // ── formatting ───────────────────────────────────────────────────────────────────────────────────────────────────
 const nf = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
 export const fmt = {
-  // minutes since midnight (any number: wraps, floors) → "07:10"
+  // minutes since midnight (any number: wraps, floors) → "07:10". The floor forgives 6 s, so a keyframe reached by a
+  // scroll position a fraction of a pixel short still reads its own minute (06:15 at p 0.45, not 06:14).
   time(m) {
-    const t = ((Math.floor(m) % 1440) + 1440) % 1440;
+    const t = ((Math.floor(m + 0.1) % 1440) + 1440) % 1440;
     return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
   },
   alt: (m) => `${nf.format(Math.round(m))} m`,
