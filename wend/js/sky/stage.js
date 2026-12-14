@@ -185,10 +185,14 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
   // Render scale: phones draw at 0.8 (× 0.75 in a seam) while anything moves, and the one frame the canvas comes to
   // rest on at full scale (`sharp`), so painted type is crisp once it holds still (the DPR cap of 2 stays). Only the
   // main target and the canvas grow for it; the seam targets keep the moving size (a resting frame never seams).
+  // Lite draws at 0.75 instead (at DPR 1, on a phone too: 0.75 × 0.75 in a seam). Dynamic resolution (dyn) never
+  // takes the scale under 0.6, and never lifts one that is under it already.
+  const baseScale = () => (quality === "lite" ? 0.75 : ua.phone ? 0.8 : 1);
+  const dynMin = () => Math.min(1, 0.6 / baseScale());
   function applySize() {
-    const lite = quality === "lite" ? 0.75 : 1;
-    const moving = (ua.phone ? 0.8 : 1) * lite * dyn * seamScale;
-    scale = sharp ? lite : moving;
+    const nominal = baseScale() * seamScale;
+    const moving = Math.max(Math.min(nominal, 0.6), nominal * dyn);
+    scale = sharp ? (quality === "lite" ? 0.75 : 1) : moving;
     const pr = dpr * scale, mpr = dpr * moving;
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
@@ -217,6 +221,8 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
   let readyResolve;
   const ready = new Promise((r) => (readyResolve = r));
   let readyDone = false;
+  // fn once the main thread is quiet (Safari has no requestIdleCallback: a short timeout there)
+  const onIdle = (fn, timeout = 1500) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout }) : setTimeout(fn, 300));
   let owner = null;            // who is drawing (for shader errors)
 
   renderer.debug.onShaderError = (gl, program, vs, fs) => {
@@ -351,6 +357,7 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
     inst.readyR();
     dirty = true;
     frame.wake(100);
+    warm("leg", inst);
   }
 
   function showStill(inst, tex) {
@@ -415,11 +422,13 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
   }
 
   // ── ctx ──
-  const sys = { lite: () => quality === "lite", get aspect() { return 16 / 9; } };
+  // cheap(): phones, touch screens and lite draw a plane's focus blur in one tap (plane.js)
+  const isLite = () => quality === "lite", isCheap = () => quality === "lite" || ua.phone || !core.fine;
+  const sys = { lite: isLite, cheap: isCheap, get aspect() { return 16 / 9; } };
   function sysFor(leg) {
     const d = manifest[leg];
     const a = d ? d.frame.l[0] / d.frame.l[1] : 16 / 9;
-    return { lite: () => quality === "lite", aspect: a };
+    return { lite: isLite, cheap: isCheap, aspect: a };
   }
 
   function makeCtx(I) {
@@ -591,6 +600,7 @@ void main() { outColor = seam(vUv); }`;
         owner = null;
         while (S.I.pending.size) await Promise.all([...S.I.pending]);
         S.built = true;
+        warm("seam", S);
       } catch (e) { owner = null; failSeam(S, e); }
     }
     dirty = true;
@@ -633,6 +643,75 @@ uniform sampler2D tSrc;
 in vec2 vUv;
 out vec4 outColor;
 void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wend-copy");
+
+  // ── warming ahead ──
+  // A program's first use links it (three asks for its status then, which waits for the link), drivers finish
+  // compiling at its first draw, and a texture uploads at its first use: on a seam's first frame that was a stall at
+  // the moment the transition is meant to be watched. So a seam once built (at p > 0.4 of the leg before) and a leg
+  // once ready (and not on screen) are compiled ahead (compileAsync, off the main thread, where the browser has
+  // KHR_parallel_shader_compile; elsewhere the GPU process is given a moment to link before anything asks), then
+  // their textures are uploaded a few at a time and each scene is drawn once into a 1×1 target. One job at a time;
+  // the main thread spends a few ms on each step, the GPU's own work lands mid-leg instead of on the seam.
+  const warmRT = new THREE.WebGLRenderTarget(1, 1, rtOpts);
+  const parallel = !!renderer.getContext().getExtension("KHR_parallel_shader_compile");
+  const warmQ = [];
+  let warming = false;
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  const alive = (kind, it) => !lost && !stopped && (kind === "seam"
+    ? it.built && !it.failed && seams.get(it.id) === it
+    : it.state === "ready" && !it.failed && insts.get(it.leg) === it);
+  const onScreen = (kind, it) => {
+    const st = journey.state;
+    return kind === "seam" ? st.seam === it.id : st.seam ? st.from === it.leg || st.to === it.leg : st.leg === it.leg;
+  };
+  function warm(kind, it) {
+    // a seam first: it is the one about to be watched
+    if (kind === "seam") warmQ.unshift({ kind, it }); else warmQ.push({ kind, it });
+    if (!warming) warmNext();
+  }
+  async function warmNext() {
+    warming = true;
+    while (warmQ.length) {
+      const { kind, it } = warmQ.shift();
+      // a shader that fails is reported (and its leg or seam failed) through onShaderError, as at a real draw
+      try { await warmOne(kind, it); } catch (e) { owner = null; logOnce("warm" + (it.id || it.leg), "[wend] warming:", e); }
+    }
+    warming = false;
+  }
+  async function warmOne(kind, it) {
+    if (!alive(kind, it) || onScreen(kind, it)) return;
+    const scenes = kind === "seam" ? [it.fs.scene, it.overlay, copy.scene] : [it.scene];
+    // (compileAsync asks three for the extension, which warns where it is missing: compile() there)
+    if (parallel) await Promise.all(scenes.map((sc) => renderer.compileAsync(sc, camera)));
+    else { for (const sc of scenes) renderer.compile(sc, camera); await pause(200); }
+    // the textures, then one draw per distinct program (hidden objects too), a moment apart: a frame waits on at most
+    // one of them
+    const texs = new Set(), seen = new Set(), draws = [];
+    for (const sc of scenes) {
+      sc.traverse((o) => {
+        const m = o.material, u = m?.uniforms;
+        if (u) for (const k in u) { const v = u[k]?.value; if (v?.isTexture && v.image && !v.isRenderTargetTexture) texs.add(v); }
+        const key = o.isMesh && m && !Array.isArray(m) && m.vertexShader + "\u0000" + m.fragmentShader;
+        if (key && !seen.has(key)) { seen.add(key); draws.push(o); }
+      });
+    }
+    let n = 0;
+    for (const t of texs) {
+      if (!alive(kind, it)) return;
+      renderer.initTexture(t);
+      if (++n % 3 === 0) await pause(40);
+    }
+    for (const o of draws) {
+      if (!alive(kind, it) || onScreen(kind, it)) return;
+      syncObjects(kind === "seam" ? it.I : it);
+      const vis = o.visible, cull = o.frustumCulled;
+      o.visible = true; o.frustumCulled = false;
+      owner = { kind, inst: it };
+      try { renderer.setRenderTarget(warmRT); renderer.render(o, camera); }
+      finally { o.visible = vis; o.frustumCulled = cull; owner = null; renderer.setRenderTarget(null); }
+      await pause(60);
+    }
+  }
 
   // ── drawing ──
   function resetParams(I) {
@@ -798,6 +877,10 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
 
   // ── loading by journey order; at most three legs resident ──
   let idleFrames = 0, drawn = 0, loading = null;
+  // the first view is the current leg alone: the next one is fetched once the visitor has boarded and the page has
+  // gone quiet (or once they are a third of the way through this leg, whichever comes first)
+  let nextOK = document.documentElement.classList.contains("is-boarded");
+  if (!nextOK) { const off = core.on("boarded", () => { off(); onIdle(() => { nextOK = true; frame.wake(30); }); }); }
   const secLegs = () => journey.sections.map((s) => s.leg);
   function wanted(st) {
     const legs = secLegs();
@@ -811,7 +894,7 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
     const out = [...cur];
     if (next && (st.p > 0.4 || st.seam)) out.push(next);
     if (prev) out.push(prev);
-    if (next && !out.includes(next)) out.push(next);
+    if (next && !out.includes(next) && (nextOK || st.p > 0.3)) out.push(next);
     return [...new Set(out)].filter((l) => manifest[l]);
   }
   function manage(st) {
@@ -858,7 +941,7 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
     if (t - tm.winT >= 1000) {
       const mean = tm.win.reduce((a, b) => a + b, 0) / tm.win.length;
       tm.win.length = 0; tm.winT = t;
-      if (mean > 20 && dyn > 0.6 + 1e-6) { dyn = Math.max(0.6, dyn - 0.1); tm.good = 0; applySize(); }
+      if (mean > 20 && dyn > dynMin() + 1e-6) { dyn = Math.max(dynMin(), dyn - 0.1); tm.good = 0; applySize(); }
       else if (mean < 12) { if (++tm.good >= 3 && dyn < 1) { dyn = Math.min(1, dyn + 0.1); tm.good = 0; applySize(); } }
       else tm.good = 0;
     }

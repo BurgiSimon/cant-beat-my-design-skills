@@ -4,12 +4,17 @@
      p 0 → 0.45 is the blind (the seam "blind", js/seams/blind.js): down over the night, dawn through the weave while the
      clock races to six, then up on Meander. Its cord is the one control on the cloth (a button: drag it down or press
      it). If the Sky can't draw the cloth, a flat linen blind in the DOM does it (.arrival__blind).
-     p 0.42 → the end is the footer proper (.arrival__deck, placed by js/arrival.js; it rises once the hem has cleared).
-     p 0.72 → 1 is the turnaround (a fine pointer only): the clock runs on to 07:10, the light warms to the hero's
-     morning, the hero's own text comes back over it, and a push past the bottom goes round (js/loop.js). Everywhere
-     else "Go round again" does it, and in the poster book it is a plain link to the top. -->
+     p 0.45 → 0.5 is the picture alone: the blind is up and WEND has risen.
+     p 0.5 → the end is the footer proper (.arrival__deck, placed by js/arrival.js: from 1024 px a held pane clear of
+     the painted WEND, in two pages where the screen is short, else slips one under another); its pier, lost, turn
+     and clone states are measured there.
+     p 0.72 → 1 is the turnaround (a fine pointer only; later when the slips are long, so that their foot has been on
+     screen first): the clock runs on to 07:10, the light warms to the hero's morning, the hero's own text comes back
+     over it, and a push past the bottom goes round (js/loop.js). Everywhere else "Go round again" does it, and in the
+     poster book it is a plain link to the top. -->
 <footer class="leg arrival"
         id="arrival"
+        data-hdr-band
         data-module="arrival"
         data-leg="dawn"
         data-seam="blind"
@@ -21,30 +26,33 @@
         data-len-phone="250"
         data-len-short="250 0.72"
         data-clock-wide="0.11 0.315"
-        data-states="night 0, down 0.1125, dawn 0.225, six 0.315, raise 0.3375, risen 0.45, pier 0.55, turn 0.72, turnaround 0.8, clone 0.9, end 1"
+        data-states="night 0, down 0.1125, dawn 0.225, six 0.315, raise 0.3375, risen 0.45, pier 0.55, lost 0.66, turn 0.72, turnaround 0.8, clone 0.97, end 1"
         aria-labelledby="arrival-title">
   <picture class="leg__poster">
     <source media="(max-width: 699px)" srcset="assets/stills/dawn-port-s.webp 720w, assets/stills/dawn-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
     <img src="assets/stills/dawn-land-s.webp" srcset="assets/stills/dawn-land-s.webp 1280w, assets/stills/dawn-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="Meander in the morning: the sun just over the left-hand ridge, a tall cloud over the green valley, the river winding toward the far mountains, and WEND standing in the valley like a range of hills." loading="lazy" decoding="async" />
   </picture>
 
-  <!-- the blind: a flat linen one in the DOM when the Sky can't draw the woven one; and its cord, a button on the hem -->
+  <!-- the blind: a flat linen one in the DOM while the Sky can't draw the woven one; and its cord, a button hanging
+       from the hem: the string, the wooden toggle, and a paper tag tied under it -->
   <div class="arrival__blind" aria-hidden="true"><span class="arrival__hem"></span></div>
   <button class="arrival__cord" type="button" aria-label="Raise the blind">
-    <span class="arrival__tag t-label" aria-hidden="true">Raise the blind</span>
-    <span class="arrival__pull" aria-hidden="true"><span class="arrival__string"></span><span class="arrival__toggle"></span></span>
+    <span class="arrival__pull" aria-hidden="true"><span class="arrival__string"></span><span class="arrival__toggle"></span><span class="arrival__thread"></span><span class="arrival__tag t-label">Raise the blind</span></span>
   </button>
+
+  <p class="pa" data-pa="arrival" data-pa-at="0.314"><span class="pa__who">From the night porter:</span> good morning. It’s six. Tea.</p>
 
   <!-- the footer proper -->
   <div class="arrival__deck">
     <div class="arrival__pane wrap grid">
       <div class="arrival__head slip slip--cloud" data-up>
-        <p class="eyebrow t-label arrival__eyebrow"><span class="t-mono">06:15</span> · back at Meander · <span class="t-mono">186 m</span> · painted wet, in gouache</p>
+        <p class="eyebrow t-label arrival__eyebrow"><span class="t-mono">06:15</span> · back at Meander · <span class="t-mono">186 m</span> · <span class="arrival__nowrap">painted wet, in gouache</span></p>
         <h2 class="leg__name t-name arrival__name" id="arrival-title">Back at Pier 3</h2>
+        <p class="sr-only arrival__alt">The painting: Meander at dawn, seen as the blind goes up. The sun is just over the left-hand ridge in a rose and gold sky, tall clouds are lit from below, the river winds through the green valley toward the far mountains, and WEND stands in the valley like a range of hills, risen with the sun.</p>
         <p class="t-lede arrival__lede">We land where we left. The ship turns round in <span class="arrival__nowrap">fifty-five minutes.</span></p>
       </div>
 
-      <section class="arrival__lost slip slip--cloud" aria-labelledby="arrival-lost-title" data-up>
+      <div class="arrival__lost slip slip--cloud" data-up>
         <h3 class="t-label arrival__h3" id="arrival-lost-title">Lost property <span class="arrival__h3note">found on this loop</span></h3>
         <ul class="arrival__items">
           <li><a class="arrival__item" href="#clearline" data-jump="clearline:stop"><span class="arrival__what">an orange helmet (not ours)</span><span class="arrival__where t-label">Clearline<svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></span></a></li>
@@ -54,21 +62,21 @@
           <li><a class="arrival__item" href="#stair" data-jump="stair:moored"><span class="arrival__what">reading glasses, found on step 211</span><span class="arrival__where t-label">The Stair<svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></span></a></li>
           <li><a class="arrival__item" href="#umber" data-jump="umber:lamp"><span class="arrival__what">a paperback with the last page torn out</span><span class="arrival__where t-label">The Umber<svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></span></a></li>
         </ul>
-      </section>
+      </div>
 
       <div class="arrival__stub slip slip--cloud" data-up>
-        <section class="arrival__office" aria-labelledby="arrival-office-title">
+        <div class="arrival__office">
           <p class="arrival__lockup"><span class="sr-only">Wend, </span><span class="arrival__mark" aria-hidden="true"><span class="arrival__word">WEND</span><svg class="arrival__ship" viewBox="0 0 26 10"><ellipse cx="13" cy="5" rx="12.5" ry="4.5" /></svg></span><span class="arrival__the t-voice">the <em>Unhurried</em></span></p>
           <h3 class="t-label arrival__h3" id="arrival-office-title">Ticket office</h3>
           <p class="arrival__hours">Pier 3, Meander. Open <span class="t-mono">05:30–21:00</span>. Ask for Ines.</p>
-        </section>
+        </div>
 
-        <section class="arrival__print" aria-labelledby="arrival-print-title">
+        <div class="arrival__print">
           <h3 class="t-label arrival__h3" id="arrival-print-title">Small print</h3>
           <p>Wend is a design study. No ship leaves and no fare is taken. The seven paintings arrived as layered files: five in a folder called layered-wallpapers, two later. Their painters are unknown.</p>
           <p>Type: Archivo, Brygada 1918, Martian Mono (SIL Open Font License). Motion: GSAP, Lenis. Drawn with three.js.</p>
           <p class="arrival__copy">© {{YEAR}} Wend, a fiction</p>
-        </section>
+        </div>
 
         <div class="arrival__ctl">
           <h3 class="sr-only">Going on</h3>
@@ -95,6 +103,5 @@
     </div>
   </div></div>
 
-  <p class="pa" data-pa="arrival" data-pa-at="0.3"><span class="pa__who">From the night porter:</span> good morning. It's six. Tea.</p>
   <p class="pa" data-pa="loop"><span class="pa__who">From the flight deck:</span> welcome aboard. Again.</p>
 </footer>

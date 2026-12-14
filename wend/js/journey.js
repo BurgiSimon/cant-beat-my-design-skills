@@ -276,6 +276,9 @@ function measure() {
   const last = secs[secs.length - 1];
   if (last && !last.auto) last.len = Math.max(1, maxY - last.top);
   Jend = last ? last.index + last.P : 1;
+  // each beat's page y where its pane arrives (y0) and where it lets go of the header (y1), for syncBeats
+  for (const s of secs) for (const b of s.beats) { b.y0 = s.top + beatY(s, b.at); b.y1 = s.top + beatY(s, b.to); }
+  beatsAt = NaN;
   core.lenis?.resize();
 }
 
@@ -337,15 +340,23 @@ function compute(yy) {
 }
 
 // beats: .is-on while the pane is on screen, with hysteresis (from the real scroll: the DOM moves with it)
+// (per frame: only when the scroll or the viewport moved since the last call; plain numbers, nothing made)
+let beatsAt = NaN, beatsH = 0;
 function syncBeats(yy) {
-  const hdr = phone ? 56 : 64, H = innerHeight, inner = unit - hdr;
-  for (const s of secs) {
+  const H = innerHeight;
+  if (yy === beatsAt && H === beatsH) return;
+  beatsAt = yy; beatsH = H;
+  const hdr = phone ? 56 : 64, inner = unit - hdr;
+  const inLo = 0.32 * H, inHi = 0.68 * H, outLo = 0.22 * H, outHi = 0.78 * H;
+  for (let i = 0; i < secs.length; i++) {
+    const s = secs[i];
     if (s.auto) continue;
-    for (const b of s.beats) {
-      const bt = s.top + beatY(s, b.at), sticky = s.top + beatY(s, b.to);
-      const top = yy < bt - hdr ? bt - yy : yy <= sticky ? hdr : sticky + hdr - yy;
+    const bs = s.beats;
+    for (let j = 0; j < bs.length; j++) {
+      const b = bs[j];
+      const top = yy < b.y0 - hdr ? b.y0 - yy : yy <= b.y1 ? hdr : b.y1 + hdr - yy;
       const bottom = top + inner;
-      const on = b.on ? top < 0.78 * H && bottom > 0.22 * H : top < 0.68 * H && bottom > 0.32 * H;
+      const on = b.on ? top < outHi && bottom > outLo : top < inHi && bottom > inLo;
       if (on !== b.on) { b.on = on; b.el.classList.toggle("is-on", on); }
     }
   }

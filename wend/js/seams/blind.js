@@ -5,7 +5,7 @@
 //                 as soft shapes. Under the hem the night goes out, and the morning comes up through the dark
 //   s 0.70 → 1    the blind goes up (its cord: js/arrival.js), the hem sweeping and swaying, damped
 // Everything is a function of s (js/arrival-blind.js reckons the hem for this and for the DOM's cord). If this seam
-// can't draw, the stage cross-fades and js/arrival.js puts up a flat linen blind in its place.
+// isn't built yet (or never draws), js/arrival.js puts up a flat linen blind of the same average colour.
 import { hem, dawnOf, shared } from "../arrival-blind.js";
 import { clamp, lerp } from "../core.js";
 
@@ -21,7 +21,7 @@ float vn(vec2 p) {
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 // the dawn behind the cloth, soft: nine taps on the half-size copy, wide
 vec3 behind(vec2 uv) {
-  vec2 r = 14.0 / uRes;
+  vec2 r = 9.0 / uRes;
   vec3 c = texture(tHalf, uv).rgb * 0.2;
   c += (texture(tHalf, uv + vec2(r.x, 0.0)).rgb + texture(tHalf, uv - vec2(r.x, 0.0)).rgb
       + texture(tHalf, uv + vec2(0.0, r.y)).rgb + texture(tHalf, uv - vec2(0.0, r.y)).rgb) * 0.12;
@@ -51,22 +51,26 @@ vec4 seam(vec2 uv) {
   wood *= mix(1.0, 0.7, smoothstep(0.6, 1.0, t));
   wood = wood * uFront * 1.12 + uGlowC * 0.05 * uDawn;
 
-  // the cloth: a plain linen weave, its threads wandering and uneven; the weave itself is fine (it fades to its
-  // average where a thread gets near a device pixel), the slubs (thick, short runs in the weft) carry the texture
-  vec2 q = px / 3.0;
-  q.x += 0.45 * (vn(vec2(px.y * 0.021, 3.1)) - 0.5);
-  q.y += 0.45 * (vn(vec2(px.x * 0.017, 7.7)) - 0.5);
+  // the cloth: a plain linen weave measured in CSS px (4 px a thread where a CSS px is about one device pixel, 3 px
+  // on a denser screen), the threads wandering and uneven. Each cell shows the thread on top, round and lit along its
+  // crown, about 7% between crown and edge; the pores (where both threads thin, at the cells' corners) are darker
+  // from the front and let the morning through. Too fine for the raster, it turns to its average
+  float period = uPr >= 1.5 ? 3.0 : 4.0;
+  vec2 q = px / period;
+  q.x += 0.35 * (vn(vec2(px.y * 0.021, 3.1)) - 0.5);
+  q.y += 0.35 * (vn(vec2(px.x * 0.017, 7.7)) - 0.5);
   vec2 cell = floor(q), fq = fract(q);
-  float fade = smoothstep(0.25, 0.6, fwidth(q.x));                // 1: too fine to draw
-  float wx = mix(sin(fq.x * 3.14159), 0.637, fade), wy = mix(sin(fq.y * 3.14159), 0.637, fade);
+  float fade = smoothstep(0.32, 0.5, fwidth(q.x));
+  float wx = sin(fq.x * 3.14159), wy = sin(fq.y * 3.14159);
   float over = mod(cell.x + cell.y, 2.0);                         // plain weave: warp over, then weft over
-  float tw = 0.8 + 0.4 * bh(vec2(cell.x, 1.3)), tf = 0.8 + 0.4 * bh(vec2(2.7, cell.y));
-  float weave = mix(wy * tf, wx * tw, over);                      // the thread on top, its own weight
+  float tw = 0.85 + 0.3 * bh(vec2(cell.x, 1.3)), tf = 0.85 + 0.3 * bh(vec2(2.7, cell.y));
+  float thread = mix(mix(wy * tf, wx * tw, over), 0.64, fade);   // the thread on top, its own weight
+  float pore = mix((1.0 - wx) * (1.0 - wy), 0.13, fade);         // 0.13: its average over a cell
   float speck = bh(cell) - 0.5;                                   // fibre: each crossing a little different
-  float slub = smoothstep(0.66, 0.94, vn(vec2(px.x * 0.009 + cell.y * 3.7, cell.y * 0.73)));
+  float slub = smoothstep(0.72, 0.95, vn(vec2(px.x * 0.009 + cell.y * 3.7, cell.y * 0.73)));
   float cloud = vn(px * vec2(0.004, 0.012)) * 0.6 + vn(px * vec2(0.013, 0.05)) * 0.4;
   vec3 linen = mix(vec3(0.914, 0.863, 0.761), vec3(0.965, 0.918, 0.827), cloud);
-  float lit = 0.93 + 0.07 * mix(weave, 0.637, 0.4) + 0.03 * speck * (1.0 - fade) + 0.035 * slub;
+  float lit = 0.95 + 0.12 * (thread - 0.64) - 0.1 * (pore - 0.13) + 0.025 * speck * (1.0 - fade) + 0.04 * slub;
   // the cloth hangs in long, shallow folds
   lit *= 1.0 + 0.025 * sin(px.x * 0.0075 + 2.0 * vn(vec2(px.x * 0.002, 0.5)));
   vec3 front = linen * lit * uFront;
@@ -76,13 +80,15 @@ vec4 seam(vec2 uv) {
   front *= 1.0 - 0.1 * inPocket;
   float stitch = (1.0 - smoothstep(0.35, 0.35 + aa, abs(pocket - 5.0))) * smoothstep(0.42, 0.5, fract(px.x / 7.0)) * (1.0 - smoothstep(0.92, 1.0, fract(px.x / 7.0)));
   front *= 1.0 - 0.16 * stitch;
-  // what comes through: the glow's colour, brighter where the scene behind is bright (the night barely shows); the
-  // cloth lets 8% through at night and 33% at six, a little more between the threads, less through a slub
-  vec3 b = behind(uv);
+  // what comes through: 8% at night and 33% at six on average, most of it through the pores, less through a slub.
+  // The glow takes its strength from the scene behind (the sky bright, the mountains and the rising letters dark,
+  // so their shapes show in the cloth), and through the pores the morning itself shows, less blurred
+  vec3 b = behind(uv), sharp = texture(tTo, uv).rgb;
   float bright = mix(0.1, luma(b), uDawn);
-  vec3 through = uGlowC * (0.35 + 1.6 * pow(bright, 1.6));
-  through = mix(through, b * (0.5 + 1.2 * bright), 0.35 * uDawn);
-  float T = uT * (0.9 + 0.1 * (1.0 - mix(weave, 0.637, 0.5))) * (1.0 - 0.3 * slub);
+  vec3 glow = uGlowC * (0.3 + 1.9 * pow(bright, 1.8));
+  vec3 seen = mix(b, sharp, smoothstep(0.15, 0.6, pore)) * (0.45 + 1.3 * bright);
+  vec3 through = mix(glow, seen, 0.5 * uDawn);
+  float T = clamp(uT * (0.55 + 3.4 * pore) * (1.0 - 0.45 * slub), 0.0, 0.85);
   vec3 cloth = front * (1.0 - T) + through * T;
 
   // put together, edges antialiased: cloth, then the bar over it, then the scene under the hem
@@ -104,6 +110,7 @@ export default {
   build(ctx) {
     void ctx.rt.half;   // the half-size copy of the dawn, for the soft view through the cloth
     shared.built = true;
+    shared.n = 0;
   },
 
   update(ctx, s, info) {
@@ -120,5 +127,7 @@ export default {
     const k = clamp(d * 2), g = d < 0.5 ? SLATE.map((v, i) => lerp(v, ROSE[i], k)) : ROSE.map((v, i) => lerp(v, GOLD[i], clamp(d * 2 - 1)));
     for (let i = 0; i < 3; i++) u.uGlowC.value[i] = g[i];
     shared.gl = performance.now();
+    shared.n++;
+    shared.onDraw?.();   // (js/arrival.js: the flat stand-in may go)
   },
 };

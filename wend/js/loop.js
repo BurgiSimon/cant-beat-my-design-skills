@@ -1,14 +1,13 @@
 // Wend — the turnaround and the loop.
-// From p 0.72 (a fine pointer, wide enough: elsewhere the footer ends at 0.72) the clock runs on to 07:10, the light
-// warms to the hero's morning (js/legs/dawn.js), and from 0.85 the hero's own text comes back over it: an inert copy
-// at the hero's exact place. At the very bottom a deliberate push down (240 px of wheel within 1.2 s, after a pause)
-// goes round: a snap to #departure p 0, which is the same picture, then "loop". "Go round again" runs the turnaround
-// as a 2.4 s time-lapse from anywhere, on every device, then does the same. No history entries.
+// From p 0.72 (a fine pointer only; later where the footer's slips are long, so that their foot has been on screen
+// first: shared.turn, js/arrival.js) the clock runs on to 07:10, the light warms to the hero's morning
+// (js/legs/dawn.js), and from q 0.85 of the turnaround the hero's own text comes back over it: an inert copy at the
+// hero's exact place. At the very bottom a deliberate push down (240 px of wheel within 1.2 s, after a pause) goes
+// round: a snap to #departure p 0, which is the same picture, then "loop". "Go round again" runs the turnaround as a
+// 2.4 s time-lapse from anywhere, on every device, then does the same. No history entries.
 //
-// The jump is invisible because both ends draw the same frame. But the valley leg is not resident at the footer (the
-// stage loads legs in journey order, and the valley comes first, not next), so for the moments it takes to come back
-// the Sky would show its clear colour. The last dawn frame is held over the canvas until the valley has drawn: a
-// bitmap of the canvas (no second context), dropped as soon as the stage has drawn the valley twice.
+// The jump is invisible because both ends draw the same frame. The valley leg is kept resident at the footer (the
+// stage's next leg wraps round to it); if it is ever not ready, the jump waits for it (the dawn holds meanwhile).
 import { journey } from "./journey.js";
 import { shell } from "./shell.js";
 import { frame } from "./frame.js";
@@ -20,39 +19,6 @@ export const TURN = 0.72;
 const PUSH = 240, PUSH_MS = 1200, PAUSE = 450, DWELL = 700, HOLD_MAX = 2500;
 const SIX15 = 6 * 60 + 15;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// The Sky's current frame, as a bitmap laid over the canvas (under everything else). Taken in the frame the stage
-// draws (order 15: after its draw, before the browser shows it), when the drawing buffer still holds the picture.
-function freezeSky(sky) {
-  const host = document.getElementById("sky"), cv = host?.querySelector(".sky__canvas");
-  if (!sky || !cv || typeof createImageBitmap !== "function") return Promise.resolve(null);
-  return new Promise((done) => {
-    const d0 = sky.state.drawn;
-    let taken = false;
-    const off = frame.add(() => {
-      if (taken) return false;
-      if (sky.state.drawn === d0) return true;
-      taken = true;
-      queueMicrotask(off);       // not mid-iteration: the subscribers after this one still run this frame
-      createImageBitmap(cv).then((bmp) => {
-        const el = document.createElement("canvas");
-        el.className = "arrival__freeze";
-        el.setAttribute("aria-hidden", "true");
-        el.width = bmp.width; el.height = bmp.height;
-        const g = el.getContext("bitmaprenderer");
-        if (!g) { bmp.close?.(); done(null); return; }
-        g.transferFromImageBitmap(bmp);
-        el.style.width = `${host.clientWidth}px`;
-        el.style.height = `${host.clientHeight}px`;
-        host.after(el);
-        done(el);
-      }, () => done(null));
-      return false;
-    }, 15);
-    sky.wake(200);
-    setTimeout(() => { if (!taken) { taken = true; off(); done(null); } }, 1200);
-  });
-}
 
 // resolves once the stage has drawn `n` frames from now (or after `ms`)
 function drawn(sky, n, ms) {
@@ -76,7 +42,8 @@ export function startLoop(root, env) {
   const again = root.querySelector(".arrival__again");
   const clock = document.getElementById("hdr-clock");
   const sky = env.sky;
-  const long = () => sec.P === 1;     // the turnaround zone exists (journey: a fine pointer, not a phone)
+  const long = () => sec.P === 1 && shared.zone;   // the turnaround zone exists (a fine pointer, and room for it)
+  const start = () => (long() ? shared.turn : sec.P);   // where the turnaround (or the time-lapse) begins
   const last = { a: -1, h: -1, slip: -1, left: -1, clone: -1, gone: false, minute: -1 };
   let clone = null, going = false, lapse = null, bottomSince = 0;
 
@@ -104,15 +71,21 @@ export function startLoop(root, env) {
   }
   function dropClone() { clone?.remove(); clone = null; last.clone = -1; }
 
-  // ── the turnaround's picture for k (0 at p 0.72 … 1 at the end) ──
+  // ── the turnaround's picture for k (0 at its start … 1 at the end) ──
   // The lost property and the stub make way first; the head (and its "fifty-five minutes") holds until the hero's
   // text is about to come back over it. The slip with the count comes in where the stub was.
   function show(k) {
     const a = Math.round(1000 * (1 - smoothstep(0, 0.25, k))) / 1000;
     if (a !== last.a) { last.a = a; root.style.setProperty("--turn-a", a); }
     const h = Math.round(1000 * (1 - smoothstep(0.3, 0.45, k))) / 1000;
-    if (h !== last.h) { last.h = h; root.style.setProperty("--turn-h", h); }
-    const gone = k > 0.2;
+    if (h !== last.h) {
+      last.h = h;
+      root.style.setProperty("--turn-h", h);
+      // once nothing of the footer is left under the header, the header drops its backing band, as at the hero
+      // (js/shell.js reads data-hdr-band)
+      root.toggleAttribute("data-hdr-band", h > 0);
+    }
+    const gone = k > 0.12;     // the slips stop taking clicks while they are still half there
     if (gone !== last.gone) { last.gone = gone; root.classList.toggle("is-gone", gone); }
     const sk = Math.round(1000 * smoothstep(0.06, 0.22, k) * (1 - smoothstep(0.42, 0.58, k))) / 1000;
     if (sk !== last.slip) {
@@ -123,8 +96,8 @@ export function startLoop(root, env) {
     }
     const left = Math.max(0, Math.ceil(55 * (1 - k) - 0.001));
     if (left !== last.left) { last.left = left; countv.textContent = left > 0 ? `in ${left} min` : "now"; }
-    // the hero's text, from q 0.85 (k 0.464) to whole by q 0.97 (k 0.893)
-    const ck = smoothstep(0.464, 0.893, k);
+    // the hero's text, from q 0.85 (k 0.464) to whole by q 0.92 (k 0.714): never half there for long
+    const ck = smoothstep(0.464, 0.714, k);
     if (ck > 0) makeClone();
     else if (clone && !going) dropClone();
     if (clone) {
@@ -134,7 +107,7 @@ export function startLoop(root, env) {
   }
   function reset() {
     if (last.a !== 1) { last.a = 1; root.style.removeProperty("--turn-a"); }
-    if (last.h !== 1) { last.h = 1; root.style.removeProperty("--turn-h"); }
+    if (last.h !== 1) { last.h = 1; root.style.removeProperty("--turn-h"); root.setAttribute("data-hdr-band", ""); }
     if (last.gone) { last.gone = false; root.classList.remove("is-gone"); }
     if (last.slip !== 0) { last.slip = 0; slip.style.opacity = "0"; slip.style.visibility = "hidden"; }
     if (!going) dropClone();
@@ -143,7 +116,7 @@ export function startLoop(root, env) {
   function sync(st) {
     if (going) return;
     if (st.id !== "arrival") { reset(); return; }
-    const zone = long() ? clamp((st.p - TURN) / (1 - TURN)) : 0;
+    const t0 = shared.turn, zone = long() ? clamp((st.p - t0) / (1 - t0)) : 0;
     if (st.p < 0.998) bottomSince = 0;
     else if (!bottomSince) bottomSince = performance.now();
     const k = Math.max(zone, lapse ? shared.lapse : 0);
@@ -154,7 +127,7 @@ export function startLoop(root, env) {
       if (m !== last.minute) { last.minute = m; clock.textContent = fmt.time(m); }
     }
     // a scroll away during the time-lapse stops it
-    if (lapse?.running && st.p < Math.min(TURN, sec.P) - 0.03) stopLapse(true);
+    if (lapse?.running && st.p < start() - 0.03) stopLapse(true);
   }
   journey.onFrame(sync);
   sync(journey.state);
@@ -182,35 +155,28 @@ export function startLoop(root, env) {
     if (lapse) { lapse.tween.kill(); lapse = null; }
     // the push's own wheel events go nowhere from here (they come faster than the frame below is held)
     if (byWheel) addEventListener("wheel", swallow, { capture: true, passive: false });
-    // hold the last dawn frame over the canvas, then jump to the same picture at the top
-    const freeze = await freezeSky(sky);
+    // the valley must be there to draw the same picture at the top (it is, at the footer; if not, wait for it)
+    if (sky) await Promise.race([sky.legReady("valley"), wait(HOLD_MAX)]);
     shared.lapse = 0;
     journey.go("departure", 0, { snap: true });
     emit("loop");
     shell.say("loop");
     shared.loopAt = performance.now();
     last.minute = -1;
-    // the reader goes on from the top: focus where the shell's cut puts it
+    // the copy stays until the valley has drawn there (the hero's own text is under it, in the same place)
+    if (sky) await drawn(sky, 2, 600);
+    else await wait(300);
+    // the reader goes on from the top: focus where the shell's cut puts it. Only now, once the hero has had a frame
+    // at p 0: its parts are whole there, so the focus is no cue for its keyboard glide (which reads them per frame)
     const title = document.getElementById("departure-title");
-    if (title) {
+    if (title && journey.state.id === "departure") {
       if (!title.hasAttribute("tabindex")) title.setAttribute("tabindex", "-1");
       title.focus({ preventScroll: true });
     }
-    // the copy and the held frame stay until the valley has drawn (the hero's own text is there under the copy)
-    if (sky) {
-      await Promise.race([sky.legReady("valley"), wait(HOLD_MAX)]);
-      await drawn(sky, 2, 600);
-    } else await wait(300);
     going = false;
     if (byWheel) landed = lastSwallow = performance.now();
     dropClone();
     reset();
-    if (freeze) {
-      // let it go a frame after the copy (a layer leaving and another uncovered in one frame can flash)
-      freeze.style.opacity = "0";
-      await drawn(sky, 1, 200);
-      freeze.remove();
-    }
   }
 
   // ── the push at the bottom (the turnaround zone only) ──
@@ -245,24 +211,24 @@ export function startLoop(root, env) {
   }
   async function runLapse() {
     if (lapse || going) return;
-    const start = Math.min(TURN, sec.P);
+    const to = start();
     const here = () => (journey.state.id === "arrival" ? journey.state.p : -1);
     lapse = { tween: { kill() {} } };
     shared.lapse = 0;
-    if (here() < start - 0.003) {
+    if (here() < to - 0.003) {
       const from = here();
-      const dist = from < 0 ? 1 : clamp((start - from) / start);
-      journey.go("arrival", start, { smooth: true, duration: 0.9 + 0.9 * dist });
+      const dist = from < 0 ? 1 : clamp((to - from) / to);
+      journey.go("arrival", to, { smooth: true, duration: 0.9 + 0.9 * dist });
       // wait for the ship to get there (or for 3 s)
       const t0 = performance.now();
       await new Promise((res) => {
         const off = journey.onFrame(() => {
-          if (!lapse || Math.abs(here() - start) < 0.004 || performance.now() - t0 > 3000) { off(); res(); }
+          if (!lapse || Math.abs(here() - to) < 0.004 || performance.now() - t0 > 3000) { off(); res(); }
         });
       });
       if (!lapse) return;
     }
-    const k0 = long() ? clamp((here() - TURN) / (1 - TURN)) : 0;
+    const k0 = long() ? clamp((here() - shared.turn) / (1 - shared.turn)) : 0;
     const o = { k: k0 };
     lapse.running = true;
     lapse.tween = gsap.to(o, {

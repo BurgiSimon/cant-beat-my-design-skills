@@ -25,8 +25,15 @@ export const header = (w) => (w < 700 ? 56 : 64);
 export const portrait = (w, h) => w / h < 0.8;
 // the caption's size (--t-rome: clamp(56px, 8vw, 160px))
 const capSize = (w) => Math.min(160, Math.max(56, 0.08 * w));
-// the slab's margin of bare stone round the picture
-const margin = (pw) => Math.round(Math.min(16, Math.max(6, 0.014 * pw)));
+// the slab's stone round the picture (its sides and far edge split a little ragged about this)
+const margin = (pw) => Math.round(Math.min(36, Math.max(10, 0.03 * pw)));
+// The table is a horizontal slab seen from its near edge: the far edge, and everything thrown on it, is drawn KEY of
+// the width narrower (a keystone about the picture's centre line, measured from the slab's near edge). It goes as the
+// picture grows to full bleed (frame 0 → 1). The picture's edge is soft (SOFT of its width): thrown light, not a print.
+// (The ?holes test checks every plane's masks where they lie unwarped, so it sees the table without the keystone.)
+export const KEY = /[?&]holes(&|=|$)/.test(location.search) ? 0 : 0.05, SOFT = 0.02;
+// the keystone at frame fr, for a shader: [centre x, k per px of y above the near edge, the near edge's y] (CSS px)
+export const keyOf = (T, fr = 0) => [T.x + T.w / 2, (KEY * (1 - fr)) / T.slab.h, T.slab.y + T.slab.h];
 
 // What the section module measured and the Sky follows: `fit` narrows the side-by-side table until the notes beside
 // it fit on a short screen ({ w, h, sw }: the viewport it was measured for and the slab's width); `dock` is where the

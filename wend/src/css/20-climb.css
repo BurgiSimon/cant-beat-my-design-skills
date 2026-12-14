@@ -165,7 +165,8 @@
   .js:not(.poster) .climb__page { padding-top: calc(var(--s3) + 104px + var(--s4)); }
 }
 /* phones too short for that band (under 720 px tall): the page takes the whole pane, and the toast, while it shows
-   (6 s from p 0.1), covers the foot of the facts */
+   (6 s from p 0.1), covers the foot of the facts if they are already out (p 0.27). It stays at the foot: docked at the
+   top it would cover the heading and the drawing as they first come, always and for longer */
 @media (max-width: 699px) and (max-height: 719px) { .climb { --climb-dock: 0px; } }
 /* short phones: the figures close up so everything fits above the toast's band */
 @media (max-width: 699px) and (max-height: 799px) {
@@ -177,6 +178,17 @@
   .js:not(.poster) .climb__facts { row-gap: var(--s2); padding-block: var(--s2); }
   .js:not(.poster) .climb__fact .t-figure { font-size: 24px; }
 }
+/* short panes from 700 px wide (under 560 px tall: a laptop at 200% zoom, a phone on its side): the page can't be one
+   screen, so it is as tall as it needs (the drawing at most 45vh tall), runs on below the pane, and climb.js lifts it
+   by the difference in a second beat: the heading holds as the drawing starts, then the page rises and holds on the
+   drawing's foot and the facts. The heading leaves the toast its band and stands on the drawing's columns (beside the
+   toast there is no room over so small a drawing) */
+@media (min-width: 700px) and (max-height: 560px) {
+  .js:not(.poster) .climb__page { height: auto; min-height: 100%; align-content: start; padding-top: calc(var(--s3) + 104px + var(--s4)); }
+  .js:not(.poster) .climb__head { --c: 2; --span: 10; padding-left: 0; max-width: none; }
+  .js:not(.poster) .climb__plan { width: min(100% * 138 / 131, 45vh * 138 / 60); }
+}
+@media (min-width: 1200px) and (max-height: 560px) { .js:not(.poster) .climb__head { --c: 4; --span: 18; } }
 /* the elevation draws itself: every line is one dash (pathLength 1) moved along by climb.js, with widths in viewBox
    units (non-scaling strokes measure dashes in screen pixels); the dashed lines (the centre line, the glass floor)
    keep their own pattern, scaled the same way, and are shown rather than drawn */

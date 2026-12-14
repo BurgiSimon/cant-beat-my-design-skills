@@ -382,7 +382,8 @@ function serve() {
     let file = path.join(OUT, decodeURIComponent(url.pathname));
     if (!file.startsWith(OUT)) return res.writeHead(403).end();
     if (url.pathname.endsWith("/")) file = path.join(file, "index.html");
-    else if ((await exists(file)) && (await fs.stat(file)).isDirectory()) {
+    // stat can lose a race with a rebuild that just removed the file; treat that as "not a directory"
+    else if ((await fs.stat(file).catch(() => null))?.isDirectory()) {
       res.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end(); // as Pages does: /mist → /mist/
       return;
     }

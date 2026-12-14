@@ -10,15 +10,19 @@
 //              the seigaiha is left on the left: the sea the print was drawing all along.
 //              The eight painted cranes overtake us (they fly 1.4 × our distance, so on screen they move left at
 //              0.4), rising and falling with the distance they fly and beating one page of their flipbook per
-//              distance flown, each on its own beat; five more come up from behind in the second half and are out
-//              over the sea at the end.
-// p 0.88–1     `coast`: the sea, the last of the land on the right, the cranes ahead. The ship turns for home here
-//              (the whip, in the next section, starts from this frame).
+//              distance flown, each on its own beat. The painted name drifts right at 0.38 and fades as it reaches
+//              the right edge, so it never stands in pieces beside the crew.
+// p 0.74–1     a small skein of seven comes up from behind and flies on out over the sea while the land comes to rest
+//              (the land's speed ramps down to 0.88, the skein's eases into p 1): the section ends as it began, with
+//              cranes in a V.
+// p 0.88–1     `coast`: the sea, the last of the land on the right (the hills' foot sinks into the sea in a bokashi),
+//              the skein going out ahead. The ship turns for home here (the whip, in the next section, starts from
+//              the p 1 frame).
 // The pan is one smooth function of p: it eases out of `printed` and settles into `coast` (its speed ramps up over
 // p 0.32–0.40 and down over 0.62–0.88), so a move never stops dead at a plateau.
 //
 // Params: none (the skein draws over the rest; the whip reads p 1).
-import { hash } from "../core.js";
+import { hash, smoothstep } from "../core.js";
 import { ATLAS, CRANE, PAGE, PAIR_SECOND, pageOf, putCrane, paintedBeak } from "../snowcoast-cranes.js";
 
 // speeds against the pines, and how far the pines travel (frame widths)
@@ -45,7 +49,8 @@ export function pan(p) {
 
 // the sky: the seigaiha, mirrored where the strip runs on past its left edge. Not about the cut edge itself but about
 // the axis of a scallop just inside it (the pattern is symmetric there, so the mirror is nearly invisible); the few
-// columns left of that axis go over to their mirror image as the sky starts to move (at rest: exactly as painted).
+// columns left of that axis go over to their mirror image in the first moments of the move, while they are still at
+// the far left and barely moving (at rest: exactly as painted; a slower change shows as a ghosted band).
 const SEA = /* glsl */ `
 uniform float uSky;     // how far the sky has moved right (frame widths)
 const float AXIS = 0.097656;   // 200 px of 2048: a scallop's axis
@@ -55,7 +60,7 @@ vec4 shade(vec4 c, vec2 uv, vec2 f) {
   vec4 m = texture(map, vec2(2.0 * AXIS - w, v));
   if (w < 0.0) return m;
   vec4 o = texture(map, vec2(w, v));
-  return w < AXIS ? mix(o, m, smoothstep(0.0, AXIS, uSky)) : o;
+  return w < AXIS ? mix(o, m, smoothstep(0.0, 0.3 * AXIS, uSky)) : o;
 }`;
 
 // The strips. Each is a chain of pieces of the painting's own block, laid right to left from its cut edge: a piece
@@ -70,6 +75,7 @@ uniform float uShift;   // how far the strip has moved right (frame widths)
 uniform float uEdge;    // how far the chain runs on under the painting's cut edge (L px; 0 at rest)
 uniform vec4 uSeg[32];  // the pieces, right to left: (left end x, source column there, direction, row shift), L px
 vec2 gx, gy;            // the source's uv gradients (one for every piece: they only move or mirror it)
+bool lap;               // whether the pieces being read are in a join's overlap
 vec4 straight(vec4 c) { return c.a > 1e-4 ? vec4(c.rgb / c.a, c.a) : vec4(0.0); }
 float ink(vec4 q) { return (q.r + q.g + q.b) / 3.0 + 1.0 - q.a; }
 vec4 join(vec4 l, vec4 r, float t) {
@@ -80,9 +86,12 @@ vec4 piece(int i, float x, float row);
 vec4 chain(float x, float row) {
   int i = 31;
   for (int j = 0; j < 31; j++) if (x >= uSeg[j].x) { i = j; break; }
-  vec4 r = piece(i, x, row);
   float t = (x - uSeg[i].x) / ${F.toFixed(1)};
-  return t < 1.0 && i < 31 ? join(piece(i + 1, x, row), r, t) : r;
+  lap = t < 1.0 && i < 31;
+  vec4 r = piece(i, x, row);
+  r = lap ? join(piece(i + 1, x, row), r, t) : r;
+  lap = false;
+  return r;
 }
 void grads(vec2 f, float W, float H) {
   gx = vec2(dFdx(f.x) * 2048.0 / W, dFdx(f.y) * 1143.0 / H);
@@ -99,9 +108,10 @@ vec4 at(float col, float row) {
 vec4 piece(int i, float x, float row) {
   vec4 s = uSeg[i];
   float col = s.y + s.z * (x - s.x);
-  // not the gnarled pine (its tuft and the tips of its lowest boughs), nor the tips of a big tree cut at a valley
+  // not the gnarled pine (its tuft and the tips of its lowest boughs), nor, in a join's overlap, the tips of the big
+  // tree that a valley join cuts (inside a piece that tree is whole)
   bool off = s.z == 0.0 || col > 622.0 || (col >= 528.0 && row < 545.0) || (col >= 605.0 && row < 575.0)
-    || (col > 136.0 && col < 145.0 && row < 481.0);
+    || (lap && col > 136.0 && col < 145.0 && row < 481.0);
   return off ? vec4(0.0) : at(col, row - s.w);
 }
 vec4 shade(vec4 c, vec2 uv, vec2 f) {
@@ -118,14 +128,17 @@ vec4 shade(vec4 c, vec2 uv, vec2 f) {
 // over its last R px
 const LANDS = /* glsl */ `
 ${CHAIN(48, 1.0)}
-const float W = 1592.0, H = 425.0, TOP = 619.0, R = 240.0;
+const float W = 1592.0, H = 425.0, TOP = 619.0, R = 240.0, FOOT = 409.0;
 const vec3 S = vec3(263.0, 333.0, 408.0), D = vec3(260.0, 302.0, 407.0);
 vec4 at(float col, float row) {
   return textureGrad(map, vec2(col / W, 1.0 - row / H), gx, gy) * step(0.0, row) * step(row, H) * step(0.0, col) * step(col, W);
 }
+// the hills' foot (z1's own bottom edge, flat, which the painting hides behind the forest) is never shown as a cut:
+// out past the cut edge it sinks into the sea in a bokashi over its last rows
+float foot(float x, float r) { return 1.0 - smoothstep(FOOT - 36.0, FOOT, r) * smoothstep(0.0, -360.0, x); }
 vec4 piece(int i, float x, float row) {
   vec4 s = uSeg[i];
-  return s.z == 0.0 ? vec4(0.0) : at(s.y + s.z * (x - s.x), row - s.w);
+  return s.z == 0.0 ? vec4(0.0) : at(s.y + s.z * (x - s.x), row - s.w) * foot(x, row - s.w);
 }
 float ease(float y, float x) {
   vec3 d = mix(S, D, smoothstep(-R, 0.0, x));
@@ -191,11 +204,17 @@ const PAINTED = [
   { i: 3, book: 2, phase: 0, beat: 40, pair: "lead" }, { i: 3, book: 1, phase: 2, beat: 40, pair: "second" },
   { i: 4, book: 0, phase: 1, beat: 22 }, { i: 5, book: 2, phase: 0, beat: 7 }, { i: 6, book: 0, phase: 0, beat: 35 },
 ];
-// five more that come up from behind: where they are at the coast (fractions of the view) and their flipbooks
+// seven more come up from behind once Fuji has gone, a small skein of their own, and when the land has come to rest
+// at the coast they fly on out over the sea: over p FLY they cross a further FLY_W of the view and climb FLY_UP of
+// it, easing into the coast at p 1 (so the end of the scroll is never a held, empty frame; the section opens and
+// closes with a skein). AT: the lead's place at the coast (fractions of the view); each crane's place behind it
+// (L px back and out, so the V keeps its shape at every size) and its flipbook.
+const FLY = [0.74, 1], FLY_W = 0.8, FLY_UP = 0.07, AT = [0.17, 0.4];
 const LATE = [
-  { at: [0.16, 0.47], book: 2, phase: 1, k: 1.05, beat: 18 }, { at: [0.23, 0.41], book: 0, phase: 3, k: 0.95, beat: 44 },
-  { at: [0.27, 0.5], book: 1, phase: 0, k: 1.0, beat: 3 }, { at: [0.34, 0.44], book: 0, phase: 2, k: 0.9, beat: 27 },
-  { at: [0.47, 0.38], book: 1, phase: 1, k: 0.85, beat: 11 },
+  { at: [0, 0], book: 2, phase: 1, k: 1.05, beat: 18 }, { at: [84, -30], book: 0, phase: 3, k: 0.95, beat: 44 },
+  { at: [78, 38], book: 1, phase: 0, k: 1.0, beat: 3 }, { at: [170, -64], book: 0, phase: 2, k: 0.9, beat: 27 },
+  { at: [160, 72], book: 1, phase: 1, k: 0.95, beat: 11 }, { at: [262, -92], book: 2, phase: 3, k: 0.85, beat: 36 },
+  { at: [236, 110], book: 0, phase: 0, k: 0.9, beat: 8 },
 ];
 
 export default {
@@ -234,16 +253,30 @@ export default {
     const W = this.data.frame.l[0];
     this.u.pines.uSeg.value = strip(FOREST, FOREST_END, 12, 630, 620, (uL + COAST.forest * vw - this.travel) * W);
     this.u.land.uSeg.value = strip(HILLS, HILLS_END, 24, 1600, 1575, (uL + COAST.hills * vw - LAND * this.travel) * W);
-    // the painted cranes' beaks at rest; the late ones' places at rest (off to the right), in frame uv
+    // the painted cranes' beaks at rest; the late skein's lead at rest (off to the right), in frame uv
     this.rest = PAINTED.map((c) => paintedBeak(L, this.data, c.i, c.pair === "second" ? PAIR_SECOND : undefined));
-    this.late = LATE.map((c) => [uL + c.at[0] * vw + OVER * this.travel, c.at[1]]);
+    this.late = [uL + (AT[0] + FLY_W) * vw + OVER * this.travel, AT[1]];
   },
 
   update(ctx, p, info) {
     const L = ctx.layout("fuji"), d = this.data, k = L.scale, W = d.frame.l[0];
     const P = pan(p) * (this.travel || TRAVEL.land);
     this.u.sky.uSky.value = SKY * P;
-    this.type?.set({ x: TYPE * P * L.fw });
+    // the painted name drifts right as the view travels, and fades as it reaches the right edge (faint once a
+    // letter's width has gone over, gone at an eighth), so it is never left on screen in pieces
+    const t = this.type;
+    if (t) {
+      const x = TYPE * P * L.fw, g = t.geo;
+      let a = 1;
+      if (g) {
+        if (this.ink?.g !== g) {
+          const r = g.lefts.map((l, i) => [l, l + g.m.lines[i].width * g.k]);
+          this.ink = { g, l: Math.min(...r.map((e) => e[0])), r: Math.max(...r.map((e) => e[1])) };
+        }
+        a = 1 - smoothstep(-0.03, 0.12, (this.ink.r + x - ctx.w) / (this.ink.r - this.ink.l));
+      }
+      t.set({ x, alpha: a * (t.block?.alpha ?? 1) });
+    }
     // the cut edges open as the strips move (at rest the chains are not drawn at all)
     this.u.pines.uShift.value = P;
     this.u.pines.uEdge.value = Math.min(24, P * W);
@@ -267,12 +300,16 @@ export default {
       } else putCrane(this.cranes, n, d, pageOf(c.book, c.phase, f), bx + dx, y, k);
       n++;
     });
+    // the late skein flies on past the land's end: FLY_W of the view further, climbing a little, into the coast at p 1
+    const fly = smoothstep(FLY[0], FLY[1], p), fx = -FLY_W * ctx.w * fly, fy = FLY_UP * ctx.h * (1 - fly);
+    const fdist = dist - fx / k;
+    const [lx, ly] = L.toScreen(...this.late);
     LATE.forEach((c, j) => {
-      const [u, v] = this.late[j];
-      const [bx, by] = L.toScreen(u, v);
+      const bx = lx + c.at[0] * k, by = ly + c.at[1] * k;
       const ph = hash(j * 5.7 + 1.3) * 6.283;
       const kk = k * c.k;
-      putCrane(this.cranes, n++, d, pageOf(c.book, c.phase, dist + c.beat), bx + dx, by + RISE * kk * Math.sin((6.283 * dist) / WAVE + ph), kk);
+      putCrane(this.cranes, n++, d, pageOf(c.book, c.phase, fdist + c.beat), bx + dx + fx,
+        by + fy + RISE * kk * Math.sin((6.283 * fdist) / WAVE + ph), kk);
     });
     this.cranes.commit();
   },

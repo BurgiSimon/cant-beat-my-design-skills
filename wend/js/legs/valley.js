@@ -1,7 +1,9 @@
 // Wend — the valley leg (#departure): Meander at 07:10.
 //   rest        the painting as painted; WEND (a type plane after z0) stands in the valley; the ship's shadow on the floor
 //   p 0 → 0.3   casting off: every plane pans left by its nearness (trim)
-//   p 0.3 → 1   the lift, altitude 0 → 0.5: every plane drops by its depth (buoy); the shadow shrinks and softens
+//   p 0.3 → 1   the lift, altitude 0 → 0.5: every plane drops by its depth; the shadow shrinks and softens. It starts
+//               as buoy does, but never settles: it reaches altitude 0.5 still climbing at EXIT_RATE, and the white
+//               seam (#climb) goes on from that rate, so a steady scroll never stalls at the boundary
 //   params      (the white seam, with role "from") altitude 0.5 → 1 sinks the valley out at the bottom; tilt 0 → 1 tips
 //               the sky (z0 × 1.25 about (0.58, 0.28))
 //   the post    8 s after the board lifts, a contrail draws itself high across the sky in 6 s, climbing gently to
@@ -9,7 +11,6 @@
 //               and fades with the scroll (gone by p 0.6). One shot; it starts again after a loop. departure.js keeps
 //               its clock and wakes the stage only while someone can see it draw (a wake from inside update would
 //               double the frame loop's ticks).
-//   the darns   eleven see-through pixels in the pines (z2) that the foliage hides at rest, patched while it moves.
 import { ease, span, clamp } from "../core.js";
 import { POST, postHead } from "../departure-post.js";
 
@@ -24,9 +25,25 @@ export const TILT_PIVOT = [0.58, 0.28];
 
 // linear to altitude 0.5, then on to its altitude-1 drop with no kink
 const drop = ([d1, d2], a) => (a <= 0.5 ? (d1 * a) / 0.5 : d1 + 2 * d1 * (a - 0.5) + (d2 - 2 * d1) * ((a - 0.5) / 0.5) ** 2);
+// a cubic bezier ease from (0, 0) to (1, 1), solved by bisection (called a few times a frame)
+function cubic(x1, y1, x2, y2) {
+  const B = (a, b, u) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
+  return (t) => {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (B(x1, x2, m) < t) lo = m; else hi = m; }
+    return B(y1, y2, (lo + hi) / 2);
+  };
+}
+// the lift's ease: buoy's start (out of the cast-off at rest), its end lowered so that it arrives at slope
+// (1 − 0.37) / (1 − 0.1) = 0.7, not 0. Fastest at a quarter of the way; it then slows only to that steady climb.
+const LIFT = cubic(0.3, 0, 0.1, 0.37);
+// The lift's speed at p 1 (the contract with the white seam): altitude per unit of #departure's p, 0.5 × 0.7 / 0.7.
+// In #climb's p it is EXIT_RATE × climb.len / departure.len (220 / 160 = 165 / 120 on phones = 1.375: 0.6875); per
+// screen height scrolled, 0.5 / 160 (0.5 / 120 on phones). Tilt is 0 through #departure: it should start from rest.
+export const EXIT_RATE = 0.5;
 // the take-off over the section's p: casting off 0 → 1 (p 0–0.3), then the lift, altitude 0 → 0.5 (p 0.3–1)
 export const castoffAt = (p) => ease.trim(span(p, 0, 0.3));
-export const altitudeAt = (p) => 0.5 * ease.buoy(span(p, 0.3, 1));
+export const altitudeAt = (p) => 0.5 * LIFT(span(p, 0.3, 1));
 // plane k's drop at an altitude, in frame heights (departure.js lets the board fall with the pines)
 export const dropOf = (k, a) => drop(DROP[k], clamp(a));
 
@@ -39,7 +56,7 @@ export function pose(castoff = 0, altitude = 0, tilt = 0) {
   P[0].s = 1 + 0.25 * clamp(tilt);
   P[1].s = 1 - 0.12 * a;                      // 0.94 at altitude 0.5
   P[1].haze = [HAZE, 0.16 * a];               // the floor goes into the air as we climb
-  P[3].lod = 1.2 * lift;                       // the foliage slips out of focus as it falls away
+  P[3].lod = 1.2 * lift * lift * (3 - 2 * lift);   // the foliage slips out of focus as it falls away (no kink at 0.5)
   P.type.tint = [HAZE, HAZE0 + 0.1 * a];      // WEND's haze thickens a little as we climb
   return P;
 }
@@ -57,53 +74,49 @@ function geom(pl, st) {
 const fwd = (g, u, v) => [g.ox + u * g.sx, g.oy + v * g.sy];
 const inv = (g, x, y) => [(x - g.ox) / g.sx, (y - g.oy) / g.sy];
 
-// z2's pinholes: eleven pixels of its holes mask (512 × 286 over the frame) where the pines are see-through and nothing
-// behind them is painted. At rest the foliage (z3) covers them; casting off and lifting, z3 slides away from z2 and
-// they would show the clear colour. Each is darned in the pines' own shade, on z2 (order 35, under z3), moving with it.
-export const DARNS = [
-  [100, 202, 0x26483e], [85, 221, 0x193b40], [86, 221, 0x193b40], [85, 222, 0x193b40], [85, 223, 0x193b40],
-  [89, 223, 0x193b40], [85, 224, 0x193b40], [92, 224, 0x193b40], [202, 234, 0x1c3b37], [201, 235, 0x1c3b37],
-  [200, 236, 0x1c3b37],
-];
-export const DARN_GLSL = /* glsl */ `vec4 shade(vec2 uv, vec4 a, vec4 b) { return vec4(a.rgb, 1.0); }`;
-
 // the morning post's route at rest: landscape in frame uv, portrait in viewport fractions (the sky that shows beside
 // the head slip). Both climb to the right, so the trail can never run parallel to the header's slips.
 const ROUTE = { land: [[-0.03, 0.165], [1.03, 0.09]], port: [[-0.03, 0.235], [1.03, 0.115]] };
 
-// the morning post: a premultiplied trail, hidden where z0 is cloud (unsaturated), so it passes behind the cumulus.
-// Its newest stretch is a fine tip that fades in behind the craft; it widens, softens and thins as it ages.
+// the morning post: a premultiplied trail, hidden where z0 is cloud (unsaturated), so it passes behind the cumulus,
+// with a feathered edge. Its newest stretch is a fine tip that condenses a little behind the craft; as it ages (age:
+// seconds since a stretch was drawn) the air bends it and it spreads unevenly (w, its full width at half strength, px:
+// crisp at the craft, a soft band at the far end), thins as 1 / √width, breaks into puffs and fades: all along the
+// route (s, px), so it is the same trail on every frame. h1 / n1: smooth value noise along the route, 0..1.
+// Uniforms: uZ0Xf z0's uv (y down) → px (xy + uv * zw); uLine the trail's ends, px; uHead 0..1, how much is drawn;
+// uW its grown width, px (2 → 14 with the scroll); uA its strength (0.7 → 0); uDraw seconds to draw it all.
 const POST_GLSL = /* glsl */ `
 uniform sampler2D uZ0;
-uniform vec4 uZ0Xf;   // z0's uv (y down) → px: xy + uv * zw
-uniform vec4 uLine;   // the trail's ends, px
-uniform float uHead;   // 0..1: how much of the trail is drawn
-uniform float uW;      // its grown width, px (2 → 14 with the scroll)
-uniform float uA;      // its strength (0.7 → 0)
-uniform float uDraw;   // seconds to draw it all
+uniform vec4 uZ0Xf;
+uniform vec4 uLine;
+uniform float uHead;
+uniform float uW;
+uniform float uA;
+uniform float uDraw;
 float cloudAt(vec2 uv, float lod) {
   vec3 c = textureLod(uZ0, vec2(uv.x, 1.0 - uv.y), lod).rgb;
   float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
   return smoothstep(0.26, 0.1, (mx - mn) / max(mx, 0.001));
 }
+float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+float n1(float x) { float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
 vec4 shade(vec2 px, vec2 f) {
   vec2 d = uLine.zw - uLine.xy;
   float len = length(d);
   float t = dot(px - uLine.xy, d) / (len * len);
   if (t < 0.0 || t > uHead) return vec4(0.0);
-  float age = (uHead - t) * uDraw;                      // seconds since this stretch was drawn
-  // as it ages it spreads (crisp at the craft, a soft band at the far end), loses strength as it spreads, and the
-  // air bends it a little
-  float bend = 0.45 * age * sin(t * len / 150.0 + 1.3);
+  float age = (uHead - t) * uDraw, s = t * len, old = smoothstep(0.8, 4.5, age);
+  float bend = age * (0.45 * sin(s / 150.0 + 1.3) + 1.5 * (n1(s / 70.0 + 3.0) - 0.5));
   float dist = abs(dot(px - uLine.xy, vec2(-d.y, d.x)) / len - bend);
-  float w = uW * mix(0.5, 1.0, smoothstep(0.0, 1.5, age)) + 1.2 * age;   // full width at half strength, px
+  float w = uW * mix(0.5, 1.0, smoothstep(0.0, 1.5, age)) + 2.0 * age * mix(1.0, 0.5 + n1(s / 48.0 + 7.0), old);
   float x = 2.0 * dist / w;
   float a = (0.8 * exp(-2.77 * x * x) + 0.2 * exp(-0.9 * x * x)) * min(1.0, w / 1.6);
-  a *= smoothstep(0.0, 40.0, (uHead - t) * len);       // the tip: it condenses a little behind the craft
-  a /= 1.0 + 0.22 * age;
+  a *= smoothstep(0.0, 40.0, (uHead - t) * len);
+  a *= inversesqrt(max(1.0, w / max(uW, 1.0)));
+  a *= mix(1.0, smoothstep(0.22, 0.72, 0.65 * n1(s / 38.0) + 0.35 * n1(s / 13.0 + 5.0)), 0.85 * old);
+  a *= 1.0 - 0.45 * smoothstep(3.5, 6.0, age);
   vec2 uv = (px - uZ0Xf.xy) / uZ0Xf.zw;
-  float cloud = mix(cloudAt(uv, 0.0), cloudAt(uv, 2.5), 0.6);   // a feathered edge where it goes behind the cloud
-  a *= (1.0 - cloud) * uA;
+  a *= (1.0 - mix(cloudAt(uv, 0.0), cloudAt(uv, 2.5), 0.6)) * uA;
   return vec4(vec3(0.996, 0.996, 0.957) * a, a);
 }`;
 
@@ -130,8 +143,6 @@ export default {
       },
     });
     this.post.visible = false;
-    this.darns = ctx.instances({ count: DARNS.length, fragment: DARN_GLSL, order: 35 });
-    this.darns.visible = false;
   },
 
   layout(ctx) {
@@ -164,18 +175,6 @@ export default {
     }
     for (const z of [0, 1, 2, 3]) pl[z]?.set(P[z]);
     this.type?.set(P.type);
-
-    // the darns, whenever z3 has left its rest over z2
-    const d = this.darns, moved = (from || c > 0 || a > 0) && !!pl[2]?.rest && !!pl[3]?.rest;
-    d.visible = moved;
-    if (moved) {
-      const g2 = geom(pl[2], P[2]);
-      DARNS.forEach(([x, y, rgb], i) => {
-        const [x0, y0] = fwd(g2, x / 512, y / 286), [x1, y1] = fwd(g2, (x + 1) / 512, (y + 1) / 286);
-        d.set(i, [x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2], [(rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255, 1]);
-      });
-      d.commit();
-    }
 
     // the morning post
     const q = this.post, z0 = pl[0];

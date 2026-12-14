@@ -9,7 +9,8 @@
 //     the four times and the current line in full) pinned at the right, or docked at the bottom on portrait screens.
 // Every frame the journey moves it writes only what changed:
 //   - the phases: .is-table (the caption and notes rise once the table holds), .is-afternoon (the programme slip
-//     rises as we step out). Outside its phase the programme is inert, so nothing hidden can be focused or clicked;
+//     rises as we step out). Outside its phase the programme stays in the document and the Tab order (focusing it
+//     glides the ship to its stop) but takes no clicks;
 //   - --room-a, the paperwork fading before the picture grows under it, and --out, the slip withdrawn at the end;
 //   - the programme's current line: a real punched hole through the slip, aria-current on its button.
 // Each programme line becomes a button that glides the ship to its stop. In the poster book none of this runs: the
@@ -17,6 +18,9 @@
 import { on, holes } from "./core.js";
 import { journey } from "./journey.js";
 import { table, grid, header, portrait, STOPS, stopAt, room, paperwork, slipOut } from "./rome-room.js";
+
+// the afternoon's phase: the programme slip in place (it rises at 0.43 and is withdrawn by 0.975)
+const afternoon = (p) => p >= 0.43 && p < 0.975;
 
 export default function init(root, env) {
   if (env.mode !== "live" || !env.sky) return;
@@ -43,11 +47,19 @@ export default function init(root, env) {
 
   // ── layout reads: load, fonts and resize only ──
   const px = (k, v) => root.style.setProperty(k, `${v.toFixed(1)}px`);
+  const name = root.querySelector(".rome__name");
   const place = (w, h) => {
     const T = table(w, h), S = T.slab, g = grid(w);
     px("--tb-x", S.x); px("--tb-y", S.y); px("--tb-w", S.w); px("--tb-h", S.h);
-    const nx = g.after(S.x + S.w + (g.cols === 4 ? 24 : g.gutter));
+    let nx = g.after(S.x + S.w + (g.cols === 4 ? 24 : g.gutter));
+    if (root.dataset.room === "side") {
+      // under the table, beside the caption (at its full width, as it stands once the table holds)
+      name.style.cssText = "transition: none; font-stretch: 125%";
+      nx = g.after(S.x + name.offsetWidth + g.gutter);
+      name.style.cssText = "";
+    }
     px("--notes-x", nx); px("--notes-w", g.right - nx);
+    root.dataset.cols = g.right - nx >= 520 ? 2 : 1;
     return T;
   };
   const measure = () => {
@@ -57,9 +69,11 @@ export default function init(root, env) {
     room.fit = null;
     let T = place(w, h);
     if (!stack) {
-      // the notes must fit beside the table on the screen: narrow the table until they do
+      // the notes must fit on the screen (under the table, or beside it on a short screen): narrow the table until
+      // they do (the pane is stuck under the header: the notes' bottom on the screen is the header plus their place)
       const g = grid(w), step = 0.04 * (g.right - g.left), least = (h < 360 ? 0.24 : h < 520 ? 0.3 : 0.4) * (g.right - g.left);
-      for (let n = 0; n < 12 && T.slab.y + notes.getBoundingClientRect().height > h - 12 && T.slab.w - step >= least; n++) {
+      const over = () => header(w) + notes.offsetTop + notes.offsetHeight > h - 12;
+      for (let n = 0; n < 12 && over() && T.slab.w - step >= least; n++) {
         room.fit = { w, h, sw: T.slab.w - step };
         T = place(w, h);
       }
@@ -100,9 +114,7 @@ export default function init(root, env) {
   const sync = () => {
     const p = journey.p("rome");
     flag("table", p >= 0.205 && p < 0.36);
-    const aft = p >= 0.43 && p < 0.975;
-    flag("afternoon", aft);
-    if (pane.inert === aft) pane.inert = !aft;
+    flag("afternoon", afternoon(p));
     level("room", paperwork(p), 100);
     level("out", slipOut(p), 400);
     const i = stopAt(p);
@@ -112,6 +124,16 @@ export default function init(root, env) {
       want.stop = i;
     }
   };
+
+  // The programme is real content wherever the page is (a screen reader reads it, Tab reaches it); outside the
+  // afternoon its slip is only hidden and takes no clicks (40-rome.css). When the keyboard reaches it from elsewhere,
+  // the ship glides to the stop the focused line names (the fare link: the nearer end of the afternoon).
+  pane.addEventListener("focusin", (e) => {
+    const p = journey.p("rome");
+    if (afternoon(p)) return;
+    const i = buttons.findIndex((b) => b.contains(e.target));
+    journey.go("rome", STOPS[i >= 0 ? i : p < 0.43 ? 0 : STOPS.length - 1].p, { smooth: true, duration: 1.4 });
+  });
 
   measure();
   on("resize", measure);

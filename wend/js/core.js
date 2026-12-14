@@ -1,13 +1,12 @@
 // Wend — core (foundation; read-only). The shared toolkit every module imports:
-//   mode, calm, fine, phone · gsap, CustomEase, SplitText, Flip · lenis · on/emit · ease/easeCSS · maths · fmt ·
+//   mode, calm, fine, phone · gsap, CustomEase · lenis · on/emit · ease/easeCSS · maths · fmt ·
 //   fitWidth · holes · jumpTo · store · sound
 import { gsap } from "gsap";
 import { CustomEase } from "gsap/CustomEase.js";
-import { SplitText } from "gsap/SplitText.js";
-import { Flip } from "gsap/Flip.js";
 
-gsap.registerPlugin(CustomEase, SplitText, Flip);
-export { gsap, CustomEase, SplitText, Flip };
+// (SplitText and Flip are vendored but not loaded: nothing on the page uses them; import them where one does)
+gsap.registerPlugin(CustomEase);
+export { gsap, CustomEase };
 
 // ── mode ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 // live bindings: main.js decides them before any section's init runs

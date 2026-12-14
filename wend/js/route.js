@@ -3,7 +3,8 @@
 //   STOPS                       the route table, in order
 //   nextDeparture(now)          { date, label: "today" | "tomorrow" | "Thursday", boardsIn: "14 h 22 min", berthsLeft }
 //   departures(now, 14)         the next 14 days from the next departure: { date, iso, label, long, tuesday, berthsLeft }
-//   whereIsShe(now, locate?)    { text, section, p, flying } from the visitor's clock (locate(clockMinutes) → {id,p})
+//   whereIsShe(now, locate?)    { text, section, p, flying } from the visitor's clock (locate(clockMinutes) → {id, p,
+//                               alt?}: her altitude there; without it, the stop's)
 import { hash, fmt, minutes } from "./core.js";
 
 export const STOPS = [
@@ -84,18 +85,19 @@ export function whereIsShe(now = new Date(), locate = null) {
   if (m >= DEPART && now.getDay() !== 2) elapsed = m - DEPART;
   else if (m < BACK && yesterday.getDay() !== 2) elapsed = m + 1440 - DEPART;
   if (elapsed == null) {
-    const washing = now.getDay() === 2 || (now.getDay() === 3 && m < DEPART);
+    // Tuesday: the washing day. Wednesday before 07:10: she has been in since Tuesday, so she is not turning round
+    const boards = m >= BOARD ? "Boarding now; she casts off at 07:10." : "She boards at 06:40 and casts off at 07:10.";
     return {
       flying: false, section: "departure", p: 0,
-      text: washing
-        ? "At Pier 3, Meander. Tuesdays she's washed. She leaves again on Wednesday at 07:10."
-        : `At Pier 3, Meander, turning round. ${m >= BOARD ? "Boarding now" : "She boards at 06:40"} and casts off at 07:10.`,
+      text: now.getDay() === 2
+        ? "At Pier 3, Meander. Tuesdays she’s washed. She leaves again on Wednesday at 07:10."
+        : now.getDay() === 3 ? `At Pier 3, Meander. ${boards}` : `At Pier 3, Meander, turning round. ${boards}`,
     };
   }
   const clock = (DEPART + elapsed) % 1440;
   const at = (locate && locate(clock)) || roughLocate(clock);
   const stop = STOPS.find((s) => s.section === at.id);
-  const alt = stop ? stop.alt : null;
+  const alt = at.alt ?? (stop ? stop.alt : null);
   const phrase = (PHRASE[at.id] || (() => "on the loop"))(clock);
-  return { flying: true, section: at.id, p: at.p, text: `It's ${fmt.time(m)}. She's ${phrase}${alt ? `, at ${fmt.alt(alt)}` : ""}.` };
+  return { flying: true, section: at.id, p: at.p, text: `It’s ${fmt.time(m)}. She’s ${phrase}${alt ? `, at ${fmt.alt(alt)}` : ""}.` };
 }

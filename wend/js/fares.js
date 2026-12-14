@@ -23,11 +23,12 @@ import * as core from "./core.js";
 import { journey } from "./journey.js";
 import { frame as loop } from "./frame.js";
 import { booking } from "./fares-book.js";
-
-// the figure leg's `fares` pose, mirrored from js/legs/figure.js (UMBER) so the h2 can be set beside where the palm
+// the figure leg's `fares` pose (UMBER's, the one js/legs/figure.js draws), so the h2 can be set beside where the palm
 // comes to rest before he has got there. When the leg has drawn him at rest, his real palm wins (see `correct`).
-const POSE = { dx: -0.12, s: 1.08, pivot: [0.48, 1] };
+import { FARES_POSE as POSE } from "./umber-pose.js";
+
 const RUN = 90;           // px: the leader's least run, palm to F
+const ASIDE = [16, 20];   // px: the aside's least and usual size (it shrinks so neither sentence breaks, down to 16)
 const TILT = 16;          // degrees: the leader's rise toward the F
 const SHEET = 380;        // px: the paperwork's least width (narrower, and it steps left, over his fingertips)
 const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 400 }) : setTimeout(fn, 60));
@@ -38,7 +39,7 @@ export default function init(root, env) {
   // the poster book has no opening (the HTML already rests in its final state), but its states are measured too, so
   // ?at=fares:book lands on the office in that layout as well
   if (env.mode === "live" && env.sky) opening(root, env.sky);
-  states(root);
+  states(root, env);
 }
 
 function opening(root, sky) {
@@ -47,16 +48,17 @@ function opening(root, sky) {
   const title = root.querySelector(".fares__title");
   const words = [...root.querySelectorAll(".fares__word")];
   const guide = root.querySelector(".fares__guide");
+  const aside = root.querySelector(".fares__aside");
   const form = root.querySelector(".fares__grid");
   const sheet = root.querySelector(".fares__fares");
   const wide = matchMedia("(min-width: 700px) and (min-aspect-ratio: 4/5)");
   const data = sky.data("figure"), A = data?.anchors;
-  if (!open || !gag || !form || !A) return;
+  if (!open || !gag || !form || !aside || !A) return;
   const box1 = data.planes.find((q) => q.z === 1).box;
 
   let G = null;             // the layout: everything onFrame needs, measured here and on resize only
-  let fix = null;           // the palm as the leg really drew it at rest (when it differs from the mirrored pose)
-  let checked = false;      // whether the drawn palm has been compared with the mirrored one since the last measure
+  let fix = null;           // the palm as the leg really drew it at rest (when it differs from where the pose puts it)
+  let checked = false;      // whether the drawn palm has been compared with the posed one since the last measure
   const last = { on: null, near: false, line: "", len: "" };
 
   // where the palm comes to rest in the `fares` state, in viewport px (the figure plane's rest, then the pose); with
@@ -65,20 +67,33 @@ function opening(root, sky) {
     const L = sky.layout("figure");
     const r = L.rest(1), fx = r.w / box1[2], fy = r.h / box1[3];
     const at = (u, v) => [r.x + (u - box1[0]) * fx, r.y + (v - box1[1]) * fy];
-    const aside = !bare && !L.portrait && innerWidth >= 700;
+    const stepped = !bare && !L.portrait && innerWidth >= 700;
     const [px, py] = at(...A.palm), [rx] = at(...A.reach);
-    if (!aside) return { x: px, y: py, reach: rx };
+    if (!stepped) return { x: px, y: py, reach: rx };
     const [ox, oy] = at(...POSE.pivot), T = POSE.dx * fx, s = POSE.s;
     return { x: ox + T + s * (px - ox), y: oy + s * (py - oy), reach: ox + T + s * (rx - ox) };
   }
 
-  // the day grid's column starts and its right edge, in viewport px
+  // the day grid's column starts and its right edge, in viewport px (the edge no further than the screen's margin,
+  // measured on the document's own width: a phone's emulated layout viewport can be wider than the screen)
   function columns() {
     const cs = getComputedStyle(form), r = form.getBoundingClientRect(), gap = parseFloat(cs.columnGap) || 0;
     const starts = [];
     let x = r.left + (parseFloat(cs.paddingLeft) || 0);
     for (const w of cs.gridTemplateColumns.split(" ").map(parseFloat)) { starts.push(x); x += w + gap; }
-    return { starts, gap, right: x - gap };
+    const edge = document.documentElement.clientWidth - (parseFloat(cs.paddingRight) || 0);
+    return { starts, gap, right: Math.min(x - gap, edge) };
+  }
+
+  // the aside's size: its usual 20 px, or as much smaller (to 16) as keeps its longer sentence whole in `room` px;
+  // narrower still, a sentence wraps inside itself (each is an inline-block: the break falls between them first)
+  function fitAside(room) {
+    aside.style.removeProperty("--aside-fs");
+    const range = document.createRange();
+    const widest = Math.max(...[...aside.children].map((s) => { range.selectNodeContents(s); return range.getBoundingClientRect().width; }));
+    const avail = room - (parseFloat(getComputedStyle(aside).paddingLeft) || 0) - 1;
+    const fs = widest > avail ? Math.max(ASIDE[0], Math.floor((ASIDE[1] * avail) / widest)) : ASIDE[1];
+    if (fs < ASIDE[1]) aside.style.setProperty("--aside-fs", `${fs}px`);
   }
 
   // the widest the words may be set (font-stretch, 62–125%) and still fit `room` px; left applied for measuring
@@ -98,7 +113,8 @@ function opening(root, sky) {
   function measure() {
     G = null; checked = false;
     if (!wide.matches) {
-      gag.style.translate = ""; form.style.removeProperty("--fc"); title.style.removeProperty("--fit-stretch");
+      gag.style.translate = gag.style.maxWidth = ""; form.style.removeProperty("--fc"); title.style.removeProperty("--fit-stretch");
+      aside.style.removeProperty("--aside-fs");
       return;
     }
     const vh = journey.vh || innerHeight, hdr = headerPx(), Hh = vh - hdr;
@@ -113,9 +129,13 @@ function opening(root, sky) {
     let cp = ct;
     while (cp > 0 && right - starts[cp] < SHEET) cp--;
     form.style.setProperty("--fc", String(cp + 1));
-    // the h2, fitted between its edge and the grid's, and measured at that width: the F's ink and its baseline
-    const x = starts[ct] + inset;
-    const s = fit(right - x);
+    // the h2, fitted between its edge and the grid's, and measured at that width: the F's ink and its baseline. The
+    // block is held to that room too (the aside wraps, between its sentences first), so nothing passes the margin.
+    const x = starts[ct] + inset, room = Math.max(0, right - x);
+    gag.style.maxWidth = "none";
+    fitAside(room);
+    gag.style.maxWidth = `${room.toFixed(1)}px`;
+    const s = fit(room);
     title.style.setProperty("--fit-stretch", `${s}%`);
     const size = parseFloat(getComputedStyle(title).fontSize) || 80;
     const first = words[0], g = gag.getBoundingClientRect();
@@ -145,10 +165,13 @@ function opening(root, sky) {
     last.line = last.len = "";
   }
 
-  // once the leg has drawn him at rest, take his real palm if the mirrored pose was out by more than a pixel or two
-  // (sky.project reports the bare rest until the leg has drawn him: that is not news). Runs when idle, never in a frame.
+  // once the leg has drawn him at rest, take his real palm if the pose put it out by more than a pixel or two
+  // (sky.project reports the bare rest until the leg has drawn him: that is not news). Runs when idle, never in a frame,
+  // and only while the ship is still at rest in this section (else it asks again next time it is)
   function correct() {
     if (fix || !G) return;
+    const st = journey.state, sec = journey.sec("fares");
+    if (!st.settled || !sec || st.y < sec.top) { checked = false; return; }
     const q = sky.project("figure", 1, A.palm[0], A.palm[1]);
     if (!q) return;
     const near = (a) => Math.abs(q.x - a.x) <= 2 && Math.abs(q.y - a.y) <= 2;
@@ -170,7 +193,9 @@ function opening(root, sky) {
     if (on !== last.on) { last.on = on; open.classList.toggle("is-on", on); }
     last.near = !!G && dr > arrive - vh && dr < G.leave + vh;
     if (!G) return;
-    if (!checked && st.settled && d >= arrive && d < G.leave) { checked = true; idle(correct); }
+    // (only once the spring is in this section: before it, at the Umber's end, he is still stepping into the pose,
+    // and a palm read there would set the words a column off for good)
+    if (!checked && st.settled && d >= 0 && d < G.leave) { checked = true; idle(correct); }
     // the line (its drawing out of the palm on arrival is the CSS's): taken back before the pane is carried off,
     // hidden while the block is still coming up (it is only on that close to rest on the way back up)
     const k = on ? ease.trim(span(dr, arrive - 0.06 * vh, arrive)) * (1 - ease.trim(span(dr, G.leave - 0.16 * vh, G.leave - 0.02 * vh))) : 0;
@@ -191,9 +216,9 @@ function opening(root, sky) {
   }
 
   measure();
+  // (the journey's layouts, fonts.ready's included, all come here)
   on("resize", () => { fix = null; measure(); frame(journey.state); });
   wide.addEventListener?.("change", () => { measure(); frame(journey.state); });
-  document.fonts?.ready.then(() => { measure(); frame(journey.state); });
   frame(journey.state);
   journey.onFrame(frame);
   // the stage can draw him later than the journey last moved (his planes arriving): follow its frames too, but only
@@ -202,45 +227,39 @@ function opening(root, sky) {
 }
 
 // The section is auto-length, so its states (fractions of its height) move with the viewport and the content. Name
-// them by what is on screen, measured here: `gag` (p 0: the opening, which holds), `leave` (the pane is carried off),
-// `table`, `book` (the date and the berth), `plan` (B deck) and `pass` (the counter, with the tray below its slot).
-// A first landing on ?at=fares:<state or p> is re-aimed once measured.
-function states(root) {
+// them by what is on screen, measured from the DOM: `gag` (p 0: the opening, which holds), `leave` (the pane is
+// carried off), `table`, `book` (the date and the berth), `plan` (B deck) and `pass` (the counter, with the tray below
+// its slot). Live, the journey runs this after every layout and re-measure, and holds main.js's ?at landing on them.
+function states(root, env) {
   const sec = journey.sec("fares");
   if (!sec) return;
   const open = root.querySelector(".fares__open");
-  const at = (sel) => root.querySelector(sel);
+  const top = (sel) => root.querySelector(sel)?.offsetTop || 0;
   const wide = matchMedia("(min-width: 700px) and (min-aspect-ratio: 4/5)");
-  const measure = () => {
-    const vh = journey.vh || innerHeight, len = sec.len || 1, hdr = headerPx();
+  const poster = env.mode !== "live";
+  const measure = (s) => {
+    const vh = journey.vh || innerHeight, hdr = headerPx();
+    // the scroll p spans: the section's length, live; in the poster book, what journey.yFor spreads p over
+    const len = poster ? Math.max(1, s.el.offsetHeight - 0.42 * innerHeight) : s.len || 1;
     const p = (d) => clamp(d / len, 0, 0.999);
-    const top = (sel) => at(sel)?.offsetTop || 0;
-    const held = wide.matches;
-    Object.assign(sec.states, {
+    return {
       gag: 0,
-      leave: p(held ? open.offsetTop + open.offsetHeight - vh : open.offsetHeight - 0.5 * vh),
+      leave: p(!poster && wide.matches ? open.offsetTop + open.offsetHeight - vh : open.offsetHeight - 0.5 * vh),
       table: p(top(".fares__fares") - hdr - 0.06 * vh),
       book: p(top(".fares__office") - hdr - 0.04 * vh),
       plan: p(top(".fares__deck") - hdr - 0.1 * vh),
       pass: p(top(".fares__counter") - hdr - 0.04 * vh),
-    });
+    };
   };
-  // ?at=fares:… was resolved before this section had measured itself: land again, exactly, and again each time the
-  // section settles its length (fonts, the column measure, the date strip) until the visitor moves or 4 s have passed
-  const q = new URLSearchParams(location.search).get("at");
-  const m = q && q.match(/^#?fares:([a-z]+|\d*\.?\d+)$/);
-  let quiet = !!m;
-  const land = () => {
-    const t = m[1] in sec.states ? sec.states[m[1]] : parseFloat(m[1]);
-    if (Number.isFinite(t)) journey.go("fares", t, { snap: true });
-  };
-  const settle = () => { measure(); if (quiet) land(); };
-  settle();
-  on("resize", settle);
-  if (typeof ResizeObserver === "function") new ResizeObserver(settle).observe(root);
-  if (!m) return;
-  const stop = () => { quiet = false; };
-  for (const e of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(e, stop, { once: true, passive: true, capture: true });
-  setTimeout(stop, 4000);
-  document.fonts?.ready.then(() => { if (quiet) land(); });
+  journey.measure("fares", measure);
+  if (!poster) return;
+  // the poster book: the journey neither re-measures there nor holds a landing, so measure on its layouts, and land
+  // a ?at=fares:… again once measured (main.js landed it on the starting values) and once the fonts are in (unless
+  // the reader has moved by then)
+  on("resize", () => Object.assign(sec.states, measure(sec)));
+  const q = new URLSearchParams(location.search).get("at")?.replace(/^#/, "");
+  if (!q || !/^fares:([a-z]+|\d*\.?\d+)$/.test(q)) return;
+  journey.land(q);
+  const y0 = scrollY;
+  document.fonts?.ready.then(() => { if (Math.abs(scrollY - y0) < 2) { Object.assign(sec.states, measure(sec)); journey.land(q); } });
 }

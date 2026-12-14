@@ -3,13 +3,15 @@
    scrim at full strength reaches only about 4:1), so the copy is on paper. The painted name VERDIGRIS crosses the
    whole sky (cap line ≈ 0.37 of the screen, baseline 0.52), and paper never lies on it:
    - the line rides above the cap line, at the right (clear of the flight deck's notes, which come in at the left);
-   - the comparison sits below the baseline, at the left (clear of the sun, which never moves).
+   - the comparison sits below the baseline, at the left (clear of the sun, which never moves), its note on a stub
+     torn off beside it.
    js/verdigris.js lays each slip down in its own window of the scroll and lifts it as the page carries it away, so
    the whip, the hold (p 0.6, exactly as painted) and the groundrush play with no paperwork. If a slip ever can't keep
    off the name at some odd window shape, it measures and adds .is-tight (closer set), then .is-split (the rhyme's
    stub left at the foot), .is-small (the line set smaller) and only then .is-low (the line drops to the foot, over
-   the sun's side). On a phone the line is read before the near craft arrive and the comparison after they have
-   gone (both at the head of the screen, clear of the flight deck's notes at the foot). */
+   the sun's side). On a phone the line is read before the near craft arrive, at the head of the screen; the
+   comparison after they have gone, at the foot under the name, with its note's stub at the head above it (set
+   closer, .is-close, where a short phone needs it). */
 
 .verdigris { --vg-pad: var(--s5); --vg-rule: color-mix(in srgb, var(--slip-ink) 24%, transparent); }
 
@@ -64,27 +66,26 @@
 .js:not(.poster) .verdigris__eyebrow { margin-bottom: var(--s2); }
 .js:not(.poster) .verdigris__rhyme { margin: 0; padding: 0; border: 0; }
 
-/* the comparison: low and left, the note in the margin beside it, every figure on one line, the caption in the
-   table's empty corner */
-.js:not(.poster) .verdigris__slip--table {
-  --c: 1; --span: 14;
-  display: grid; grid-template-columns: auto minmax(9em, 1fr); column-gap: var(--s5); align-items: end;
-}
+/* the comparison: low and left, the note on its stub beside it (the tear line its perforation), every figure on one
+   line, the caption in the table's empty corner */
+.js:not(.poster) .verdigris__beat--table .verdigris__grid { display: flex; align-items: flex-end; column-gap: var(--s2); }
+.js:not(.poster) .verdigris__slip--table { flex: none; }
+.js:not(.poster) .verdigris__slip--note { flex: 0 0 13em; padding-block: calc(var(--vg-pad) + 2px) calc(var(--vg-pad) - 4px); }
 .js:not(.poster) .verdigris__tt { position: relative; width: auto; }
 .js:not(.poster) .verdigris__tt caption { position: absolute; left: 0; top: var(--vg-cap, 21px); padding: 0; }
 .js:not(.poster) .verdigris__tt :is(th, td) { padding-block: var(--s2); white-space: nowrap; }
 .js:not(.poster) .verdigris__tt thead th { padding-block: var(--s3) var(--s2); }
 .js:not(.poster) .verdigris__tt tbody th { width: 1%; padding-right: var(--s5); }
-.js:not(.poster) .verdigris__note { margin: 0 0 var(--s2); padding-left: var(--s4); border-left: 2px solid var(--vg-rule); }
+.js:not(.poster) .verdigris__note { margin: 0; }
 
 @media (min-width: 1600px) {
   .js:not(.poster) :is(.verdigris__slip--line, .verdigris__slip--rhyme) { --c: 15; --span: 10; }
-  .js:not(.poster) .verdigris__slip--table { --span: 13; }
 }
 @media (min-width: 700px) and (max-width: 1199px) {
   .js:not(.poster) :is(.verdigris__slip--line, .verdigris__slip--rhyme) { --c: 6; --span: 7; }
-  .js:not(.poster) .verdigris__slip--table { --c: 1; --span: 9; grid-template-columns: auto; }
-  .js:not(.poster) .verdigris__note { margin-top: var(--s3); padding-left: 0; border-left: 0; }
+  /* the stub torn off under the comparison instead, as the rhyme's is under the line */
+  .js:not(.poster) .verdigris__beat--table .verdigris__grid { display: grid; }
+  .js:not(.poster) :is(.verdigris__slip--table, .verdigris__slip--note) { --c: 1; --span: 9; }
 }
 
 /* a window too short for the usual set: closer set first … */
@@ -102,16 +103,15 @@
 /* … and only then does the line drop to the foot, on the sun's side (it stays put; only the craft move) */
 .js:not(.poster) .verdigris.is-low .verdigris__beat--line .beat__in { justify-content: flex-end; }
 
-/* phones: the slips at the head of the screen, clear of the flight deck's notes docked at the foot. Where even the
-   closer set would reach the name, the rhyme's stub takes the line's place instead of hanging under it
-   (js/verdigris.js) */
+/* phones: the line at the head of the screen, clear of the flight deck's notes docked at the foot (they come in at
+   p 0.04, long before the comparison is laid at the foot). Where even the closer set would reach the name, the
+   rhyme's stub takes the line's place instead of hanging under it (js/verdigris.js) */
 @media (max-width: 699px) {
   .js:not(.poster) .verdigris__slip { --c: 1; --span: 4; }
   .js:not(.poster) .verdigris__beat--table .beat__in { height: calc(100svh - var(--header) + var(--vg-carry, 0px)); justify-content: flex-start; }
   .js:not(.poster) .verdigris__beat .verdigris__grid { padding: var(--s3) var(--margin) 0; }
   .js:not(.poster) .verdigris__line, .js:not(.poster) .verdigris__rhyme { font-size: 16px; line-height: 24px; }
   .js:not(.poster) .verdigris__eyebrow { font-size: 11px; }
-  .js:not(.poster) .verdigris__slip--table { display: block; }
   .js:not(.poster) .verdigris__tt { width: 100%; }
   .js:not(.poster) .verdigris__tt :is(th, td) { padding: var(--s2) var(--s3) var(--s2) 0; white-space: normal; }
   .js:not(.poster) .verdigris__tt tbody th { width: auto; padding-right: var(--s3); font-size: 11px; }
@@ -119,7 +119,17 @@
   .js:not(.poster) .verdigris__tt thead th { font-size: 15px; line-height: 20px; white-space: nowrap; }
   .js:not(.poster) .verdigris__tt tbody th { min-width: 7.4em; }
   .js:not(.poster) .verdigris__tt { --vg-cap: 15px; }
-  .js:not(.poster) .verdigris__note { margin-top: var(--s3); padding-left: 0; border-left: 0; font-size: 16px; line-height: 24px; }
+  .js:not(.poster) .verdigris__note { font-size: 16px; line-height: 24px; }
+  /* the comparison at the foot, under the painted name; its note's stub at the head, above it */
+  .js:not(.poster) .verdigris__beat--table .verdigris__grid {
+    display: grid; flex: 1; grid-template-rows: auto 1fr; padding-bottom: calc(var(--s3) + var(--vg-carry, 0px));
+  }
+  .js:not(.poster) .verdigris__slip--note { grid-row: 1; align-self: start; }
+  .js:not(.poster) .verdigris__slip--table { grid-row: 2; align-self: end; }
+  .js:not(.poster) .verdigris.is-close .verdigris__slip--table { padding: calc(var(--s3) + 4px) var(--s3) var(--s3); }
+  .js:not(.poster) .verdigris.is-close .verdigris__tt :is(th, td) { padding-block: 3px; }
+  .js:not(.poster) .verdigris.is-close .verdigris__tt td { font-size: 11px; line-height: 16px; }
+  .js:not(.poster) .verdigris.is-close .verdigris__tt thead th { padding-block: var(--s1) 3px; font-size: 14px; line-height: 18px; }
   .js:not(.poster) .verdigris.is-tight :is(.verdigris__slip--line, .verdigris__slip--rhyme) { grid-row: 1; align-self: start; }
   .js:not(.poster) .verdigris.is-tight.is-rhyme .verdigris__slip--line,
   .js:not(.poster) .verdigris.is-tight:not(.is-rhyme) .verdigris__slip--rhyme { opacity: 0; }
@@ -136,11 +146,11 @@
 :is(.poster, .no-js) .verdigris__slip::before { display: none; }
 :is(.poster, .no-js) :is(.verdigris__slip--line, .verdigris__slip--rhyme) { --span: 24; }
 :is(.poster, .no-js) .verdigris__slip--line > :not(.leg__name, .verdigris__eyebrow), :is(.poster, .no-js) .verdigris__rhyme { max-width: 43rem; }
-:is(.poster, .no-js) .verdigris__slip--table { --c: 13; --span: 12; }
+:is(.poster, .no-js) :is(.verdigris__slip--table, .verdigris__slip--note) { --c: 13; --span: 12; }
 :is(.poster, .no-js) .verdigris__tt :is(th, td) { padding-right: var(--s5); }
 @media (max-width: 1199px) {
   :is(.poster, .no-js) :is(.verdigris__slip--line, .verdigris__slip--rhyme) { --span: 12; }
-  :is(.poster, .no-js) .verdigris__slip--table { --c: 3; --span: 10; }
+  :is(.poster, .no-js) :is(.verdigris__slip--table, .verdigris__slip--note) { --c: 3; --span: 10; }
 }
 @media (max-width: 699px) {
   .no-js .verdigris .leg__name { font-stretch: 95%; }

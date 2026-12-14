@@ -6,12 +6,13 @@
 //   p 0.30 → 0.45  the descent: the planes rise into rest and the cast-off is undone (the take-off backwards); the
 //                shadow grows and sharpens
 //   p 0.45 → 0.72  at rest, at dawn: the low sun on WEND's upper edges
-//   p 0.72 → 1   the turnaround: the light warms to the valley's morning; at 1 this is the hero's rest exactly
-//                (planes, WEND, shadow, grade). "Go round again" runs the same turnaround as a time-lapse
-//                (js/loop.js, through js/arrival-blind.js), so on a phone, where p ends at 0.72, it still gets there.
+//   p 0.72 → 1   the turnaround (from shared.turn: later where the footer's slips are long, none where it has no
+//                room): the light warms to the valley's morning; at 1 this is the hero's rest exactly (planes, WEND,
+//                shadow, grade). "Go round again" runs the same turnaround as a time-lapse (js/loop.js, through
+//                js/arrival-blind.js), so on a phone, where p ends at 0.72, it still gets there.
 import { ease, span, clamp, smoothstep } from "../core.js";
 import { mixGrade, normGrade } from "../sky/grade.js";
-import { pose, PAN, DARNS, DARN_GLSL } from "./valley.js";
+import { pose, PAN } from "./valley.js";
 import { shared } from "../arrival-blind.js";
 
 // WEND's extra depth at dawn, frame heights: with the floor's own drop it puts the cap tops below the ridge
@@ -147,11 +148,6 @@ export default {
       },
     });
     this.bloom.visible = false;
-    // the valley's darns: see-through pixels in the pines that the foliage hides at rest, patched while it moves
-    this.darns = ctx.instances({ count: DARNS.length, fragment: DARN_GLSL, order: 35 });
-    this.darns.visible = false;
-    this.darnC = DARNS.map(([, , rgb]) => [(rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255, 1]);
-    this.dr = [0, 0, 0, 0];
     // reused every frame
     this.g1 = {}; this.g2 = {};
     this.sh1 = { c: [0, 0], r: [0, 0], soft: 0, k: 0 };
@@ -164,8 +160,8 @@ export default {
 
   update(ctx, p, info) {
     const pl = this.planes;
-    // the turnaround: by scroll (p 0.72 → 1) or by the time-lapse
-    const k = Math.max(span(p, 0.72, 1), clamp(shared.lapse));
+    // the turnaround: by scroll (shared.turn → 1, where there is one) or by the time-lapse
+    const k = Math.max(shared.zone ? span(p, shared.turn, 1) : 0, clamp(shared.lapse));
     const d = k >= 1 ? 0 : 1 - ease.trim(k);                  // how much dawn is left in the light
     const a = 0.5 * (1 - ease.trim(span(p, 0.3, 0.45)));      // the altitude: the take-off's 0.5, down to rest
     const c = a / 0.5;                                         // and its cast-off, undone as we come down
@@ -189,20 +185,6 @@ export default {
     }
     for (const z of [0, 1, 2, 3]) pl[z]?.set(P[z]);
     for (const u of this.light) u.value = d;
-
-    // the darns, while z3 is off its rest over z2 (as the valley does)
-    const dn = this.darns, moved = a > 0 && !!pl[2]?.rest && !!pl[3]?.rest;
-    dn.visible = moved;
-    if (moved) {
-      const g = geom(pl[2], P[2], this.g2), r = this.dr;
-      for (let i = 0; i < DARNS.length; i++) {
-        const x = DARNS[i][0], y = DARNS[i][1];
-        const x0 = g.ox + (x / 512) * g.sx, y0 = g.oy + (y / 286) * g.sy;
-        r[0] = x0 - 1; r[1] = y0 - 1; r[2] = g.sx / 512 + 2; r[3] = g.sy / 286 + 2;
-        dn.set(i, r, this.darnC[i]);
-      }
-      dn.commit();
-    }
 
     // WEND: down with the planes, and the sun's depth below that
     const t = this.type;

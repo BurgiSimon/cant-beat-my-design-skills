@@ -13,15 +13,15 @@
 // the next section's first lines would reach the pinned comparison; then that pane lets go early (`--vg-carry`) and
 // the page carries the slip away ahead of them, so text never lies on text.
 // Poster: the h2 is condensed to fit its column, like every display word.
-import { fitWidth, on, clamp, lenis, phone } from "./core.js";
+import { fitWidth, on, clamp, phone } from "./core.js";
 import { journey } from "./journey.js";
 
 // [from, to) in p for each slip, by composition. In portrait the line sits above the name, so it may stay a little
 // while z4 comes in below it (from p 0.39), and is lifted before the pass (0.45); the comparison waits until z4 has
-// gone (0.82)
+// gone (0.82), and lying under the name it is lifted before its pane lets go (0.96, or earlier with --vg-carry)
 const WINDOWS = {
   land: { line: [0.236, 0.565], table: [0.61, 0.985] },
-  port: { line: [0.236, 0.44], table: [0.82, 0.985] },
+  port: { line: [0.236, 0.44], table: [0.82, 0.94] },
 };
 const RHYME = 0.36;        // portrait, closer set: here the rhyme's stub takes the line's place
 const HYST = 0.004;
@@ -51,10 +51,11 @@ export default function init(root, env) {
     return { top: y + Math.min(...s.papers.map((p) => p.offsetTop)), bottom: y + Math.max(...s.papers.map((p) => p.offsetTop + p.offsetHeight)) };
   };
   const measure = () => {
-    root.classList.remove("is-tight", "is-split", "is-small", "is-low");
+    root.classList.remove("is-tight", "is-split", "is-small", "is-low", "is-close");
     table?.el.style.removeProperty("--vg-carry");
     const L = sky.layout("verdigris"), v = L?.type?.view, port = !!L?.portrait;
-    win = WINDOWS[port ? "port" : "land"];
+    const W = WINDOWS[port ? "port" : "land"];
+    win = { line: W.line, table: [...W.table] };
     swap = false;
     if (!line || !table) return;
     // the name's band on screen: from its cap line to its baseline
@@ -70,27 +71,37 @@ export default function init(root, env) {
         for (const k of port ? [] : ["is-split", "is-small"]) if (!clear()) root.classList.add(k);
         if (!port && !clear()) { root.classList.remove("is-split", "is-small"); root.classList.add("is-low"); }
       }
+      // portrait: each of the comparison's papers wholly above the name or wholly below it (on a phone the slip at the
+      // foot, its note's stub at the head); set closer where it is not
+      const off = () => table.papers.every((p) => { const b = pinned({ ...table, papers: [p] }); return b.bottom <= cap - GAP || b.top >= base + GAP; });
+      if (port && !off()) root.classList.add("is-close");
     }
     // the next section's first rising line, in document px, against the comparison's foot while pinned
     const me = journey.sec("verdigris");
-    if (!me || !theirs.length) return;
-    const nextTop = next.getBoundingClientRect().top + scrollY;
-    let first = Infinity;
-    for (const el of theirs) {
-      const beat = el.closest(".beat"), inner = el.closest(".beat__in");
-      if (beat && inner && el.offsetHeight) first = Math.min(first, nextTop + beat.offsetTop + el.getBoundingClientRect().top - inner.getBoundingClientRect().top);
+    if (!me) return;
+    const to = parseFloat(table.el.dataset.to);
+    let lets = to;
+    if (theirs.length) {
+      const nextTop = next.getBoundingClientRect().top + scrollY;
+      let first = Infinity;
+      for (const el of theirs) {
+        const beat = el.closest(".beat"), inner = el.closest(".beat__in");
+        if (beat && inner && el.offsetHeight) first = Math.min(first, nextTop + beat.offsetTop + el.getBoundingClientRect().top - inner.getBoundingClientRect().top);
+      }
+      lets = Math.min(to, (first - me.top - pinned(table).bottom - 12) / me.len);
+      if (lets < to) table.el.style.setProperty("--vg-carry", `${Math.round((to - lets) * me.len)}px`);
     }
-    const lets = (first - me.top - pinned(table).bottom - 12) / me.len, to = parseFloat(table.el.dataset.to);
-    if (lets < to) table.el.style.setProperty("--vg-carry", `${Math.round((to - lets) * me.len)}px`);
+    // portrait: the comparison lies under the name, so the page must never carry it up across it: it is lifted a
+    // little before its pane lets go
+    if (port) win.table[1] = Math.min(win.table[1], lets - 0.02);
   };
 
-  // the real scroll: Lenis's, or the page's as of its last scroll event (never read in the frame loop)
-  let sy = scrollY;
-  addEventListener("scroll", () => { sy = scrollY; }, { passive: true });
+  // the real scroll (Lenis's, or the page's), as the journey read it at the start of this frame: no layout read here,
+  // and no page-wide scroll listener
   const sync = () => {
     const me = journey.sec("verdigris");
     if (!me) return;
-    const p = clamp(((lenis ? lenis.animatedScroll : sy) - me.top) / me.len);
+    const p = clamp((journey.scrollY - me.top) / me.len);
     for (const s of slips) {
       const [a, b] = win[s.k], h = s.on ? HYST : 0;
       const on = p >= a - h && p < b + h;

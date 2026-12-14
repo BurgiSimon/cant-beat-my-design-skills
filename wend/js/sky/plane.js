@@ -10,7 +10,8 @@
 //   tint          mix toward a colour by an amount: [r, g, b, a] (rgb 0..1), ["#hex", a], { color, amount } or
 //                 "#RRGGBBAA" (no amount given → no tint)
 //   haze          the same forms, but kept off the brightest pixels (air)
-//   lod           focus blur 0..3.5 (mip bias + a 4-tap rotated grid; from 2 it mixes toward the "-soft" copy if any)
+//   lod           focus blur 0..3.5 (mip bias + a 4-tap rotated grid; phones, touch screens and lite: one tap at
+//                 the footprint's mip + lod; from 2 it mixes toward the "-soft" copy if any, which is all at 3.5)
 //   smear         [lengthPx, angleRad]  a trailing blur ≤ 6 taps (3 lite); the angle is the trail's direction
 //   shadow        { c:[u,v], r:[ru,rv], soft, k }   an ellipse in frame uv darkening this plane by k
 //   light         { c:[u,v], r:[ru,rv], rot, soft, ambient, tint? }   lit inside an ellipse, `ambient` outside
@@ -65,19 +66,30 @@ export function declare(uniforms, code, skip = []) {
   return out;
 }
 // a colour and an amount: [r, g, b, a] (0..1), ["#hex", a], { color: "#hex" | [r, g, b], amount }, or "#RRGGBBAA";
-// `a` is the amount when the value carries none
-export const toVec4 = (c, a) => {
-  if (!c) return [1, 1, 1, 0];
-  if (Array.isArray(c) && typeof c[0] === "string") return toVec4(c[0], c[1] ?? a);
-  if (typeof c === "object" && !Array.isArray(c) && "color" in c) return toVec4(typeof c.color === "string" ? c.color : [...c.color].slice(0, 3), c.amount ?? a);
+// `a` is the amount when the value carries none. setVec4 writes it into a Vector4 (per frame: no arrays made; a hex
+// string is parsed once), toVec4 returns it as an array.
+const hexes = new Map();
+function setVec4(v, c, a) {
+  if (!c) return v.set(1, 1, 1, 0);
   if (typeof c === "string") {
-    let s = c.trim().replace("#", "");
-    if (s.length === 3 || s.length === 4) s = [...s].map((x) => x + x).join("");
-    const own = s.length === 8 ? parseInt(s.slice(6, 8), 16) / 255 : null;
-    return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255).concat(own ?? a ?? 1);
+    let x = hexes.get(c);
+    if (!x) {
+      let s = c.trim().replace("#", "");
+      if (s.length === 3 || s.length === 4) s = [...s].map((x) => x + x).join("");
+      x = [0, 2, 4, 6].map((i) => (i < 6 || s.length === 8 ? parseInt(s.slice(i, i + 2), 16) / 255 : NaN));
+      if (hexes.size > 256) hexes.clear();
+      hexes.set(c, x);
+    }
+    return v.set(x[0], x[1], x[2], Number.isNaN(x[3]) ? a ?? 1 : x[3]);
   }
-  return [c[0], c[1], c[2], c[3] ?? a ?? 1];
-};
+  if (Array.isArray(c)) return typeof c[0] === "string" ? setVec4(v, c[0], c[1] ?? a) : v.set(c[0], c[1], c[2], c[3] ?? a ?? 1);
+  if (typeof c === "object" && "color" in c) {
+    const k = c.color;
+    return typeof k === "string" ? setVec4(v, k, c.amount ?? a) : v.set(k[0], k[1], k[2], c.amount ?? a ?? 1);
+  }
+  return v.set(c[0], c[1], c[2], c[3] ?? a ?? 1);
+}
+export const toVec4 = (c, a) => setVec4(new THREE.Vector4(), c, a).toArray();
 
 // ── the material ─────────────────────────────────────────────────────────────────────────────────────────────────
 const VERT = /* glsl */ `
@@ -96,6 +108,9 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy, 0.0, 1.0);
 }`;
 
+// uCheap (phones, touch screens, lite): the focus blur is one tap at the level the pixel's own footprint picks (footLod,
+// set in main in uniform flow) plus lod: as soft as the four taps where the frame is magnified (a phone's crop of
+// it), a little firmer where it is minified. (Comments in the GLSL ship: keep them out of it.)
 function fragment(hook) {
   return /* glsl */ `
 precision highp float;
@@ -112,21 +127,34 @@ uniform vec4 uLight, uLight2, uLightTint;
 uniform vec4 uHoleEdge;   // (holes test) the mask's frame-edge band in u and v, and how near the viewport edge (device px) it is ignored
 uniform vec4 uFadeEdges;  // (holes test) the frame edges a hook dissolves (left, top, right, bottom: 1 = faded): their band is ignored
 uniform vec2 uView;       // the render target, device px
+uniform float uCheap;
 in vec2 vUv;
 in vec2 vF;
 out vec4 outColor;
 ${hook ? `${hook.decl}\n${hook.glsl}` : ""}
+float footLod;
 vec4 samp(vec2 uv) {
   if (uLod < 0.01) return texture(map, uv);
-  float r = 0.5 * exp2(uLod);
-  vec2 t = uTexel * r;
-  vec4 c = (texture(map, uv + t * vec2(0.25, 0.75), uLod) + texture(map, uv + t * vec2(0.75, -0.25), uLod)
-          + texture(map, uv + t * vec2(-0.25, -0.75), uLod) + texture(map, uv + t * vec2(-0.75, 0.25), uLod)) * 0.25;
+  if (uSoftOn > 0.5 && uLod >= 3.5) return texture(softMap, uv);
+  vec4 c;
+  if (uCheap > 0.5) {
+    c = textureLod(map, uv, max(footLod, 0.0) + uLod);
+  } else {
+    float r = 0.5 * exp2(uLod);
+    vec2 t = uTexel * r;
+    c = (texture(map, uv + t * vec2(0.25, 0.75), uLod) + texture(map, uv + t * vec2(0.75, -0.25), uLod)
+       + texture(map, uv + t * vec2(-0.25, -0.75), uLod) + texture(map, uv + t * vec2(-0.75, 0.25), uLod)) * 0.25;
+  }
   if (uSoftOn > 0.5 && uLod > 2.0) c = mix(c, texture(softMap, uv), smoothstep(2.0, 3.5, uLod));
   return c;
 }
 void main() {
   vec2 uv = vUv + uScroll;
+  footLod = 0.0;
+  if (uCheap > 0.5 && uLod >= 0.01) {
+    vec2 q = uv / uTexel, qx = dFdx(q), qy = dFdy(q);
+    footLod = 0.5 * log2(max(max(dot(qx, qx), dot(qy, qy)), 1e-8));
+  }
   vec4 c;
   if (uSmear.z > 0.5) {
     c = vec4(0.0);
@@ -182,6 +210,7 @@ export function planeMaterial(tex, hook = null, extraUniforms = {}) {
     uLight: { value: new THREE.Vector4(0.5, 0.5, 0.2, 0.2) }, uLight2: { value: new THREE.Vector4() }, uLightTint: { value: new THREE.Vector4() },
     uBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uRepeat: { value: new THREE.Vector2(1, 1) }, uFlip: { value: 0 },
     uHoleEdge: { value: new THREE.Vector4(0, 0, 0, 0) }, uView: { value: new THREE.Vector2(1, 1) }, uFadeEdges: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uCheap: { value: 0 },
     ...extraUniforms,
   };
   const h = hook ? { glsl: hook.glsl, decl: declare(hook.uniforms, hook.glsl) } : null;
@@ -206,19 +235,39 @@ export function unitQuad() {
 }
 
 const DEF = { x: 0, y: 0, dx: 0, dy: 0, s: 1, sx: 1, sy: 1, rot: 0, shear: 0, alpha: 1, tint: null, haze: null, lod: 0, smear: null, shadow: null, light: null, scroll: null, visible: true };
+const KEYS = Object.keys(DEF);
+const NONE = Object.freeze({});
+// the built-in uniforms _sync writes every frame, held in one fixed shape (a hook's own uniforms give each hooked
+// material's uniforms object a shape of its own)
+const builtins = (m) => {
+  const u = m.uniforms;
+  return { uAlpha: u.uAlpha, uTint: u.uTint, uHaze: u.uHaze, uLod: u.uLod, uCheap: u.uCheap, uSmear: u.uSmear, uShadow: u.uShadow,
+    uShadowK: u.uShadowK, uLight: u.uLight, uLight2: u.uLight2, uLightTint: u.uLightTint, uScroll: u.uScroll };
+};
 
 export class Plane {
-  // sys: { lite(), holes, aspect } · opts: { tex, box, rest: () => {x,y,w,h,hidden?}, order, repeat, soft, holesTex, name }
+  // sys: { lite(), cheap(), aspect } · opts: { tex, box, rest: () => {x,y,w,h,hidden?}, order, repeat, soft, holesTex, name }
   constructor(sys, opts) {
+    // every field is made here, in one order, whatever the options (the stage's own too): all planes share one
+    // shape, so the per-frame _sync and _affine stay optimised and make no garbage
     this.sys = sys;
     this.name = opts.name || "plane";
     this.box = opts.box || [0, 0, 1, 1];
     this._restFn = opts.rest;
+    this._rest = null;
     this.defaults = { ...(opts.defaults || {}) };
     this.state = { ...DEF, ...this.defaults };
     this._pivot = null;
     this._hook = null;
+    this._m = { m00: NaN, m01: NaN, m10: NaN, m11: NaN, P0x: NaN, P0y: NaN, Tx: NaN, Ty: NaN, fx: NaN, fy: NaN };   // _affine's (reused)
+    this._a = null;
+    this._fade = null;
+    this.texture = null;
+    this.leg = null;
+    this.z = NaN;
+    this.isType = false;
     this.material = planeMaterial(opts.tex);
+    this._u = builtins(this.material);
     this.mesh = new THREE.Mesh(unitQuad(), this.material);
     this.mesh.matrixAutoUpdate = false;
     this.mesh.frustumCulled = false;
@@ -228,7 +277,6 @@ export class Plane {
     if (opts.tex) this.setTexture(opts.tex);
     if (opts.soft) this.setSoft(opts.soft);
     if (opts.holesTex) { this.material.uniforms.holesMap.value = opts.holesTex; this.material.uniforms.uHolesOn.value = 1; }
-    this._fade = null;
     if (opts.fadeEdges) this.fadeEdges = opts.fadeEdges;
     this.relayout();
   }
@@ -266,6 +314,7 @@ export class Plane {
     const m = planeMaterial(null, h, extra);
     for (const k of Object.keys(old.uniforms)) if (!(k in extra)) m.uniforms[k] = old.uniforms[k];
     this.material = m;
+    this._u = builtins(m);
     this.mesh.material = m;
     old.dispose();
   }
@@ -279,31 +328,33 @@ export class Plane {
     this.mesh.visible = this.state.visible && !this._rest.hidden;
   }
 
-  set(o = {}) {
-    const st = this.state;
-    for (const k in DEF) st[k] = o[k] !== undefined ? o[k] : this.defaults[k] !== undefined ? this.defaults[k] : DEF[k];
+  set(o = NONE) {
+    const st = this.state, d = this.defaults;
+    for (let i = 0; i < KEYS.length; i++) { const k = KEYS[i]; st[k] = o[k] !== undefined ? o[k] : d[k] !== undefined ? d[k] : DEF[k]; }
     this.mesh.visible = !!st.visible && !this._rest?.hidden;
     return this;
   }
 
-  // the 2×2 matrix and translation from state; the stage calls _sync() before each draw
+  // the 2×2 matrix and translation from state, written into this._m (one object per plane, reused every frame);
+  // the stage calls _sync() before each draw
   _affine(extraShear = 0) {
-    const R = this._rest, B = this.box, st = this.state;
+    const R = this._rest, B = this.box, st = this.state, pv = this._pivot, m = this._m;
     const fx = R.w / B[2], fy = R.h / B[3];
-    const pv = this.pivot;
-    const P0x = R.x + (pv[0] - B[0]) * fx, P0y = R.y + (pv[1] - B[1]) * fy;
-    const Tx = st.x + st.dx * fx, Ty = st.y + st.dy * fy;
+    const pu = pv ? pv[0] : B[0] + B[2] / 2, pw = pv ? pv[1] : B[1] + B[3] / 2;
+    m.fx = fx; m.fy = fy;
+    m.P0x = R.x + (pu - B[0]) * fx; m.P0y = R.y + (pw - B[1]) * fy;
+    m.Tx = st.x + st.dx * fx; m.Ty = st.y + st.dy * fy;
     const sx = st.s * st.sx, sy = st.s * st.sy;
     const c = Math.cos(st.rot), s = Math.sin(st.rot), k = Math.tan(st.shear + extraShear);
     // M = Rot · SkewX · Scale
-    const m00 = c * sx, m01 = (c * k - s) * sy, m10 = s * sx, m11 = (s * k + c) * sy;
-    return { m00, m01, m10, m11, P0x, P0y, Tx, Ty, fx, fy };
+    m.m00 = c * sx; m.m01 = (c * k - s) * sy; m.m10 = s * sx; m.m11 = (s * k + c) * sy;
+    return m;
   }
   _sync(extraShear = 0) {
     // never draw a plane before its texture is there (an unbound sampler reads opaque black)
     this.mesh.visible = !!this.state.visible && !this._rest?.hidden && !!this.texture;
     if (!this.mesh.visible) return;
-    const R = this._rest, st = this.state, u = this.material.uniforms;
+    const R = this._rest, st = this.state, u = this._u;
     const a = (this._a = this._affine(extraShear));
     const A00 = a.m00 * R.w, A01 = a.m01 * R.h, A10 = a.m10 * R.w, A11 = a.m11 * R.h;
     const tx = a.P0x + a.Tx + a.m00 * (R.x - a.P0x) + a.m01 * (R.y - a.P0y);
@@ -315,11 +366,12 @@ export class Plane {
     e[12] = tx; e[13] = ty; e[14] = 0; e[15] = 1;
     this.mesh.matrixWorld.copy(this.mesh.matrix);
     u.uAlpha.value = st.alpha;
-    u.uTint.value.set(...toVec4(st.tint, 0));
-    u.uHaze.value.set(...toVec4(st.haze, 0));
+    setVec4(u.uTint.value, st.tint, 0);
+    setVec4(u.uHaze.value, st.haze, 0);
     if (!st.tint) u.uTint.value.w = 0;
     if (!st.haze) u.uHaze.value.w = 0;
     u.uLod.value = Math.max(0, Math.min(3.5, st.lod || 0));
+    u.uCheap.value = this.sys.cheap?.() ? 1 : 0;
     if (st.smear && st.smear[0] > 0.01) {
       const L = st.smear[0], ang = st.smear[1] || 0;
       const w = Math.hypot(A00, A10) || 1, h = Math.hypot(A01, A11) || 1;
@@ -332,7 +384,7 @@ export class Plane {
     if (li) {
       u.uLight.value.set(li.c[0], li.c[1], li.r[0], li.r[1]);
       u.uLight2.value.set(li.rot || 0, li.soft ?? 0.015, li.ambient ?? 0.06, 1);
-      u.uLightTint.value.set(...toVec4(li.tint, li.tint ? undefined : 0));
+      setVec4(u.uLightTint.value, li.tint, li.tint ? undefined : 0);
       if (!li.tint) u.uLightTint.value.w = 0;
     } else u.uLight2.value.w = 0;
     if (st.scroll) u.uScroll.value.set(st.scroll[0], st.scroll[1]); else u.uScroll.value.set(0, 0);

@@ -1,9 +1,9 @@
 // Wend — the rome leg: Rome at 12:10, painted in oil, as a view to take home.
 //
 // The device is focus, the one depth cue nothing else on the site uses. Three passages, all functions of p:
-//   p 0.22–0.36  the table: the dark room on C deck, the painting thrown sharp onto a slab of pale travertine, a margin
-//                of bare stone round it lit by the picture's own light (the obscura seam brings it here, over
-//                p 0–0.22, through `lens`)
+//   p 0.22–0.36  the table: the dark room on C deck, the painting thrown sharp onto a slab of pale travertine seen from
+//                its near edge, the bare stone round it lit by the picture's own light (the obscura seam brings it
+//                here, over p 0–0.22, through `lens` and `mirror`)
 //   p 0.36–0.44  ashore: the picture grows from the table to full bleed (by 0.42) as the room falls away; the ship's
 //                shadow appears on the road, short and straight down (it's noon); the warm noon grade comes up
 //   p 0.44–1     the afternoon, in focus: the lens racks between the shore programme's four depths and holds on each
@@ -17,18 +17,26 @@
 // the screen's right edge, so what is in focus stays clear of it.
 //
 // Params (a seam may set them; reset every frame): lens 0..1 (the obscura's far-to-near focus; 1 = as painted),
-// frame null | 0..1 (null: from p; 0 on the table, 1 full bleed). The obscura's inversion and mirror are drawn in the
-// seam's own fragment, on tTo.
+// frame null | 0..1 (null: from p; 0 on the table, 1 full bleed), mirror (the obscura's mirror line in picture v:
+// below it the picture is upside down, so its light on the stone is too; 2 = upright). The obscura's inversion and
+// mirror are drawn in the seam's own fragment, on tTo.
 import { ease, span, smoothstep, lerp } from "../core.js";
-import { table, DEPTH, sharp, ashore, rack, focusAt, room, slipIn, slipOut } from "../rome-room.js";
+import { table, keyOf, SOFT, DEPTH, sharp, ashore, rack, focusAt, room, slipIn, slipOut } from "../rome-room.js";
 
 const K = 1.6;   // focus blur (lod) per unit of depth away from the focus
 
-// the dark room round the table, and the slab: bare travertine round the picture, lit by the picture's own light
-// (brightest at the picture's edge, falling off toward the slab's square arris)
+// the dark room round the table, and the slab of travertine: lit only by the picture thrown on it (each part of the
+// stone in the colour of the picture's edge nearest it, falling off into the dark), split a little ragged at its sides
+// and far edge, sawn straight along its near edge, with its near face in shadow under that. Seen from the near edge, its far side is drawn narrower (the
+// keystone; the planes are drawn so by KEYED). The picture's own edge is soft, as thrown light is.
 const ROOM = /* glsl */ `
-uniform vec4 uWin;     // the picture's window (the table's picture, growing to full bleed): x, y, w, h in CSS px
-uniform float uM;      // the slab's margin of bare stone round it (0 once we've stepped out)
+uniform vec4 uWin;    // the picture's window (the table's picture, growing to full bleed): x, y, w, h in CSS px
+uniform vec4 uRoom;   // the slab's stone round it (0 once ashore), the keystone (per px above the near edge), the near
+                      // edge's y, the picture's soft edge (px)
+uniform sampler2D tGlow;  // the picture's colour, averaged small (rows from its bottom)
+uniform vec2 uMirror;     // the obscura's mirror line (picture v): below it the picture is thrown upside down (the
+                          // seam turns what lies inside the table's picture; the stone outside it is lit so here);
+                          // the window's inset from that picture (px)
 const vec3 DARK = vec3(0.0863, 0.0745, 0.0588);
 const vec3 SLAB = vec3(0.773, 0.753, 0.561);
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -38,16 +46,44 @@ float vnoise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 vec4 shade(vec2 px, vec2 f) {
-  vec2 d = min(px - uWin.xy, uWin.xy + uWin.zw - px);       // > 0 inside the window, per axis
-  float inside = smoothstep(-0.5, 0.5, min(d.x, d.y));
-  vec2 o = max(-d, 0.0);                                    // how far outside it
-  float away = max(o.x, o.y);
-  float slab = 1.0 - smoothstep(uM - 0.5, uM + 0.5, away);
-  float spill = exp(-length(o) / (0.8 * uM + 1.0));
-  float vein = vnoise(vec2(px.x * 0.018, px.y * 0.3)) * 0.6 + vnoise(px * 0.21) * 0.4;   // travertine's bands and pits
-  vec3 stone = SLAB * (0.7 + 0.18 * spill) * (0.92 + 0.12 * vein) * (1.0 - 0.28 * smoothstep(uM - 2.0, uM - 0.5, away));
-  float a = 1.0 - inside;
-  return vec4(mix(DARK, stone, slab) * a, a);
+  float m = uRoom.x, cx = uWin.x + 0.5 * uWin.z;
+  px.x = cx + (px.x - cx) / (1.0 - uRoom.y * (uRoom.z - px.y));
+  vec2 d = min(px - uWin.xy, uWin.xy + uWin.zw - px);
+  vec2 o = max(-d, 0.0);
+  float away = length(o), near = step(uWin.y + uWin.w, px.y);
+  // the stone showing: a full margin to the straight near edge, less at the split sides, least beyond the far edge
+  // (foreshortened)
+  float rag = 1.0 + 0.45 * vnoise(px * 0.035) + 0.2 * vnoise(px * 0.11) - 0.33;
+  vec2 lim = max(m * vec2(0.82 * rag, near > 0.5 ? 1.0 : 0.55 * rag), 0.001);
+  float past = near > 0.5 ? max(o.x - lim.x, o.y - lim.y) : (length(o / lim) - 1.0) * min(lim.x, lim.y);
+  float slab = 1.0 - smoothstep(-0.6, 0.6, past);
+  float face = near * step(o.x, lim.x) * smoothstep(uRoom.z - 0.6, uRoom.z + 0.6, px.y) * (1.0 - smoothstep(uRoom.z + 0.35 * m - 0.6, uRoom.z + 0.35 * m + 0.6, px.y));
+  float vein = vnoise(vec2(px.x * 0.018, px.y * 0.3)) * 0.6 + vnoise(px * 0.21) * 0.4;
+  vec2 g = clamp((px - uWin.xy) / uWin.zw, 0.0, 1.0);
+  if (max(o.x, o.y) > uMirror.y && g.y >= uMirror.x) g.y = 1.0 - g.y;
+  vec3 lit = texture(tGlow, vec2(g.x, 1.0 - g.y)).rgb;
+  vec3 stone = SLAB * (0.12 + 0.8 * lit * exp(-away / (0.45 * m + 1.0))) * (0.92 + 0.12 * vein);
+  vec3 col = mix(mix(DARK, stone, slab), SLAB * (0.12 + 0.03 * vein), face);
+  float a = 1.0 - smoothstep(0.0, uRoom.w + 0.001, min(d.x, d.y));
+  return vec4(col * a, a);
+}`;
+
+// The keystone, on each plane: its paint taken from where the far side's narrowing puts it (with the plane's own focus
+// blur and soft copy); nothing outside the narrowed table. And in the afternoon, a plane gone thin to a haze is feathered
+// by its own mask taken very wide (the arch's blocky outline would otherwise show as a pale slab with straight sides).
+const KEYED = /* glsl */ `
+uniform vec4 uKey;    // in this plane's frame uv: the keystone per unit of v, the v it is measured from (the slab's near
+                      // edge), the texture's u per unit of frame u, on
+uniform float uThin;  // how far the plane is feathered (0: not at all)
+vec4 shade(vec4 c, vec2 uv, vec2 f) {
+  if (uKey.w < 0.5) {
+    if (uThin > 0.0) c.a *= mix(1.0, smoothstep(0.05, 0.6, textureLod(map, uv, 6.0).a) * smoothstep(0.3, 0.95, textureLod(map, uv, 7.0).a), uThin);
+    return c;
+  }
+  vec2 q = vec2(uv.x + (0.5 + (f.x - 0.5) / (1.0 - uKey.x * (uKey.y - f.y)) - f.x) * uKey.z, uv.y);
+  vec4 t = texture(map, q, uLod);
+  if (uSoftOn > 0.5 && uLod > 2.0) t = mix(t, texture(softMap, q), smoothstep(2.0, 3.5, uLod));
+  return q.x < 0.0 || q.x > 1.0 || t.a <= 0.0 ? vec4(0.0) : vec4(t.rgb / t.a, t.a);
 }`;
 
 // a plane's box placed in a 16:9 rectangle (the table holds the whole frame)
@@ -74,7 +110,7 @@ export default {
   id: "rome",
   planes: [0, 1, 2, 3, 4],
   extras: [],
-  params: { lens: 1, frame: null },
+  params: { lens: 1, frame: null, mirror: 2 },
   lite: false,
 
   build(ctx) {
@@ -84,12 +120,36 @@ export default {
     // cut edge (a band the holes masks mark) shows the mirrored paint and never the apron's own edge
     this.aprons = { 0: ctx.plane("rome", 0, { order: 9 }), 3: ctx.plane("rome", 3, { order: 35 }) };
     for (const pl of [...this.pl, this.aprons[0], this.aprons[3]]) pl.pivot = [pl.box[0], pl.box[1]];
-    this.room = ctx.quad({ order: 60, fragment: ROOM, uniforms: { uWin: { value: new ctx.THREE.Vector4(0, 0, 1, 1) }, uM: { value: 0 } } });
+    // (the aprons only show in the afternoon, where there is no keystone)
+    for (const pl of this.pl) pl.hook = { glsl: KEYED, uniforms: { uKey: { value: new ctx.THREE.Vector4() }, uThin: { value: 0 } } };
+    const V4 = ctx.THREE.Vector4;
+    // the picture's light on the stone: its colour averaged to 48 × 27 (an even light until its planes have loaded)
+    this.glow = new ctx.THREE.DataTexture(new Uint8Array(48 * 27 * 4).fill(150), 48, 27);
+    this.glow.minFilter = this.glow.magFilter = ctx.THREE.LinearFilter;
+    this.glow.needsUpdate = true;
+    this.lit = false;
+    this.room = ctx.quad({ order: 60, fragment: ROOM, uniforms: { uWin: { value: new V4(0, 0, 1, 1) }, uRoom: { value: new V4() }, tGlow: { value: this.glow }, uMirror: { value: new ctx.THREE.Vector2(2, 0) } } });
     this.base = ctx.data("rome").grade;
     this.gk = -1;
   },
 
   layout() {},
+
+  // the frame drawn small from its planes' bitmaps, once (they are stored upside down, so its rows run from the
+  // frame's bottom, as GL reads them)
+  light() {
+    const ims = this.pl.map((pl) => pl.texture?.image);
+    if (!ims.every((im) => im?.width)) return;
+    this.lit = true;
+    try {
+      const W = 48, H = 27, cv = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(W, H) : Object.assign(document.createElement("canvas"), { width: W, height: H });
+      const g = cv.getContext("2d");
+      g.imageSmoothingQuality = "high";
+      this.pl.forEach((pl, k) => g.drawImage(ims[k], pl.box[0] * W, (1 - pl.box[1] - pl.box[3]) * H, pl.box[2] * W, pl.box[3] * H));
+      this.glow.image.data.set(g.getImageData(0, 0, W, H).data);
+      this.glow.needsUpdate = true;
+    } catch {}
+  },
 
   // the warm noon grade comes up as we step out; in the dark room the picture is exactly as painted
   grade(ctx, k) {
@@ -105,7 +165,10 @@ export default {
     const fr = this.params.frame ?? ashore(p);
     const lens = this.params.lens;
     const a = rack(p), f = focusAt(p);
-    const cap = ctx.phone || ctx.lite ? 2.5 : 3.0;
+    // the table's keystone (going as the picture grows to full bleed), in the planes' frame uv
+    const [, kp, kb] = keyOf(T, fr), kf = kp * T.h, kv = (kb - T.y) / T.h;
+    // (phones and lite stop short of the soft copies, which the plane mixes in from lod 2: one tap a plane)
+    const cap = ctx.phone || ctx.lite ? 2.0 : 3.0;
     const thin = a * ease.buoy(span(f, 3.5, 4.0));
     // focus breathing: nearer focus, a slightly larger image, about the in-focus depth's centre
     const b = 1 + 0.005 * a * (4 - f);
@@ -132,18 +195,21 @@ export default {
       const lod = Math.max(3 * (1 - sharp(lens, k)), a * Math.min(cap, K * Math.abs(DEPTH[k] - f)));
       // Rome goes thin as the country comes through; on portrait screens the amphitheatre, which fills the middle of
       // the strip there, thins further so the view behind it reads
-      const n = port && k === 1 ? 1.5 : 0.75;
-      const alpha = DEPTH[k] < f ? 1 - n * smoothstep(0.5, 1.5, f - DEPTH[k]) * thin : 1;
-      const o = { lod, alpha };
+      const n = port && k === 1 ? 1.5 : 0.75, tk = DEPTH[k] < f ? smoothstep(0.5, 1.5, f - DEPTH[k]) * thin : 0;
+      // (what has gone thin goes to a warm haze, as the air between does; the arch's block of an outline is feathered
+      // wide, so it never shows as a pale slab with straight sides)
+      const o = { lod, alpha: 1 - n * tk, haze: tk > 0 ? [0.93, 0.85, 0.7, 0.45 * tk] : null };
+      pl.uniforms.uThin.value = k === 2 ? smoothstep(0.5, 1, tk) : 0;
       if (k === 3) {
         // the ship's shadow on the road: noon, short and straight down; soft as the road goes out of focus
         const s = Math.min(1, lod / 3);
         o.shadow = { c: [0.5, 0.94], r: [0.08 * (1 + 0.12 * s), 0.0175 * (1 + 0.45 * s)], soft: Math.min(1, 0.55 + 0.45 * s), k: 0.5 * fr * (1 - 0.3 * s) };
       }
       put(pl, r, o);
+      pl.uniforms.uKey.value.set(kf, kv, 1 / pl.box[2], kf > 1e-5 ? 1 : 0);
       const ap = this.aprons[k];
       if (ap) {
-        if (port && lift > 0.5) put(ap, r, { lod, alpha }, r.y + r.h - (1.5 * r.h) / (pl.box[3] * 288));
+        if (port && lift > 0.5) put(ap, r, { lod, alpha: o.alpha, haze: o.haze }, r.y + r.h - (1.5 * r.h) / (pl.box[3] * 288));
         else ap.set({ visible: false });
       }
     }
@@ -153,8 +219,10 @@ export default {
     const win = mixRect(T, { x: L.origin[0], y: L.origin[1], w: L.fw, h: L.fh }, fr);
     const e = ((2 * win.h) / 288) * Math.min(1, 10 * (1 - fr));
     this.room.uniforms.uWin.value.set(win.x + e, win.y + e, win.w - 2 * e, win.h - 2 * e);
-    this.room.uniforms.uM.value = (T.m + e) * (1 - fr);
+    this.room.uniforms.uRoom.value.set((T.m + e) * (1 - fr), kp, kb, SOFT * T.w * (1 - fr));
+    this.room.uniforms.uMirror.value.set(this.params.mirror, e);
     this.room.visible = fr < 1;
+    if (!this.lit && fr < 1) this.light();
     this.grade(ctx, fr);
   },
 

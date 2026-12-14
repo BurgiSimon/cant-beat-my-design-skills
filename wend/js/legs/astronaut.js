@@ -1,8 +1,8 @@
 // Wend — the astronaut leg (#clearline, and #climb's last stretch): above the weather, drawn in ink.
 //   z0 the teal sky and z1 the ringed planet are at infinity: they never move, here or in any seam.
-//   z2 the cloud sea scrolls right to left by texture (mirror-wrapped). The far band under the horizon (the hazy
-//      strata) goes slower than the clouds in front, 0.3× at the horizon to 1× a quarter of the way down: perspective
-//      inside the one plane, kept to the rows where the painting has no big puffs to bend.
+//   z2 the cloud sea scrolls right to left by texture (quilted past its edges: below). The far band under the horizon
+//      (the hazy strata) goes slower than the clouds in front, 0.3× at the horizon to 1× a quarter of the way down:
+//      perspective inside the one plane, kept to the rows where the painting has no big puffs to bend.
 //   the type CLEARLINE (after z1) is a distant range on the horizon: it drifts at 0.05× the nearest clouds.
 //   z3 the Lookout on his rock.
 //
@@ -24,8 +24,17 @@
 // the cruise offset, and the far rows lag behind it by at most half a period, then hand over to the other copy while
 // their own weight is zero. No copy is ever sheared by more than half a period's lag, spread over the hazy strata; the
 // hand-over shows as a soft doubling of those faint lines, nowhere else. Wherever the cruise is a whole number of
-// periods (p 0, the stop, p 1) one copy alone is drawn, rigid, so the stop is the painting to the pixel.
+// periods (p 0, the stop, p 1) one copy alone is drawn, rigid, so the stop is the painting.
 // (Over the whole band the flow would double the ink outlines of the big near puffs; so the near rows stay rigid.)
+//
+// Past the painting's edges (the cruise shows up to 0.36 frame widths beyond its left at p 0, beyond its right at
+// p 1) the sea is not mirrored: a mirror prints a symmetric cloud mound on its axis, mid-screen, at both hand-offs.
+// It is a quilt: a cylinder of the painting's own columns, from a seam c(v) to c(v) + QUILT.period, round and round.
+// The seam is a min-cut (image quilting) found offline through the band where the painting's two edges agree, so the
+// join runs through flat fills and along shared outlines and never shows as a cut. Between the seam and its copy the
+// painting is exact; beyond them (its outer 3–7% on the left and 0–4% on the right, which a 16:10 screen mostly crops
+// and a 16:9 one shows at its edges) is the quilt's own continuation of it. One texture tap, the same in lite. The
+// white seam's last bank can sample through the same quilt (QUILT_GLSL, quiltUniforms) to land on the same sea.
 //
 // params (set by the white seam while it plays, astronaut being its "to" leg): emerge 0..1. 0: inside the cloud sea
 //   (z2, z3 and the type hidden; z0 and z1 at rest). As it rises to 1 the cloud sea fades in and sinks into place from
@@ -90,27 +99,75 @@ function travelOut(c) {
   return c + (PASS - 1) * (c < GROW ? GROW * (t * t * t - (t * t * t * t) / 2) : GROW / 2 + (c - GROW));
 }
 
-// the cloud sea's hook: two copies along the rows (see the head of this file). uv is the plane's texture uv (y up),
-// f the frame uv (y down). The texture is premultiplied; the hook returns straight colour.
+// the quilt (see the head of this file), for the 2048 × 461 painting: the period, and the seam's column in each row
+// (top first) as its first value and then one step per row, "0".."4" for −2..+2 px
+const QUILT = {
+  period: 1908 / 2048,
+  first: 54,
+  steps:
+    "22222222222222222222222241442434421423023212412231222222231331200000032444444114232322131223" +
+    "22222001302000044424323322444444423122202222222222212223222122222244444444232330022222222234" +
+    "24430002244210234344444442244222222322212444344340243334310023033321233233222220000012200222" +
+    "22002142122000022020122222244444444444300220000122231000030020022233222222200000000000000001" +
+    "24444322222223231212122024001212222112210110001012221233242222232222222222222220001222222223",
+};
+// q: the sea's texture uv (y up), anywhere along the row → where in the painting to sample it. uSeam is the seam by
+// texture v (bottom first), in 255ths of uQuilt.y; sample with textureGrad and q's own derivatives (the jump at the
+// seam would otherwise pick the smallest mip along it)
+export const QUILT_GLSL = /* glsl */ `
+uniform sampler2D uSeam;
+uniform vec2 uQuilt;     // the period, the seam's scale (texture widths)
+float seamAt(float v) { return texture(uSeam, vec2(v, 0.5)).r * uQuilt.y; }
+vec2 quilt(vec2 q, float c) { return vec2(c + mod(q.x - c, uQuilt.x), q.y); }
+vec2 quilt(vec2 q) { return quilt(q, seamAt(q.y)); }`;
+// its uniforms: a 461 × 1 texture of the seam (made once per call; dispose of it with the material that uses it)
+export function quiltUniforms(THREE) {
+  const n = QUILT.steps.length + 1, d = new Uint8Array(n);
+  let c = QUILT.first;
+  for (let r = 0; r < n; r++) {
+    if (r) c += QUILT.steps.charCodeAt(r - 1) - 50;
+    d[n - 1 - r] = c;                                     // texture v runs bottom up
+  }
+  const t = new THREE.DataTexture(d, n, 1, THREE.RedFormat, THREE.UnsignedByteType);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
+  t.unpackAlignment = 1;
+  t.colorSpace = THREE.NoColorSpace;
+  t.needsUpdate = true;
+  return { uSeam: { value: t }, uQuilt: { value: new THREE.Vector2(QUILT.period, 255 / 2048) } };
+}
+
+// the cloud sea's hook: two copies along the rows (see the head of this file), each through the quilt; in lite one,
+// rigid. uv is the plane's texture uv (y up), f the frame uv (y down). The texture is premultiplied; the hook returns
+// straight colour.
 const FLOW = /* glsl */ `
 uniform float uCruise;   // the near rows' offset, frame widths
 uniform float uPeriod;
 uniform float uDir;      // 1, or -1 where the layout mirrors the plane (so the clouds still pass right to left)
 uniform float uHz;       // the horizon, frame v
+uniform float uFlow;     // 1: the far band flows; 0 (lite): one rigid copy
+${QUILT_GLSL}
 vec4 shade(vec4 c, vec2 uv, vec2 f) {
-  float k = mix(0.3, 1.0, smoothstep(0.0, 0.25, (f.y - uHz) / (1.0 - uHz)));
-  float ph = uCruise / uPeriod + 0.5;
-  float fa = fract(ph), fb = fract(ph + 0.5);
-  float wa = 1.0 - abs(2.0 * fa - 1.0);
-  vec2 qa = vec2(uv.x + uDir * (uCruise + (k - 1.0) * (fa - 0.5) * uPeriod), uv.y);
-  vec2 qb = vec2(uv.x + uDir * (uCruise + (k - 1.0) * (fb - 0.5) * uPeriod), uv.y);
-  vec4 t = texture(map, qa) * wa + texture(map, qb) * (1.0 - wa);
+  vec2 gx = dFdx(uv), gy = dFdy(uv);
+  float s = seamAt(uv.y);
+  vec4 t;
+  if (uFlow < 0.5) {
+    t = textureGrad(map, quilt(vec2(uv.x + uDir * uCruise, uv.y), s), gx, gy);
+  } else {
+    float k = mix(0.3, 1.0, smoothstep(0.0, 0.25, (f.y - uHz) / (1.0 - uHz)));
+    float ph = uCruise / uPeriod + 0.5;
+    float fa = fract(ph), fb = fract(ph + 0.5);
+    float wa = 1.0 - abs(2.0 * fa - 1.0);
+    vec2 qa = vec2(uv.x + uDir * (uCruise + (k - 1.0) * (fa - 0.5) * uPeriod), uv.y);
+    vec2 qb = vec2(uv.x + uDir * (uCruise + (k - 1.0) * (fb - 0.5) * uPeriod), uv.y);
+    t = textureGrad(map, quilt(qa, s), gx, gy) * wa + textureGrad(map, quilt(qb, s), gx, gy) * (1.0 - wa);
+  }
   return vec4(t.a > 0.0 ? t.rgb / t.a : vec3(0.0), t.a);
 }`;
 
 export default {
   id: "astronaut",
-  planes: [0, 1, 3],                                     // z2 comes from its mirror-wrapped extra
+  planes: [0, 1, 3],                                     // z2 comes from its extra (drawn through the quilt)
   extras: [{ file: "planes/astronaut-z2-{tier}.webp", wrap: "mirror" }],
   params: { emerge: 1 },
   lite: false,
@@ -123,10 +180,13 @@ export default {
     this.hz = A.horizon ?? 0.6798;
     this.anchorU = A.lookout?.[0] ?? 0.2114;
     const sea = (this.sea = ctx.plane("astronaut", 2, { wrap: "mirror" }));
-    this.u = { uCruise: { value: 0 }, uPeriod: { value: PERIOD }, uDir: { value: 1 }, uHz: { value: this.hz } };
-    // lite: one copy, scrolled rigidly (the far band keeps the near rows' speed)
+    // lite: one copy, rigid (the far band keeps the near rows' speed); both go through the quilt
     this.flow = !ctx.lite;
-    if (this.flow) sea.hook = { glsl: FLOW, uniforms: this.u };
+    this.u = {
+      uCruise: { value: 0 }, uPeriod: { value: PERIOD }, uDir: { value: 1 }, uHz: { value: this.hz },
+      uFlow: { value: this.flow ? 1 : 0 }, ...quiltUniforms(ctx.THREE),
+    };
+    sea.hook = { glsl: FLOW, uniforms: this.u };
     sea.pivot = [0.5, 1];                                  // emerging: it sinks into place about the foot of the frame
     this.lay = null;
     this.typeY = 0; this.typeK = 0; this.typeMax = Infinity; this.crowded = false;
@@ -203,7 +263,7 @@ export default {
 
     // the cloud sea: emerging, it fades in and sinks into place from above
     const sink = 1 - ease.buoy(e);
-    this.sea.set({ alpha: smoothstep(0, 0.45, e), s: 1 + 0.24 * sink, scroll: this.flow ? null : [this.u.uDir.value * U, 0] });
+    this.sea.set({ alpha: smoothstep(0, 0.45, e), s: 1 + 0.24 * sink });
 
     // CLEARLINE: a distant range, drifting at 0.05×; it rises from behind the cloud sea as we come out of it
     // (on a crowded screen it steps back under the cloud slips while they are up: see SLIPS)
@@ -222,5 +282,5 @@ export default {
     z3.set({ s: lk.s, x: lk.x, alpha: lk.alpha, haze: lk.haze > 0.001 ? [HAZE, lk.haze] : null });
   },
 
-  dispose() {},
+  dispose() { this.u?.uSeam.value.dispose(); },
 };

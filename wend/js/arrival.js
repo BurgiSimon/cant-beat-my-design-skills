@@ -1,16 +1,25 @@
-// Wend — #arrival, the footer. Places the footer proper and raises it once the hem has cleared it; works the blind's
-// cord (press it, or drag it down and let go); draws the flat linen blind when the Sky isn't drawing the woven one.
+// Wend — #arrival, the footer. Places the footer proper (a held pane where it fits clear of the painted WEND, else
+// slips one under another) and raises it after the picture's moment; works the blind's cord (press it, or drag it
+// down and let go); puts up the flat linen blind while the woven one isn't built yet.
 // The turnaround and the loop are js/loop.js; the blind's reckoning is js/arrival-blind.js.
 import { journey } from "./journey.js";
 import { shell } from "./shell.js";
-import { on, gsap, clamp, fitWidth, altWeight } from "./core.js";
+import { on, gsap, clamp, smoothstep, fitWidth, altWeight, fine } from "./core.js";
 import { hem, linen, shared, SPAN } from "./arrival-blind.js";
-import { startLoop } from "./loop.js";
+import { startLoop, TURN } from "./loop.js";
 
-const STAGE = "(min-width: 1200px) and (min-height: 760px)";   // the sticky pane (90-arrival.css)
-const OPEN = 0.42;            // p: the stage's pane is stuck from here
-const DECK = 0.55;            // p: the footer proper, settled (data-states "pier")
+const STAGE_W = 1024;         // the held pane wants this width (and room above and below the painted WEND)
+const OPEN = 0.42;            // p: the held pane is stuck from here (still hidden: it rises at RISE)
+const PLATEAU = 0.45;         // p: the blind is up and WEND has risen; the picture alone …
+const RISE = 0.5;             // … until the footer proper rises here (earlier only where its slips can't fit after)
+const HYST = 0.004;           // p: the rise's hysteresis (forwards and back show the same)
+const PIER = 0.55;            // p: the held pane, settled (data-states "pier")
+const CAP_W = 0.174;          // WEND's cap height over its ink width (Archivo X 850): its top, from its layout
+const GAP_TOP = 12, GAP_BASE = 16;   // px kept clear above WEND's cap line and below its baseline
 const GRACE = 320;            // ms a built woven blind gets to draw before the flat one stands in
+const MIN_ZONE = 0.12;        // p: a turnaround shorter than this is dropped (the footer then runs to the end)
+const PACK = ["is-tight", "is-snug", "is-paged"];   // the held pane's packings, each closer than the last
+const PAGE_W = 0.015;         // p: half the paged pane's turn (a crossfade, scrubbed: about 70 px of scroll)
 
 export default function init(root, env) {
   const $ = (s) => root.querySelector(s);
@@ -20,17 +29,14 @@ export default function init(root, env) {
   root.querySelectorAll("[data-up]").forEach((el, i) => el.style.setProperty("--i", i));
   const word = $(".arrival__word"), name = $(".arrival__name");
   // The name shows only at the pier, so it keeps the pier's weight (the altitude's, from the last of data-alt) from
-  // the start: its fit then holds wherever the page was opened. Never measured mid-unfold (a running transition
-  // would be read as its start).
+  // the start: its fit then holds wherever the page was opened, and is solved at that weight.
   const pierAlt = +(root.dataset.alt || "").trim().split(/\s*,\s*/).pop().split(/\s+/)[1];
-  if (pierAlt >= 0) root.style.setProperty("--pier-wght", altWeight(pierAlt));
-  // (fitWidth keeps solving on every resize; this runs now and once more when the fonts have come)
+  const pierW = pierAlt >= 0 ? altWeight(pierAlt) : null;
+  if (pierW) root.style.setProperty("--pier-wght", pierW);
+  // (fitWidth keeps solving on every resize, with any transition held while it measures)
   const fit = () => {
-    const rising = root.classList.contains("is-rising");
-    root.classList.remove("is-rising");
-    fitWidth(word, { min: 80, max: 125 });
-    fitWidth(name, { min: 62, max: 125 });
-    if (rising) root.classList.add("is-rising");
+    fitWidth(word, { min: 80, max: 125, weight: 850 });
+    fitWidth(name, { min: 62, max: 125, weight: pierW });
   };
   fit();
   if (document.fonts?.status !== "loaded") document.fonts?.ready.then(fit);
@@ -38,39 +44,139 @@ export default function init(root, env) {
 
   const sec = journey.sec("arrival");
   if (!sec) return;
-  const deck = $(".arrival__deck"), cord = $(".arrival__cord"), blind = $(".arrival__blind");
+  const deck = $(".arrival__deck"), pane = $(".arrival__pane"), cord = $(".arrival__cord"), blind = $(".arrival__blind");
+  const head = $(".arrival__head"), lost = $(".arrival__lost"), stub = $(".arrival__stub");
+  const office = $(".arrival__office"), print = $(".arrival__print");
   const sky = document.getElementById("sky");
-  const stageMQ = matchMedia(STAGE);
   let W = innerWidth, H = innerHeight, cordX = W - 80, hdr = 64, dpr = devicePixelRatio || 1;
-  let deckY = 0, upOn = 0.43, upOff = 0.41;
+  let deckY = 0, rise = RISE, stage = false, paged = false, pageAt = NaN, states = {}, offMeasure = null, kicked = "";
+  // the clock's turnaround keyframe (06:15 at p 0.72) moves with the turnaround when the slips push it later
+  const tk = sec.time.findIndex(([q]) => Math.abs(q - TURN) < 1e-6);
+  const lost0 = sec.states.lost ?? 0.66;    // data-states' "lost" (moved only on a paged pane)
 
-  // ── placing the footer proper (reads and writes: init and resize only) ──
+  // ── the held pane: where WEND stands (its layout), and whether the slips fit above and below it ──
+  // (from 1024 px wide, landscape or portrait: packed closer and closer (.is-tight, then .is-snug) until it fits, then
+  // in two pages (.is-paged: the head and the ticket office, then lost property and the small print); where even that
+  // can't, the flow)
+  function composeStage() {
+    const L = env.sky?.layout?.("dawn"), T = L?.type, v = T?.view;
+    const off = () => { root.classList.remove("is-stage", ...PACK); root.style.removeProperty("--head-pad"); return false; };
+    if (W < STAGE_W || !T || (v ? v.x1 == null : T.x1 == null)) return off();
+    // WEND's baseline and cap line on screen (a portrait layout places it in the view, a landscape one in the frame)
+    const base = v ? v.baseline * H : L.origin[1] + T.baseline * L.fh;
+    const top = base - CAP_W * (v ? (v.x1 - v.x0) * W : (T.x1 - T.x0) * L.fw);
+    root.classList.add("is-stage");
+    root.classList.remove(...PACK);
+    root.style.setProperty("--head-pad", "88px");
+    const fits = () => {
+      const cs = getComputedStyle(pane), padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
+      const room = top - GAP_TOP - (hdr + padT), headH = head.offsetHeight - 88;
+      const ok = lost.offsetHeight <= room && headH <= room && stub.offsetHeight <= H - padB - (base + GAP_BASE);
+      return { ok, pad: clamp(room - headH, 0, 88) };
+    };
+    let f = fits();
+    for (const k of PACK) if (!f.ok) { root.classList.add(k); f = fits(); }
+    if (!f.ok) return off();
+    root.style.setProperty("--head-pad", `${Math.floor(f.pad)}px`);
+    return true;
+  }
+
+  // the footer's length: a fine pointer's flow needs room for its turnaround after the slips, and slips long for the
+  // screen need room for the picture's moment before them (the last section's length is what the page measures, so a
+  // min-height makes it; the journey reads it on its next layout). A fine pointer gets that layout at once (a resize
+  // the journey acts on); a touch screen only when one is still to come (the fonts'): else it keeps its length, and
+  // the slips rise as soon as the hem has passed (no stale length left to scroll past the end)
+  let kicking = false;
+  function lengthen(minLen, L0) {
+    // (a touch screen with no layout to come keeps what the journey last measured)
+    if (!fine && document.fonts?.status === "loaded") { if (root.style.minHeight) return; minLen = 0; }
+    // (the journey reads the last section's length as the page's scroll range below its top: its height less innerHeight)
+    const want = minLen > 0 ? `${Math.ceil(minLen + Math.max(journey.vh, innerHeight))}px` : "";
+    if (root.style.minHeight !== want) root.style.minHeight = want;
+    const target = minLen > 0 ? Math.ceil(minLen) : L0, key = `${W}x${H}:${Math.round(target)}`;
+    if (fine && Math.abs(sec.len - target) > 2 && kicked !== key) {
+      kicked = key;
+      setTimeout(() => { kicking = true; dispatchEvent(new Event("resize")); kicking = false; }, 0);
+    }
+  }
+  // a real change of size: the journey lays out again without the old extra length (placed again after it); the
+  // touch screen's URL bar is no change (as in the journey)
+  let vw = innerWidth, vh = innerHeight;
+  addEventListener("resize", () => {
+    if (kicking || (!fine && innerWidth === vw && Math.abs(innerHeight - vh) < 120)) return;
+    vw = innerWidth; vh = innerHeight;
+    if (root.style.minHeight) root.style.minHeight = "";
+  });
+
+  // ── placing the footer proper (reads and writes: init, resize and the fonts only) ──
   // The deck must end inside the footer: if it ran past, the page would grow and the journey's length for this last
   // section would no longer be the one it was placed by.
   function place() {
     W = innerWidth; dpr = devicePixelRatio || 1;
     H = sky?.clientHeight || innerHeight;
     hdr = W < 700 ? 56 : 64;
-    const P = sec.P, len = sec.len, end = len + journey.vh;    // the footer's height (the last section has a screen more)
     blind.style.height = `${H + 24}px`;
-    if (stageMQ.matches) {
+    const P = sec.P, unit = journey.vh, L0 = Math.max(1, (parseFloat(root.style.height) || 0) - unit);
+    const packing = () => PACK.filter((k) => root.classList.contains(k)).join();
+    const was = stage, wasPack = packing();
+    stage = composeStage();
+    paged = stage && root.classList.contains("is-paged");
+    if (stage !== was || packing() !== wasPack) fit();   // (the lockup's measure moves with the packing)
+    let turn = TURN, zone = P === 1;
+    if (stage) {
+      lengthen(0, L0);
+      const len = sec.len;
+      rise = RISE;
       deckY = (OPEN / P) * len + hdr;
       deck.style.top = `${deckY}px`;
-      deck.style.height = `${Math.max(0, end - deckY)}px`;
+      deck.style.height = `${Math.max(0, len + unit - deckY)}px`;
     } else {
-      // the flow: the first slip just under the header as the hem clears; earlier when the slips are long (a small
-      // phone), so that the last of them still ends inside the footer
       deck.style.height = "";
-      const want = (0.45 / P) * len + hdr + 12;
-      deckY = Math.max(hdr, Math.min(want, end - deck.offsetHeight - 8));
+      const D = deck.offsetHeight, c = hdr + 12;   // its head 12 px under the header as it rises
+      if (P === 1) {
+        // a fine pointer: the turnaround follows once the deck's foot has been on screen a while (gap); the length
+        // it needs for its usual share after that comes from lengthen()
+        const gap = 0.3 * H, Z = (1 - TURN) * L0;
+        lengthen((c + D - H + gap + Z) / (1 - RISE), L0);
+        const len = sec.len, end = len + unit;
+        rise = RISE;
+        deckY = Math.min((rise / P) * len + c, end - 8 - D);
+        turn = Math.max(TURN, (P * (deckY + D - H + gap)) / len);
+        zone = 1 - turn >= MIN_ZONE;
+        if (!zone) turn = P;
+      } else {
+        // no turnaround (p ends at P): the head under the header as it rises, the foot inside the footer; where the
+        // slips are long for the screen (a landscape phone), the length that keeps the picture's moment (a layout
+        // picks it up: on a touch screen only the next one, see lengthen)
+        const need = (c + D - unit + 8) / (1 - RISE / P) + 4;
+        lengthen(need > L0 + 2 ? need : 0, L0);
+        const len = sec.len, end = len + unit;
+        const fitP = (P * (end - 8 - D - c)) / len;
+        if (fitP >= PLATEAU) { rise = Math.min(RISE, fitP); deckY = (rise / P) * len + c; }
+        else {
+          // too long for that: as low as it can be, up as soon as the hem has swept past its top
+          deckY = Math.max(hdr, end - 8 - D);
+          rise = PLATEAU;
+          for (let p = 0.3; p < PLATEAU; p += 0.0025) if (hem(p / SPAN, W, H).y < deckY - (p / P) * len + 32) { rise = p; break; }
+        }
+        turn = P;
+      }
       deck.style.top = `${deckY}px`;
     }
-    // the deck rises once the hem has swept up past its top (hem and scroll are both functions of p)
-    upOn = 0.45;
-    for (let p = 0.3; p < 0.45; p += 0.0025) {
-      if (hem(p / SPAN, W, H).y < deckY - (p / P) * len + 32) { upOn = p; break; }
-    }
-    upOff = upOn - 0.02;
+    shared.turn = turn;
+    shared.zone = zone;
+    // the paged pane turns halfway between the rise and the turn (or the end)
+    const hi = zone ? turn : P;
+    pageAt = paged ? rise + 0.5 * (hi - rise) : NaN;
+    if (tk >= 0) sec.time[tk][0] = zone ? Math.max(TURN, turn) : TURN;
+    // the states that move with the layout (measured: a pending landing lands on them again)
+    const T = (q) => turn + ((q - TURN) / (1 - TURN)) * (1 - turn);
+    // (in flow, the pier is the moment the deck has risen: its head just under the header)
+    states = stage ? { pier: PIER } : { pier: Math.min(rise + 0.001, P) };
+    Object.assign(states, zone ? { turn, turnaround: T(0.8), clone: T(0.97) } : { turn: P, turnaround: P, clone: P });
+    states.lost = paged ? 0.5 * (pageAt + PAGE_W + hi) : Math.min(lost0, P);     // (paged: the second page, whole)
+    offMeasure?.();
+    offMeasure = journey.measure("arrival", () => states);
     const r = cord.getBoundingClientRect();
     cordX = r.left + r.width / 2;
     last.cordY = last.blindY = last.swing = NaN;
@@ -78,21 +184,33 @@ export default function init(root, env) {
   }
 
   // ── every frame the journey moves ──
-  const last = { up: false, cordOn: false, dom: false, blindY: NaN, tilt: NaN, c: "", cordY: NaN, swing: NaN };
-  let enteredAt = 0, graceTimer = 0, risingTimer = 0;
+  const last = { up: false, cordOn: false, dom: false, blindY: NaN, tilt: NaN, c: "", cordY: NaN, swing: NaN, pg: null, pgOn: false };
+  let enteredAt = 0, graceTimer = 0, risingTimer = 0, fadeTimer = 0, fadeUntil = 0, quiet = false;
   function sync(st) {
     const p = st.id === "arrival" ? st.p : -1;
-    // the footer proper rises once the hem has cleared it
-    const up = last.up ? p >= upOff : p >= upOn;
+    // the footer proper rises after the picture's moment (a function of p: forwards and back show the same)
+    const up = last.up ? p >= rise - HYST : p >= rise;
     if (up !== last.up) {
       last.up = up;
       root.classList.add("is-rising");
       root.classList.toggle("is-up", up);
       clearTimeout(risingTimer);
-      risingTimer = setTimeout(() => root.classList.remove("is-rising"), 1200);
+      risingTimer = setTimeout(() => root.classList.remove("is-rising"), 700);
+      if (up) shell.hush("arrival");     // the porter's line makes way for the footer
+    }
+    // the paged pane's turn (a function of p, scrubbed); the page that is away takes no pointer
+    if (paged) {
+      const g = Math.round(1000 * smoothstep(pageAt - PAGE_W, pageAt + PAGE_W, p)) / 1000;
+      if (g !== last.pg) { last.pg = g; root.style.setProperty("--pg", g); }
+      const on2 = g >= 0.5;
+      if (on2 !== last.pgOn) { last.pgOn = on2; root.classList.toggle("is-pg", on2); }
+    } else if (last.pg !== null) {
+      last.pg = null; last.pgOn = false;
+      root.style.removeProperty("--pg");
+      root.classList.remove("is-pg");
     }
 
-    // the blind: its hem, the cord on it, and the flat one when the Sky isn't drawing
+    // the blind: its hem, the cord on it, and the flat one while the woven one isn't drawing yet
     const s = p < 0 ? 0 : clamp(p / SPAN);
     const h = hem(s, W, H);
     const now = performance.now();
@@ -102,10 +220,25 @@ export default function init(root, env) {
       graceTimer = setTimeout(() => sync(journey.state), GRACE + 20);
     }
     if (!h.on) enteredAt = 0;
-    const gl = shared.gl > 0 && now - shared.gl < 600;
-    const dom = h.on && !gl && (!shared.built || now - enteredAt > GRACE);
-    if (dom !== last.dom) { last.dom = dom; root.classList.toggle("is-domblind", dom); last.blindY = NaN; }
-    if (dom) {
+    // the woven blind is drawing once its seam has been built and has drawn twice (a shader that fails to compile
+    // draws once); until then, or if it never does after GRACE, the flat one stands in
+    const woven = shared.built && shared.n >= 2;
+    const dom = h.on && !woven && (!shared.built || now - enteredAt > GRACE);
+    if (dom !== last.dom) {
+      // on at once; off, it fades over the woven one (360 ms), then leaves the page (display: none: a fixed layer
+      // parked above the window, even hidden, has Chromium drop the Sky's lowest header-height strip)
+      const was = last.dom === true;
+      last.dom = dom;
+      root.classList.toggle("is-domblind", dom);
+      clearTimeout(fadeTimer);
+      root.classList.toggle("is-domfade", !dom && was);
+      if (!dom && was) {
+        fadeUntil = now + 400;
+        fadeTimer = setTimeout(() => root.classList.remove("is-domfade"), 400);
+      }
+      last.blindY = NaN;
+    }
+    if (dom || now < fadeUntil) {
       const y = Math.round((h.y - H - 24) * 10) / 10, tilt = Math.round(h.tilt * 1000) / 1000;
       if (y !== last.blindY || tilt !== last.tilt) {
         last.blindY = y; last.tilt = tilt;
@@ -115,19 +248,26 @@ export default function init(root, env) {
       if (c !== last.c) { last.c = c; blind.style.setProperty("--blind-c", c); }
     }
 
-    // the cord hangs from the hem where it crosses the cord's x, and swings with the hem's tilt (both from s alone)
+    // the cord hangs from the hem where it crosses the cord's x; it swings with the hem's tilt (a function of s) and
+    // a little with the scroll's speed (none at rest)
     const yAt = h.y + (cordX - W / 2) * Math.tan((h.tilt * Math.PI) / 180);
     const cordOn = h.on && yAt > hdr + 24 && s < 0.99;
     if (cordOn !== last.cordOn) { last.cordOn = cordOn; root.classList.toggle("is-cord", cordOn); }
     // the cord goes once the footer has risen (90-arrival.css); if it had the focus, the footer's first link takes it
-    if ((up || !cordOn) && document.activeElement === cord) deck.querySelector("a[href], button")?.focus({ preventScroll: true });
+    if (up && document.activeElement === cord) {
+      quiet = true;
+      deck.querySelector("a[href], button")?.focus({ preventScroll: true });
+      quiet = false;
+    }
     if (cordOn) {
-      const cy = Math.round((yAt - 36 - h.bar) * dpr) / dpr;   // whole device pixels: the same raster both ways
+      const cy = Math.round((yAt - 1) * dpr) / dpr;   // whole device pixels: the same raster both ways
       if (cy !== last.cordY) { last.cordY = cy; cord.style.transform = `translate3d(0,${cy}px,0)`; }
-      const sw = Math.round(-h.tilt * 500) / 100;
+      const sw = Math.round((-h.tilt * 5 + clamp(-(st.V || 0) / 500, -5, 5)) * 100) / 100;
       if (sw !== last.swing) { last.swing = sw; cord.style.setProperty("--swing", `${sw}deg`); }
     }
   }
+  // the woven blind's first frames: the flat one may go now (no journey frame need come)
+  shared.onDraw = () => { if (last.dom && shared.n >= 2) queueMicrotask(() => sync(journey.state)); };
   journey.onFrame(sync);
   on("resize", place);
   place();
@@ -167,11 +307,29 @@ export default function init(root, env) {
   cord.addEventListener("pointerup", letGo);
   cord.addEventListener("pointercancel", letGo);
 
-  // Tabbing into the footer while it's behind the blind (or made way for the turnaround) cuts straight to it: a jump,
-  // not a scrub through the blind. Not just after the loop (focus goes to the top then).
-  deck.addEventListener("focusin", () => {
-    if (performance.now() - shared.loopAt < 1500) return;
-    if (!root.classList.contains("is-up") || root.classList.contains("is-gone")) journey.go("arrival", DECK, { snap: true });
+  // Tabbing into the footer cuts straight to where the focused control is on screen, under the header (a jump, not
+  // a scrub through the blind): the held pane once it has risen, the flow's slips by where the control sits in them;
+  // never into the turnaround, where they fade. Not just after the loop (focus goes to the top then).
+  function focusP(el) {
+    const st = journey.state, P = sec.P, len = sec.len;
+    const p = st.id === "arrival" ? st.p : -1;
+    const lo = rise + 0.002, hi = Math.max(lo, shared.zone ? shared.turn - 0.004 : P);
+    if (stage) {
+      // (paged: on the page that holds it, whole)
+      let a = lo, b = hi;
+      if (paged && (head.contains(el) || office.contains(el))) b = Math.max(a, pageAt - PAGE_W - 0.002);
+      else if (paged && (lost.contains(el) || print.contains(el))) a = Math.min(b, pageAt + PAGE_W + 0.002);
+      return p >= a && p <= b ? null : clamp(Math.max(p, PIER), a, b);
+    }
+    const r = el.getBoundingClientRect(), y = r.top + scrollY - sec.top;
+    const qTop = (P * (y - hdr - 16)) / len, qBot = (P * (y + r.height - (H - 24))) / len;
+    const q = clamp(clamp(p, qBot, Math.max(qBot, qTop)), lo, hi);
+    return Math.abs(q - p) > 1e-4 ? q : null;
+  }
+  deck.addEventListener("focusin", (e) => {
+    if (quiet || performance.now() - shared.loopAt < 1500) return;
+    const q = focusP(e.target);
+    if (q != null) journey.go("arrival", q, { snap: true });
   });
 
   startLoop(root, env);

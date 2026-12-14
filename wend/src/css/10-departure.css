@@ -70,7 +70,7 @@ html.board #hdr-clock { visibility: hidden; }
 
 /* the hero rises only once the board has lifted */
 html.js:not(.poster):not(.is-live) .departure__beat [data-rise],
-html.board-run:not(.is-boarded) .departure__beat [data-rise] { opacity: 0; translate: 0 14px; transition: none; }
+html.board-run:not(.is-boarded) .departure__beat [data-rise] { opacity: 0; translate: 0 14px; transition: none; pointer-events: none; }
 /* the loop lands on the hero as it already is: no rise, no turn */
 .departure.is-instant :is(.departure__beat [data-rise], .departure__head) { transition: none !important; }
 
@@ -124,6 +124,11 @@ html.board-run:not(.is-boarded) .departure__beat [data-rise] { opacity: 0; trans
   display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); align-items: end;
 }
 .js:not(.poster) .departure__foot > * { pointer-events: auto; }
+/* the exit: once the pane lets go of the header (p 0.45), each part of the text that rides in it fades as it nears
+   the header, and has gone before it gets there (departure.js writes --exit 1 → 0 on the head and the foot, or on the
+   compact hero's lede), out of the pointer's reach once it is faint (.is-past) */
+.js:not(.poster) :is(.departure__head, .departure__foot) { opacity: var(--exit, 1); }
+.js:not(.poster) .departure__text .is-past, .js:not(.poster) .departure__text .is-past * { pointer-events: none; }
 .js:not(.poster) .departure__slip { grid-column: 2 / span 9; }
 .js:not(.poster) .departure__board { grid-column: 16 / span 8; justify-self: stretch; }
 
@@ -173,6 +178,8 @@ html.board-run:not(.is-boarded) .departure__beat [data-rise] { opacity: 0; trans
   }
   .js:not(.poster) .departure__lede { font-size: 17px; line-height: 26px; }
   .js:not(.poster) .departure__acts { margin-top: var(--s4); }
+  /* the lede's exit (its own opacity is the turn's): its paper and its lines fade */
+  .js:not(.poster) .departure__slip::before, .js:not(.poster) .departure__slip > * { opacity: var(--exit, 1); }
   /* the board on the pier (the drop is a transform, the rise keeps its translate: they never fight) */
   .js:not(.poster) .departure__board {
     position: fixed; z-index: 1; left: var(--margin); right: var(--margin); bottom: max(var(--s3), env(safe-area-inset-bottom));
@@ -237,6 +244,7 @@ html.board-run:not(.is-boarded) .departure__beat [data-rise] { opacity: 0; trans
 }
 :is(.poster, .no-js) .departure__head { grid-column: 1 / -1; padding: 0; color: var(--ink); }
 :is(.poster, .no-js) .departure__head::before { content: none; }
+:is(.poster, .no-js) .departure__alt { display: none; }   /* the still's own alt says it there */
 :is(.poster, .no-js) .departure__eyebrow { margin-bottom: var(--s4); }
 :is(.poster, .no-js) .departure__h1 {
   font-family: var(--f-display); font-size: var(--t-h1); line-height: var(--lh-h1); font-stretch: 110%; font-weight: 700;

@@ -3,119 +3,159 @@
 // They stay up, we come down: the Verdigris's craft rise out of the top of the frame (its param descend) while its
 // sky and sun stay where they are (at infinity). The Stair's hill rushes up from below as the wipe (js/stair-rush.js):
 // it is drawn here, in the overlay, as real planes over the composite, so its slope (green, poppies) is the edge.
-// The rising slope crosses the low sun, so the sun sets behind it; as the slope covers the last sliver of the disc an
-// emerald rim shows on its top limb for Δs 0.008, and then it's gone.
-// Above the slope, screen print turns into flat paint, in three passes that each run down the sky:
-//   1. the lines leave: row by row from the top, each row on its own small delay, an erase front runs right to left
-//      and takes the bright inks (the speed lines, the exhaust, the painted name) down to the flat teal under them,
-//      so every line retracts toward its tail. Only bright pixels are touched: the dark craft keep their shape;
-//   2. the flat teal turns to the Stair's ultramarine;
-//   3. the arch's sky, already at rest with its moon and its name, comes through. It starts only once the last row of
-//      the Verdigris's name has been erased, so the two names are never on screen together.
-// The craft are drawn again over the composite, exactly where the Verdigris draws them, so they keep their ink while
-// the sky turns behind them: the three nearer ones leave by the top of the frame; the distant flight by the sun, which
-// never leaves, goes into the dusk.
+// The rising slope crosses the low sun, so the sun sets behind it; as the slope covers the last sliver of the disc
+// (kept white: the erase never takes it) an emerald rim shows on its top limb for Δs 0.008, and then it's gone.
+// First the Verdigris's name goes, as a whole, before any line does: its ink is taken back off the sky under it
+// (the sky is z0, sampled here; the name's own coverage is read from a copy of its type plane, offset and leaned as
+// the Verdigris draws it), so no erase ever cuts through a letter.
+// Then, above the slope, screen print turns into flat paint, in three passes that each run down the sky:
+//   1. the lines leave: row by row from the top (rows about the print's line spacing), each row on its own small
+//      hashed delay, eased into the next row's so the front has no steps, an erase front with a soft end runs right to
+//      left and takes the inks (the bright speed lines first to the eye; every ink but the darkest) down to the flat
+//      paint under them: the sky's own colour with its lines smoothed out (z0, averaged across the lines). Every line
+//      retracts toward its tail;
+//   2. the flat paint turns to the Stair's ultramarine;
+//   3. the arch's sky, already at rest with its moon and its name, comes through.
+// The craft have one source: they are taken out of the composite (where each is, the sky under it, z0) and drawn
+// over it, exactly where the Verdigris draws them, so they keep their ink, never double, and the sky turns behind
+// them: the three nearer ones leave by the top of the frame; the distant flight by the sun, which never leaves, goes
+// into the dusk.
 // uFull 0 is the designed fallback: the hill rising over the darkening Verdigris, no unlining, no flash.
-import { clamp, smoothstep } from "../core.js";
+import { clamp, smoothstep, leanOf } from "../core.js";
+import { SPEED, RISE, PASSED, TYPE_SPEED, TYPE_RISE } from "../legs/verdigris.js";
 import { MID, hill, slopeAt, depth, ground } from "../stair-rush.js";
 
 const FLASH = 0.008;      // the green flash's window in s, ending as the disc is covered
-// the Verdigris's pass, as js/legs/verdigris.js moves its craft: frame widths per unit of d, and d at its p 1; and
-// its documented descend (screen heights each plane rises). The copies here must sit exactly on its own.
-const CRAFT = [1, 2, 3, 4], SPEED = { 1: 0.12, 2: 0.8, 3: 1.2, 4: 1.6 }, RISE = { 1: 0.3, 2: 0.6, 3: 0.8, 4: 0.9 }, PASSED = 0.35;
+// the Verdigris's craft planes; their pass and descend are its own (js/legs/verdigris.js), so the copies sit exactly
+// where it draws them
+const CRAFT = [1, 2, 3, 4];
 const DARK = [0.02, 0.06, 0.24, 0];   // the dusk the distant flight darkens toward (its amount set each frame)
 export const descendAt = (s) => 1 - (1 - clamp(s / 0.5)) ** 2;
-// the nearer copies lose their exhaust (the warm, bright inks) as the sky's lines leave; their teal and dark inks stay
+// the nearer copies lose their exhaust (the warm, bright inks at the back of the craft) as the sky's lines leave;
+// their teal and dark inks, and the light along their noses, stay
 const INKLESS = /* glsl */ `
 uniform float uGone;
 vec4 shade(vec4 c, vec2 uv, vec2 f) {
   float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
   float warm = smoothstep(-0.04, 0.08, 0.5 * (c.r + c.g) - c.b + 0.06);
-  c.a *= 1.0 - uGone * smoothstep(0.55, 0.7, l) * warm;
+  c.a *= 1.0 - uGone * smoothstep(0.55, 0.7, l) * warm * (1.0 - smoothstep(0.24, 0.34, uv.x));
   return c;
 }`;
+const rgb = (hex) => { const n = parseInt(String(hex || "#FFFFFF").slice(1, 7), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+const rectOf = (v, r, ox = 0, oy = 0) => { v[0] = r.x + ox; v[1] = r.y + oy; v[2] = r.w; v[3] = r.h; return v; };
 
 export default {
   id: "groundrush",
   from: "verdigris",
   to: "arch",
-  uniforms: { uSun: { value: [0, 0, 1, 0] }, uKeep: { value: 1 }, uFlash: { value: 0 }, uFull: { value: 1 }, uRow: { value: 10 } },
+  uniforms: {
+    uSun: { value: [0, 0, 1, 0] }, uKeep: { value: 1 }, uFlash: { value: 0 }, uFull: { value: 1 },
+    // the erase: row height, the rows' delay spread (s), the front's soft end (CSS px), the flat paint's tap step
+    uRow: { value: 10 }, uJit: { value: 0.004 }, uRamp: { value: 16 }, uStep: { value: 6 },
+    // the Verdigris's sky (z0) and where it is drawn (x, y, w, h in CSS px, y down)
+    tSky: { value: null }, uSkyR: { value: [0, 0, 1, 1] },
+    // its four craft, and where each is drawn now
+    tC1: { value: null }, tC2: { value: null }, tC3: { value: null }, tC4: { value: null },
+    uC1: { value: [0, 0, 1, 1] }, uC2: { value: [0, 0, 1, 1] }, uC3: { value: [0, 0, 1, 1] }, uC4: { value: [0, 0, 1, 1] },
+    // its name: the type plane's texture, its rest rect, its offset now, (rest baseline, lean, mip), ink and alpha,
+    // and how far gone it is
+    tName: { value: null }, uNameR: { value: [0, 0, 1, 1] }, uNameO: { value: [0, 0] }, uNameP: { value: [0, 0, 0] },
+    uNameT: { value: [1, 1, 1, 0] }, uName: { value: 0 },
+  },
   fragment: /* glsl */ `
-const vec3 EMERALD = vec3(0.271, 0.878, 0.541), ULTRA = vec3(0.008, 0.180, 0.702), TEAL = vec3(0.067, 0.510, 0.459);
+uniform sampler2D tSky, tName, tC1, tC2, tC3, tC4;
+const vec3 EMERALD = vec3(0.271, 0.878, 0.541), ULTRA = vec3(0.008, 0.180, 0.702);
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float hash1(float n) { return fract(sin(n * 12.9898 + 4.1414) * 43758.5453); }
-// how much of a bright ink (a line, the exhaust, a letter) is at uv or a pixel and a half around it, so the erase
-// leaves no rim behind; the teal and the dark ink are never touched
-float bright(vec2 uv) {
-  vec2 o = 1.5 / uRes;
-  float g = lum(texture(tFrom, uv).rgb);
-  g = max(g, lum(texture(tFrom, uv + vec2(o.x, 0.0)).rgb));
-  g = max(g, lum(texture(tFrom, uv - vec2(o.x, 0.0)).rgb));
-  g = max(g, lum(texture(tFrom, uv + vec2(0.0, o.y)).rgb));
-  g = max(g, lum(texture(tFrom, uv - vec2(0.0, o.y)).rgb));
-  return smoothstep(0.46, 0.56, g);
+// a texture's uv (y up) at CSS point q (y down) in a rect drawn at r (x, y, w, h), and whether q is inside it
+vec2 rectUv(vec2 q, vec4 r) { vec2 t = (q - r.xy) / r.zw; return vec2(t.x, 1.0 - t.y); }
+float within(vec2 t) { return step(0.0, t.x) * step(t.x, 1.0) * step(0.0, t.y) * step(t.y, 1.0); }
+float cover(sampler2D t, vec4 r, vec2 q) { vec2 c = rectUv(q, r); return within(c) * textureLod(t, clamp(c, 0.0, 1.0), 0.0).a; }
+// the Verdigris's sky alone (no craft, no name, no streaks): it never moves
+vec3 sky(vec2 q) { return textureLod(tSky, clamp(rectUv(q, uSkyR), 0.0, 1.0), 0.0).rgb; }
+// the name's coverage at q: back through its offset and its lean (a shear about its first baseline)
+float nameCover(vec2 q) {
+  vec2 r = q - uNameO;
+  r.x -= uNameP.y * (r.y - uNameP.x);
+  vec2 c = rectUv(r, uNameR);
+  return within(c) * textureLod(tName, clamp(c, 0.0, 1.0), uNameP.z).a;
 }
-// the flat paint under a bright ink: the teal sky around it (taps a stroke's width away, across and along, with the
-// bright inks and the dark ones left out, so no craft bleeds into it), or the teal ink where there is none
-vec3 fill(vec2 uv) {
+// the flat paint: the sky's own colour with its lines smoothed out, taps across the lines (and a little along them),
+// the dark peaks left out
+vec3 flatPaint(vec2 q) {
   vec3 sum = vec3(0.0);
   float n = 0.0;
-  for (int i = 0; i < 8; i++) {
-    float r = (i < 4 ? 18.0 : 36.0) * (mod(float(i), 2.0) < 1.0 ? 1.0 : -1.0);
-    vec2 o = (i % 4 < 2 ? vec2(r, 0.0) : vec2(0.0, r)) / uRes;
-    vec3 t = texture(tFrom, uv + o).rgb;
-    float l = lum(t), w = smoothstep(0.24, 0.32, l) * (1.0 - smoothstep(0.42, 0.5, l));
+  for (int i = 0; i < 12; i++) {
+    vec2 o = vec2((mod(float(i), 2.0) - 0.5) * 2.0, float(i) - 5.5) * uStep;
+    vec3 t = sky(q + o);
+    float w = smoothstep(0.16, 0.26, lum(t));
     sum += t * w; n += w;
   }
-  return n > 0.5 ? mix(TEAL, sum / n, smoothstep(0.5, 2.0, n)) : TEAL;
+  return n > 0.05 ? sum / n : sky(q);
 }
-// row i (counted from the top): its erase starts on its own small delay, and its front runs right to left
-float erased(float i, float x) {
-  float d = 0.02 + 0.22 * (i * uRow / uRes.y) + 0.015 * hash1(i);
-  float front = 1.04 - 1.08 * (uS - d) / 0.10;
-  return smoothstep(front - 0.015, front + 0.015, x);
+// how far the erase has come at q: each row's start is hashed, and eased into the next row's, so the front runs as
+// one soft, slightly ragged edge (right to left, lower rows later) and never as steps
+float erased(vec2 q) {
+  float r = q.y / uRow - 0.5, i = floor(r);
+  float h = mix(hash1(i), hash1(i + 1.0), smoothstep(0.0, 1.0, r - i));
+  float d = 0.02 + 0.22 * q.y / uRes.y + uJit * h;
+  float front = uRes.x * (1.04 - 1.08 * (uS - d) / 0.10);
+  return smoothstep(front - uRamp, front + uRamp, q.x);
 }
 vec4 seam(vec2 uv) {
   vec2 px = uv * uRes;
-  float yd = uRes.y - px.y, y = yd / uRes.y;           // from the top, in px and in screens
+  vec2 q = vec2(px.x, uRes.y - px.y);                  // CSS px, y down
+  float y = q.y / uRes.y;                              // from the top, in screens
   vec3 a = texture(tFrom, uv).rgb;
   vec3 b = texture(tTo, uv).rgb;
-  // the arch's sky comes through last, top first (and never before the Verdigris's name has gone)
+  // the arch's sky comes through last, top first (long after the Verdigris's name has gone)
   float toTo = smoothstep(0.30 + 0.12 * y, 0.42 + 0.12 * y, uS);
   vec3 c;
   if (uFull < 0.5) {
     c = mix(a * (1.0 - 0.45 * smoothstep(0.0, 0.7, uS)), b, toTo);
   } else {
-    // 1. the lines leave, row by row, the rows' edges softened over 2 px
-    float i = floor(yd / uRow), f = yd - i * uRow;
-    float k = mix(erased(i, uv.x), erased(i + 1.0, uv.x), smoothstep(uRow - 2.0, uRow, f));
-    float e = k * bright(uv);
-    c = e > 0.001 ? mix(a, fill(uv), e) : a;
-    // 2. the flat teal turns ultramarine, a soft band running down the sky behind the erase
+    vec3 z0 = sky(q);
+    // the craft leave the composite (the overlay draws each once, over whatever the sky has become)
+    float k = max(max(cover(tC1, uC1, q), cover(tC2, uC2, q)), max(cover(tC3, uC3, q), cover(tC4, uC4, q)));
+    a = mix(a, z0, smoothstep(0.0, 0.1, k));
+    // the name goes as a whole: its ink taken back off the sky under it
+    a = clamp(a + uName * uNameT.a * nameCover(q) * (z0 - uNameT.rgb), 0.0, 1.0);
+    // 1. the lines leave: every ink but the darkest (the peaks, a craft's trail) becomes the flat paint
+    float e = erased(q) * smoothstep(0.16, 0.26, lum(a));
+    c = e > 0.001 ? mix(a, flatPaint(q), e) : a;
+    // 2. the flat paint turns ultramarine, a soft band running down the sky behind the erase
     c = mix(c, ULTRA, smoothstep(0.14 + 0.22 * y, 0.26 + 0.22 * y, uS));
     // 3. the Stair's sky
     c = mix(c, b, toTo);
   }
-  // the sun stays itself until the hill has it (it is in the Verdigris's sky, at infinity)
+  // the sun stays itself, white, until the hill has it (it is in the Verdigris's sky, at infinity)
   float r = uSun.z, ds = length(px - uSun.xy);
-  c = mix(c, a, uKeep * (1.0 - smoothstep(r - 1.0, r + 6.0, ds)));
-  // the green flash: an emerald rim on the top limb, over the last sliver
-  float up = smoothstep(-0.15, 0.3, (px.y - uSun.y) / r);
-  float rim = 1.0 - smoothstep(1.0, 2.4, abs(ds - r + 1.2));
-  float inside = 1.0 - smoothstep(r - 1.0, r, ds);
-  c = mix(c, EMERALD, uFlash * up * max(rim, 0.3 * inside));
+  c = mix(c, a, uKeep * (1.0 - smoothstep(r - 1.0, r + 1.5, ds)));
+  // the green flash: a thin emerald rim on the top limb of the last white sliver
+  float up = smoothstep(0.0, 0.35, (px.y - uSun.y) / r);
+  float rim = smoothstep(r - 3.2, r - 1.8, ds) * (1.0 - smoothstep(r - 0.4, r + 0.6, ds));
+  c = mix(c, EMERALD, uFlash * up * rim);
   return vec4(c, 1.0);
 }`,
 
   build(ctx) {
-    // under the hill: the nearer craft, as the Verdigris draws them (their textures are its own, shared)
+    // under the hill: the craft, as the Verdigris draws them (their textures are its own, shared)
     this.gone = { value: 0 };
     this.craft = CRAFT.map((k, i) => ({ k, pl: ctx.plane("verdigris", k, { order: 0.2 + 0.1 * i }) }));
     for (const { k, pl } of this.craft) if (k > 1) pl.hook = { glsl: INKLESS, uniforms: { uGone: this.gone } };
+    // never drawn, only read by the fragment: the Verdigris's sky, and its name's coverage
+    this.sky = ctx.plane("verdigris", 0, { order: 0 });
+    this.sky.visible = false;
+    this.name = ctx.layout("verdigris").type ? ctx.typePlane({ leg: "verdigris", order: 0 }) : null;
+    if (this.name) this.name.visible = false;
+    const T = this.name?.block;
+    if (T) {
+      const c0 = rgb(T.colors?.[0]), c1 = rgb(T.colors?.[1] || T.colors?.[0]), hz = rgb(T.hazeColor), h = T.haze || 0;
+      this.uniforms.uNameT.value = [0, 1, 2].map((i) => ((c0[i] + c1[i]) / 2) * (1 - h) + hz[i] * h).concat(T.alpha ?? 1);
+    }
     this.z1 = ctx.plane("arch", 1, { order: 1 });
     this.z3 = hill(ctx, 2);
     this.z1.pivot = this.z3.pivot = MID;
-    this.layout(ctx);     // the stage lays a seam out again on resize only
   },
 
   // where the sun is, how deep the hill starts, and the s at which the slope covers the whole disc (or none)
@@ -125,7 +165,10 @@ vec4 seam(vec2 uv) {
     const cx = R.x + sun.c[0] * R.w, cy = R.y + sun.c[1] * R.h, r = sun.r * R.w;
     this.D = depth(A, data);
     this.uniforms.uSun.value = [cx, ctx.h - cy, r, 0];
-    this.uniforms.uRow.value = Math.max(8, Math.floor(ctx.h / 90));
+    // the print's lines are about 0.006 of the frame's width apart (12 px of the 2048 px painting)
+    this.uniforms.uRow.value = Math.max(6, 0.006 * V.fw);
+    this.uniforms.uStep.value = Math.max(4, 0.0035 * V.fw);
+    this.sN = null;       // the s by which the name has gone (once its type plane is laid out)
     const [px, py] = A.toScreen(MID[0], MID[1]);
     const rim = Array.from({ length: 64 }, (_, i) => [cx + r * Math.cos((i / 64) * 2 * Math.PI), cy + r * Math.sin((i / 64) * 2 * Math.PI)])
       .filter(([x, y]) => x > 0 && x < ctx.w && y > 0 && y < ctx.h);
@@ -153,16 +196,40 @@ vec4 seam(vec2 uv) {
     info.params.arch.bare = 1;
     const descend = descendAt(s), full = this.uniforms.uFull.value > 0.5;
     info.params.verdigris.descend = descend;
-    const V = ctx.layout("verdigris");
+    const V = ctx.layout("verdigris"), u = this.uniforms;
     // the distant flight never leaves the frame: it darkens with the sky, then goes into the dusk once the
     // ultramarine has covered its own trace in the composite
     const dusk = 1 - smoothstep(0.36, 0.48, s);
     DARK[3] = 0.8 * smoothstep(0.16, 0.36, s);
     this.gone.value = smoothstep(0.06, 0.2, s);
-    for (const { k, pl } of this.craft) {
-      const far = k === 1;
-      pl.set({ x: SPEED[k] * V.fw * PASSED, y: -RISE[k] * ctx.h * descend, alpha: far ? dusk : 1, tint: far ? DARK : null, visible: full && (!far || dusk > 0) });
+    for (let i = 0; i < this.craft.length; i++) {
+      const c = this.craft[i], k = c.k, far = k === 1, st = (c.st ||= {});
+      st.x = SPEED[k] * V.fw * PASSED; st.y = -RISE[k] * ctx.h * descend;
+      st.alpha = far ? dusk : 1; st.tint = far ? DARK : null; st.visible = full && (!far || dusk > 0);
+      c.pl.set(st);
+      // the fragment takes each craft out of the composite where the Verdigris draws it now (as the copy is drawn)
+      u[`tC${k}`].value = c.pl.texture;
+      rectOf(u[`uC${k}`].value, V.rest(k), st.x, st.y);
     }
+    u.tSky.value = this.sky.texture;
+    rectOf(u.uSkyR.value, V.rest(0));
+    // the name: where and how the Verdigris draws it now (its pass at p 1, its descend, its lean), and how far gone
+    const N = this.name, G = N?.geo, tex = N?.plane.texture;
+    if (G && tex?.image) {
+      if (this.sN == null) {
+        // gone just before the erase front, at the name's cap top, reaches its right-hand end
+        const top = (G.y - G.cap) / ctx.h, right = (G.rect.x + G.rect.w) / ctx.w;
+        this.sN = Math.max(0.05, 0.02 + 0.22 * top + (0.1 * (1.04 - right)) / 1.08 - 0.008);
+      }
+      u.tName.value = tex;
+      rectOf(u.uNameR.value, G.rect);
+      u.uNameO.value[0] = TYPE_SPEED * (V.portrait ? ctx.w : V.fw) * PASSED;
+      u.uNameO.value[1] = -TYPE_RISE * ctx.h * descend;
+      u.uNameP.value[0] = G.y;
+      u.uNameP.value[1] = Math.tan((leanOf(info.V || 0) * Math.PI) / 180);
+      u.uNameP.value[2] = Math.max(0, Math.log2(tex.image.width / Math.max(1, G.rect.w * ctx.dpr)));
+      u.uName.value = smoothstep(0.012, this.sN, s);
+    } else u.uName.value = 0;
     const sc = this.sc;
     this.uniforms.uKeep.value = sc != null ? 1 - smoothstep(sc, sc + 0.03, s) : 1 - smoothstep(0.3, 0.55, s);
     this.uniforms.uFlash.value = full && sc != null && s >= sc - FLASH && s <= sc ? 1 : 0;

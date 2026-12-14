@@ -5,6 +5,7 @@
                                         current line) at the right; or compact and docked at the bottom (portrait)
      data-fit    0 … 4                  the list tightened (1), then widened (2), to fit the screen; compact, the fare
                                         note cut to its link (1), then the slip widened (2 … 4)
+     data-cols   1 | 2                  side by side: the notes under the table in one column or two (≥ 520 px free)
      --tb-x/y/w/h  the slab's rectangle (viewport px, the same numbers the Sky draws it at); --notes-x/w the notes' column
      --room-a    the paperwork fading before the picture grows under it; --out (0 → 1) the slip withdrawn at the end,
                  by --slide-x / --slide-y px; --rome-lines the tallest programme line (compact and docked) */
@@ -24,6 +25,8 @@
 }
 .rome__note { color: var(--ink); max-width: 34em; text-wrap: pretty; }
 .rome__notes > * + * { margin-top: var(--s4); }
+/* the eyebrow's phrases are held together (nbsp in the HTML); balanced, no word is left alone on a line */
+.rome__notes .eyebrow { text-wrap: balance; }
 .rome__notes .eyebrow + .rome__note { margin-top: var(--s5); }
 :is(.poster, .no-js) .rome__alt { display: none; }
 
@@ -87,6 +90,13 @@
 }
 .js:not(.poster) .rome.is-table .rome__name { font-stretch: 125%; }
 .js:not(.poster) .rome__notes { position: absolute; left: var(--notes-x); top: calc(var(--tb-y) - var(--header) - 4px); width: var(--notes-w); }
+/* side by side (a desk or laptop screen): the notes go under the table too, beside the caption and level with its
+   top, so nothing hangs beside the picture like a label: the eyebrow across, the two notes in two columns under it
+   (one where narrow). On a short screen (a phone on its side) there is no room under it: they stand beside it. */
+.js:not(.poster) .rome[data-room="side"] .rome__notes { top: calc(var(--tb-y) + var(--tb-h) - var(--header) + var(--s5)); }
+.js:not(.poster) .rome[data-room="side"][data-cols="2"] .rome__notes { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gutter); align-items: start; }
+.js:not(.poster) .rome[data-room="side"][data-cols="2"] .rome__notes .eyebrow { grid-column: 1 / -1; }
+.js:not(.poster) .rome[data-room="side"][data-cols="2"] .rome__notes .rome__note { margin-top: var(--s4); }
 /* the paperwork waits for the room: hidden while its pane slides in under the obscura, rising once the table holds */
 .js:not(.poster) .rome:not(.is-table) .rome__table [data-rise],
 .js:not(.poster) .rome:not(.is-afternoon) .rome__afternoon [data-rise] { opacity: 0; translate: 0 14px; }
@@ -108,9 +118,9 @@
 .js:not(.poster) .rome[data-room="stack"] .rome__note { font-size: var(--t-body); line-height: var(--lh-body); }
 
 /* ── live: the programme ────────────────────────────────────────────────────────────────────────────────────────── */
-/* the afternoon's pane stays stuck while the next section's top already scrolls in under it: keep the slip above
-   that section's (transparent) box, so taps and clicks reach it. The pane is inert outside the afternoon. */
-.js:not(.poster) .rome.is-afternoon { z-index: 1; }
+/* outside the afternoon the slip is hidden (not yet risen, or slid off): it stays in the Tab order (js/rome.js glides
+   the ship to it on focus) but takes no clicks */
+.js:not(.poster) .rome:not(.is-afternoon) .rome__prog { pointer-events: none; }
 /* withdrawn at the end of the afternoon: slid off the screen (right, or down when docked), never faded; the pane
    clips it there, so it neither widens the page nor comes back up with the pane as it lets go */
 .js:not(.poster) .rome__afternoon > .beat__in { overflow: clip; }

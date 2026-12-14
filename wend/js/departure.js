@@ -1,11 +1,14 @@
-// #departure: the board (the preloader), the hero's live departure board, and the compact hero's two moves.
+// #departure: the board (the preloader), the hero's live departure board, and the hero's moves (the compact hero's
+// turn and falling board; every hero's exit under the header).
 //
 // The board shows under html.board (the first visit in a tab). Its clock is the progress bar: 06:40 → 07:10 in step
 // with the real bytes of the critical set (sky.assets), never faster than 1.2 s, never slower than 7 s, and each minute
 // punches a real hole in the board (the valley shows through it). At 07:10: "Casting off", a 300 ms hold, then the
 // clock flies to the header clock while the board slides up off the valley; the hero rises. Then boarded: html.board
 // off, html.is-boarded on, sessionStorage wend:boarded, emit("boarded"). The fallback (any error) fades the board out.
-// A repeat visit has no board: the valley fades up from indigo in 400 ms. The poster book is boarded at once.
+// Someone at the keyboard (a key, or a focus moving under the board) cuts it short to that fade, as soon as the valley
+// is there. While it runs, main is aria-busy. A repeat visit has no board: the valley fades up from indigo in 400 ms.
+// The poster book is boarded at once.
 import { on, emit, store, gsap, lenis, ease } from "./core.js";
 import { journey } from "./journey.js";
 import { nextDeparture } from "./route.js";
@@ -24,10 +27,12 @@ export default function init(root, env) {
   liveBoard(root);
 
   const post = sky ? morningPost(sky) : null;
+  const main = document.querySelector("main");
   let finished = false;
   const boarded = () => {
     if (finished) return;
     finished = true;
+    main?.removeAttribute("aria-busy");
     h.classList.add("is-boarded");
     store.set("boarded", "1");
     emit("boarded");
@@ -41,7 +46,7 @@ export default function init(root, env) {
   if (!sky || !board) { boarded(); gone(); return; }
 
   h.classList.add("board-run");
-  compactHero(root, sky);
+  hero(root, sky);
   // the loop lands on the hero as it is: no rise, and the morning post goes again (undrawn until then)
   on("loop", () => {
     root.classList.add("is-instant");
@@ -62,6 +67,7 @@ export default function init(root, env) {
     return;
   }
   lock();
+  main?.setAttribute("aria-busy", "true");
   try {
     runBoard(board, sky, boarded, gone, fade);
   } catch (e) {
@@ -95,27 +101,67 @@ function morningPost(sky) {
   };
 }
 
-// ── the compact hero (portrait, and landscape under 520 px tall: the CSS decides which layout uses these) ──────────
-// Once under way the head turns over to the lede in the same place at the top (.is-turned, from the real scroll as the
-// panes move with it, with hysteresis), and the board, which stays on the pier, falls away with the pines as we lift
-// (--drop: the pines' drop at this p, so it leaves the screen before the climb).
-function compactHero(root, sky) {
+// ── the hero's frame, from journey.scrollY (the real scroll, read at the start of the frame: the panes move with it) ─
+// The compact hero (portrait, and landscape under 520 px tall: the CSS decides which layout uses these): once under
+// way the head turns over to the lede in the same place at the top (.is-turned, with hysteresis), and the board, which
+// stays on the pier, falls away with the pines as we lift (--drop: the pines' drop at this p, so it leaves the screen
+// before the climb).
+// Every layout: once the pane lets go of the header (p 0.45), each part of the text that rides in it (the head and the
+// foot; on the compact hero the head and the lede) fades as it nears the header, --exit 1 → 0 over the last `reach`
+// px, so it has gone before it gets there; once faint it is .is-past, out of the pointer's reach.
+function hero(root, sky) {
   const text = root.querySelector(".departure__text"), board = root.querySelector(".departure__board");
+  const head = root.querySelector(".departure__head"), foot = root.querySelector(".departure__foot");
+  const slip = root.querySelector(".departure__slip"), pane = text?.closest(".beat__in");
   const sec = journey.sec("departure");
-  if (!text || !board || !sec) return;
-  let fh = 0, flip = false, drop = "", away = false;
-  const measure = () => { fh = sky.layout("valley")?.fh || innerHeight; drop = ""; };
+  if (!text || !board || !head || !foot || !slip || !pane || !sec) return;
+  const compact = matchMedia("(max-aspect-ratio: 4/5), (max-height: 520px)");
+  let fh = 0, H = 0, reach = 1, parts = [], drop = "", flip = false, away = false, far = false;
+  // where a part sits in its pane, from layout offsets (the rise's and the turn's translates don't count)
+  const topIn = (el) => { let y = 0; for (let e = el; e && e !== pane; e = e.offsetParent) y += e.offsetTop; return y; };
+  // layout reads: only here (at the start, after each layout, when the fonts arrive)
+  const measure = () => {
+    fh = sky.layout("valley")?.fh || innerHeight;
+    H = innerHeight;
+    // (the compact lede sits right under the header: a short fade, so it reads for as long as it can)
+    reach = compact.matches ? 72 : Math.min(150, Math.max(72, 0.14 * H));
+    for (const o of parts) { o.el.style.removeProperty("--exit"); o.el.classList.remove("is-past"); }
+    parts = (compact.matches ? [head, slip] : [head, foot]).map((el) => ({ el, top: topIn(el), exit: 1, past: false }));
+    drop = ""; far = false;
+  };
   measure();
   on("resize", measure);
+  document.fonts?.ready.then(measure);
+  // the keyboard reaches a link in a part that has gone (it still takes the focus): the ship glides back to where that
+  // part is whole again (on the compact hero, no earlier than the lede's turn)
+  text.addEventListener("focusin", (e) => {
+    const o = parts.find((part) => part.el.contains(e.target));
+    if (!o || o.exit >= 1) return;
+    const y1 = sec.beats[0]?.y1 ?? sec.top + 0.45 * sec.len;
+    const at = (y1 + o.top - reach - 8 - sec.top) / sec.len;
+    journey.go("departure", Math.min(0.45, Math.max(compact.matches ? 0.12 : 0, at)), { smooth: true });
+  });
   journey.onFrame(() => {
-    const q = sec.len > 0 ? (scrollY - sec.top) / sec.len : 0;
+    const y = journey.scrollY, p = journey.p("departure");
+    // the section and its pane well behind us, and everything written in its final place: nothing to do
+    const gone = p >= 1 && y > sec.top + sec.len + H;
+    if (gone && far) return;
+    far = gone;
+    const q = sec.len > 0 ? (y - sec.top) / sec.len : 0;
     const f = flip ? q > 0.07 : q > 0.11;
     if (f !== flip) { flip = f; text.classList.toggle("is-turned", f); }
-    const p = journey.p("departure");
     const d = `${(dropOf(2, altitudeAt(p)) * fh).toFixed(1)}px`;
     if (d !== drop) { drop = d; board.style.setProperty("--drop", d); }
     const w = p > 0.985;
     if (w !== away) { away = w; board.classList.toggle("is-away", w); }
+    // how far the pane has gone up since it let go of the header
+    const off = y - (sec.beats[0]?.y1 ?? sec.top + 0.45 * sec.len);
+    for (const o of parts) {
+      const e = Math.round(1000 * Math.min(1, Math.max(0, (o.top - off) / reach))) / 1000;
+      if (e !== o.exit) { o.exit = e; if (e < 1) o.el.style.setProperty("--exit", e); else o.el.style.removeProperty("--exit"); }
+      const past = e < 0.3;
+      if (past !== o.past) { o.past = past; o.el.classList.toggle("is-past", past); }
+    }
   });
 }
 
@@ -150,6 +196,24 @@ function runBoard(board, sky, boarded, gone, fade) {
   addEventListener("resize", measure);
   document.fonts?.ready.then(measure);
 
+  // someone at the keyboard (a key, or a focus moving under the board): no clock to watch, only the fade, as soon as
+  // the valley is there (and never later than the board's own longest)
+  const quit = () => { removeEventListener("keydown", cut, true); removeEventListener("focusin", cut, true); };
+  const cut = () => {
+    quit();
+    if (handed) return;
+    const fall = () => {
+      if (handed) return;
+      handed = true;
+      off?.();
+      removeEventListener("resize", measure);
+      fade();
+    };
+    Promise.race([sky.ready, wait(Math.max(0, MAX * 1000 - (performance.now() - start)))]).then(fall, fall);
+  };
+  addEventListener("keydown", cut, true);
+  addEventListener("focusin", cut, true);
+
   const tick = () => {
     const now = performance.now();
     const t = (now - start) / 1000;
@@ -178,7 +242,7 @@ function runBoard(board, sky, boarded, gone, fade) {
       status.textContent = m >= N ? "Casting off" : total > 0 ? `Loading ${label} · ${kB(bytes)} of ${kB(total)}` : `Loading ${label}`;
       sky.wake(250);
     }
-    if (m >= N && !handed) { handed = true; off?.(); handOff(); }
+    if (m >= N && !handed) { handed = true; off?.(); quit(); handOff(); }
     if (opening || !handed) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);

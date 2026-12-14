@@ -62,15 +62,16 @@
 }
 
 /* ── live: each beat's copy holds in its sticky pane under the painted name, laid down and lifted by js/stair.js ─ */
-.js:not(.poster) .stair__grid { padding-top: max(var(--s5), calc(var(--st-top, 30vh) - var(--header))); }
-.js:not(.poster) .stair__copy { width: fit-content; opacity: 0; transition: opacity 240ms var(--ease-buoy); }
+/* only the copy laid down takes the pointer: a lifted copy (opacity 0) lets clicks through to whatever is under it */
+.js:not(.poster) .stair__grid { padding-top: max(var(--s5), calc(var(--st-top, 30vh) - var(--header))); pointer-events: none; }
+.js:not(.poster) .stair__copy { width: fit-content; opacity: 0; transition: opacity 240ms var(--ease-buoy); pointer-events: none; }
 .js:not(.poster) .stair__beat.is-shown .stair__copy {
-  opacity: 1; transition: opacity 700ms var(--ease-buoy);
+  opacity: 1; transition: opacity 700ms var(--ease-buoy); pointer-events: auto;
   animation: stair-lay 700ms var(--ease-buoy);
 }
 @keyframes stair-lay { from { translate: 0 14px; } }
 /* the keyboard can reach Hold a berth from anywhere: whatever p is, the copy holding focus is shown */
-.js:not(.poster) .stair__beat:focus-within .stair__copy { opacity: 1; animation: none; }
+.js:not(.poster) .stair__beat:focus-within .stair__copy { opacity: 1; animation: none; pointer-events: auto; }
 /* the numbers fill the open corner, on the day grid (the figures at its columns 1 and 6); the fare stands apart,
    under the painted name, nearer the arch. On 12 columns the figures take columns 1–6 and the fare 7–9, left of the
    arch; in portrait (the Sky's port composition, the arch low on the right) the figures keep to columns 1–8 and the
@@ -113,6 +114,18 @@
   .js:not(.poster) .stair__rhyme { margin-top: 0; align-self: start; }
   .js:not(.poster) .stair.is-rhyme .stair__line, .js:not(.poster) .stair:not(.is-rhyme) .stair__rhyme { opacity: 0; }
 }
+/* short phones (no taller than twice their width): the copy's top follows the name, which scales with the width,
+   while the arch's top (54% down) and its left edge (21.7% of the Sky's height in from the right) scale with the
+   height, so the last figure comes down level with the arch. Its caption and aside wrap short of the arch, and the
+   treads close up so the fare still sits on the sky above the hill. The line (four lines at 360 wide, its last one
+   reaching past the arch's left edge) comes up 16 px so its last word clears the arch's cornice (at 360x640). */
+@media (max-width: 699px) and (min-aspect-ratio: 1/2) {
+  .js:not(.poster) .stair .stair__eyebrow { margin-bottom: var(--s2); }
+  .js:not(.poster) .stair__line { line-height: 26px; }
+  .js:not(.poster) .stair__copy--numbers .stair__figs { row-gap: var(--s1); }
+  .js:not(.poster) .stair__copy--numbers .stair__fig:last-child { max-width: calc(100vw - 22lvh - var(--margin) - 12px); }
+  .js:not(.poster) .stair__copy--numbers .stair__cta { margin-top: var(--s2); }
+}
 /* a phone on its side (700 px wide or more, under 500 px tall): the sky over the hill is a band, so the rhyme takes
    the line's place as on phones, and the figures stand one a row with the caption beside */
 @media (min-width: 700px) and (max-height: 499px) {
@@ -137,6 +150,7 @@
 .js:not(.poster) .stair[data-entry="4"] .stair__entry:nth-child(4) { opacity: 1; transition: opacity 700ms var(--ease-buoy) 220ms; }
 
 /* ── the poster book (calm, and no JS): the still, the name, the line; the book in full; the numbers in a row ─── */
+:is(.poster, .no-js) .stair__alt { display: none; }      /* the still's own alt says it there */
 :is(.poster, .no-js) .stair__copy { --span: 24; }
 :is(.poster, .no-js) .stair__copy--line > :not(.leg__name, .stair__eyebrow) { max-width: 43rem; }
 :is(.poster, .no-js) .stair .leg__name { margin-bottom: var(--s6); }

@@ -24,9 +24,14 @@
 //                                the type 0.12, the streaks with their bands; z0 stays (it is at infinity)
 import { clamp, smoothstep, hash } from "../core.js";
 
-const SPEED = { 1: 0.12, 2: 0.8, 3: 1.2, 4: 1.6 };      // the pass, frame widths per unit of d
-const RISE = { 1: 0.3, 2: 0.6, 3: 0.8, 4: 0.9 };         // descend, screen heights
-const TYPE_SPEED = 0.06, TYPE_RISE = 0.12;
+// The motion, exported so the next seam (groundrush, js/seams/groundrush.js) carries on exactly from it:
+//   plane k (1–4) is at x = SPEED[k] × (frame width) × d(p) and y = −RISE[k] × (screen height) × descend;
+//   the type plane at x = TYPE_SPEED × (frame width; screen width in portrait) × d(p), y = −TYPE_RISE × h × descend;
+//   PASSED is d at p 1, where the pass leaves the craft as the Verdigris ends (0.35)
+export const SPEED = Object.freeze({ 1: 0.12, 2: 0.8, 3: 1.2, 4: 1.6 });   // the pass, frame widths per unit of d
+export const RISE = Object.freeze({ 1: 0.3, 2: 0.6, 3: 0.8, 4: 0.9 });     // descend, screen heights
+export const TYPE_SPEED = 0.06, TYPE_RISE = 0.12;
+const KS = [1, 2, 3, 4];                                 // the craft planes
 const HOLD = [0.55, 0.65], EASE_W = 0.04;                // the plateau, and the width of its eased corners
 const SHUTTER = 1 / 60;                                  // seconds of motion each frame's smear shows
 const ARRIVE_SMEAR = 0.14;                               // the turn's own trail at arrive 0, screen widths
@@ -45,6 +50,12 @@ const BANDS = [
 const soft = (x) => (x <= -EASE_W / 2 ? 0 : x >= EASE_W / 2 ? x : (x * x) / (2 * EASE_W) + x / 2 + EASE_W / 8);
 // d(p): how far through the pass, 0 across the hold; `run` scales the run-in (1: the law exactly)
 export const pass = (p, run = 1) => soft(p - HOLD[1]) - run * soft(HOLD[0] - p);
+export const PASSED = pass(1);
+// the turn's own trail (w px, to the right) or none, written into a plane's reused state
+const turned = (st, on, w) => {
+  if (on) { st.sm[0] = w; st.sm[1] = 0; st.smear = st.sm; } else st.smear = null;
+  return st;
+};
 // d'(p): 1 while the craft move with the scroll (`run` on the way in), 0 inside the hold
 const passRate = (p, run = 1) => clamp((p - HOLD[1]) / EASE_W + 0.5) + run * clamp((HOLD[0] - p) / EASE_W + 0.5);
 
@@ -91,10 +102,20 @@ export default {
     this.type = type;
     this.heat = { value: 0 };
     this.crisp = {};
-    for (const k of [1, 2, 3, 4]) {
+    // one state object (and one smear pair) per plane, rewritten every frame: update() allocates nothing
+    this.st = {};
+    for (const k of KS) {
       this.crisp[k] = { value: 0 };
       planes[k].hook = { glsl: CRAFT, uniforms: { uHeat: this.heat, uCrisp: this.crisp[k] } };
+      this.st[k] = { x: 0, y: 0, smear: null, sm: [0, 0] };
     }
+    this.st0 = { smear: null, sm: [0, 0] };
+    this.stT = { x: 0, y: 0, smear: null, sm: [0, 0] };
+    this.rect = [0, 0, 0, 0];
+    this.look = [0, 0, 0, 0];
+    this.none = [0, 0, 0, 0];
+    this.run = 1;
+    this.L = null;
     // the streaks: one instanced mesh per band (three draw calls), 120 in all (60 on phones and in lite)
     const n = ctx.lite || ctx.phone ? 60 : 120;
     this.bands = BANDS.map((B, b) => {
@@ -106,41 +127,57 @@ export default {
     });
   },
 
-  layout(ctx) {},
+  // landscape: shorten the run-in only as far as the cover fit's crop needs, so z4's nose is in at p 0.24
+  // (also whenever the stage hands update() a new layout, so a resize while this leg was still loading is caught)
+  layout(ctx) {
+    const L = ctx.layout("verdigris");
+    if (!L) return;
+    this.L = L;
+    const R4 = L.rest(4);
+    this.run = L.portrait ? 1 : clamp((R4.x + R4.w - NOSE_IN * ctx.w) / (SPEED[4] * L.fw * (HOLD[0] - 0.24)), 0.8, 1);
+  },
 
   update(ctx, p, info) {
     const L = ctx.layout("verdigris");
+    if (L !== this.L) this.layout(ctx);
     const { descend = 0, arrive = 1 } = this.params;
     const V = info.V || 0, aV = Math.abs(V);
-    // landscape: shorten the run-in only as far as the cover fit's crop needs, so z4's nose is in at p 0.24
-    const R4 = L.rest(4);
-    const run = L.portrait ? 1 : clamp((R4.x + R4.w - NOSE_IN * ctx.w) / (SPEED[4] * L.fw * (HOLD[0] - 0.24)), 0.8, 1);
+    const run = this.run;
     const d = pass(p, run);
     // the leg's scroll rate (p per second) turns each plane's speed law into px per second on screen
     const len = Math.max(1, ctx.h * (ctx.phone ? 1.7 : 1.8));      // data-len-phone 170, data-len 180
     const pRate = (V / len) * passRate(p, run);
 
     // the planes: the pass (x), the descent (y), the smear by speed (or the turn's own trail while it arrives)
-    const turn = (1 - clamp(arrive)) ** 1.5;
-    for (const k of [1, 2, 3, 4]) {
-      const vx = SPEED[k] * L.fw * pRate;                        // px/s on screen
+    const turn = (1 - clamp(arrive)) ** 1.5, byTurn = turn > 0.002, tw = turn * ARRIVE_SMEAR * ctx.w;
+    for (let j = 0; j < KS.length; j++) {
+      const k = KS[j], vx = SPEED[k] * L.fw * pRate;            // px/s on screen
       const trail = Math.min(Math.abs(vx) * SHUTTER, TRAIL_MAX * ctx.w);
-      const byTurn = turn > 0.002, bySpeed = !byTurn && trail > 0.75;
-      const smear = byTurn ? [turn * ARRIVE_SMEAR * ctx.w, 0] : bySpeed ? [trail, vx > 0 ? Math.PI : 0] : null;
+      const bySpeed = !byTurn && trail > 0.75;
+      const st = turned(this.st[k], byTurn, tw);
+      if (bySpeed) { st.sm[0] = trail; st.sm[1] = vx > 0 ? Math.PI : 0; st.smear = st.sm; }
+      st.x = SPEED[k] * L.fw * d;
+      st.y = -RISE[k] * ctx.h * descend;
       this.crisp[k].value = bySpeed ? 1 : 0;
-      this.pl[k].set({ x: SPEED[k] * L.fw * d, y: -RISE[k] * ctx.h * descend, smear });
+      this.pl[k].set(st);
     }
-    this.pl[0].set({ smear: turn > 0.002 ? [turn * ARRIVE_SMEAR * ctx.w, 0] : null });
+    this.pl[0].set(turned(this.st0, byTurn, tw));
     // the name is set across the screen, not the frame: in portrait it passes by the screen's width, or its V would
     // slide off a phone at p 0.24
-    this.type?.set({ x: TYPE_SPEED * (L.portrait ? ctx.w : L.fw) * d, y: -TYPE_RISE * ctx.h * descend, smear: turn > 0.002 ? [turn * ARRIVE_SMEAR * ctx.w, 0] : null });
+    if (this.type) {
+      const st = turned(this.stT, byTurn, tw);
+      st.x = TYPE_SPEED * (L.portrait ? ctx.w : L.fw) * d;
+      st.y = -TYPE_RISE * ctx.h * descend;
+      this.type.set(st);
+    }
     this.heat.value = 0.15 * smoothstep(0, 2500, aV);
 
     // the streaks: gone inside the hold, short, faint and still at rest; stretched, thickened and brightened by speed
     const show = Math.max(smoothstep(0.0, 0.05, Math.abs(d)), 0.85 * smoothstep(200, 1400, aV)) * (1 - smoothstep(0.75, 1, descend));
     const sp = smoothstep(0, 3000, aV);
-    for (const B of this.bands) {
-      const { inst, seeds } = B;
+    const rect = this.rect, look = this.look;
+    for (let b = 0; b < this.bands.length; b++) {
+      const B = this.bands[b], inst = B.inst, seeds = B.seeds;
       if (show < 0.002) { inst.visible = false; continue; }
       inst.visible = true;
       const thick = B.thick * (ctx.phone ? 0.85 : 1) * (1 + 0.6 * sp);
@@ -148,12 +185,14 @@ export default {
       const maxLen = B.len[1] + B.stretch;
       const loop = ctx.w + 2 * maxLen;                          // they wrap off screen, never on it
       const shift = B.speed * L.fw * d;
+      look[0] = alpha; look[1] = sp;
       for (let i = 0; i < seeds.length; i++) {
         const s = seeds[i];
         const l = B.len[0] + (B.len[1] - B.len[0]) * s.l + B.stretch * sp * (0.6 + 0.4 * s.l);
         const x = ((((s.u * loop + shift) % loop) + loop) % loop) - maxLen;
         const y = (0.04 + (B.high ? 0.6 * s.v * s.v : 0.92 * s.v)) * ctx.h - B.rise * ctx.h * descend;
-        inst.set(i, [x - l, y - thick, l, thick * 2], [alpha, sp, 0, 0]);
+        rect[0] = x - l; rect[1] = y - thick; rect[2] = l; rect[3] = thick * 2;
+        inst.set(i, rect, look, this.none);
       }
       inst.commit();
     }

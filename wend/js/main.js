@@ -40,9 +40,12 @@ async function initModule(root) {
   }
 }
 
-// where to start: ?at=…, a restore (the seatbelt switch, a poster switch), a #hash, or where a reload left off
+// a one-time note left in sessionStorage before a reload
+const take = (k) => { const v = core.store.get(k); if (v) { try { sessionStorage.removeItem("wend:" + k); } catch {} } return v; };
+
+// where to start: ?at=…, a restore (the seatbelt switch, a poster switch), a #hash, or where a reload left off.
+// Returns the restored section's id, if this load is a restore.
 function startAt() {
-  const take = (k) => { const v = core.store.get(k); if (v) { try { sessionStorage.removeItem("wend:" + k); } catch {} } return v; };
   const restore = take("restore");
   const resume = take("resume");
   const reload = performance.getEntriesByType?.("navigation")?.[0]?.type === "reload";
@@ -50,8 +53,31 @@ function startAt() {
   const hash = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : null;
   const target = at || restore || (hash && journey.sec(hash) ? hash : null) || (reload ? resume : null);
   // held on its target while fonts, auto sections and measured states settle (see journey.land)
-  if (target && journey.land(target)) return;
+  if (target && journey.land(target)) return at ? null : restore;
   if (hash) document.getElementById(hash)?.scrollIntoView();
+  return null;
+}
+
+// after the seatbelt switch's reload, the keyboard is where it was: the switch that was used has focus again (in the
+// timetable, which opens again), or, where that switch is not on this page, the restored section's heading
+function focusAfterReload(id, key) {
+  let el = null;
+  try { el = key ? document.querySelector(key) : null; } catch {}
+  if (el?.closest("#timetable")) shell.openTimetable();
+  // not the opacity: the dialog is still fading in, and a section that fades its controls (the arrival deck) brings
+  // the focused one into view itself (its focusin)
+  if (el && el.getClientRects().length && el.checkVisibility({ visibilityProperty: true }) && !el.closest("[inert]")) {
+    el.focus({ preventScroll: true });
+    if (document.activeElement === el) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) el.scrollIntoView({ block: "center" });
+      return;
+    }
+  }
+  const h = document.getElementById(`${id}-title`) || document.getElementById(id);
+  if (!h) return;
+  if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
+  h.focus({ preventScroll: true });
 }
 
 let env = { mode: "live", calm: core.calm, sky: null };
@@ -85,12 +111,14 @@ async function boot() {
   }
 
   startJourney();
-  startAt();
+  const restored = startAt();
+  const focusKey = take("focus");
   sky?.start();
   startShell(env);
   await Promise.all([...document.querySelectorAll("[data-module]")].map(initModule));
   html.classList.add(mode === "live" ? "is-live" : "is-poster");
   clearTimeout(window.__wendSafety);
+  if (restored) focusAfterReload(restored, focusKey);
 
   // a reload comes back where it was
   addEventListener("pagehide", () => { const st = journey.state; if (st.id) core.store.set("resume", `${st.id}:${st.p.toFixed(4)}`); });

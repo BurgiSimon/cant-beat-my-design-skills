@@ -71,6 +71,10 @@
   animation: snowcoast-lay 700ms var(--ease-buoy);
 }
 @keyframes snowcoast-lay { from { translate: 0 14px; } }
+/* only a slip that is laid down takes the pointer (its text can be selected); the panes' full-width grids and a
+   lifted slip let every click through (a pane outlives its beat by a screen, into the next section) */
+.js:not(.poster) .snowcoast__grid { pointer-events: none; }
+.js:not(.poster) .snowcoast__beat.is-shown .snowcoast__slip { pointer-events: auto; }
 
 /* phones and tall portrait screens: both slips full width at the head of the screen (the toast is at the foot on
    phones; on a portrait tablet the slips start below its band) */
@@ -86,10 +90,16 @@
   .js:not(.poster) .snowcoast__count { display: inline; }
   .js:not(.poster) .snowcoast__list { display: grid; }
   .js:not(.poster) .snowcoast__who { grid-area: 1 / 1; padding-bottom: 0; border-top: 0; opacity: 0; translate: 0 6px; pointer-events: none; transition: opacity 260ms var(--ease-buoy), translate 260ms var(--ease-buoy); }
-  .js:not(.poster) .snowcoast__who.is-now { opacity: 1; translate: 0 0; pointer-events: auto; transition-delay: 60ms; }
+  .js:not(.poster) .snowcoast__who.is-now { opacity: 1; translate: 0 0; pointer-events: inherit; transition-delay: 60ms; }
 }
 
 /* ── the poster book (calm, and no JS): the print, its name, the line, and the crew as a printed list ────────── */
+/* the place name is never split ("The / Snow Coast"); on phones the name is set small enough for "Snow Coast" (7.7
+   of its em wide, at the heaviest weight) to fit the column */
+.snowcoast__nb { white-space: nowrap; }
+@media (max-width: 419px) {
+  :is(.poster, .no-js) .snowcoast .leg__name { font-size: min(48px, calc((100vw - 2 * var(--margin)) / 8)); }
+}
 :is(.poster, .no-js) .snowcoast__slip { padding: 0; }
 :is(.poster, .no-js) .snowcoast__alt { display: none; }
 :is(.poster, .no-js) .snowcoast__slip::before { display: none; }

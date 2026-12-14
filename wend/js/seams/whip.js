@@ -7,10 +7,12 @@
 //
 // The smear is striated, not soft: the screen is cut into rows 2–7 px tall, and each row gets its own smear length,
 // its own small lead or lag, and its own offset for the taps, so the print tears into lines the way a screen print's
-// speed lines do. The inks follow the motion, never lead it: they come with the speed (a row's long smear first) and
-// go with it, so the woodblock is still itself while it begins to slide. Where the two prints meet, each row tears at
-// its own place, so the join is ragged, never a ruled edge. Everything is a function of s alone (and the screen
-// size): backwards plays it backwards exactly.
+// speed lines do. The speed lines are streaks along each row, bright-headed, held to the picture's own value range
+// there, so through the fastest moment the frame keeps its darker sky, its horizon and the sun's glow, smeared: a
+// whip pan, never a lost signal. The inks follow the motion, never lead it: they come with the speed (a row's long
+// smear first) and go with it, so the woodblock is still itself while it begins to slide. Where the two prints
+// meet, each row tears at its own place, so the join is ragged, never a ruled edge. Everything is a function of s
+// alone (and the screen size): backwards plays it backwards exactly.
 //
 // Designed fallback (if this ever has to ship): the same push and ink remap with uLen = 0 (no striation).
 import { ease, smoothstep } from "../core.js";
@@ -35,14 +37,17 @@ uniform float uLen;    // the longest smear, in screen widths, at full speed
 uniform float uTaps;   // 12 (6 on phones and in lite)
 
 float h11(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
-// the Verdigris's five inks, darkest to lightest, by luma (near-flat steps: a screen print)
+// the Verdigris's five inks, darkest to lightest, each placed at its own luminance (0.21, 0.41, 0.75, 0.87, 1.0) and
+// eased into the next: the picture's values come through the change of ink (a darker sky above, a lighter horizon, a
+// glow) instead of being flattened into one ink or barred between two
 vec3 inks(float l) {
   vec3 c = vec3(0.094, 0.247, 0.243);                                   // #183F3E
-  c = mix(c, vec3(0.067, 0.510, 0.459), smoothstep(0.20, 0.26, l));     // #118275
-  c = mix(c, vec3(0.627, 0.816, 0.506), smoothstep(0.44, 0.50, l));     // #A0D081
-  c = mix(c, vec3(0.878, 0.910, 0.455), smoothstep(0.66, 0.72, l));     // #E0E874
-  c = mix(c, vec3(1.0, 1.0, 0.992), smoothstep(0.86, 0.92, l));         // #FFFFFD
+  c = mix(c, vec3(0.067, 0.510, 0.459), smoothstep(0.21, 0.41, l));     // #118275
+  c = mix(c, vec3(0.627, 0.816, 0.506), smoothstep(0.41, 0.75, l));     // #A0D081
+  c = mix(c, vec3(0.878, 0.910, 0.455), smoothstep(0.75, 0.87, l));     // #E0E874
+  c = mix(c, vec3(1.0, 1.0, 0.992), smoothstep(0.87, 1.0, l));          // #FFFFFD
   return c;
 }
 
@@ -67,20 +72,32 @@ vec4 seam(vec2 uv) {
   // further than the join is from the screen's edge (so s 0 is the Snow Coast exactly, and s 1 the Verdigris)
   float J = 1.0 + (h11(row * 3.07 + 1.93) - 0.5) * 2.0 * min(0.03, min(uOff, 1.0 - uOff));
   vec3 c = vec3(0.0);
-  float wsum = 0.0;
+  float wsum = 0.0, lo = 1.0, hi = 0.0;
   for (int i = 0; i < 12; i++) {
     if (float(i) >= uTaps) break;
     float t = (float(i) + k3) / uTaps;
     float w = 1.0 - 0.65 * t;              // the newest position strongest: a head and a fading tail
-    c += w * strip(X - len * t, uv.y, J);
+    vec3 q = strip(X - len * t, uv.y, J);
+    float lq = luma(q);
+    lo = min(lo, lq); hi = max(hi, lq);    // the picture's own value range along this row's smear
+    c += w * q;
     wsum += w;
   }
   c /= wsum;
-  // each row is pulled a little lighter or darker before it is inked, and a few rows much more, so the smear lands
-  // in the five inks as speed lines (bright heads, deep-green gaps) rather than as one flat colour
-  float k4 = h11(row * 2.17 + 3.3), k5 = h11(row * 0.51 + 7.7);
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  l += uVel * ((k4 - 0.5) * 0.34 + 0.42 * step(0.9, k5) - 0.3 * step(k5, 0.1));
+  float l = luma(c);
+  // the speed lines. Each row is broken along its length into streaks of its own lengths, which ride with the print;
+  // a streak has a sharp bright head at the front of the motion (the left) and a long tail fading back into the row,
+  // a few are deep gaps instead, and some stretches of a row have none. A head reaches only a little past the
+  // brightest the picture is along that row (a gap a little below its darkest), and each row's own lift is held to
+  // the same range, so the sky stays darker above, the horizon and the sun's glow lighter: a pan, not a lost signal
+  float k4 = h11(row * 2.17 + 3.3);
+  float seg = (70.0 + 520.0 * h11(row * 4.11 + 0.7)) / uRes.x;
+  float xs = X / seg + h11(row * 5.31 + 2.1);
+  float n = floor(xs), f = fract(xs);
+  float kind = h11(n * 7.31 + row * 1.91), amp = 0.45 + 0.55 * h11(n * 3.17 + row * 0.37);
+  float head = smoothstep(0.0, 0.03, f) * pow(1.0 - f, 2.5);
+  float lift = kind < 0.5 ? max(hi + 0.15 - l, 0.2) : kind < 0.68 ? -max(l - lo + 0.08, 0.1) : 0.0;
+  l += uVel * ((k4 - 0.5) * min(0.16, 0.5 * (hi - lo) + 0.04) + head * amp * lift);
   // a row goes over to the inks with its own smear: the long streaks first, the whole screen only at full speed
   float r = uLen > 0.0 ? len / uLen : uVel;
   float ink = uInk * max(smoothstep(0.04, 0.3, r), uVel * uVel);

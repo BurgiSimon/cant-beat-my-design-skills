@@ -1,16 +1,23 @@
 // Wend: the white (valley → astronaut, s over #climb's p 0–0.85, so p = 0.85 s). Climbing through the cloud base.
 //
-//   p 0    → 0.20  Into the cloud base. The valley drops away and tips (its altitude 0.5 → 1, tilt 0 → 1) and hazes
-//                  as the cumulus overhead closes and comes down to us: a deck of it in perspective (big lumps
-//                  overhead, small toward the horizon; fbm, 5 octaves, 3 on phones and in lite), then the cloud we
-//                  climb into, its lumpy front coming down the screen from the top. Painted, not misted: crisp edges,
-//                  each lump lit #FEFEF4 on its upper side and shaded #CDEBF0 under it. By p 0.2 it is the cream.
-//   p 0.20 → 0.71  Whiteout. Cream (#F6EAD3) with a soft (±1.25%) mottle: the field the ink will draw. The page
-//                  (js/climb.js) holds here, and has gone by 0.715.
+//   p 0    → 0.20  Into the cloud base. The valley drops away and tips (its altitude 0.5 → 1, tilt 0 → 1; the climb
+//                  leaves at the departure's own rate, so the hand-over has no hitch) and hazes as the cumulus
+//                  overhead closes and comes down to us: a deck of it, its leading edge sliding in from the top, in a
+//                  softened perspective (big lumps overhead, small toward the horizon, faded out before they would
+//                  alias), then the cloud we climb into, its flat-based front coming down the screen. Gouache, not
+//                  noise: overlapping round lumps (a second, smaller course along the edges, not on phones or in
+//                  lite), each painted in four flat values of the valley's cloud (#FEFEF4 lit, #F3E7CD half-light,
+//                  #CDEBF0 shade, #A9C2CC deep) with a firm edge, lit from the upper left, the masses darker
+//                  underneath, every edge dragged by a dry brush. They take on the cream from p 0.13, all of it by 0.2.
+//   p 0.20 → 0.71  Whiteout. Cream (#F6EAD3) with a soft (±1.25%) mottle: the field the ink will draw (lobes about
+//                  240 CSS px tall and 1.6 times as wide, drifting down as we climb, faster as we come out of the
+//                  top). The page (js/climb.js) holds here, and has gone by 0.715.
 //   p 0.71 → 0.85  The change of hands. The cloud is drawn as the banks are: iso-lines of its field in 1.2 px ink
-//                  (#2E3A45), rows of rounded cumulus tops meeting in cusps (about 140 CSS px apart, a constant
-//                  size whatever the screen), over three tones at most 5% apart. The drawn cloud then falls away from
-//                  the top, an ink line along its edge, over the clearline's teal sky and planet (which never move),
+//                  (#2E3A45), rows of rounded cumulus tops meeting in cusps (shaped billowed noise, humps 60-120 px
+//                  wide; rows about 140 CSS px apart, a constant size whatever the screen; the field always rises,
+//                  so no line closes on itself into an island), over three tones at most 5% apart. The drawn cloud
+//                  then falls away from the top, a cloud-shaped edge with an ink line along it, over the
+//                  clearline's teal sky and planet (which never move),
 //                  down to just above the cloud sea's top and never below it: there is no sky under the clouds.
 //                  Through it, line-drawn cloud banks (the clearline's own cloud sea, in the overlay) sink past, near
 //                  and fast first: scales 2.0, 1.7, 1.4, 1.2 (1.7, 1.3 on phones and in lite), each fading as it goes
@@ -25,6 +32,7 @@
 // over 0.715–0.85 (no contours, no banks; the cloud sea emerges as it clears). It plays if the cloud sea's texture
 // can't be had for the banks.
 import { span, ease } from "../core.js";
+import { EXIT_RATE } from "../legs/valley.js";
 
 const SPAN = 0.85;                    // the seam's share of #climb
 const CUMULUS = 0.2;                  // p: the cloud has closed and flattened into cream
@@ -80,7 +88,9 @@ uniform float uOct;      // octaves for the cumulus
 uniform float uFull;     // 1 the full seam, 0 the designed fallback
 uniform float uHz;       // the cloud sea's top on screen (the astronaut's horizon), from the top, 0..1
 const vec3 LIT = vec3(0.996, 0.996, 0.957);       // #FEFEF4
+const vec3 WARM = vec3(0.953, 0.906, 0.804);      // #F3E7CD, the valley's cumulus in half-light
 const vec3 SHADE = vec3(0.804, 0.922, 0.941);     // #CDEBF0
+const vec3 DEEP = vec3(0.663, 0.761, 0.800);      // #A9C2CC, the valley's cumulus at its darkest
 const vec3 HAZE = vec3(0.900, 0.945, 0.945);      // the ground seen through the first of the cloud
 const vec3 CREAM = vec3(0.965, 0.918, 0.827);     // #F6EAD3
 const vec3 INK = vec3(0.180, 0.227, 0.271);       // #2E3A45
@@ -111,34 +121,48 @@ float fbm(vec2 p, float oct) {
   return 0.5 + 0.8 * s;
 }
 
-// the cloud base overhead, seen in perspective: a deck of cumulus at height D above us (screen heights, focal length
-// 1), above a horizon hz (from the top). Its lumps are big overhead and small toward the horizon, and it closes as
-// we near it (thr: the density it starts at). Lit from above: a lump's upper side (where the deck just above it on
-// screen is thinner) is #FEFEF4, its underside #CDEBF0. Returns the colour and its coverage.
-vec4 deck(vec2 uv, float cy, float hz, float D, float thr, vec2 drift) {
-  float t = hz - cy;
-  if (t <= 0.004) return vec4(0.0);
-  float asp = uRes.x / uRes.y, e = 0.025;
-  vec2 w = vec2((uv.x - 0.5) * asp, 1.0) * (D / t) + drift;
-  vec2 wa = vec2((uv.x - 0.5) * asp, 1.0) * (D / (t + e)) + drift;   // the point just above it on screen
-  float n = fbm(w * 1.1, uOct) - thr, na = fbm(wa * 1.1, uOct) - thr;
-  float aa = fwidth(n) + 0.002;
-  float cov = smoothstep(-aa, aa, n) * smoothstep(0.004, 0.09, t);
-  float sh = clamp(0.5 + 9.0 * (na - n), 0.0, 1.0);
-  sh = max(sh, 1.0 - smoothstep(0.0, 0.035, na + 0.01));      // the underside of a lump with nothing above
-  sh = mix(sh, 0.35, smoothstep(0.25, 0.0, t));               // far off, it hazes
-  return vec4(mix(LIT, SHADE, sh), cov);
+float toCream;
+vec3 h3(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.103, 0.0973));
+  q += dot(q, q.yxz + 33.33);
+  return fract((q.xxy + q.yzz) * q.zyx);
+}
+float dens(vec2 c) {
+  float d = gnoise(c * 0.31 + vec2(7.1, 2.3));
+  return uOct > 4.0 ? d + 0.5 * gnoise(c * 0.73 + vec2(1.9, 8.4)) : d * 1.3;
 }
 
-// the cloud we climb into: a front coming down the screen from the top, its lower edge (base, from the top) a run
-// of rounded lumps; inside, lit at the top of each lump and shaded under it
-vec4 front(vec2 q, float cy, float base) {
-  float n = fbm(q, uOct), na = fbm(q + vec2(0.0, 0.05), uOct);
-  float d = 0.5 * (n - 0.5) + base - cy;
-  float aa = fwidth(d) + 0.002;
-  float sh = clamp(0.4 + 7.0 * (na - n), 0.0, 1.0);
-  sh = max(sh, 1.0 - smoothstep(0.0, 0.05, d));               // its lower edge is in its own shade
-  return vec4(mix(LIT, SHADE, sh), smoothstep(-aa, aa, d));
+vec4 lumps(vec4 o, vec2 q, float n, vec3 pr, vec2 sv, float br, float aa, float a) {
+  vec3 L = normalize(vec3(-0.55, -0.6, 0.58));
+  vec2 off = vec2(0.37, 0.61) * step(1.5, n), qn = q * n + off, b = floor(qn);
+  float an = aa * n;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 id = b + vec2(i, j);
+    vec3 h = h3(id + 71.0 * n);
+    vec2 cn = id + 0.5 + 0.7 * (h.xy - 0.5), c = (cn - off) / n;
+    float P = pr.x * dens(c) - pr.y * c.y + pr.z;
+    float g = clamp(4.0 * (n > 1.5 ? 0.22 - abs(P - 0.08) : P), 0.0, 1.0);
+    if (g <= 0.0) continue;
+    float r = (0.5 + 0.4 * h.z) * (0.55 + 0.45 * g);
+    vec2 rel = (qn - cn) / r;
+    float d2 = dot(rel, rel);
+    if (d2 > 1.4) continue;
+    float m = sv.x * clamp(1.0 + sv.y * c.y, 0.0, 1.0);
+    float v = dot(vec3(rel, sqrt(max(0.0, 1.0 - d2)) * (1.0 + 0.8 * m)), L) + 0.1 * br + m;
+    float sd = min(1.0 - sqrt(d2), 0.75 - rel.y) * r + 0.025 * br * (0.5 + 0.5 * v);
+    float cv = smoothstep(-an, an, sd) * smoothstep(0.0, 0.4, g) * a, w = an / r + 0.01;
+    vec3 col = mix(DEEP, SHADE, smoothstep(-0.35 - w, -0.35 + w, v));
+    col = mix(col, WARM, smoothstep(0.05 - w, 0.05 + w, v));
+    col = mix(mix(col, LIT, smoothstep(0.45 - w, 0.45 + w, v)) * (1.0 + 0.03 * (h.x - 0.5)), CREAM, toCream);
+    o = o * (1.0 - cv) + vec4(col, 1.0) * cv;
+  }
+  return o;
+}
+
+vec2 warp(vec2 q) { return 0.2 * vec2(gnoise(q * 1.3 + 3.1), gnoise(q * 1.3 + vec2(8.7, 1.9))); }
+float brush(vec2 q, float aa) {
+  float b = gnoise(q * vec2(4.0, 10.0)) + 0.5 * gnoise(q * vec2(9.0, 23.0) + 3.3);
+  return clamp(1.5 * b, -1.0, 1.0) * (1.0 - smoothstep(0.012, 0.03, aa));
 }
 
 vec4 seam(vec2 uv) {
@@ -146,8 +170,7 @@ vec4 seam(vec2 uv) {
   float cy = 1.0 - uv.y;                                   // 0 at the top of the screen
   vec2 q0 = (uv - 0.5) * uRes / min(uRes.x, uRes.y);       // the short side is 1
 
-  // the whiteout's field, in CSS px (y up): lobes about 240 px tall and 1.6 times as wide, drifting down as we climb
-  // (faster as we come out of the top)
+  // the whiteout's field, in CSS px (y up)
   vec2 P = (uv - 0.5) * uRes / uPr;
   P.y += 240.0 * (1.6 * p + 1.4 * smoothstep(0.72, 0.85, p));
   vec2 qf = P / vec2(384.0, 240.0) + vec2(0.4, 0.0);
@@ -160,35 +183,54 @@ vec4 seam(vec2 uv) {
   }
 
   if (p < ${CUMULUS.toFixed(2)}) {
-    // into the cloud base: the deck overhead closes and comes down; then its front comes down the screen past us
-    float k = smoothstep(0.0, 0.14, p);
-    float hz = mix(0.44, 0.6, k);                            // the horizon sinks as we rise
+    float k = smoothstep(0.0, 0.14, p), sh = min(uRes.x, uRes.y);
+    toCream = smoothstep(0.13, 0.2, p);
     vec3 o = mix(texture(tFrom, uv).rgb, HAZE, 0.85 * smoothstep(0.01, 0.12, p));
-    vec4 dk = deck(uv, cy, hz, mix(1.0, 0.16, k), mix(0.68, 0.12, smoothstep(0.0, 0.14, p)), vec2(0.3, 0.6 * p));
-    o = mix(o, dk.rgb, dk.a * smoothstep(0.0, 0.02, p));
-    vec4 fr = front(q0 * 2.2 + vec2(1.3, 3.0 * p), cy, mix(-0.25, 1.3, smoothstep(0.08, 0.15, p)));
-    o = mix(o, fr.rgb, fr.a);
-    return vec4(mix(o, c, smoothstep(0.15, ${CUMULUS.toFixed(2)}, p)), 1.0);
+    float t = mix(0.44, 0.6, k) - cy, thr = mix(0.1, -0.9, smoothstep(0.04, 0.14, p));
+    float D = 1.4 * mix(1.0, 0.16, k), tt = max(t, 0.004);
+    vec2 w = vec2((uv.x - 0.5) * uRes.x / uRes.y / tt, pow(tt, -0.65)) * D + vec2(0.3, 0.8 * p);
+    float aa = 0.75 * max(fwidth(w.x), fwidth(w.y)) + 1e-4;
+    float fade = smoothstep(0.004, 0.09, t) * (1.0 - smoothstep(0.025, 0.07, aa)) * smoothstep(0.0, 0.02, p);
+    vec4 dk = vec4(0.0);
+    if (fade > 0.0) {
+      vec3 pr = vec3(1.0, 0.6, 0.6 * mix(1.2, 14.0, smoothstep(0.0, 0.11, p)) - thr);
+      vec2 sv = vec2(-0.22, 0.0);
+      float br = brush(w, aa);
+      w += warp(w);
+      dk = lumps(dk, w, 1.0, pr, sv, br, aa, 1.0);
+      if (uOct > 4.0 && aa < 0.03) dk = lumps(dk, w, 2.3, pr, sv, br, aa, 1.0 - smoothstep(0.02, 0.03, aa));
+    }
+    dk.rgb = mix(dk.rgb, HAZE * dk.a, 0.5 * smoothstep(0.25, 0.0, t));
+    o = o * (1.0 - dk.a * fade) + dk.rgb * fade;
+    if (p > 0.055) {
+      float cell = max(mix(0.22, 0.36, smoothstep(0.06, 0.16, p)), 100.0 / sh);
+      float base = mix(-0.3, 1.35, smoothstep(0.06, 0.155, p));
+      vec2 fq = vec2(q0.x + 0.37, -q0.y - (base - 0.5) * uRes.y / sh) / cell;
+      float fa = 0.75 / (cell * sh * uPr) + 1e-4, br = brush(fq, fa);
+      vec4 fr = vec4(mix(mix(SHADE, WARM, 0.4), CREAM, toCream), 1.0) * smoothstep(-0.2, -1.2, fq.y);
+      fq += warp(fq);
+      fr = lumps(fr, fq, 1.0, vec3(0.45, 1.0, 0.0), vec2(-0.55, 0.4), br, fa, 1.0);
+      if (uOct > 4.0) fr = lumps(fr, fq, 2.3, vec3(0.45, 1.0, 0.0), vec2(-0.55, 0.4), br, fa, 1.0);
+      o = o * (1.0 - fr.a) + fr.rgb;
+    }
+    return vec4(mix(o, c, smoothstep(0.16, ${CUMULUS.toFixed(2)}, p)), 1.0);
   }
   if (p < 0.71) return vec4(c, 1.0);
 
-  // the change of hands: the cloud drawn in ink, as the banks are drawn: rows of it (about 140 CSS px apart, their
-  // spacing wandering with the field), each row's outline a run of rounded tops meeting in cusps (billowed noise, its
-  // humps 60-120 px wide), and between them three flat tones, at most 5% apart
+  // the change of hands: the cloud drawn in ink (rows of tops, the header says how)
   float lw = 0.6 * uPr;                                    // half of 1.2 CSS px, in device px
   float ink = smoothstep(0.71, 0.745, p);
-  vec2 qb = P / vec2(120.0, 95.0) + vec2(5.0, 0.0);
-  float bl = abs(gnoise(qb)) + 0.3 * abs(gnoise(qb * 2.1 + vec2(1.7, 9.2)));
-  float fl = P.y / 140.0 + 1.2 * (f - 0.5) - 0.9 * bl;
+  float f2 = fbm(P / vec2(384.0, 700.0) + vec2(0.4, 0.0), 3.0);
+  float bl = abs(gnoise(P / vec2(120.0, 480.0) + vec2(5.0, 0.0)));
+  float fl = P.y / 140.0 + 0.9 * (f2 - 0.5) - 0.7 * bl * (1.7 - 1.1 * bl);
   float dl = abs(fract(fl + 0.5) - 0.5) / max(fwidth(fl), 1e-4);
   float band = mod(floor(fl), 3.0);
   vec3 tone = band < 0.5 ? CREAM_D : (band < 1.5 ? c : CREAM_L);
   c = mix(c, tone, ink);
   c = mix(c, INK, ink * (1.0 - smoothstep(lw - 0.5, lw + 0.5, dl)));
 
-  // the drawn cloud falls away from the top, a cloud-shaped edge with an ink line along it: first down to just above
-  // the cloud sea (whose top is uHz), and only once the last bank is down over it, what lies below
-  float g = cy + 0.32 * (f - 0.5);
+  // the drawn cloud falls away from the top: to just above the sea (uHz), then, the last bank down, past it
+  float g = cy + 0.32 * min(1.0, 1000.0 / uRes.y) * (f2 - 0.5);
   float T = p < 0.8 ? mix(-0.25, uHz - 0.12, smoothstep(0.725, 0.795, p))
                     : mix(uHz - 0.12, 1.3, smoothstep(0.8, 0.835, p));
   float w = max(fwidth(g), 1e-4);
@@ -204,6 +246,8 @@ vec4 seam(vec2 uv) {
     this.uniforms.uOct.value = lite ? 3 : 5;
     this.plan = lite ? BANKS.lite : BANKS.full;
     this.banks = null;
+    const len = (id) => parseFloat(document.getElementById(id)?.dataset[ctx.phone ? "lenPhone" : "len"]);
+    this.rate = (EXIT_RATE * CUMULUS * len("climb")) / (0.5 * len("departure")) || 0.275;
     // where the clearline's cruise holds its cloud sea while #climb shows it (the texture's offset)
     const leg = await import("../legs/astronaut.js").catch(() => null);
     this.u0 = typeof leg?.cruise === "function" ? leg.cruise(0) : -0.24;
@@ -218,9 +262,9 @@ vec4 seam(vec2 uv) {
   },
 
   update(ctx, s, info) {
-    const p = s * SPAN, climb = ease.trim(span(p, 0, CUMULUS));
-    info.params.valley.altitude = 0.5 + 0.5 * climb;
-    info.params.valley.tilt = climb;
+    const p = s * SPAN, a = span(p, 0, CUMULUS), m = this.rate ?? 0.275;
+    info.params.valley.altitude = 0.5 + 0.5 * (m * a * (1 - a) ** 2 + a * a * (3 - 2 * a));
+    info.params.valley.tilt = ease.trim(a);
     info.params.astronaut.emerge = span(p, ...(this.banks ? EMERGE : CROSS));
     if (!this.banks) return;
     // the cloud sea's rest, and its top (the horizon) on screen

@@ -24,11 +24,14 @@
 import { span, clamp, lerp, ease } from "../core.js";
 import { journey } from "../journey.js";
 import { nameLift, place } from "../umber-name.js";
+import { FARES_POSE } from "../umber-pose.js";
 
 const UMBER = "#16130F";
 const AMBIENT = 0.06;           // the light outside the lamp
 const WARM = 0.06;              // the lamp's tint toward #F2D9A6, at most
 const SOFT = 0.015;             // the lamp's edge, as a fraction of its radius
+const GAIN = 0.3;               // the lamp lights what it falls on: up to 1.3× at its centre, 1× at its rim (a shoulder
+                                // keeps pale skin from burning out); eased back to 1× as the eyes adjust
 const NEAR = 0.015;             // his spot's offset toward the lamp, in frames
 const ADJUST = [0.72, 0.82];    // the eyes adjust; from its end to ASIDE[0] the frame is exactly as painted
 const ASIDE = [0.94, 1];        // the turn into the fares' look
@@ -40,12 +43,14 @@ const CUT = 0.14;               // portrait: the drape dissolves over the last 1
 // gathers speed, is over his open hand at 0.55 (the curve's midpoint) and settles onto the shaft (a buoy's long tail)
 const travel = hermite([[0, 0, 0.4], [0.25, 0.15, 0.8], [0.625, 0.5, 1.5], [1, 1, 0]]);
 
-// the lamp, in screen space: inside the ellipse the painting (a touch warm), outside it the ambient, mixed toward
-// umber (the dark the nightfall left behind) rather than black. uCut dissolves a plane above the frame's foot.
+// the lamp, in screen space: inside the ellipse the painting, lit (a modest gain falling off from the centre, a touch
+// warm), outside it the ambient, mixed toward umber (the dark the nightfall left behind) rather than black. uCut
+// dissolves a plane above the frame's foot.
 const HOOK = /* glsl */ `
 uniform vec4 uLampA;   // centre x, y and radii (CSS px)
 uniform vec4 uLampB;   // cos and sin of its turn, edge softness, ambient
 uniform vec4 uLampC;   // warmth, this plane's offset x, y (CSS px), on
+uniform float uLampG;  // its gain at the centre (0: none)
 uniform vec2 uScr;     // the render target's height in device px, device px per CSS px
 uniform float uCut;    // 0, or the band (frame v) over which this plane dissolves above its cut foot
 vec4 shade(vec4 c, vec2 uv, vec2 f) {
@@ -54,8 +59,11 @@ vec4 shade(vec4 c, vec2 uv, vec2 f) {
   vec2 px = vec2(gl_FragCoord.x, uScr.x - gl_FragCoord.y) / uScr.y;
   vec2 q = px - uLampA.xy - uLampC.yz;
   q = vec2(uLampB.x * q.x + uLampB.y * q.y, -uLampB.y * q.x + uLampB.x * q.y);
-  float m = 1.0 - smoothstep(1.0 - uLampB.z, 1.0, length(q / uLampA.zw));
-  vec3 lit = mix(c.rgb, vec3(0.949, 0.851, 0.651), uLampC.x * m);
+  float r = length(q / uLampA.zw), m = 1.0 - smoothstep(1.0 - uLampB.z, 1.0, r);
+  // light falling on something: brightest at the centre, falling off to the rim; the darks gain most, the pale least
+  float g = uLampG * max(0.0, 1.0 - r * r) * m;
+  vec3 lit = c.rgb * (1.0 + g) / (1.0 + g * c.rgb);
+  lit = mix(lit, vec3(0.949, 0.851, 0.651), uLampC.x * m);
   c.rgb = mix(vec3(0.0863, 0.0745, 0.0588), lit, mix(uLampB.w, 1.0, m));
   return c;
 }`;
@@ -74,17 +82,18 @@ export default {
     this.type = type;
     this.nameAlpha = type?.block?.alpha ?? 0.7;
     // he steps aside and grows about his feet, so the cut at the frame's foot stays below the screen
-    this.z1.pivot = [0.48, 1];
+    this.z1.pivot = [...FARES_POSE.pivot];
     // one lamp, shared; each plane has its own offset (and z1 its own dissolve on portrait screens)
     this.lampA = { value: [0, 0, 1, 1] };
     this.lampB = { value: [1, 0, SOFT, AMBIENT] };
     this.scr = { value: [1, 1] };
+    this.gain = { value: 0 };
     this.own = new Map();
     this.cut = { value: 0 };
     for (const pl of [this.z0, this.z1, this.type].filter(Boolean)) {
       const c = { value: [0, 0, 0, 0] };
       this.own.set(pl, c);
-      pl.hook = { glsl: HOOK, uniforms: { uLampA: this.lampA, uLampB: this.lampB, uLampC: c, uScr: this.scr, uCut: pl === this.z1 ? this.cut : { value: 0 } } };
+      pl.hook = { glsl: HOOK, uniforms: { uLampA: this.lampA, uLampB: this.lampB, uLampC: c, uLampG: this.gain, uScr: this.scr, uCut: pl === this.z1 ? this.cut : { value: 0 } } };
     }
   },
 
@@ -96,8 +105,9 @@ export default {
     const fw = r0.w, fh = r0.h, w = ctx.w, h = ctx.h;
     const palm = on1(...A.palm), rest = on0(...A.shaft.at);
     const port = ctx.portrait;
-    // where the lamp comes from, and a point a little above his palm that it passes over
-    const from = port ? [0.86 * w, -0.3 * h] : on0(1.25, 0.55);
+    // where the lamp comes from (portrait: just above the screen's top, under the header, so its whole pass down the
+    // screen is in sight from 0.30), and a point a little above his palm that it passes over
+    const from = port ? [0.8 * w, -0.04 * h] : on0(1.25, 0.55);
     const via = port ? [palm[0] - 0.06 * w, palm[1] - 0.05 * h] : [palm[0], palm[1] - 0.03 * fh];
     // a quadratic Bézier from `from` to `rest` that passes `via` halfway
     const ctl = [2 * via[0] - (from[0] + rest[0]) / 2, 2 * via[1] - (from[1] + rest[1]) / 2];
@@ -114,6 +124,8 @@ export default {
     this.own.get(this.z1).value[2] = this.geo.near[1];
     // portrait: his drape is cut at the frame's foot, which is on screen; it dissolves into the ground above the cut
     this.cut.value = port && r1.y + r1.h < h ? CUT : 0;
+    // the cut is dissolved, never seen: ?holes skips that edge (only while uCut dissolves it)
+    this.z1.fadeEdges = this.cut.value ? { bottom: true } : null;
   },
 
   // the lamp at p (the umber section): { x, y, rot, amb, warm } or null once the eyes have adjusted
@@ -129,6 +141,7 @@ export default {
       rot: g.angle * ease.trim(span(u, 0.15, 1)),
       amb: lerp(AMBIENT, 1, adjust),
       warm: WARM * (1 - adjust),
+      gain: GAIN * (1 - adjust),
     };
   },
 
@@ -148,7 +161,7 @@ export default {
     if (info.sec === "fares") look = 1 + this.handover(p);
     else if (info.sec === "gangway") look = 2;
     else { lamp = this.lampAt(p); look = ease.trim(span(p, ASIDE[0], ASIDE[1])); }
-    const dim = look <= 1 ? 0.5 * look : lerp(0.5, 0.75, look - 1);
+    const dim = look <= 1 ? FARES_POSE.dim * look : lerp(FARES_POSE.dim, 0.75, look - 1);
     const aside = g.port || ctx.phone ? 0 : look <= 1 ? look : 2 - look;
     // the painted name belongs to the rest: it goes out as he turns, before his head crosses it, and stays out under
     // the fares' and the questions' headlines
@@ -162,6 +175,7 @@ export default {
       this.lampB.value[0] = Math.cos(lamp.rot); this.lampB.value[1] = Math.sin(lamp.rot);
       this.lampB.value[3] = lamp.amb;
     }
+    this.gain.value = lamp ? lamp.gain : 0;
     for (const c of this.own.values()) { c.value[0] = lamp ? lamp.warm : 0; c.value[3] = lamp ? 1 : 0; }
 
     const tint = dim > 0 ? [UMBER, dim] : undefined;
@@ -174,7 +188,7 @@ export default {
     }
     // alpha is always passed: keys left out of set() return to rest
     this.type?.set({ alpha: this.nameAlpha * name, visible: name > 0.001, y: this.lift || 0, ...(tint ? { tint } : {}) });
-    this.z1.set({ tint, dx: -0.12 * aside, s: 1 + 0.08 * aside });
+    this.z1.set({ tint, dx: FARES_POSE.dx * aside, s: 1 + (FARES_POSE.s - 1) * aside });
   },
 
   dispose() { this.geo = null; this.tgeo = null; },

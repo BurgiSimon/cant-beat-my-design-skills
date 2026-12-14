@@ -1,7 +1,8 @@
 /* #arrival — the footer: the blind, Meander at dawn, the turnaround. Scoped under .arrival.
    Live, the footer proper (.arrival__deck) is placed by js/arrival.js and has two compositions:
-   the stage (≥ 1200 × 760): a sticky pane with the head and lost property above WEND and the stub below it;
-   the flow (narrower or shorter): the same slips one under another, scrolling over the dawn. */
+   the stage (.is-stage, from 1024 px wide where there is room round the painted WEND, packed closer on a short screen
+   and in two pages on a shorter one): a sticky pane with the head and lost property above WEND and the stub below
+   it; the flow (elsewhere): the same slips one under another, scrolling over the dawn. */
 
 /* ── shared: type and parts ──────────────────────────────────────────────────────────────────────────────────── */
 .arrival__deck, .arrival__pane { min-width: 0; }
@@ -59,13 +60,14 @@
 /* ── the poster book and no-JS: the footer at rest ───────────────────────────────────────────────────────────── */
 :is(.poster, .no-js) .arrival :is(.arrival__blind, .arrival__cord, .arrival__turn) { display: none; }
 :is(.poster, .no-js) .arrival .pa[data-pa="loop"] { display: none; }     /* said only when the page goes round */
+:is(.poster, .no-js) .arrival__alt { display: none; }                    /* the still's own alt says it there */
 :is(.poster, .no-js) .arrival__pane { row-gap: var(--s7); align-items: start; }
 :is(.poster, .no-js) .arrival__head { grid-column: 1 / -1; padding: 0; color: var(--ink); --muted: #5A4A4A; }
 :is(.poster, .no-js) .arrival__head::before { content: none; }
 :is(.poster, .no-js) .arrival__head .leg__name { margin: var(--s3) 0 var(--s5); padding: 0; max-width: none; }
 :is(.poster, .no-js) .arrival__lost { grid-column: 1 / -1; max-width: 640px; }
 :is(.poster, .no-js) .arrival__stub { grid-column: 1 / -1; }
-:is(.poster, .no-js) .arrival .pa { margin-top: var(--s8); }
+:is(.poster, .no-js) .arrival .pa { margin-bottom: var(--s7); }         /* tea at six, before the pier */
 @media (min-width: 1200px) {
   :is(.poster, .no-js) .arrival__lost { grid-column: 1 / span 11; max-width: none; }
 }
@@ -82,45 +84,55 @@
 }
 
 /* ── live: the blind (DOM fallback) and its cord ─────────────────────────────────────────────────────────────── */
-/* the flat linen blind: shown only while the seam is on and the Sky isn't drawing the woven one. js/arrival.js
-   moves it (transform) and warms it (--blind-c); its hem is a dark wooden bar. It is wider than the window, so its
-   sway never shows the page at the sides */
-.arrival { --hem-h: 14px; --cord: 24px; }
-@media (max-width: 699px) { .arrival { --hem-h: 12px; --cord: 22px; } }
+/* the flat linen blind: a stand-in only while the woven one isn't built yet (or never draws). js/arrival.js moves it
+   (transform) and colours it (--blind-c, the woven cloth's average); its hem is a dark wooden bar. It comes at once,
+   and once the woven blind has drawn it fades away over it. Wider than the window, so its sway never shows the
+   page at the sides. Off the page (display: none) unless it stands in or is fading (is-domfade, 400 ms): a fixed
+   layer parked above the window, even hidden, has Chromium drop the Sky's lowest header-height strip */
+.arrival { --hem-h: 14px; --cord: 14px; }
+@media (max-width: 699px) { .arrival { --hem-h: 12px; --cord: 12px; } }
 .arrival__blind { display: none; }
-.js:not(.poster) .arrival.is-domblind .arrival__blind {
+.js:not(.poster) .arrival:is(.is-domblind, .is-domfade) .arrival__blind {
   display: block; position: fixed; left: -3%; right: -3%; top: 0; z-index: 3; height: calc(100lvh + 24px);
-  background: var(--blind-c, #ECE0C8); transform: translate3d(0, -110%, 0); will-change: transform; pointer-events: none;
+  background: var(--blind-c, #978A79); transform: translate3d(0, -110%, 0); pointer-events: none;
+  opacity: 0; transition: opacity 360ms linear;
 }
-.arrival__hem { position: absolute; left: 0; right: 0; bottom: 0; height: var(--hem-h); background: #3A2A1F; box-shadow: inset 0 2px 0 #56402F; }
+.js:not(.poster) .arrival.is-domblind .arrival__blind { opacity: 1; transition: none; will-change: transform; }
+.arrival__hem { position: absolute; left: 0; right: 0; bottom: 0; height: var(--hem-h); background: #33261C; box-shadow: inset 0 2px 0 #4E3A2B; }
 
-/* the cord: hangs from the hem at the right; drag it down or press it */
+/* the cord: hangs from the hem at the right (js/arrival.js puts the button's top on the hem's lower edge): the string,
+   the wooden toggle, and a paper tag tied under it on a short thread. The whole pull swings from the hem with the
+   hem's own sway and a little with the speed of the scroll; drag it down or press it */
 .arrival__cord { display: none; }
 .js:not(.poster) .arrival__cord {
   --pull: 0px;
-  display: flex; flex-direction: column; align-items: center; position: fixed; top: 0; right: calc(var(--margin) + 4%); z-index: 4;
-  min-width: 56px; padding: 0 6px 6px; border: 0; background: none; color: var(--indigo); cursor: grab; touch-action: none;
-  transform: translate3d(0, -200px, 0); visibility: hidden; will-change: transform;
+  display: block; position: fixed; top: 0; right: calc(var(--margin) + 4%); z-index: 4;
+  min-width: 64px; padding: 0 4px 6px; border: 0; background: none; color: var(--indigo); cursor: grab; touch-action: none;
+  transform: translate3d(0, -240px, 0); visibility: hidden; will-change: transform;
   -webkit-tap-highlight-color: transparent;
 }
 .js:not(.poster) .arrival.is-cord .arrival__cord { visibility: visible; }
 /* once the footer proper has risen the cord has done its work: it goes, so it never hangs over a slip */
 .js:not(.poster) .arrival.is-up .arrival__cord { visibility: hidden; opacity: 0; transition: opacity 200ms linear, visibility 0s 200ms; }
 .js:not(.poster) .arrival__cord:active { cursor: grabbing; }
-/* the tag sits on the cloth just above the hem; the string starts under the hem bar (js/arrival.js puts it there) */
-.arrival__tag {
-  display: block; height: 26px; margin-bottom: calc(10px + var(--hem-h)); padding: 5px 8px 0; white-space: nowrap;
-  background: var(--cloud); color: var(--indigo); box-shadow: inset 0 0 0 2px var(--indigo);
-}
 .arrival__pull { display: flex; flex-direction: column; align-items: center; transform: rotate(var(--swing, 0deg)); transform-origin: 50% 0; }
 .arrival__string { display: block; width: 2px; height: calc(var(--cord) + var(--pull)); background: #4A3527; }
-.arrival__toggle { display: block; width: 12px; height: 34px; background: #5C402B; box-shadow: inset 0 0 0 2px #3A2A1F, inset 0 -9px 0 #3A2A1F; }
+.arrival__toggle { display: block; width: 12px; height: 30px; border-radius: 1px; background: #5C402B; box-shadow: inset 0 0 0 2px #3A2A1F, inset 0 -8px 0 #3A2A1F; }
+.arrival__thread { display: block; width: 1px; height: 9px; background: #4A3527; }
+/* the tag: the header slips' paper and ink, a punched eyelet where the thread goes through, hanging a little crooked */
+.arrival__tag {
+  --eyelet: radial-gradient(circle at 50% 5px, #0000 2.2px, #000 2.8px);
+  display: block; margin-top: -4px; padding: 11px 10px 8px; white-space: nowrap; line-height: 14px;
+  background: var(--cloud); color: var(--indigo); rotate: -2deg; transform-origin: 50% 0;
+  -webkit-mask: var(--eyelet); mask: var(--eyelet);
+  box-shadow: inset 0 -2px 0 rgb(58 42 31 / 0.16);
+}
 .arrival__cord:focus-visible { outline: 0; }
-.arrival__cord:focus-visible .arrival__tag { outline: 2px solid var(--signal); outline-offset: 3px; }
+.arrival__cord:focus-visible .arrival__pull { outline: 2px solid var(--signal); outline-offset: 3px; }
 .arrival__cord:hover .arrival__toggle { background: #6B4A31; }
 @media (max-width: 699px) {
-  .js:not(.poster) .arrival__cord { right: 8px; min-width: 64px; padding-bottom: 10px; }
-  .arrival__toggle { width: 14px; height: 40px; }
+  .js:not(.poster) .arrival__cord { right: 8px; min-width: 72px; padding-bottom: 8px; }
+  .arrival__toggle { width: 14px; height: 36px; }
 }
 
 /* ── live: the footer proper ─────────────────────────────────────────────────────────────────────────────────── */
@@ -130,43 +142,109 @@
 .js:not(.poster) .arrival.is-up .arrival__pane > * { pointer-events: auto; }
 .js:not(.poster) .arrival.is-gone .arrival__pane > * { pointer-events: none; }
 
-/* rising in once the hem has cleared: 14 px, 700 ms, staggered 70 ms (the transition only while rising or falling:
-   the turnaround's fades are scrubbed, and follow the scroll exactly) */
+/* rising in after the picture's moment (p 0.45 → 0.5, js/arrival.js): 14 px, 450 ms, staggered 60 ms, so it has
+   settled within 600 ms (the transition only while rising or falling: the turnaround's fades are scrubbed, and
+   follow the scroll exactly) */
 .js:not(.poster) .arrival [data-up] { opacity: 0; translate: 0 14px; }
 .js:not(.poster) .arrival.is-rising [data-up] {
-  transition: opacity 700ms var(--ease-buoy), translate 700ms var(--ease-buoy);
-  transition-delay: calc(var(--i, 0) * 70ms);
+  transition: opacity 450ms var(--ease-buoy), translate 450ms var(--ease-buoy);
+  transition-delay: calc(var(--i, 0) * 60ms);
 }
 .js:not(.poster) .arrival.is-up [data-up] { opacity: var(--turn-a, 1); translate: 0 0; }
 /* the name unfolds as it rises (the transition only while rising: fitWidth measures it at other times) */
 .js:not(.poster) .arrival .arrival__name { font-stretch: 62%; }
 .js:not(.poster) .arrival.is-up .arrival__name { font-stretch: var(--fit-stretch, 62%); }
-.js:not(.poster) .arrival.is-rising .arrival__name { transition: font-stretch 1s var(--ease-buoy) 70ms; }
+.js:not(.poster) .arrival.is-rising .arrival__name { transition: font-stretch 500ms var(--ease-buoy) 60ms; }
 
-/* the stage: a sticky pane. The head starts below the PA's place (the porter's line comes as the deck settles),
-   lost property ends above the painted WEND, the stub below it */
-@media (min-width: 1200px) and (min-height: 760px) {
-  .js:not(.poster) .arrival__pane {
-    position: sticky; top: var(--header); height: calc(100vh - var(--header));
-    grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 0; padding-block: var(--s6) var(--s5);
-  }
-  .js:not(.poster) .arrival__head { grid-column: 2 / span 11; grid-row: 1; align-self: start; padding: 88px 0 0; --muted: #5A4A4A; }
-  .js:not(.poster) .arrival__head::before { content: none; }
-  .js:not(.poster) .arrival.is-up .arrival__head { opacity: var(--turn-h, 1); }
-  .js:not(.poster) .arrival__lost { grid-column: 15 / span 9; grid-row: 1; align-self: start; padding-block: calc(var(--s3) + 6px) var(--s2); }
-  .js:not(.poster) .arrival__lost .arrival__items { margin-top: var(--s2); }
-  .js:not(.poster) .arrival__stub { grid-column: 2 / span 22; grid-row: 3; align-self: end; padding-block: calc(var(--s4) + 4px) var(--s4); }
-  .js:not(.poster) .arrival__lede { max-width: 30ch; }
-  .arrival__turnline { display: none; }      /* the head holds the same sentence through the turnaround */
+/* the stage (js/arrival.js sets .is-stage where it fits: from 1024 px wide, with room above and below the painted
+   WEND): a sticky pane. The head and lost property stand above WEND's cap line, the stub below its baseline;
+   .is-tight packs them closer on a shorter screen, .is-snug closer still, .is-paged in two pages. The head keeps clear of the PA's place when there
+   is room (--head-pad); the porter's line is sent away as the deck rises */
+.js:not(.poster) .arrival.is-stage .arrival__pane {
+  position: sticky; top: var(--header); height: calc(100vh - var(--header));
+  grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 0; padding-block: var(--s6) var(--s5);
 }
-@media (min-width: 1200px) and (min-height: 760px) and (pointer: fine) {
-  .js:not(.poster) .arrival__lost .arrival__item { min-height: 34px; padding-block: 5px 4px; }
+.js:not(.poster) .arrival.is-stage .arrival__head { grid-column: 2 / span 11; grid-row: 1; align-self: start; padding: var(--head-pad, 88px) 0 0; --muted: #5A4A4A; }
+.js:not(.poster) .arrival.is-stage .arrival__head::before { content: none; }
+.js:not(.poster) .arrival.is-stage.is-up .arrival__head { opacity: var(--turn-h, 1); }
+.js:not(.poster) .arrival.is-stage .arrival__lost { grid-column: 15 / span 9; grid-row: 1; align-self: start; padding-block: calc(var(--s3) + 6px) var(--s2); }
+.js:not(.poster) .arrival.is-stage .arrival__lost .arrival__items { margin-top: var(--s2); }
+.js:not(.poster) .arrival.is-stage .arrival__stub { grid-column: 2 / span 22; grid-row: 3; align-self: end; padding-block: calc(var(--s4) + 4px) var(--s4); }
+.js:not(.poster) .arrival.is-stage .arrival__lede { max-width: 30ch; }
+.arrival.is-stage:not(.is-paged) .arrival__turnline { display: none; }   /* the head holds the same sentence through the turnaround */
+@media (pointer: fine) {
+  .js:not(.poster) .arrival.is-stage .arrival__lost .arrival__item { min-height: 34px; padding-block: 5px 4px; }
+}
+/* packed: the pane's top margin halved, lost property's rows at 30 px, the stub's notes said to the reader only */
+.js:not(.poster) .arrival.is-stage.is-tight .arrival__pane { padding-block: var(--s4) var(--s4); }
+.js:not(.poster) .arrival.is-stage.is-tight .arrival__lost { grid-column: 14 / span 10; padding-block: var(--s4) var(--s1); }
+@media (pointer: fine) {      /* (a touch screen keeps its 44 px rows: it pages sooner) */
+  .js:not(.poster) .arrival.is-stage.is-tight .arrival__lost .arrival__item { min-height: 30px; padding-block: 3px 2px; }
+}
+.js:not(.poster) .arrival.is-stage.is-tight .arrival__stub { padding-block: var(--s4) var(--s3); }
+.js:not(.poster) .arrival.is-stage.is-tight .arrival__office .arrival__h3 { margin-top: var(--s3); }
+.js:not(.poster) .arrival.is-stage.is-tight .arrival__switches { margin-top: var(--s4); gap: var(--s2) var(--s5); }
+.js:not(.poster) .arrival.is-stage.is-tight .arrival__sw .sw__note {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+/* snug (a short screen): the closest packing. Lost property's rows at 28 px (a fine pointer), the small print at 13 px,
+   the slips' padding trimmed to the 8 px baseline */
+.js:not(.poster) .arrival.is-stage.is-snug .arrival__pane { padding-block: var(--s3) var(--s3); }
+.js:not(.poster) .arrival.is-stage.is-snug .arrival__lost { padding-block: var(--s3) 0; }
+.js:not(.poster) .arrival.is-stage.is-snug .arrival__stub { padding-block: var(--s3) var(--s2); }
+.js:not(.poster) .arrival.is-stage.is-snug .arrival__lockup { gap: var(--s1); }
+.js:not(.poster) .arrival.is-stage.is-snug .arrival__office .arrival__h3 { margin-top: var(--s2); }
+.js:not(.poster) .arrival.is-stage.is-snug .arrival__hours { margin-top: var(--s1); }
+.js:not(.poster) .arrival.is-stage.is-snug .arrival__print p { margin-top: var(--s1); font-size: 13px; line-height: 19px; }
+.js:not(.poster) .arrival.is-stage.is-snug .arrival__print .arrival__h3 + p { margin-top: var(--s2); }
+.js:not(.poster) .arrival.is-stage.is-snug .arrival__switches { margin-top: var(--s3); }
+@media (pointer: fine) {
+  .js:not(.poster) .arrival.is-stage.is-snug .arrival__lost .arrival__item { min-height: 28px; padding-block: 2px 1px; }
+}
+/* the stage on the 12-column grid (1024–1199 px wide, or a portrait screen from 1024): the head and lost property
+   side by side above WEND, the stub's three parts side by side below it */
+@media (max-width: 1199px) {
+  .js:not(.poster) .arrival.is-stage .arrival__head { grid-column: 1 / span 6; }
+  .js:not(.poster) .arrival.is-stage .arrival__lost,
+  .js:not(.poster) .arrival.is-stage.is-tight .arrival__lost { grid-column: 7 / span 6; }
+  .js:not(.poster) .arrival.is-stage .arrival__stub { grid-column: 1 / -1; grid-template-columns: 7fr 8fr 7fr; column-gap: var(--s6); }
+  .js:not(.poster) .arrival.is-stage .arrival__ctl { grid-column: auto; }
+}
+/* paged (a short screen, where even snug can't hold it all, or a touch screen's taller rows): two pages in the same
+   two places, turned by the scroll (--pg 0 → 1 around p 0.61, js/arrival.js): first the head over WEND and the
+   ticket office under it, then lost property over it (in two columns, as wide as the stub) and the small print under
+   it; the controls stay. The page that is away takes no pointer (.is-pg: the second is up) */
+.js:not(.poster) .arrival.is-stage.is-paged :is(.arrival__head, .arrival__lost) { grid-row: 1; }
+.js:not(.poster) .arrival.is-stage.is-paged .arrival__lost { grid-column: 2 / span 22; padding-block: var(--s3) 0; }
+.js:not(.poster) .arrival.is-stage.is-paged .arrival__items { columns: 2; column-gap: calc(2 * var(--gutter)); }
+.js:not(.poster) .arrival.is-stage.is-paged .arrival__items li { break-inside: avoid; }
+.js:not(.poster) .arrival.is-stage.is-paged.is-up .arrival__head { opacity: calc(var(--turn-h, 1) * (1 - var(--pg, 0))); }
+.js:not(.poster) .arrival.is-stage.is-paged.is-up .arrival__lost { opacity: calc(var(--turn-a, 1) * var(--pg, 0)); }
+.js:not(.poster) .arrival.is-stage.is-paged .arrival__stub { grid-template-columns: 13fr 9fr; }
+.js:not(.poster) .arrival.is-stage.is-paged :is(.arrival__office, .arrival__print) { grid-column: 1; grid-row: 1; }
+.js:not(.poster) .arrival.is-stage.is-paged .arrival__ctl { grid-column: 2; grid-row: 1; }
+.js:not(.poster) .arrival.is-stage.is-paged .arrival__switches { grid-template-columns: repeat(2, max-content); column-gap: var(--s5); }
+/* the office on its page: the lockup, and the ticket office beside it */
+.js:not(.poster) .arrival.is-stage.is-paged .arrival__office {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s6); align-content: start;
+  opacity: calc(1 - var(--pg, 0));
+}
+.js:not(.poster) .arrival.is-stage.is-paged .arrival__lockup { grid-row: 1 / span 2; }
+.js:not(.poster) .arrival.is-stage.is-paged .arrival__mark { font-size: min(11cqi, 72px); }
+.js:not(.poster) .arrival.is-stage.is-paged .arrival__office .arrival__h3 { grid-column: 2; margin-top: 0; }
+.js:not(.poster) .arrival.is-stage.is-paged .arrival__hours { grid-column: 2; }
+.js:not(.poster) .arrival.is-stage.is-paged .arrival__print { opacity: var(--pg, 0); }
+.js:not(.poster) .arrival.is-stage.is-paged .arrival__print p { max-width: none; }
+.js:not(.poster) .arrival.is-stage.is-paged:not(.is-pg) :is(.arrival__lost, .arrival__print) { pointer-events: none; }
+.js:not(.poster) .arrival.is-stage.is-paged.is-pg :is(.arrival__head, .arrival__office) { pointer-events: none; }
+@media (max-width: 1199px) {
+  .js:not(.poster) .arrival.is-stage.is-paged .arrival__lost { grid-column: 1 / -1; }
 }
 
-/* the flow (phones, tablets, short windows): slips one under another */
-@media (min-width: 700px) and (max-width: 1199px), (min-width: 1200px) and (max-height: 759px) {
-  .js:not(.poster) .arrival__head { grid-column: 1 / span 8; }
-  .js:not(.poster) .arrival__lost { grid-column: 1 / span 8; }
+/* the flow (phones, tablets, short or narrow windows): slips one under another */
+@media (min-width: 700px) {
+  .js:not(.poster) .arrival:not(.is-stage) .arrival__head { grid-column: 1 / span 8; }
+  .js:not(.poster) .arrival:not(.is-stage) .arrival__lost { grid-column: 1 / span 8; }
 }
 @media (max-width: 699px) {
   /* a phone has the scroll from risen (p 0.45) to the end (0.72) plus one screen for all three slips: kept tight */
@@ -202,5 +280,3 @@
 .arrival__clone .beat__in { position: absolute !important; left: 0; right: 0; top: var(--header) !important; height: calc(100vh - var(--header)) !important; }
 @media (max-width: 699px) { .arrival__clone .beat__in { height: calc(100svh - var(--header)) !important; } }
 
-/* the Sky's last dawn frame, held over the canvas while the valley comes back (js/loop.js; under everything else) */
-.arrival__freeze { position: fixed; left: 0; top: 0; z-index: var(--z-sky); pointer-events: none; }

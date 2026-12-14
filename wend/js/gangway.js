@@ -24,11 +24,11 @@ export function nowRow(now = new Date()) {
   const then = next ? `; ${next.name} is next, at ${next.arrives}` : "";
   let says;
   if (s.departs && s.arrives && t < trip(minutes(s.departs))) {
-    says = s.moored ? `She's moored at ${s.name} until ${s.departs}` : `She's stopped at the Lookout, over ${s.name}, until ${s.departs}`;
-    if (s.name === "Rome") says = `She's moored in Rome until ${s.departs}; the passengers are ashore for lunch`;
+    says = s.moored ? `She’s moored at ${s.name} until ${s.departs}` : `She’s stopped at the Lookout, over ${s.name}, until ${s.departs}`;
+    if (s.name === "Rome") says = `She’s moored in Rome until ${s.departs}; the passengers are ashore for lunch`;
   } else if (s.departs) says = `She left ${s.name} at ${s.departs}${then}`;
-  else says = `She's been over ${s.name} since ${s.arrives}${then}`;
-  return { row, text: `It's ${hhmm(m)}. ${cap(says)}.` };
+  else says = `She’s been over ${s.name} since ${s.arrives}${then}`;
+  return { row, text: `It’s ${hhmm(m)}. ${cap(says)}.` };
 }
 
 export default function init(root, env) {
