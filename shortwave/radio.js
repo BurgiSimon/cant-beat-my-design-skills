@@ -1,10 +1,16 @@
 import { stations } from "./stations.js";
 import { Receiver } from "./sound.js";
+import { createScene } from "./scene.js";
 
 const $ = selector => document.querySelector(selector);
 const root = document.documentElement;
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const receiver = new Receiver();
+const art = $(".landscapes");
+const scene = createScene(art, $("#sky"), key => {
+  if (playing && !tuning) receiver.chime(key);
+});
+const contrast = matchMedia("(forced-colors: active)");
 const directory = $("#directory");
 const dial = $("#dial");
 const band = $(".band");
@@ -19,8 +25,12 @@ let tuning = false;
 let saved = new Set();
 let lastVolume = 65;
 let noticeTimeout;
+let hintTimeout;
+let still = false;
+let animate = true;
 
 try {
+  animate = localStorage.getItem("shortwave.motion") !== "off";
   saved = new Set(JSON.parse(localStorage.getItem("shortwave.saved")));
   const level = Number(localStorage.getItem("shortwave.level"));
   if (level > 0 && level <= 100) lastVolume = level;
@@ -163,21 +173,48 @@ dial.addEventListener("keydown", event => {
   event.preventDefault();
 });
 
+// The eye leaves just the picture and the keyboard shortcuts.
+function watch(on) {
+  if (on === document.body.classList.contains("watching") || (on && contrast.matches)) return;
+  document.body.classList.toggle("watching", on);
+  $("main").inert = on;
+  label($("#view"), on ? "Show controls" : "Hide controls", "H");
+  trace();
+}
+$("#view").onclick = () => watch(!document.body.classList.contains("watching"));
+
+function updateMotion() {
+  const system = motion.matches || contrast.matches;
+  still = system || !animate;
+  root.classList.toggle("still", still);
+  $(".motion-option").hidden = system;
+  $("#animate").checked = !still;
+  if (contrast.matches) watch(false);
+  if (still) {
+    for (const el of [art, $("#ident")]) el.getAnimations().forEach(animation => animation.finish());
+  }
+  scene.motion(!still);
+}
+$("#animate").onchange = () => {
+  animate = $("#animate").checked;
+  try { localStorage.setItem("shortwave.motion", animate ? "on" : "off"); } catch { /* Session only */ }
+  updateMotion();
+  trace();
+};
 function setTime() { $("time").textContent = clock.format(new Date()); }
 setInterval(setTime, 1000);
 
 function landscape(s, initial) {
-  const art = $(".landscapes:not([aria-hidden])");
   const picture = art.querySelector("img");
   const src = `assets/${s.id}.webp`;
   const x = s.light[0] / 1672 * 100 + "%";
   const y = s.light[1] / 941 * 100 + "%";
-  const still = motion.matches || initial;
   // Keep the outgoing print behind the iris while the next one comes into range.
-  const old = still ? null : art.cloneNode(true);
+  const old = still || initial ? null : art.cloneNode(true);
   if (old) {
     old.setAttribute("aria-hidden", "true");
     old.style.animation = "none";
+    scene.freeze(old);
     art.before(old);
   }
   art.dataset.print = s.id;
@@ -188,6 +225,7 @@ function landscape(s, initial) {
   root.style.setProperty("--lit", s.lit);
   root.style.setProperty("--ink", s.ink || "#191412");
   $('meta[name="theme-color"]').content = s.sky;
+  scene.station(s.id);
   if (!old) return;
 
   const point = art.querySelector(".signal").getBoundingClientRect();
@@ -196,7 +234,7 @@ function landscape(s, initial) {
     { clipPath: `circle(0 at ${origin})` },
     { clipPath: `circle(150vmax at ${origin})` },
   ], { duration: 700, easing: "cubic-bezier(.4,0,.2,1)" });
-  reveal.finished.finally(() => old.remove());
+  reveal.onfinish = reveal.oncancel = () => old.remove();
 }
 
 function tune(i, fromHash = false) {
@@ -222,7 +260,7 @@ function tune(i, fromHash = false) {
   clock = new Intl.DateTimeFormat("en-GB", { timeZone: s.zone, timeStyle: "medium" });
   setTime();
   refreshDirectory();
-  if (!initial && !motion.matches) {
+  if (!initial && !still) {
     $("#ident").animate([{ transform: "translateY(6px)", opacity: .3 }, { transform: "none", opacity: 1 }], { duration: 320 });
   }
 }
@@ -231,6 +269,7 @@ function step(by) { tune((current + stations.length + by) % stations.length); }
 function readHash() { tune(Math.max(0, stations.findIndex(s => "#" + s.id === location.hash)), true); }
 window.addEventListener("hashchange", readHash);
 readHash();
+updateMotion();
 $("#prev").onclick = () => step(-1);
 $("#next").onclick = () => step(1);
 
@@ -254,7 +293,7 @@ const samples = new Float32Array(1024);
 let frame;
 function trace() {
   cancelAnimationFrame(frame);
-  if (!playing || motion.matches) return;
+  if (!playing || still || document.body.classList.contains("watching")) return;
   receiver.waveform(samples);
   scope.clearRect(0, 0, 260, 60);
   scope.lineWidth = 3;
@@ -266,12 +305,22 @@ function trace() {
   scope.stroke();
   frame = requestAnimationFrame(trace);
 }
-motion.addEventListener("change", trace);
+for (const query of [motion, contrast]) {
+  query.addEventListener("change", () => { updateMotion(); trace(); });
+}
 
 function showPlayback(state) {
   playing = state;
   document.body.classList.toggle("playing", playing);
   label($("#play"), playing ? "Pause" : "Play", "Space");
+  const hint = $(".hint");
+  const invite = on => {
+    hint.classList.toggle("invite", on);
+    hint.querySelector("span").textContent = on ? "Tap the sky to play along" : "Drag to tune";
+  };
+  clearTimeout(hintTimeout);
+  invite(playing);
+  if (playing) hintTimeout = setTimeout(() => invite(false), 6500);
   trace();
 }
 
@@ -309,7 +358,11 @@ if (document.fullscreenEnabled) {
 
 document.addEventListener("keydown", e => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || $("dialog[open]")) return;
-  if (e.key === " " && !e.target.closest("button")) {
+  if (e.key.toLowerCase() === "h" && !e.repeat) {
+    watch(!document.body.classList.contains("watching"));
+  } else if (e.key === "Escape") watch(false);
+  else if (/^[1-5]$/.test(e.key) && !e.repeat) scene.strike(Number(e.key) - 1);
+  else if (e.key === " " && (!e.target.closest("button") || document.body.classList.contains("watching"))) {
     e.preventDefault();
     if (!e.repeat) togglePlayback();
   } else if (e.key.toLowerCase() === "m" && !e.repeat) $("#speakerButton").click();

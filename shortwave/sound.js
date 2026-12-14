@@ -191,6 +191,18 @@ class Band {
     }
   }
 
+  // The scheduler writes ahead. Find the bar we actually hear before picking an overtone.
+  chime(key) {
+    const now = this.receiver.ctx.currentTime;
+    const ahead = Math.ceil((this.next - now) / (4 * this.beat));
+    const index = Math.max(0, this.bar - ahead) % this.score.chords.length;
+    const [, ...voicing] = this.score.chords[index];
+    const low = voicing[0];
+    const degrees = [...new Set(voicing.map(n => (n - low) % 12))].sort((a, b) => a - b);
+    const pitch = low + 12 + degrees[key % degrees.length] + 12 * Math.floor(key / degrees.length);
+    keys(this.notes, now + .008, pitch, .068, this.beat * 3.6, (key - 2) * .29, true);
+  }
+
   fade() {
     this.output.gain.setTargetAtTime(0, this.receiver.ctx.currentTime, .055);
     setTimeout(() => {
@@ -342,6 +354,8 @@ export class Receiver {
     this.level = level;
     if (this.ctx) this.master.gain.setTargetAtTime(level, this.ctx.currentTime, .016);
   }
+
+  chime(key) { this.band?.chime(key); }
 
   waveform(samples) { this.scope.getFloatTimeDomainData(samples); }
 }

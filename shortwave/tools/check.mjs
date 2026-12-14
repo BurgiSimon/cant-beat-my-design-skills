@@ -13,6 +13,17 @@ try {
   page.on("response", r => { if (r.status() >= 400) errors.push(r.url()); });
   // Sample the same audio bus that feeds the speakers, including the volume control.
   await page.addInitScript(() => {
+    // Count notes within the input event, excluding the score scheduled between events.
+    const oscillator = AudioContext.prototype.createOscillator;
+    let voices = 0;
+    AudioContext.prototype.createOscillator = function () {
+      voices++;
+      return oscillator.call(this);
+    };
+    for (const type of ["keydown", "pointerdown", "pointermove"]) {
+      window.addEventListener(type, () => { voices = 0; }, true);
+      window.addEventListener(type, () => { window.playedNotes = voices; });
+    }
     const make = AudioContext.prototype.createAnalyser;
     AudioContext.prototype.createAnalyser = function () {
       window.analyser = make.call(this);
@@ -25,16 +36,37 @@ try {
     };
   });
   await page.goto(url);
+  const sky = page.locator("#sky");
+  const camera = page.locator(".camera");
+  const weather = page.locator(".weather");
+  await page.mouse.click(1040, 420);
+  await page.keyboard.press("2");
   assert.equal(await page.evaluate(() => Boolean(window.analyser)), false);
+  await page.waitForFunction(() => new DOMMatrix(getComputedStyle(document.querySelector(".camera")).transform).e < -1);
+  assert.ok(await weather.isVisible());
   const dial = page.locator("#dial");
   const station = () => page.locator("h1").innerText();
   const click = selector => page.locator(selector).click();
   const expectSound = () => page.waitForFunction(() => window.peak() > .008, null, { timeout: 4000 });
   await click("#play");
+  await expectSound();
+  await page.keyboard.press("h");
+  await page.locator("#play").waitFor({ state: "hidden" });
+  assert.equal(await page.locator("#view").getAttribute("aria-label"), "Show controls");
+  await page.mouse.move(240, 400);
+  await page.mouse.down();
+  assert.ok(await page.evaluate(() => window.playedNotes > 0));
+  await page.mouse.move(1160, 400);
+  assert.ok(await page.evaluate(() => window.playedNotes > 0));
+  await page.mouse.up();
+  await page.keyboard.press("Escape");
+  await page.locator("#play").waitFor({ state: "visible" });
   for (const name of ["Desert Drift", "Pacific Haze", "Neon Rush", "Alpine Echo", "Night Orbit"]) {
     assert.equal(await station(), name);
     await page.waitForTimeout(900);
     await expectSound();
+    await page.keyboard.press("5");
+    assert.ok(await page.evaluate(() => window.playedNotes > 0));
     console.log(name, "audio peak", await page.evaluate(() => window.peak()));
     await click("#next");
   }
@@ -44,6 +76,8 @@ try {
   await expectSound();
   await click("#play");
   await page.waitForFunction(() => window.analyser.context.state === "suspended");
+  await sky.click({ position: { x: 830, y: 250 } });
+  assert.equal(await page.evaluate(() => window.playedNotes), 0);
   const { x, y, width } = await dial.boundingBox();
   await page.mouse.move(x + width * .125, y + 20);
   await page.mouse.down();
@@ -67,9 +101,19 @@ try {
   await click("#prev");
   assert.equal(await page.locator("#favorite").getAttribute("aria-pressed"), "true");
   await click("#about");
+  await page.locator("#animate").uncheck();
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("dialog:visible").count(), 0);
+  await page.reload();
+  assert.ok(await weather.isHidden());
+  await page.mouse.move(1220, 220);
+  assert.equal(await camera.evaluate(el => getComputedStyle(el).transform), "none");
+  await click("#about");
+  await page.locator("#animate").check();
+  await page.keyboard.press("Escape");
+  await weather.waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await weather.waitFor({ state: "hidden" });
   for (const [width, height] of [[320,568],[360,640],[390,844],[844,390],[768,1024],[1024,768],[1280,720],[1920,1080],[2560,1080]]) {
     await page.setViewportSize({ width, height });
     await page.evaluate(() => document.fonts.ready);
@@ -78,6 +122,7 @@ try {
         const bounds = selector => document.querySelector(selector).getBoundingClientRect();
         return document.documentElement.scrollWidth <= innerWidth &&
           bounds("header").bottom <= bounds("section").top &&
+          bounds("#view").right <= innerWidth &&
           bounds("h1").right <= innerWidth &&
           bounds("section").bottom < bounds(".tuner").top &&
           bounds(".tuner").bottom <= innerHeight + 1;

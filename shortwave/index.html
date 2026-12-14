@@ -38,11 +38,17 @@
   </svg>
 
   <div class="landscapes">
-    <div class="print">
-      <img src="assets/desert.webp" fetchpriority="high" alt="A radio tower silhouetted against the setting sun above a winding desert highway.">
-      <div class="signal" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="frame">
+      <div class="camera">
+        <div class="print">
+          <img src="assets/desert.webp" fetchpriority="high" alt="A radio tower silhouetted against the setting sun above a winding desert highway.">
+          <div class="signal" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <canvas class="weather" aria-hidden="true"></canvas>
     </div>
   </div>
+  <div id="sky" aria-hidden="true"></div>
 
   <header>
     <div class="brand"><svg aria-hidden="true"><use href="#bars"/></svg>Shortwave</div>
@@ -58,6 +64,9 @@
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.4"/></svg>
       </button>
       <button id="fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen" hidden><svg aria-hidden="true"><use href="#expand"/></svg></button>
+      <button id="view" title="Hide controls (H)" aria-label="Hide controls" aria-keyshortcuts="H">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3.2"/><path d="M3 3 21 21"/></svg>
+      </button>
     </nav>
   </header>
 
@@ -102,7 +111,7 @@
         </div>
         <div class="hint mono" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M21 12H3m5-5-5 5 5 5"/></svg>
-          Drag to tune
+          <span>Drag to tune</span>
           <svg viewBox="0 0 24 24"><path d="M3 12h18m-5-5 5 5-5 5"/></svg>
         </div>
         <div class="volume">
@@ -128,11 +137,15 @@
     <button class="close" aria-label="Close about" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
     <div class="brand"><svg aria-hidden="true"><use href="#bars"/></svg>Shortwave</div>
     <h2 id="aboutTitle">Five landscapes<br>in sound.</h2>
-    <p>Pick a place and press play. Each of these imaginary stations has its own instruments, tempo and score. Your browser plays the parts live, varying the arrangement as you listen.</p>
-    <p>Drag the dial to catch the next signal. The dots mark the stations, and each clock keeps local time.</p>
+    <p>Press play and turn the dial. Your browser performs an original score for each place, varying the music as you listen.</p>
+    <p>Tap or glide across the sky to play along. Notes rise from left to right and follow the chords.</p>
+    <p>Tap the eye to hide or show the controls.</p>
+    <label class="motion-option"><input type="checkbox" id="animate" checked> Animate scenery</label>
     <dl>
       <div><dt>Play or pause</dt><dd><kbd>Space</kbd></dd></div>
       <div><dt>Change station</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
+      <div><dt>Play along</dt><dd><kbd>1</kbd> – <kbd>5</kbd></dd></div>
+      <div><dt>Hide or show controls</dt><dd><kbd>H</kbd></dd></div>
       <div><dt>Mute or unmute</dt><dd><kbd>M</kbd></dd></div>
     </dl>
     <a href="../">All sites <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M4 4h12v12"/></svg></a>
