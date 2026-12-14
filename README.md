@@ -279,6 +279,8 @@ assembled from `loggia/src/` by `loggia/tools/assemble.mjs`. See [`loggia/README
 The thirteenth project, [Shortwave](shortwave/), is a radio that plays five landscapes. Turn the dial
 from a desert mast to a lighthouse, Tokyo Tower, a fire lookout and a dish under the stars. The new
 picture opens out from its beacon. Press Play and the beacon sends out a wave on every beat.
+Tap the sky to play along with the chords. Use the eye or H to hide the controls and watch
+the train cross Tokyo or the lighthouse beam sweep over Big Sur.
 
 Each station has its own arrangement in Web Audio. The dial fades the music into static between
 stations and catches the nearest one on release. The waveform beside the frequency comes from the
