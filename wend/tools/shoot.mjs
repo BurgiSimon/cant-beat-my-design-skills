@@ -30,12 +30,19 @@
  *   --hover "sel"          hover this before shooting
  *   --click "sel"          click this before shooting
  *   --wait 400             ms to wait after settling (default 300; 600 in the poster book; 2500 with --el)
- *   --notext               make all text transparent (for contrast: shoot the background alone)
+ *   --nosettle             don't wait for window.__wend.settled() (after the load, or after each position): shoot
+ *                          after --wait alone, e.g. the board mid-run: --board --nosettle --wait 900
+ *   --notext               make all text transparent (for contrast: shoot the background alone); with --series, per
+ *                          position (the boxes are read first, and the text comes back after each shot)
  *   --boxes /path/b.json   write every visible text element's box and computed colour (CSS px; scale by "dpr"),
  *                          for tools/contrast.py: { dpr, viewport: { width, height }, boxes: [{ x, y, w, h,
  *                          color: "rgba(r, g, b, a)" (a: its opacity, ancestors' included), size, weight, text,
- *                          selector }] }. Text visually hidden by a clip (inset(50%), rect(0 0 0 0)) is skipped; an
+ *                          selector, covered? }] }; with --series, %s in it is replaced as in --out. Text visually
+ *                          hidden by a clip (inset(50%), rect(0 0 0 0)) or by checkVisibility() is skipped; an
  *                          element that paints its own background (a slip) has its text box trimmed to its own box.
+ *                          Page text under the fixed header's slips (the phone's band) or the PA toast: a box partly
+ *                          under them is trimmed to the part that shows; a box wholly under them is kept with
+ *                          "covered": true (contrast.py counts those apart).
  */
 import { createRequire } from "node:module";
 import { writeFileSync } from "node:fs";
@@ -104,7 +111,8 @@ for (let i = 0; i < 15; i++) {
   logs.length = 0;
   await page.waitForTimeout(1000);
 }
-const settle = () => page.evaluate(() => window.__wend?.settled()).catch((e) => logs.push(`settled: ${e.message}`));
+const nosettle = flag("nosettle");
+const settle = () => (nosettle ? Promise.resolve() : page.evaluate(() => window.__wend?.settled()).catch((e) => logs.push(`settled: ${e.message}`)));
 await settle();
 
 // the poster book's pictures are lazy: walk the page once so a full or element shot has them all
@@ -152,6 +160,23 @@ for (const at of positions) {
   if (opt("boxes")) {
     const boxes = await page.evaluate(() => {
       const vw = innerWidth, vh = innerHeight;
+      // what the fixed header (its slips; on phones its band) and a showing PA toast paint over the page
+      const paints = (e) => {
+        const c = getComputedStyle(e), bg = c.backgroundColor.match(/[\d.]+/g);
+        return c.visibility === "visible" && parseFloat(c.opacity) > 0.05 && ((bg && (bg.length === 3 || parseFloat(bg[3]) > 0.5)) || c.backgroundImage !== "none");
+      };
+      const covers = [];
+      for (const top of document.querySelectorAll(".hdr, .patoast.is-in:not(.is-out)")) {
+        const z = parseFloat(getComputedStyle(top).zIndex) || 0;
+        for (const e of [top, ...top.querySelectorAll("*")]) {
+          if (e.checkVisibility && !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+          if (!paints(e)) continue;
+          const r = e.getBoundingClientRect();
+          if (r.width > 1 && r.height > 1) covers.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, z });
+        }
+      }
+      // a section's own layer stacked above the header (the board, z 90) is not under it
+      const zOf = (e) => { let z = 0; for (let a = e; a && a !== document.body; a = a.parentElement) { const v = parseFloat(getComputedStyle(a).zIndex); if (Number.isFinite(v)) z = Math.max(z, v); } return z; };
       // an element's box is the union of its own text nodes (not its children's: they get their own boxes)
       const byEl = new Map();
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -167,7 +192,7 @@ for (const at of positions) {
           let op = 1;
           for (let a = e; a; a = a.parentElement) { op *= parseFloat(getComputedStyle(a).opacity); if (op < 0.05) break; }
           const hiddenByClip = (el) => { for (let a = el; a && a !== document.body; a = a.parentElement) { const c = getComputedStyle(a); if (/inset\(50%\)|rect\(0(px)? 0(px)? 0(px)? 0(px)?\)/.test(c.clipPath + " " + c.clip)) return true; } return false; };
-          if (cs.visibility !== "visible" || cs.display === "none" || op < 0.05 || e.closest(".sr-only, dialog:not([open]), .skydebug, .sky") || hiddenByClip(e)) { byEl.set(e, null); continue; }
+          if (cs.visibility !== "visible" || cs.display === "none" || op < 0.05 || e.checkVisibility?.({ visibilityProperty: true, contentVisibilityAuto: true }) === false || e.closest(".sr-only, dialog:not([open]), .skydebug, .sky") || hiddenByClip(e)) { byEl.set(e, null); continue; }
           // what an ancestor clips (overflow, or a visually hidden 1 px box) does not show
           let cx0 = 0, cy0 = 0, cx1 = vw, cy1 = vh;
           for (let a = e; a && a !== document.body; a = a.parentElement) {
@@ -199,31 +224,47 @@ for (const at of positions) {
       const out = [];
       for (const b of byEl.values()) {
         if (!b || !(b.x1 - b.x0 >= 2 && b.y1 - b.y0 >= 2)) continue;
+        // under the header or the toast: keep the part that shows below (or above) them; wholly under: covered
+        let covered = false;
+        if (!b.e.closest(".hdr, .patoast")) {
+          const ze = zOf(b.e);
+          for (const r of covers) {
+            if (ze > r.z) continue;
+            if (b.x1 <= r.left || b.x0 >= r.right || b.y1 <= r.top || b.y0 >= r.bottom) continue;
+            const below = b.y1 - r.bottom, above = r.top - b.y0;
+            if (below >= Math.max(2, above)) b.y0 = r.bottom;
+            else if (above >= 2) b.y1 = r.top;
+            else { covered = true; break; }
+          }
+        }
         const m = b.cs.color.match(/[\d.]+/g).map(Number);
         out.push({
           x: +b.x0.toFixed(1), y: +b.y0.toFixed(1), w: +(b.x1 - b.x0).toFixed(1), h: +(b.y1 - b.y0).toFixed(1),
           color: `rgba(${m[0]}, ${m[1]}, ${m[2]}, ${+((m[3] ?? 1) * b.op).toFixed(3)})`, size: parseFloat(b.cs.fontSize), weight: +b.cs.fontWeight || 400,
-          text: b.text.trim().replace(/\s+/g, " ").slice(0, 60), selector: sel(b.e),
+          text: b.text.trim().replace(/\s+/g, " ").slice(0, 60), selector: sel(b.e), ...(covered ? { covered: true } : {}),
         });
       }
       return { dpr: devicePixelRatio, viewport: { width: vw, height: vh }, boxes: out };
     });
-    const file = series ? opt("boxes").replace("%s", at.replace(/[:#]/g, "-")) : opt("boxes");
+    const file = series ? opt("boxes").replace("%s", (at || "y").replace(/[:#]/g, "-").replace(/^-/, "")) : opt("boxes");
     writeFileSync(file, JSON.stringify(boxes, null, 1));
     logs.push(`note: ${boxes.boxes.length} text boxes → ${file}`);
   }
+  // styles for this shot alone: taken away again after it (the next position's boxes read the real colours)
+  const tags = [];
   if (flag("notext")) {
-    await page.addStyleTag({ content: "*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; text-decoration-color: transparent !important; caret-color: transparent !important; } svg text { fill: transparent !important; }" });
+    tags.push(await page.addStyleTag({ content: "*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; text-decoration-color: transparent !important; caret-color: transparent !important; } svg text { fill: transparent !important; }" }));
     await page.waitForTimeout(60);
   }
   const file = series ? out.replace("%s", (at || "y").replace(/[:#]/g, "-").replace(/^-/, "")) : out;
   if (el) {
-    await page.addStyleTag({ content: ".hdr, .skip, .patoast, .skydebug, .cut { visibility: hidden !important; }" });
+    tags.push(await page.addStyleTag({ content: ".hdr, .skip, .patoast, .skydebug, .cut { visibility: hidden !important; }" }));
     await page.waitForTimeout(60);
     const h = await page.$(el);
     if (h) await h.screenshot({ path: file });
     else logs.push(`note: ${el} not found`);
   } else await page.screenshot({ path: file, fullPage: flag("full") });
+  for (const t of tags) await t.evaluate((e) => e.remove()).catch(() => {});
   const st = await page.evaluate(() => { const s = window.__wend?.state; return s ? `${s.id} p ${s.p.toFixed(3)}${s.seam ? ` · ${s.seam} s ${s.s.toFixed(3)}` : ""} · ${s.time != null ? Math.floor(s.time / 60) + ":" + String(Math.floor(s.time % 60)).padStart(2, "0") : ""}` : "?"; }).catch(() => "?");
   shots.push(`→ ${file}  (${st})`);
 }

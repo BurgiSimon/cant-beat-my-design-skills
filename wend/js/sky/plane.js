@@ -43,11 +43,21 @@ export function glslType(u) {
   }
   return "float";
 }
+// the names `code` declares as uniforms (every name of a list: "uniform float a, b[2];"), comments ignored
+export function declaredUniforms(code) {
+  const names = new Set();
+  const src = String(code || "").replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
+  for (const m of src.matchAll(/\buniform\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s+([^;{]+);/g)) {
+    for (const part of m[1].split(",")) { const n = part.trim().match(/^\w+/); if (n) names.add(n[0]); }
+  }
+  return names;
+}
 // declares every uniform in `uniforms` that `code` doesn't declare itself
 export function declare(uniforms, code, skip = []) {
   let out = "";
+  const own = declaredUniforms(code);
   for (const [k, u] of Object.entries(uniforms || {})) {
-    if (skip.includes(k) || new RegExp(`uniform\\s+\\w+\\s+${k}\\b`).test(code)) continue;
+    if (skip.includes(k) || own.has(k)) continue;
     const v = u.value;
     const arr = Array.isArray(v) && (typeof v[0] !== "number" || v.length > 4) ? `[${v.length}]` : "";
     out += `uniform ${glslType(u)} ${k}${arr};\n`;
@@ -100,6 +110,7 @@ uniform vec4 uShadow;
 uniform vec2 uShadowK;
 uniform vec4 uLight, uLight2, uLightTint;
 uniform vec4 uHoleEdge;   // (holes test) the mask's frame-edge band in u and v, and how near the viewport edge (device px) it is ignored
+uniform vec4 uFadeEdges;  // (holes test) the frame edges a hook dissolves (left, top, right, bottom: 1 = faded): their band is ignored
 uniform vec2 uView;       // the render target, device px
 in vec2 vUv;
 in vec2 vF;
@@ -128,10 +139,12 @@ void main() {
   } else c = samp(uv);
   if (uHolesOn > 0.5 && texture(holesMap, vec2(vF.x, 1.0 - vF.y)).r > 0.5) {
     // the band along a frame edge the plane is cut by only counts once it has moved in from the viewport's edge
-    bool band = vF.x < uHoleEdge.x || vF.x > 1.0 - uHoleEdge.x || vF.y < uHoleEdge.y || vF.y > 1.0 - uHoleEdge.y;
+    bvec4 side = bvec4(vF.x < uHoleEdge.x, vF.y < uHoleEdge.y, vF.x > 1.0 - uHoleEdge.x, vF.y > 1.0 - uHoleEdge.y);
+    bool band = any(side);
+    bool faded = (side.x && uFadeEdges.x > 0.5) || (side.y && uFadeEdges.y > 0.5) || (side.z && uFadeEdges.z > 0.5) || (side.w && uFadeEdges.w > 0.5);
     vec2 g = gl_FragCoord.xy;
     bool atEdge = g.x < uHoleEdge.z || g.y < uHoleEdge.z || g.x > uView.x - uHoleEdge.z || g.y > uView.y - uHoleEdge.z;
-    if (!(band && atEdge)) { outColor = vec4(1.0, 0.0, 1.0, 1.0); return; }
+    if (!(band && (atEdge || faded))) { outColor = vec4(1.0, 0.0, 1.0, 1.0); return; }
   }
   float a = c.a;
   vec3 rgb = a > 0.0 ? c.rgb / a : vec3(0.0);
@@ -168,7 +181,7 @@ export function planeMaterial(tex, hook = null, extraUniforms = {}) {
     uShadow: { value: new THREE.Vector4(0.5, 0.5, 0.1, 0.1) }, uShadowK: { value: new THREE.Vector2() },
     uLight: { value: new THREE.Vector4(0.5, 0.5, 0.2, 0.2) }, uLight2: { value: new THREE.Vector4() }, uLightTint: { value: new THREE.Vector4() },
     uBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uRepeat: { value: new THREE.Vector2(1, 1) }, uFlip: { value: 0 },
-    uHoleEdge: { value: new THREE.Vector4(0, 0, 0, 0) }, uView: { value: new THREE.Vector2(1, 1) },
+    uHoleEdge: { value: new THREE.Vector4(0, 0, 0, 0) }, uView: { value: new THREE.Vector2(1, 1) }, uFadeEdges: { value: new THREE.Vector4(0, 0, 0, 0) },
     ...extraUniforms,
   };
   const h = hook ? { glsl: hook.glsl, decl: declare(hook.uniforms, hook.glsl) } : null;
@@ -215,7 +228,17 @@ export class Plane {
     if (opts.tex) this.setTexture(opts.tex);
     if (opts.soft) this.setSoft(opts.soft);
     if (opts.holesTex) { this.material.uniforms.holesMap.value = opts.holesTex; this.material.uniforms.uHolesOn.value = 1; }
+    this._fade = null;
+    if (opts.fadeEdges) this.fadeEdges = opts.fadeEdges;
     this.relayout();
+  }
+  // the frame edges this plane's hook dissolves to alpha 0 ({ left, top, right, bottom }: true), in the painting's
+  // own frame uv (before a layout's flip); the ?holes test then ignores the mask's edge band along them
+  get fadeEdges() { return this._fade; }
+  set fadeEdges(e) {
+    this._fade = e ? { left: !!e.left, top: !!e.top, right: !!e.right, bottom: !!e.bottom } : null;
+    const f = this._fade || {};
+    this.material.uniforms.uFadeEdges.value.set(f.left ? 1 : 0, f.top ? 1 : 0, f.right ? 1 : 0, f.bottom ? 1 : 0);
   }
   get order() { return this.mesh.renderOrder; }
   set order(o) { this.mesh.renderOrder = o; }

@@ -122,15 +122,24 @@ export const altWeight = (alt) => Math.round((900 - (700 * clamp(alt, 0, 2400)) 
 export const leanOf = (V) => -5 * clamp(V / 3000, -1, 1);
 
 // ── fitWidth: solve font-stretch (62–125) so a display word fills its measure; again on every resize ─────────────
-const fitted = new Set();
-export function fitWidth(el, { min = 62, max = 125 } = {}) {
+// fitWidth(el, { min, max, weight }): one entry per element (calling it again replaces the options). With `weight`
+// the fit is solved at that font-weight (the weight the word rests at); without it, at the element's own computed
+// weight, and solved again (150 ms after the last change) whenever the altitude moves --alt-wght and so that weight.
+const fitted = new Map();      // el → { min, max, weight, at: the weight it was solved at }
+export function fitWidth(el, { min = 62, max = 125, weight = null } = {}) {
   if (!el) return 100;
-  fitted.add({ el, min, max });
-  return solveFit(el, min, max);
+  const f = { min, max, weight, at: null };
+  fitted.set(el, f);
+  return solveFit(el, f);
 }
-function solveFit(el, min, max) {
+function solveFit(el, f) {
   const measure = el.clientWidth;
   if (!measure) return null;
+  const { min, max } = f;
+  // no transition may run while it measures (a font-stretch or weight transition would be read at its start)
+  const tr = el.style.transition, fw = el.style.fontWeight;
+  el.style.transition = "none";
+  if (f.weight != null) el.style.fontWeight = String(f.weight);
   const range = document.createRange();
   range.selectNodeContents(el);
   const widthAt = (s) => { el.style.setProperty("--fit-stretch", `${s}%`); el.style.fontStretch = `${s}%`; return range.getBoundingClientRect().width; };
@@ -143,18 +152,35 @@ function solveFit(el, min, max) {
   }
   s = Math.round(s * 10) / 10;
   el.style.fontStretch = "";
+  el.style.fontWeight = fw;
   el.style.setProperty("--fit-stretch", `${s}%`);
+  const cw = getComputedStyle(el).fontWeight;   // (reading it also settles the style before the transition returns)
+  f.at = f.weight ?? cw;
+  el.style.transition = tr;
   return s;
 }
-on("resize", () => { for (const f of fitted) { if (!f.el.isConnected) fitted.delete(f); else solveFit(f.el, f.min, f.max); } });
+const refit = (all) => {
+  for (const [el, f] of fitted) {
+    if (!el.isConnected) fitted.delete(el);
+    else if (all || (f.weight == null && getComputedStyle(el).fontWeight !== f.at)) solveFit(el, f);
+  }
+};
+on("resize", () => refit(true));
+let refitT = 0;
+// the shell calls this when it writes a new --alt-wght (layout reads wait until the weight has held for 150 ms)
+export function _weightChanged() {
+  if (!fitted.size) return;
+  clearTimeout(refitT);
+  refitT = setTimeout(() => refit(false), 150);
+}
 
 // ── holes: real punched holes. Cuts every `.punch` in `el` out of its paper (a .slip's ::before, or el's own mask) ──
 // const h = holes(slip); h.open(i, true|false, animate) · h.layout() (call on resize; done for you on "resize")
 const holed = new Set();
 export function holes(el, { selector = ".punch", r = 4, open = true } = {}) {
   const punches = [...el.querySelectorAll(selector)];
-  const st = punches.map(() => ({ r: open ? r : 0, x: 0, y: 0 }));
-  let w = 0, h = 0, raf = 0;
+  const st = punches.map(() => ({ r: open ? r : 0, x: 0, y: 0, raf: 0 }));
+  let w = 0, h = 0;
   const own = !el.classList.contains("slip");
   el.classList.add("is-holed");
   const write = () => {
@@ -177,16 +203,18 @@ export function holes(el, { selector = ".punch", r = 4, open = true } = {}) {
       const s = st[i];
       if (!s) return;
       const to = on ? r : 0;
+      // each hole animates on its own (opening two at once never cancels the first)
+      cancelAnimationFrame(s.raf);
+      s.raf = 0;
       if (!animate || calm || mode === "poster") { s.r = to; write(); return; }
       const from = s.r, t0 = performance.now();
-      cancelAnimationFrame(raf);
       const step = (t) => {
         const k = clamp((t - t0) / 120);
         s.r = from + (to - from) * ease.buoy(k);
         write();
-        if (k < 1) raf = requestAnimationFrame(step);
+        s.raf = k < 1 ? requestAnimationFrame(step) : 0;
       };
-      raf = requestAnimationFrame(step);
+      s.raf = requestAnimationFrame(step);
     },
     isOpen: (i) => (st[i]?.r || 0) > 0.05,
     punches,

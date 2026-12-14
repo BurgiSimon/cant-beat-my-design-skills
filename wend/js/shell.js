@@ -4,11 +4,12 @@
 // "while you were away" and the console line.
 //
 //   shell.say(key, { who, text }?)     play a PA line: a section's p.pa[data-pa=key], or an extra with its own text
+//   shell.hush(key?)                   send the toast away now (only if it is playing `key`, when given) → bool
 //   shell.bindSwitch(button, "seatbelt" | "announcements" | "sound")    wire another role="switch" to the same setting
 //   shell.setSeatbelt(on)              stores wend:seatbelt and reloads in place (live ↔ poster is never switched live)
 //   shell.openTimetable()
 import * as core from "./core.js";
-import { on, emit, fmt, minutes, clamp, altWeight, leanOf, store, prefs, sound, holes, _setJumper } from "./core.js";
+import { on, emit, fmt, minutes, clamp, altWeight, leanOf, store, prefs, sound, holes, _setJumper, _weightChanged } from "./core.js";
 import { journey } from "./journey.js";
 import { frame } from "./frame.js";
 import { STOPS, whereIsShe, DEPART, LOOP } from "./route.js";
@@ -123,7 +124,7 @@ function syncHeader(st) {
   const theme = sec?.ink === "night" ? "night" : "day";
   if (theme !== last.theme) { last.theme = theme; hdr.el.dataset.theme = theme; }
   const w = altWeight(st.alt);
-  if (w !== last.wght) { last.wght = w; root.style.setProperty("--alt-wght", w); }
+  if (w !== last.wght) { last.wght = w; root.style.setProperty("--alt-wght", w); _weightChanged(); }
   const lean = `${(Math.round(leanOf(st.V) * 10) / 10).toFixed(1)}deg`;
   if (lean !== last.lean) { last.lean = lean; root.style.setProperty("--lean", env.calm ? "0deg" : lean); }
   // the clock's digits widen while p is in the section's data-clock-wide range
@@ -187,14 +188,25 @@ function favicon(leg) {
 }
 
 // ── the PA ───────────────────────────────────────────────────────────────────────────────────────────────────────
-const pa = { el: null, who: null, line: null, t1: 0, t2: 0 };
+// Where the toast docks: data-pa-dock on the line's p.pa, else on its section (an extra line: the current section),
+// else "top bottom". One value for every width, or two: the first from 700 px up, the second on phones.
+// Docks: "top" (under the header, columns 2–11; full width on phones), "bottom" (the same, at the foot),
+// "bottom-right" (the foot, columns 14–23, sliding in from the right; on phones the same as "bottom").
+const pa = { el: null, who: null, line: null, t1: 0, t2: 0, key: null };
+const DOCKS = ["top", "bottom", "bottom-right"];
 const announcements = () => prefs.get("pa") !== "off";
+function dockOf(lineEl) {
+  const secEl = lineEl?.closest(".leg") || journey.sec(journey.state.id)?.el;
+  const v = (lineEl?.dataset.paDock || secEl?.dataset.paDock || "").trim().split(/\s+/).filter((d) => DOCKS.includes(d));
+  const wide = v[0] || "top", narrow = v.length > 1 ? v[1] : v[0] || "bottom";
+  return core.phone ? narrow : wide;
+}
 export function say(key, extra = null) {
   if (env.mode !== "live" || env.calm || !announcements() || paCount >= PA_MAX) return false;
-  let who, text;
+  let who, text, el = null;
   if (extra) ({ who, text } = extra);
   else {
-    const el = document.querySelector(`.pa[data-pa="${key}"]`);
+    el = document.querySelector(`.pa[data-pa="${key}"]`);
     if (!el) return false;
     const w = el.querySelector(".pa__who");
     who = w ? w.textContent : "";
@@ -203,6 +215,8 @@ export function say(key, extra = null) {
   if (saidExtras.has(key)) return false;
   saidExtras.add(key);
   paCount++;
+  pa.key = key;
+  pa.el.dataset.dock = dockOf(el);
   pa.who.textContent = who.replace(/:\s*$/, "");
   pa.line.textContent = text;
   clearTimeout(pa.t1); clearTimeout(pa.t2);
@@ -211,12 +225,22 @@ export function say(key, extra = null) {
   pa.el.classList.add("is-in");
   sound.chime();
   pa.t1 = setTimeout(() => pa.el.classList.add("is-out"), 6000);
-  pa.t2 = setTimeout(() => pa.el.classList.remove("is-in", "is-out"), 6400);
+  pa.t2 = setTimeout(() => { pa.el.classList.remove("is-in", "is-out"); pa.key = null; }, 6400);
   return true;
 }
 function hushPA() {
   clearTimeout(pa.t1); clearTimeout(pa.t2);
   pa.el?.classList.remove("is-in", "is-out");
+  pa.key = null;
+}
+// a section sends its own announcement away early (the usual 300 ms fade); with a key, only if that line is playing
+export function hush(key = null) {
+  if (!pa.el?.classList.contains("is-in") || pa.el.classList.contains("is-out")) return false;
+  if (key != null && key !== pa.key) return false;
+  clearTimeout(pa.t1); clearTimeout(pa.t2);
+  pa.el.classList.add("is-out");
+  pa.t2 = setTimeout(() => { pa.el.classList.remove("is-in", "is-out"); pa.key = null; }, 400);
+  return true;
 }
 function initPA() {
   pa.el = $("#pa"); pa.who = $(".patoast__who", pa.el); pa.line = $(".patoast__line", pa.el);
@@ -405,4 +429,4 @@ export function startShell(e) {
   console.log("WEND⬬  The long way round, on purpose. Daily at 07:10, except Tuesdays.");
 }
 
-export const shell = { say, bindSwitch, setSeatbelt, openTimetable, jump, start: startShell };
+export const shell = { say, hush, bindSwitch, setSeatbelt, openTimetable, jump, start: startShell };

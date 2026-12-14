@@ -534,6 +534,12 @@ main, .arrival { position: relative; }
   .hdr__book { padding: 0 var(--s3) 0 calc(var(--s3) + 4px); font-size: 12px; }
 }
 @media (pointer: coarse) and (max-width: 699px) { .hdr__book { min-height: 36px; } }
+/* phones: one backing band in the header's paper behind the slips, so the page never shows between them (it takes
+   taps too, so nothing hidden under it can be hit); the progress line keeps a visible track on it */
+@media (max-width: 699px) {
+  .hdr { background: var(--slip); pointer-events: auto; transition: background-color 260ms var(--ease-buoy); }
+  .hdr__line { background: color-mix(in srgb, var(--slip-ink) 18%, var(--slip)); }
+}
 /* narrow phones (360 and under): every slip keeps its content whole; the slips draw in instead */
 .hdr__in > *, .hdr__left > *, .mark__ship { flex: none; }
 @media (max-width: 399px) { .hdr__in, .hdr__left, .hdr__right { gap: 6px; } }
@@ -553,6 +559,7 @@ main, .arrival { position: relative; }
 }
 
 /* ── the PA toast: under the header on desktop (columns 2–11), docked at the bottom on phones ──────────────────── */
+/* data-dock is set by the shell from data-pa-dock (the line's p.pa, else its section): top · bottom · bottom-right */
 .patoast { position: fixed; left: 0; right: 0; top: calc(var(--header) + var(--s3)); z-index: var(--z-pa); pointer-events: none; }
 .patoast__slip {
   --slip: var(--cloud); --slip-ink: var(--indigo);
@@ -570,6 +577,13 @@ main, .arrival { position: relative; }
   .patoast { top: auto; bottom: max(var(--s3), env(safe-area-inset-bottom)); }
   .patoast__slip { width: auto; margin: 0 var(--margin); }
 }
+.patoast[data-dock="top"] { top: calc(var(--header) + var(--s3)); bottom: auto; }
+.patoast:is([data-dock="bottom"], [data-dock="bottom-right"]) { top: auto; bottom: max(var(--s3), env(safe-area-inset-bottom)); }
+@media (min-width: 700px) {
+  .patoast[data-dock="bottom-right"] .patoast__slip { margin-left: auto; margin-right: calc(var(--margin) + (100vw - 2 * var(--margin) + var(--gutter)) / 24); }
+  .patoast[data-dock="bottom-right"]:not(.is-in) .patoast__slip { translate: calc(100% + 100vw * 0.1) 0; }
+}
+@media (min-width: 700px) and (max-width: 1199px) { .patoast[data-dock="bottom-right"] .patoast__slip { margin-right: var(--margin); } }
 
 /* ── the timetable cut: two frames of solid indigo and one departure-board line ───────────────────────────────── */
 .cut { position: fixed; inset: 0; z-index: var(--z-cut); display: none; place-items: center; background: var(--indigo); color: var(--cloud); }

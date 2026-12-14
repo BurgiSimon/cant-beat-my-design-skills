@@ -49,10 +49,8 @@ function startAt() {
   const at = qs.get("at");
   const hash = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : null;
   const target = at || restore || (hash && journey.sec(hash) ? hash : null) || (reload ? resume : null);
-  if (target) {
-    const r = journey.resolve(target);
-    if (r) { journey.go(r.id, r.p, { snap: true }); return; }
-  }
+  // held on its target while fonts, auto sections and measured states settle (see journey.land)
+  if (target && journey.land(target)) return;
   if (hash) document.getElementById(hash)?.scrollIntoView();
 }
 

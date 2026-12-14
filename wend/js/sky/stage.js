@@ -26,7 +26,9 @@
 //   A leg that throws at build or update (or whose shaders fail) shows its still for the rest of the session.
 //
 // THE SEAM CONTRACT (js/seams/<seam>.js, default export):
-//   { id, from, to, uniforms, fragment, build(ctx) (may be async), layout(ctx)?, update(ctx, s, info), lite }
+//   { id, from, to, uniforms, fragment, build(ctx) (may be async), layout(ctx)?, update(ctx, s, info), needs(s)?, lite }
+//   layout(ctx) runs once right after build and again on every resize. needs(s) → { from, to } (booleans): a side the
+//   fragment does not read at this s is not rendered that frame (its target keeps an older frame).
 //   `fragment` defines  vec4 seam(vec2 uv)  (GLSL ES 3.00; uv 0..1, y up; return premultiplied rgba). The stage wraps it:
 //
 //     precision highp float;
@@ -53,7 +55,7 @@
 //
 // ctx (legs and seams):
 //   THREE, w, h, dpr, portrait, phone, quality, lite, tier, time
-//   data(leg), layout(leg), plane(leg, k, { order, defaults, wrap }), tile(file, { order, mirror, box, repeat }),
+//   data(leg), layout(leg), plane(leg, k, { order, defaults, wrap, fadeEdges }), tile(file, { order, mirror, box, repeat }),
 //   typePlane({ leg, text, lines, weight, colors, alpha, haze, order, … }), instances({…}), quad({…}),
 //   texture(file, { data, wrap }) → Promise<Texture>, extra(x) → Texture | null (a preloaded extra),
 //   buildRest(leg) → { planes: { z: Plane }, type }, grade(g | null), wake(ms),
@@ -167,7 +169,7 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
   for (const id of ORDER) if (!manifest[id]) console.warn(`[wend] legs.json has no "${id}" yet: it will show its still, if any`);
 
   // ── sizes ──
-  let w = 1, h = 1, dpr = 1, scale = 1, dyn = 1, seamScale = 1, rtW = 1, rtH = 1;
+  let w = 1, h = 1, dpr = 1, scale = 1, dyn = 1, seamScale = 1, rtW = 1, rtH = 1, sharp = false;
   const rtOpts = { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.UnsignedByteType, colorSpace: THREE.NoColorSpace };
   const rt = { main: new THREE.WebGLRenderTarget(1, 1, rtOpts), from: new THREE.WebGLRenderTarget(1, 1, rtOpts), to: new THREE.WebGLRenderTarget(1, 1, rtOpts), half: null };
   const grade = gradePass();
@@ -180,14 +182,21 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
     dpr = quality === "lite" ? 1 : Math.min(devicePixelRatio || 1, dprCap());
     layouts.clear();
   }
+  // Render scale: phones draw at 0.8 (× 0.75 in a seam) while anything moves, and the one frame the canvas comes to
+  // rest on at full scale (`sharp`), so painted type is crisp once it holds still (the DPR cap of 2 stays). Only the
+  // main target and the canvas grow for it; the seam targets keep the moving size (a resting frame never seams).
   function applySize() {
-    scale = (ua.phone ? 0.8 : 1) * (quality === "lite" ? 0.75 : 1) * dyn * seamScale;
-    const pr = dpr * scale;
+    const lite = quality === "lite" ? 0.75 : 1;
+    const moving = (ua.phone ? 0.8 : 1) * lite * dyn * seamScale;
+    scale = sharp ? lite : moving;
+    const pr = dpr * scale, mpr = dpr * moving;
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
     rtW = Math.max(1, Math.round(w * pr)); rtH = Math.max(1, Math.round(h * pr));
-    for (const k of ["main", "from", "to"]) rt[k].setSize(rtW, rtH);
-    rt.half?.setSize(Math.max(1, rtW >> 1), Math.max(1, rtH >> 1));
+    const mW = Math.max(1, Math.round(w * mpr)), mH = Math.max(1, Math.round(h * mpr));
+    rt.main.setSize(rtW, rtH);
+    rt.from.setSize(mW, mH); rt.to.setSize(mW, mH);
+    rt.half?.setSize(Math.max(1, mW >> 1), Math.max(1, mH >> 1));
     camera.left = 0; camera.right = w; camera.top = 0; camera.bottom = h;
     camera.updateProjectionMatrix();
     grade.uniforms.uRes.value.set(w, h);
@@ -218,13 +227,29 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
   };
 
   // ── leg instances ──
+  // A leg module is a singleton that lives for the session, and build() may write anything on it (this.planes = …).
+  // What the stage needs to (re)build the leg — its `planes`, `extras` and `params` defaults — is copied once, when
+  // the module registers, so a rebuild after eviction or a lost context never reads the leg's own state.
   const defs = new Map();
+  const specs = new Map();     // leg → { planes: [z…] | null, extras: [extra…], params: {…} } as first declared
+  const clone = (o) => JSON.parse(JSON.stringify(o ?? {}));
+  const specOf = (def) => ({
+    planes: Array.isArray(def.planes) ? def.planes.map(Number) : null,
+    extras: Array.isArray(def.extras) ? def.extras.map((x) => (x && typeof x === "object" ? { ...x } : x)) : [],
+    params: clone(def.params),
+  });
   const loadDef = (leg) => {
-    if (!defs.has(leg)) defs.set(leg, importRetry(`../legs/${leg}.js`).then((m) => m.default).catch((e) => { logOnce("def" + leg, `[wend] legs/${leg}.js:`, e); return null; }));
+    if (!defs.has(leg)) {
+      defs.set(leg, importRetry(`../legs/${leg}.js`).then((m) => {
+        const def = m.default;
+        if (def && !specs.has(leg)) specs.set(leg, specOf(def));
+        return def;
+      }).catch((e) => { logOnce("def" + leg, `[wend] legs/${leg}.js:`, e); return null; }));
+    }
     return defs.get(leg);
   };
 
-  // an extras entry: "lines/rome-lines.webp", "tiles/fuji-band-{tier}.webp", { l, s } (picked by tier), or
+  // an extras entry: "lines/rome-lines.webp", "sprites/cranes-{tier}.webp", { l, s } (picked by tier), or
   // { file, data, wrap }. lines/ files load as data (straight alpha, no mips); tiles/ files are mirror-wrapped in u.
   function extraSpec(x) {
     if (!x) return null;
@@ -240,7 +265,7 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
 
   function newInst(leg) {
     const inst = {
-      leg, def: null, data: manifest[leg], state: "idle", scene: new THREE.Scene(), objects: [], planes: [], byZ: new Map(),
+      leg, def: null, spec: null, data: manifest[leg], state: "idle", scene: new THREE.Scene(), objects: [], planes: [], byZ: new Map(),
       types: [], quads: [], insts: [], texFiles: [], preloaded: new Map(), stillPlane: null, stillTex: null, defaults: {},
       gradeOverride: null, pending: new Set(), readyP: null, readyR: null, used: 0, failed: false,
     };
@@ -264,9 +289,10 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
     const stillP = stillFile && !holes ? holdTex(inst, stillFile).then((t) => { if (inst.state !== "ready" && inst.state !== "disposed") showStill(inst, t); }).catch(() => {}) : Promise.resolve();
     const def = await loadDef(leg);
     inst.def = def;
-    if (def) inst.defaults = JSON.parse(JSON.stringify(def.params || {}));
-    // 2. the planes, the extras, soft copies, holes masks
-    const want = def?.planes || data.planes.map((p) => p.z);
+    inst.spec = def ? specs.get(leg) : null;
+    if (def) inst.defaults = clone(inst.spec.params);
+    // 2. the planes, the extras, soft copies, holes masks (from the copies made when the leg registered)
+    const want = inst.spec?.planes || data.planes.map((p) => p.z);
     const jobs = [];
     const first = !readyDone && leg === journey.state.leg;
     const crit = [];
@@ -277,7 +303,7 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
       if (p.soft) jobs.push(holdTex(inst, p.soft).then((t) => inst.preloaded.set(p.soft, t)).catch(() => {}));
       if (holes && p.holes) jobs.push(holdTex(inst, p.holes, { data: true }).then((t) => inst.preloaded.set(p.holes, t)).catch(() => {}));
     }
-    for (const x of def?.extras || []) {
+    for (const x of inst.spec?.extras || []) {
       const e = extraSpec(x);
       if (!e) continue;
       jobs.push(holdTex(inst, e.file, { data: e.data, wrap: e.wrap }).then((t) => inst.preloaded.set(e.key, t)).catch((err) => logOnce("x" + e.file, `[wend] ${leg}: extra ${e.file}:`, err)));
@@ -422,7 +448,9 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
 
       // wrap: "mirror" | "repeat" | "repeat-x" gives the plane a wrapped texture (for set({ scroll })); list the plane
       // in extras as { file: "planes/<leg>-z<k>-{tier}.webp", wrap } (and leave it out of `planes`) to preload it
-      plane(leg = I.leg, k = 0, { order, defaults, wrap = null } = {}) {
+      // fadeEdges: { left, top, right, bottom } the frame edges this plane's hook dissolves (the ?holes test ignores
+      // their edge band); also settable later as pl.fadeEdges
+      plane(leg = I.leg, k = 0, { order, defaults, wrap = null, fadeEdges = null } = {}) {
         const d = manifest[leg];
         const p = d?.planes.find((q) => q.z === +k);
         if (!p) throw new Error(`[wend] ${leg} has no plane z${k}`);
@@ -432,7 +460,7 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
           tex, box: p.box, name: `${leg} z${k}`, order: order ?? 10 * (+k + 1), defaults,
           rest: () => layoutOf(leg).rest(k),
           soft: p.soft ? I.preloaded.get(p.soft) : null,
-          holesTex: holes && p.holes ? I.preloaded.get(p.holes) : null,
+          holesTex: holes && p.holes ? I.preloaded.get(p.holes) : null, fadeEdges,
         });
         if (!tex) { const job = holdTex(I, f, { wrap }).then((t) => { pl.setTexture(t); dirty = true; }); I.pending.add(job); job.finally(() => I.pending.delete(job)); }
         pl.leg = leg; pl.z = +k;
@@ -494,7 +522,7 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
       // every plane of the leg at its rest, and its type plane if the layout has one
       buildRest(leg = I.leg) {
         const d = manifest[leg];
-        const want = I.def?.planes || d.planes.map((p) => p.z);
+        const want = I.spec?.planes || d.planes.map((p) => p.z);
         const planes = {};
         for (const p of d.planes) if (want.includes(p.z)) planes[p.z] = ctx.plane(leg, p.z);
         const anchors = d.anchors || {};
@@ -557,6 +585,10 @@ void main() { outColor = seam(vUv); }`;
         const b = S.def.build?.call(S.def, S.ctx);
         owner = null;
         if (b && typeof b.then === "function") await b;
+        // once after build (as a leg's), then again on every resize
+        owner = { kind: "seam", inst: S };
+        S.def.layout?.call(S.def, S.ctx);
+        owner = null;
         while (S.I.pending.size) await Promise.all([...S.I.pending]);
         S.built = true;
       } catch (e) { owner = null; failSeam(S, e); }
@@ -585,7 +617,7 @@ void main() { outColor = seam(vUv); }`;
       get from() { return rt.from; },
       get to() { return rt.to; },
       get half() {
-        if (!rt.half) rt.half = new THREE.WebGLRenderTarget(Math.max(1, rtW >> 1), Math.max(1, rtH >> 1), rtOpts);
+        if (!rt.half) rt.half = new THREE.WebGLRenderTarget(Math.max(1, rt.to.width >> 1), Math.max(1, rt.to.height >> 1), rtOpts);
         S.wantHalf = true;
         if (S.fs) S.fs.uniforms.tHalf.value = rt.half.texture;
         return rt.half;
@@ -664,6 +696,9 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
     manage(st);
     const moving = st.J !== lastJ || Math.abs(st.V - lastV) > 0.5;
     const woke = t < wakeUntil;
+    // phones: the frame the canvas idles on (one leg, no seam, the ship settled, no one-shot running) is drawn sharp
+    const rest = ua.phone && !st.seam && st.settled && !moving && !woke;
+    if (rest !== sharp) { sharp = rest; applySize(); }
     if (!dirty && !moving && !woke) { idleFrames++; return false; }
     // covered: a fully opaque section is on screen and no seam runs
     const sec = journey.sec(st.id);
@@ -691,9 +726,18 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
         } catch (e) { failSeam(S, e); }
         owner = null;
       }
-      renderLeg(A, 1, { ...info, sec: st.prev, role: "from" }, rt.from);
-      renderLeg(B, st.p, { ...info, role: "to" }, rt.to);
-      if (S?.wantHalf && rt.half) {
+      // a seam may say which sides it reads this frame (needs(s) → { from, to }); a side it doesn't read is not drawn
+      // (its target keeps an older frame, which the seam promises not to sample)
+      let need = { from: true, to: true };
+      if (S && !S.failed && typeof S.def.needs === "function") {
+        try { const n = S.def.needs.call(S.def, st.s); if (n) need = { from: n.from !== false, to: n.to !== false }; }
+        catch (e) { failSeam(S, e); }
+      }
+      if (need.from || !S || S.failed) renderLeg(A, 1, { ...info, sec: st.prev, role: "from" }, rt.from);
+      else if (A) A.used = performance.now();
+      if (need.to || !S || S.failed) renderLeg(B, st.p, { ...info, role: "to" }, rt.to);
+      else if (B) B.used = performance.now();
+      if (S?.wantHalf && rt.half && (need.to || S.failed)) {
         copy.uniforms.tSrc.value = rt.to.texture;
         renderer.setRenderTarget(rt.half);
         renderer.render(copy.scene, camera);
@@ -760,7 +804,9 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
     const i = st.index;
     const cur = st.seam ? [st.from, st.to] : [st.leg];
     let next = null, prev = null;
-    for (let k = i + 1; k < legs.length; k++) if (legs[k] !== st.leg && !cur.includes(legs[k])) { next = legs[k]; break; }
+    // the next leg wraps past the end of the page (the footer goes round to the hero, so the valley is resident
+    // before the loop lands on it); the previous one does not (the hero never preloads the footer's dawn)
+    for (let j = 1; j < legs.length; j++) { const l = legs[(i + j) % legs.length]; if (l !== st.leg && !cur.includes(l)) { next = l; break; } }
     for (let k = i - 1; k >= 0; k--) if (legs[k] !== st.leg && !cur.includes(legs[k])) { prev = legs[k]; break; }
     const out = [...cur];
     if (next && (st.p > 0.4 || st.seam)) out.push(next);

@@ -13,11 +13,10 @@ Inputs
 Outputs (paths relative to wend/assets/; every name is a leg id, never a raw name)
   planes/<leg>-z<k>-<l|s>.webp   each cropped to its alpha box + 8 px (Rome + 40 px, so the soft copies' halos fit),
                                  colour bled 16 px into transparency, WebP q82 (z0 q80), lossless alpha, exact RGB.
-                                 The l and s files cover the same frame-uv box.
+                                 The l and s files cover the same frame-uv box. Pinholes (PINHOLES: specks a front
+                                 plane hides at rest but its parallax uncovers) are filled first.
   planes/rome-z<k>-soft.webp     k 0-4: the 960-wide frame, premultiplied Gaussian sigma 6 px, cropped like the plane
   lines/rome-lines.webp          960 x 540 RGBA line maps (R z1, G z2, B z3, A z4), lossless; load as data
-  tiles/fuji-band-<l|s>.webp     fuji z3's forest band (frame x 0-0.45) + its mirror
-  tiles/fuji-hills-<l|s>.webp    fuji z1's low hills (frame x 0.45-0.775) + its mirror
   sprites/cranes-<l|s>.webp      atlas of fuji z2's crane blobs (fuji.atlas; rects, painted boxes and poses in
                                  fuji.sprites)
   holes/<leg>-z<k>.png           512 wide, frame-aligned: 255 = a hole (inside the plane's row-wise silhouette,
@@ -699,6 +698,54 @@ def silhouette_rows(a):
     return rows(m) & rows(m.T).T
 
 
+# Pinholes: specks of a plane that a front plane hides at rest but its parallax uncovers (valley z2's pines let the
+# sky through 7 specks, 108 px at L, while z3 moves away from them). They are filled solid in the plane's own colour,
+# bled in from the opaque pixels around them. leg -> {plane: the largest speck filled, L px}
+PINHOLES = {"valley": {2: 100}}
+
+
+def components(m):
+    """8-connected components of a boolean mask: (labels, {label: size})."""
+    H, W = m.shape
+    lab = np.zeros((H, W), np.int32)
+    sizes = {}
+    n = 0
+    for y0, x0 in zip(*np.nonzero(m)):
+        if lab[y0, x0]:
+            continue
+        n += 1
+        lab[y0, x0] = n
+        stack, cnt = [(y0, x0)], 0
+        while stack:
+            y, x = stack.pop()
+            cnt += 1
+            for yy in range(max(0, y - 1), min(H, y + 2)):
+                for xx in range(max(0, x - 1), min(W, x + 2)):
+                    if m[yy, xx] and not lab[yy, xx]:
+                        lab[yy, xx] = n
+                        stack.append((yy, xx))
+        sizes[n] = cnt
+    return lab, sizes
+
+
+def fill_pinholes(planes, zs, k, max_px):
+    """Fill the plane's hidden holes (as holes_and_budget finds them) of up to max_px pixels, and the soft ring
+    around each, opaque, in the colour of the opaque pixels around them."""
+    rgb, a = planes[k]
+    holes = silhouette_rows(a) & (a < 0.5) & (front_cov(planes, zs, k) >= 0.9)
+    lab, sizes = components(holes)
+    keep = [i for i, c in sizes.items() if c <= max_px]
+    if not keep:
+        return 0, 0
+    fill = np.isin(lab, keep)
+    region = fill | (shift_max(fill, 1) & (a < 1.0))
+    seed = np.where((a >= 0.9) & ~region, 1.0, 0.0).astype(np.float32)
+    col = bleed(rgb, seed, 16)
+    rgb[region] = col[region]
+    a[region] = 1.0
+    return int(fill.sum()), len(keep)
+
+
 def edge_bands(a, width=1):
     """Which frame edges the plane is cut by, as row/column masks along that edge."""
     m = a >= 0.5
@@ -919,39 +966,6 @@ def line_maps(leg, planes, zs, cfg, check):
 
 
 # ---------------------------------------------------------------------------------------------------- fuji extras
-def fuji_tiles(planes, cfg):
-    W, H = cfg["l"]
-    Ws, Hs = cfg["s"]
-    out = {}
-    for name, k, (u0, u1) in (("band", 3, (0.0, 0.45)), ("hills", 1, (0.45, 0.775))):
-        rgb, a = planes[k]
-        x0, x1 = int(round(u0 * W)), int(round(u1 * W))
-        sub = a[:, x0:x1]
-        ys = np.nonzero((sub > 0.5 / 255).any(axis=1))[0]
-        y0, y1 = max(0, ys.min() - PAD), min(H, ys.max() + 1 + PAD)
-        crgb, ca = rgb[y0:y1, x0:x1], a[y0:y1, x0:x1]
-        crgb = bleed(crgb, ca)
-        trgb = np.concatenate([crgb, crgb[:, ::-1]], axis=1)
-        ta = np.concatenate([ca, ca[:, ::-1]], axis=1)
-        files, px, kb = {}, {}, {}
-        for tier, (fw, fh) in (("l", cfg["l"]), ("s", cfg["s"])):
-            if tier == "l":
-                r, al = trgb, ta
-            else:
-                sw, sh = int(round(trgb.shape[1] * fw / W)), int(round(trgb.shape[0] * fh / H))
-                r, al = np.clip(resize(trgb, (sw, sh)), 0, 1), np.clip(resize(ta, (sw, sh)), 0, 1)
-                r = bleed(r, al, 8)
-            f = f"tiles/fuji-{name}-{tier}.webp"
-            kb[tier] = round(save_webp(os.path.join(ASSETS, f), r, al, 82) / 1024, 1)
-            files[tier], px[tier] = f, [r.shape[1], r.shape[0]]
-        # box: the frame-uv box of ONE period (the crop); the file is that crop + its mirror (2 x wide)
-        out[name] = {"plane": k, "box": [round(x0 / W, 6), round(y0 / H, 6), round((x1 - x0) / W, 6),
-                                         round((y1 - y0) / H, 6)],
-                     "files": files, "px": px, "kb": kb, "period": 2}
-        log(f"  fuji tile {name}: z{k} x {u0}-{u1}, rows {y0}-{y1} (L) -> {px['l']} / {px['s']}")
-    return out
-
-
 def fuji_sprites(planes, cfg, check):
     rgb, a = planes[2]
     W, H = cfg["l"]
@@ -1411,6 +1425,9 @@ def process(leg, raw, check):
                 recuts[k] = {"recut": False, "colourFit": fit, "mad": round(b * 255, 2), "madAfter": round(a_ * 255, 2)}
             verdigris_fixes(planes)
     anchors = anchors_for(leg, planes, zs, cfg)
+    for k, max_px in PINHOLES.get(leg, {}).items():
+        n, c = fill_pinholes(planes, zs, k, max_px)
+        log(f"  {leg} z{k}: filled {n} px of pinholes in {c} specks (hidden at rest, uncovered by the parallax)")
 
     entries = {}
     hole_info = {}
@@ -1437,7 +1454,6 @@ def process(leg, raw, check):
         soft_copies(leg, planes, zs, entries, cfg)
         extra["lines"] = line_maps(leg, planes, zs, cfg, check)
     if leg == "fuji":
-        extra["tiles"] = fuji_tiles(planes, cfg)
         sp = fuji_sprites(planes, cfg, check)
         extra["sprites"] = sp.pop("sprites")      # fuji.sprites: one record per crane blob
         extra["atlas"] = sp                       # fuji.atlas: the sprite sheet's files, sizes and weights

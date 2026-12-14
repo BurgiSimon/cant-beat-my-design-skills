@@ -10,7 +10,13 @@
 //   journey.onFrame(fn) → off      fn(state) on every frame the journey moves: DOM writes only, never layout reads
 //   journey.go(id, p, { cut = false, snap = true, smooth = false, duration })
 //   journey.resolve("rome:f1310" | "rome:0.5" | "#rome") → { id, p } | null   ("#rome": the end of its seam)
+//   journey.measure(id, fn) → off   fn(sec) → { state: p, … } merged into sec.states after every layout and
+//                     re-measure (reads only: an auto section names its states by what is where)
+//   journey.land(target)            journey.go(resolve(target)), and again after each layout, re-measure and measure
+//                     until the visitor moves (wheel, touch, pointer, key), another go() or 4 s (main.js: ?at, a #hash)
 //   journey.layout()  (the foundation calls it: load, fonts.ready, resize, mode)
+//   events: "resize" after every layout (not after a re-measure: use journey.measure); "settled" (state) each time
+//   the ship comes to rest (live mode)
 import { mode, fine, clamp, damp, minutes, emit, jumpTo, _setPhone } from "./core.js";
 import * as core from "./core.js";
 import { frame } from "./frame.js";
@@ -22,6 +28,10 @@ const frameFns = new Set();
 let vh = innerHeight, svh = innerHeight, unit = innerHeight, phone = innerWidth < 700, maxY = 0, Jend = 1;
 let yT = 0, yLast = 0, y = 0, v = 0, V = 0, still = 0, primed = false, prevSnap = true, lastLegShown = null;
 const played = new Set();
+const measurers = new Map();   // section id → Set of fn(sec) → states
+let landing = null;            // { target, until } while a first landing is being held (see journey.land)
+// a beat's place in its section: at/to are in the section's own p (0..P), the section is len px long
+const beatY = (s, q) => (Math.min(q, s.P) / s.P) * s.len;
 
 const pairs = (s) => (s || "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => x.split(/\s+/));
 function keyframes(attr, time = false) {
@@ -153,9 +163,34 @@ export const journey = {
     return clamp(s.top + (clamp(p, 0, s.P) / s.P) * s.len, 0, maxY);
   },
 
-  go(id, p = 0, { cut = false, snap = true, smooth = false, duration = 1.2 } = {}) {
+  // a section's own states, measured from its DOM (an auto section: fractions of a height that moves with the
+  // viewport, the fonts and the content). fn(sec) runs now (if laid out) and after every layout and re-measure.
+  measure(id, fn) {
+    const s = journey.sec(id);
+    if (!s || typeof fn !== "function") return () => {};
+    if (!measurers.has(s.id)) measurers.set(s.id, new Set());
+    measurers.get(s.id).add(fn);
+    if (s.len) { runMeasure(s, fn); reland(); }
+    return () => measurers.get(s.id)?.delete(fn);
+  },
+
+  // the first landing (?at, a #hash): land now, and land again whenever the layout or a section's states move
+  // under it, until the visitor takes over
+  land(target) {
+    const r = journey.resolve(target);
+    if (!r) return false;
+    journey.go(r.id, r.p, { snap: true });
+    if (mode === "poster") return true;
+    const stop = () => { landing = null; };
+    landing = { target, until: performance.now() + 4000, stop };
+    for (const e of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(e, stop, { once: true, passive: true, capture: true });
+    return true;
+  },
+
+  go(id, p = 0, { cut = false, snap = true, smooth = false, duration = 1.2, _land = false } = {}) {
     const s = journey.sec(id);
     if (!s) return Promise.resolve();
+    if (!_land && landing) landing = null;   // somebody else is steering now
     if (cut) return jumpTo(`${s.id}:${p}`);
     const ty = journey.yFor(s.id, p);
     if (smooth && mode !== "poster" && !core.calm) {
@@ -195,17 +230,38 @@ export const journey = {
       s.len = (L * unit) / 100;
       s.el.style.height = `${s.len + (i === secs.length - 1 ? unit : 0)}px`;
       for (const b of s.beats) {
-        b.el.style.top = `${b.at * s.len}px`;
-        b.el.style.height = `${Math.max(0, b.to - b.at) * s.len + unit}px`;
+        b.el.style.top = `${beatY(s, b.at)}px`;
+        b.el.style.height = `${Math.max(0, beatY(s, b.to) - beatY(s, b.at)) + unit}px`;
       }
     });
     // … then one pass of reads
     measure();
+    measureStates();
     if (!primed) { y = yT = yLast = scrollPos(); primed = true; }
     update(0, true);
+    reland();
     emit("resize");
   },
 };
+
+function runMeasure(s, fn) {
+  try {
+    const r = fn(s);
+    if (r && typeof r === "object") for (const [k, v] of Object.entries(r)) if (Number.isFinite(v)) s.states[k] = clamp(v, 0, s.P);
+  } catch (e) { if (!fn.err) { fn.err = true; console.error(`[wend] journey.measure(#${s.id}):`, e); } }
+}
+function measureStates() {
+  for (const [id, fns] of measurers) { const s = journey.sec(id); if (s) for (const fn of fns) runMeasure(s, fn); }
+}
+// hold a first landing on its target while the page is still settling its lengths
+function reland() {
+  if (!landing) return;
+  if (performance.now() > landing.until) { landing.stop(); return; }
+  const r = journey.resolve(landing.target);
+  if (!r) return;
+  const ty = journey.yFor(r.id, r.p);
+  if (Math.abs(scrollPos() - ty) > 0.5 || Math.abs(y - ty) > 0.5) journey.go(r.id, r.p, { snap: true, _land: true });
+}
 
 // the reads: every section's top, the auto sections' lengths, the end
 function measure() {
@@ -239,7 +295,9 @@ function remeasure() {
     }
     y += d; yLast += d; yT += d;
   }
+  measureStates();
   update(0, true);
+  reland();
   frame.wake(100);
 }
 const autoObserver = typeof ResizeObserver === "function" ? new ResizeObserver((entries) => {
@@ -281,7 +339,7 @@ function syncBeats(yy) {
   for (const s of secs) {
     if (s.auto) continue;
     for (const b of s.beats) {
-      const bt = s.top + b.at * s.len, sticky = s.top + b.to * s.len;
+      const bt = s.top + beatY(s, b.at), sticky = s.top + beatY(s, b.to);
       const top = yy < bt - hdr ? bt - yy : yy <= sticky ? hdr : sticky + hdr - yy;
       const bottom = top + inner;
       const on = b.on ? top < 0.78 * H && bottom > 0.22 * H : top < 0.68 * H && bottom > 0.32 * H;
@@ -326,7 +384,9 @@ function update(dt, force = false) {
   const st = compute(y);
   const moved = force || Math.abs(st.J - prev.J) > 1e-7 || Math.abs(V - prev.V) > 0.01;
   still = Math.abs(st.J - prev.J) < 1e-5 && Math.abs(V) < 2 ? still + 1 : 0;
+  const was = st.settled;
   st.settled = still >= 3 && y === yT;
+  if (st.settled && !was) emit("settled", st);
   syncBeats(yT);
   syncPA(prev, st);
   if (st.leg !== lastLegShown) { lastLegShown = st.leg; emit("leg", { id: st.leg, sec: st.id }); }
