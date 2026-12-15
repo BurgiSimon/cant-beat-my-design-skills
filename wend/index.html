@@ -93,14 +93,14 @@
       </div>
       <nav class="hdr__ticket" aria-label="The route">
         <ol class="ticket">
-          <li><a class="ticket__stop" href="#departure" data-jump data-stop="0"><span class="t-label">Meander</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#departure" data-jump data-stop="0"><span class="t-label">Meander</span><span class="sr-only">, departs 07:10</span><span class="punch" aria-hidden="true"></span></a></li>
           <li><a class="ticket__stop" href="#clearline" data-jump data-stop="1"><span class="t-label">Clearline</span><span class="punch" aria-hidden="true"></span></a></li>
           <li><a class="ticket__stop" href="#rome" data-jump data-stop="2"><span class="t-label">Rome</span><span class="punch" aria-hidden="true"></span></a></li>
           <li><a class="ticket__stop" href="#snow-coast" data-jump data-stop="3"><span class="t-label">Snow Coast</span><span class="punch" aria-hidden="true"></span></a></li>
           <li><a class="ticket__stop" href="#verdigris" data-jump data-stop="4"><span class="t-label">Verdigris</span><span class="punch" aria-hidden="true"></span></a></li>
           <li><a class="ticket__stop" href="#stair" data-jump data-stop="5"><span class="t-label">The Stair</span><span class="punch" aria-hidden="true"></span></a></li>
           <li><a class="ticket__stop" href="#umber" data-jump data-stop="6"><span class="t-label">The Umber</span><span class="punch" aria-hidden="true"></span></a></li>
-          <li><a class="ticket__stop" href="#arrival" data-jump data-stop="7"><span class="t-label">Meander</span><span class="punch" aria-hidden="true"></span></a></li>
+          <li><a class="ticket__stop" href="#arrival" data-jump data-stop="7"><span class="t-label">Meander</span><span class="sr-only">, back at 06:15</span><span class="punch" aria-hidden="true"></span></a></li>
         </ol>
         <svg class="ticket__heading" viewBox="0 0 20 8" aria-hidden="true"><ellipse cx="11.5" cy="4" rx="8" ry="3.25" /><path d="M3.5 4H0.5M3.5 4 1.25 1M3.5 4 1.25 7" /></svg>
       </nav>
@@ -146,7 +146,7 @@
         <button class="btn btn--primary ttd__join" type="button">Join her there</button>
       </div>
       <ul class="ttd__switches">
-        <li><button class="sw" type="button" role="switch" aria-checked="false" data-switch="seatbelt"><span class="sw__box" aria-hidden="true"></span><span class="sw__label">Seatbelt sign <span class="sw__note">nothing on the page moves</span></span></button></li>
+        <li><button class="sw" type="button" role="switch" aria-checked="false" data-switch="seatbelt"><span class="sw__box" aria-hidden="true"></span><span class="sw__label">Seatbelt sign <span class="sw__note">nothing on this page will move until you switch it off</span></span></button></li>
         <li><button class="sw" type="button" role="switch" aria-checked="true" data-switch="announcements"><span class="sw__box" aria-hidden="true"></span><span class="sw__label">Announcements <span class="sw__note">from the flight deck, the galley and the porter</span></span></button></li>
         <li><button class="sw" type="button" role="switch" aria-checked="false" data-switch="sound"><span class="sw__box" aria-hidden="true"></span><span class="sw__label">Cabin sound <span class="sw__note">a chime and a punch, quietly</span></span></button></li>
       </ul>
@@ -154,33 +154,117 @@
   </dialog>
 
   <main id="main">
-    <!-- departure — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+    <!-- #departure: the board and the hero, Meander at 07:10. The page's only h1.
+
+     The board is the preloader: an indigo departure board, fixed over everything (z 90), shown only under html.board
+     (the first visit in a tab; never in the poster book or without JS). Its clock counts 06:40 → 07:10 as the valley
+     loads, punching a hole a minute; then the clock flies to the header and the board slides up off the valley
+     (js/departure.js). On a repeat visit it is only the indigo the valley fades up from.
+
+     The hero is one beat (0–0.45) holding .departure__text, which the loop clones (ARRIVAL): the head (eyebrow and h1)
+     on the bright sky above the painted WEND, the lede on a cloud slip at the foot of the screen, and the live
+     departure board on an indigo slip beside it. On a phone (and a phone on its side) the head and the lede share one
+     slip's place at the top, the lede turning up once under way, and the board stays on the pier, falling away as we
+     lift. WEND itself is a type plane in the Sky (decorative); the h1 is real. -->
 <section class="leg departure"
          id="departure"
          data-module="departure"
          data-leg="valley"
-         data-time="0 07:10, 1 07:18"
-         data-alt="0 186, 1 400"
+         data-time="0 07:10, 0.12 07:10, 0.3 07:12, 0.65 07:15, 1 07:18"
+         data-alt="0 186, 0.3 186, 0.35 188, 0.4 197, 0.45 219, 0.5 246, 0.6 290, 0.7 324, 0.8 353, 0.9 378, 1 400"
          data-ink="day"
          data-len="160"
          data-len-phone="120"
          data-states="rest 0, castoff 0.3, lift 0.65, end 1"
          aria-labelledby="departure-title">
+
+  <!-- before the board can paint (departure.js may be seconds away on a slow line): main is busy until the board has
+       gone, and someone at the keyboard (a key that is not a shortcut, or a focus moving) marks html.board-cut, which
+       departure.js reads to cut the board at once -->
+  <script>
+    (function (h) {
+      if (!h.classList.contains("board")) return;
+      var m = document.querySelector("main");
+      if (m) {
+        m.setAttribute("aria-busy", "true");
+        new MutationObserver(function (r, o) { if (!h.classList.contains("board")) { m.removeAttribute("aria-busy"); o.disconnect(); } })
+          .observe(h, { attributes: true, attributeFilter: ["class"] });
+      }
+      function cut(e) {
+        if (e.type === "keydown" ? e.ctrlKey || e.metaKey || e.altKey || /^(Shift|Control|Alt|Meta|OS|CapsLock|Fn)$/.test(e.key)
+          : !(e.target instanceof Element) || e.target === document.body) return;
+        h.classList.add("board-cut");
+        removeEventListener("keydown", cut, true);
+        removeEventListener("focusin", cut, true);
+      }
+      addEventListener("keydown", cut, true);
+      addEventListener("focusin", cut, true);
+    })(document.documentElement);
+  </script>
+
+  <div class="gate" aria-hidden="true">
+    <div class="gate__panel">
+      <div class="gate__in">
+        <p class="gate__label t-label">Boarding · Pier 3</p>
+        <p class="gate__clock"><span class="gate__time">06:40</span></p>
+        <p class="gate__holes"><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span><span class="punch"></span></p>
+        <p class="gate__status t-mono">Loading the valley</p>
+      </div>
+      <span class="gate__edge" aria-hidden="true"></span>
+    </div>
+  </div>
+
   <picture class="leg__poster">
     <source media="(max-width: 699px)" srcset="assets/stills/valley-port-s.webp 720w, assets/stills/valley-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
-    <img src="assets/stills/valley-land-s.webp" srcset="assets/stills/valley-land-s.webp 1280w, assets/stills/valley-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="A wide green valley in morning light: a river winds through fields between pine-covered slopes toward far mountains under a towering white cloud. Pine branches and tall grass frame the left foreground." decoding="async" fetchpriority="high" />
+    <img src="assets/stills/valley-land-s.webp" srcset="assets/stills/valley-land-s.webp 1280w, assets/stills/valley-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="A wide green valley in morning light: a river winds through fields between pine-covered slopes toward far mountains under a towering white cloud. Pine branches and tall grass frame the left foreground." loading="lazy" decoding="async" />
   </picture>
-  <div class="beat" data-at="0" data-to="0.45"><div class="beat__in">
-    <div class="departure__text wrap">
-      <p class="eyebrow t-label" data-rise>Pier 3, Meander · daily at <span class="t-mono">07:10</span> except Tuesdays</p>
-      <h1 class="leg__name t-h1" id="departure-title" data-rise>The long way round, on purpose.</h1>
-      <p class="t-lede" data-rise>Wend is an airship line with one route: a twenty-three-hour loop from Meander over seven painted countries, and back in time for tea. Daily at 07:10, except Tuesdays.</p>
-      <p class="departure__acts" data-rise><a class="btn btn--primary" href="#fares" data-jump>Hold a berth</a> <a class="link" href="#climb" data-jump>Ride the loop <svg class="icon" aria-hidden="true"><use href="#i-arrow-down" /></svg></a></p>
+
+  <div class="beat departure__beat" data-at="0" data-to="0.45"><div class="beat__in">
+    <div class="departure__text">
+      <div class="slip slip--cloud departure__head">
+        <p class="eyebrow t-label departure__eyebrow" data-rise>Pier 3, Meander · daily at <span class="t-mono">07:10</span> except Tuesdays</p>
+        <h1 class="leg__name t-h1 departure__h1" id="departure-title" data-rise>The long<br class="departure__br" /> way round,<br /> on purpose.</h1>
+        <p class="sr-only departure__alt">The painting: a wide green valley in morning light. A river winds through fields between pine-covered slopes toward far mountains under a towering white cloud, with pine branches and tall grass at the left. WEND stands in the valley like a range of hills.</p>
+      </div>
+      <div class="departure__foot">
+        <div class="slip slip--cloud departure__slip" data-rise>
+          <p class="t-lede departure__lede">Wend is an airship line with one route: a twenty-three-hour loop from Meander over seven painted countries, and back in time for tea. Daily at 07:10, except Tuesdays.</p>
+          <p class="departure__acts">
+            <a class="btn btn--primary" href="#fares" data-jump>Hold a berth</a>
+            <a class="link departure__ride" href="#climb" data-jump="climb:0">Ride the loop <svg class="icon" aria-hidden="true"><use href="#i-arrow-down" /></svg></a>
+          </p>
+        </div>
+        <div class="slip slip--indigo departure__board" data-rise>
+          <dl class="departure__rows t-board js-only">
+            <div class="departure__row"><dt>Next departure</dt><dd data-board="next">07:10 · tomorrow</dd></div>
+            <div class="departure__row"><dt>Boards</dt><dd>06:40 · Pier 3</dd></div>
+            <div class="departure__row"><dt>In</dt><dd data-board="in">14 h 22 min</dd></div>
+            <div class="departure__row"><dt>Berths left</dt><dd data-board="berths">6</dd></div>
+          </dl>
+          <p class="departure__static t-board no-js-only"><span>07:10 daily ·</span> <span>boards 06:40 ·</span> <span>except Tuesdays</span></p>
+        </div>
+      </div>
     </div>
   </div></div>
-  <p class="pa" data-pa="departure" data-pa-at="0.05"><span class="pa__who">From the flight deck:</span> good morning. We're casting off.</p>
+
+  <p class="pa" data-pa="departure" data-pa-at="0.05" data-pa-above=".departure__board"><span class="pa__who">From the flight deck:</span> good morning. We’re casting off.</p>
 </section>
-    <!-- climb — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+    <!-- #climb (20): through the cloud base, 07:18 → 07:52, 400 → 2,400 m. The one place the ship is shown: on paper, in
+     ink, never in the sky.
+
+     The section is itself the white seam (js/seams/white.js): the valley drops away as we climb into the painting's
+     own cumulus (p 0–0.20), the screen holds white (0.20–0.71), then the cloud takes on ink, line-drawn banks sink
+     past and Clearline is left at rest (0.71–0.85). The whiteout is used as a page: one beat (0.13–0.715) holds the
+     h2, the ship's ink elevation and her facts on the cream. js/climb.js condenses the page out of the cloud
+     (0.13–0.20), draws the elevation with the scroll (hull, then gondola, then dimensions with the facts, then the
+     callouts, 0.168–0.28) and lets the page go back into the cloud (0.69–0.715) before the beat lets go, so the paper
+     never moves while it fades. The finished page holds from 0.285 to 0.69: 0.4 of the section, longer than a
+     PageDown, so every way of scrolling stops on it at least once. In the poster book and without JS it rests
+     complete.
+
+     The elevation is in metres (x from the nose, y down from the axis): its labels sit over it at percentages of the
+     viewBox (--x, --y). The deck callouts are a <dl>: laid on the drawing with leaders where the drawing is wide,
+     a list under it where it is not. -->
 <section class="leg climb"
          id="climb"
          data-module="climb"
@@ -188,26 +272,125 @@
          data-seam="white"
          data-seam-span="0 0.85"
          data-time="0 07:18, 1 07:52"
-         data-alt="0 400, 1 2400"
+         data-alt="0 400, 0.13 450, 0.69 2000, 0.85 2400, 1 2400"
          data-ink="day"
-         data-len="200"
-         data-len-phone="150"
-         data-states="whiteout 0.45, ink 0.72, clear 0.9"
+         data-len="220"
+         data-len-phone="165"
+         data-states="cumulus 0.1, white 0.2, drawing 0.23, page 0.5, change 0.71, contours 0.74, banks 0.77, landing 0.81, clear 0.85"
          aria-labelledby="climb-title">
-  <div class="beat" data-at="0.26" data-to="0.62"><div class="beat__in">
-    <div class="wrap placeholder">
-      <h2 class="leg__name t-name" id="climb-title" data-rise>The <em>Unhurried</em></h2>
-      <p class="t-body" data-rise>Envelope 131 m long, 32 m across. 48 berths, a crew of 11, 80 km/h. (Placeholder: the climb's whiteout page.)</p>
+  <div class="beat climb__beat" data-at="0.13" data-to="0.715"><div class="beat__in">
+    <div class="wrap grid climb__page">
+      <div class="climb__head">
+        <p class="eyebrow t-label climb__eyebrow"><span class="t-mono">07:18</span> · through the cloud base&nbsp;· <span class="t-mono">400&ndash;2,400&nbsp;m</span></p>
+        <h2 class="leg__name t-name climb__name" id="climb-title">The <em>Unhurried</em></h2>
+      </div>
+
+      <figure class="climb__plan">
+        <div class="climb__sheet">
+          <svg class="climb__svg" viewBox="-3 -24 138 60" role="img" aria-labelledby="climb-plan-title">
+            <title id="climb-plan-title">The Unhurried drawn in elevation, to scale: an envelope 131 m long and 32 m across with four fins at the tail, and under its front third the 46 m gondola, with its two rows of windows, the glass floor and the small dark room under its nose.</title>
+            <g class="climb__ink">
+              <path class="climb__l" d="M0 0C0.05 -0.3 0.1 -1.2 0.3 -1.79C0.49 -2.38 0.79 -2.98 1.18 -3.56C1.57 -4.14 2.07 -4.72 2.65 -5.28C3.23 -5.85 3.91 -6.4 4.67 -6.94C5.43 -7.48 6.29 -8.01 7.23 -8.51C8.16 -9.02 9.19 -9.51 10.29 -9.98C11.39 -10.44 12.57 -10.89 13.81 -11.31C15.06 -11.74 16.38 -12.14 17.76 -12.51C19.13 -12.88 20.58 -13.23 22.07 -13.55C23.56 -13.87 25.11 -14.16 26.7 -14.42C28.28 -14.67 29.92 -14.9 31.58 -15.1C33.25 -15.3 34.95 -15.47 36.67 -15.6C38.38 -15.73 40.13 -15.83 41.88 -15.9C43.63 -15.97 45.64 -15.99 47.16 -16C48.68 -16.01 49.7 -16 50.97 -15.99C52.24 -15.98 53.51 -15.97 54.78 -15.94C56.05 -15.92 57.32 -15.89 58.59 -15.85C59.86 -15.81 61.13 -15.77 62.4 -15.71C63.67 -15.65 64.94 -15.59 66.21 -15.51C67.48 -15.43 68.76 -15.34 70.03 -15.24C71.3 -15.15 72.57 -15.04 73.84 -14.92C75.11 -14.79 76.38 -14.66 77.65 -14.52C78.92 -14.37 80.19 -14.21 81.46 -14.04C82.73 -13.87 84 -13.69 85.27 -13.49C86.54 -13.29 87.81 -13.09 89.08 -12.86C90.35 -12.64 91.62 -12.4 92.89 -12.15C94.16 -11.9 95.43 -11.63 96.7 -11.35C97.97 -11.07 99.24 -10.78 100.51 -10.47C101.78 -10.16 103.05 -9.83 104.32 -9.5C105.59 -9.16 106.86 -8.8 108.13 -8.43C109.4 -8.06 110.68 -7.67 111.95 -7.27C113.22 -6.87 114.49 -6.45 115.76 -6.02C117.03 -5.58 118.3 -5.13 119.57 -4.66C120.84 -4.2 122.11 -3.71 123.38 -3.21C124.65 -2.71 125.92 -2.19 127.19 -1.66C128.46 -1.12 131 -0.55 131 0C131 0.55 128.46 1.12 127.19 1.66C125.92 2.19 124.65 2.71 123.38 3.21C122.11 3.71 120.84 4.2 119.57 4.66C118.3 5.13 117.03 5.58 115.76 6.02C114.49 6.45 113.22 6.87 111.95 7.27C110.68 7.67 109.4 8.06 108.13 8.43C106.86 8.8 105.59 9.16 104.32 9.5C103.05 9.83 101.78 10.16 100.51 10.47C99.24 10.78 97.97 11.07 96.7 11.35C95.43 11.63 94.16 11.9 92.89 12.15C91.62 12.4 90.35 12.64 89.08 12.86C87.81 13.09 86.54 13.29 85.27 13.49C84 13.69 82.73 13.87 81.46 14.04C80.19 14.21 78.92 14.37 77.65 14.52C76.38 14.66 75.11 14.79 73.84 14.92C72.57 15.04 71.3 15.15 70.03 15.24C68.76 15.34 67.48 15.43 66.21 15.51C64.94 15.59 63.67 15.65 62.4 15.71C61.13 15.77 59.86 15.81 58.59 15.85C57.32 15.89 56.05 15.92 54.78 15.94C53.51 15.97 52.24 15.98 50.97 15.99C49.7 16 48.68 16.01 47.16 16C45.64 15.99 43.63 15.97 41.88 15.9C40.13 15.83 38.38 15.73 36.67 15.6C34.95 15.47 33.25 15.3 31.58 15.1C29.92 14.9 28.28 14.67 26.7 14.42C25.11 14.16 23.56 13.87 22.07 13.55C20.58 13.23 19.13 12.88 17.76 12.51C16.38 12.14 15.06 11.74 13.81 11.31C12.57 10.89 11.39 10.44 10.29 9.98C9.19 9.51 8.16 9.02 7.23 8.51C6.29 8.01 5.43 7.48 4.67 6.94C3.91 6.4 3.23 5.85 2.65 5.28C2.07 4.72 1.57 4.14 1.18 3.56C0.79 2.98 0.49 2.38 0.3 1.79C0.1 1.2 0.05 0.3 0 0Z" pathLength="1" data-draw="0.168 0.210"/>
+              <path class="climb__l climb__l--axis" d="M-2.4 0H133.4" data-show="0.188"/>
+              <path class="climb__l climb__l--gore" d="M1.18 -3.08C1.43 -3.33 2.07 -4.09 2.65 -4.58C3.23 -5.06 3.91 -5.55 4.67 -6.01C5.43 -6.48 6.29 -6.93 7.23 -7.37C8.16 -7.81 9.19 -8.23 10.29 -8.64C11.39 -9.04 12.57 -9.43 13.81 -9.8C15.06 -10.16 16.38 -10.51 17.76 -10.83C19.13 -11.16 20.58 -11.46 22.07 -11.73C23.56 -12.01 25.11 -12.26 26.7 -12.48C28.28 -12.71 29.92 -12.91 31.58 -13.08C33.25 -13.25 34.95 -13.39 36.67 -13.51C38.38 -13.62 40.13 -13.71 41.88 -13.77C43.63 -13.83 45.64 -13.84 47.16 -13.86C48.68 -13.87 49.7 -13.85 50.97 -13.85C52.24 -13.84 53.51 -13.83 54.78 -13.81C56.05 -13.79 57.32 -13.76 58.59 -13.73C59.86 -13.69 61.13 -13.65 62.4 -13.6C63.67 -13.55 64.94 -13.5 66.21 -13.43C67.48 -13.36 68.76 -13.29 70.03 -13.2C71.3 -13.12 72.57 -13.02 73.84 -12.92C75.11 -12.81 76.38 -12.7 77.65 -12.57C78.92 -12.44 80.19 -12.31 81.46 -12.16C82.73 -12.01 84 -11.85 85.27 -11.68C86.54 -11.51 87.81 -11.33 89.08 -11.14C90.35 -10.94 91.62 -10.74 92.89 -10.52C94.16 -10.3 95.43 -10.07 96.7 -9.83C97.97 -9.59 99.24 -9.33 100.51 -9.07C101.78 -8.8 103.05 -8.52 104.32 -8.22C105.59 -7.93 106.86 -7.62 108.13 -7.3C109.4 -6.98 110.68 -6.64 111.95 -6.3C113.22 -5.95 114.49 -5.59 115.76 -5.21C117.03 -4.83 118.3 -4.44 119.57 -4.04C120.84 -3.63 122.11 -3.21 123.38 -2.78C124.65 -2.35 126.55 -1.66 127.19 -1.43" pathLength="1" data-draw="0.188 0.214"/>
+              <path class="climb__l climb__l--gore" d="M1.18 -1.78C1.43 -1.92 2.07 -2.36 2.65 -2.64C3.23 -2.92 3.91 -3.2 4.67 -3.47C5.43 -3.74 6.29 -4 7.23 -4.26C8.16 -4.51 9.19 -4.75 10.29 -4.99C11.39 -5.22 12.57 -5.45 13.81 -5.66C15.06 -5.87 16.38 -6.07 17.76 -6.25C19.13 -6.44 20.58 -6.61 22.07 -6.77C23.56 -6.93 25.11 -7.08 26.7 -7.21C28.28 -7.34 29.92 -7.45 31.58 -7.55C33.25 -7.65 34.95 -7.73 36.67 -7.8C38.38 -7.87 40.13 -7.92 41.88 -7.95C43.63 -7.98 45.64 -7.99 47.16 -8C48.68 -8.01 49.7 -8 50.97 -7.99C52.24 -7.99 53.51 -7.98 54.78 -7.97C56.05 -7.96 57.32 -7.95 58.59 -7.93C59.86 -7.91 61.13 -7.88 62.4 -7.85C63.67 -7.83 64.94 -7.79 66.21 -7.75C67.48 -7.72 68.76 -7.67 70.03 -7.62C71.3 -7.57 72.57 -7.52 73.84 -7.46C75.11 -7.4 76.38 -7.33 77.65 -7.26C78.92 -7.18 80.19 -7.11 81.46 -7.02C82.73 -6.94 84 -6.84 85.27 -6.75C86.54 -6.65 87.81 -6.54 89.08 -6.43C90.35 -6.32 91.62 -6.2 92.89 -6.07C94.16 -5.95 95.43 -5.82 96.7 -5.68C97.97 -5.54 99.24 -5.39 100.51 -5.23C101.78 -5.08 103.05 -4.92 104.32 -4.75C105.59 -4.58 106.86 -4.4 108.13 -4.21C109.4 -4.03 110.68 -3.84 111.95 -3.64C113.22 -3.43 114.49 -3.23 115.76 -3.01C117.03 -2.79 118.3 -2.57 119.57 -2.33C120.84 -2.1 122.11 -1.86 123.38 -1.61C124.65 -1.35 126.55 -0.96 127.19 -0.83" pathLength="1" data-draw="0.193 0.219"/>
+              <path class="climb__l climb__l--gore" d="M1.18 1.78C1.43 1.92 2.07 2.36 2.65 2.64C3.23 2.92 3.91 3.2 4.67 3.47C5.43 3.74 6.29 4 7.23 4.26C8.16 4.51 9.19 4.75 10.29 4.99C11.39 5.22 12.57 5.45 13.81 5.66C15.06 5.87 16.38 6.07 17.76 6.25C19.13 6.44 20.58 6.61 22.07 6.77C23.56 6.93 25.11 7.08 26.7 7.21C28.28 7.34 29.92 7.45 31.58 7.55C33.25 7.65 34.95 7.73 36.67 7.8C38.38 7.87 40.13 7.92 41.88 7.95C43.63 7.98 45.64 7.99 47.16 8C48.68 8.01 49.7 8 50.97 7.99C52.24 7.99 53.51 7.98 54.78 7.97C56.05 7.96 57.32 7.95 58.59 7.93C59.86 7.91 61.13 7.88 62.4 7.85C63.67 7.83 64.94 7.79 66.21 7.75C67.48 7.72 68.76 7.67 70.03 7.62C71.3 7.57 72.57 7.52 73.84 7.46C75.11 7.4 76.38 7.33 77.65 7.26C78.92 7.18 80.19 7.11 81.46 7.02C82.73 6.94 84 6.84 85.27 6.75C86.54 6.65 87.81 6.54 89.08 6.43C90.35 6.32 91.62 6.2 92.89 6.07C94.16 5.95 95.43 5.82 96.7 5.68C97.97 5.54 99.24 5.39 100.51 5.23C101.78 5.08 103.05 4.92 104.32 4.75C105.59 4.58 106.86 4.4 108.13 4.21C109.4 4.03 110.68 3.84 111.95 3.64C113.22 3.43 114.49 3.23 115.76 3.01C117.03 2.79 118.3 2.57 119.57 2.33C120.84 2.1 122.11 1.86 123.38 1.61C124.65 1.35 126.55 0.96 127.19 0.83" pathLength="1" data-draw="0.198 0.224"/>
+              <path class="climb__l climb__l--gore" d="M1.18 3.08C1.43 3.33 2.07 4.09 2.65 4.58C3.23 5.06 3.91 5.55 4.67 6.01C5.43 6.48 6.29 6.93 7.23 7.37C8.16 7.81 9.19 8.23 10.29 8.64C11.39 9.04 12.57 9.43 13.81 9.8C15.06 10.16 16.38 10.51 17.76 10.83C19.13 11.16 20.58 11.46 22.07 11.73C23.56 12.01 25.11 12.26 26.7 12.48C28.28 12.71 29.92 12.91 31.58 13.08C33.25 13.25 34.95 13.39 36.67 13.51C38.38 13.62 40.13 13.71 41.88 13.77C43.63 13.83 45.64 13.84 47.16 13.86C48.68 13.87 49.7 13.85 50.97 13.85C52.24 13.84 53.51 13.83 54.78 13.81C56.05 13.79 57.32 13.76 58.59 13.73C59.86 13.69 61.13 13.65 62.4 13.6C63.67 13.55 64.94 13.5 66.21 13.43C67.48 13.36 68.76 13.29 70.03 13.2C71.3 13.12 72.57 13.02 73.84 12.92C75.11 12.81 76.38 12.7 77.65 12.57C78.92 12.44 80.19 12.31 81.46 12.16C82.73 12.01 84 11.85 85.27 11.68C86.54 11.51 87.81 11.33 89.08 11.14C90.35 10.94 91.62 10.74 92.89 10.52C94.16 10.3 95.43 10.07 96.7 9.83C97.97 9.59 99.24 9.33 100.51 9.07C101.78 8.8 103.05 8.52 104.32 8.22C105.59 7.93 106.86 7.62 108.13 7.3C109.4 6.98 110.68 6.64 111.95 6.3C113.22 5.95 114.49 5.59 115.76 5.21C117.03 4.83 118.3 4.44 119.57 4.04C120.84 3.63 122.11 3.21 123.38 2.78C124.65 2.35 126.55 1.66 127.19 1.43" pathLength="1" data-draw="0.203 0.229"/>
+              <path class="climb__l" d="M97.5 -11.17L117.2 -15.2L128.4 -15.2L129.6 -0.67" pathLength="1" data-draw="0.200 0.214"/>
+              <path class="climb__l" d="M97.5 11.17L117.2 15.2L128.4 15.2L129.6 0.67" pathLength="1" data-draw="0.203 0.217"/>
+              <path class="climb__l climb__l--thin" d="M100.5 -0.32L129.6 -0.32L129.6 0.32L100.5 0.32Z" pathLength="1" data-draw="0.208 0.220"/>
+              <path class="climb__l" d="M15.4 11.83C13.2 13.23 11.4 17.2 11.6 19C11.7 20.4 12.1 21.6 13 21.6L13.9 21.6M20.2 21.6L28.4 21.6M28.4 21.6L28.4 25.4L29.1 26.1L57.3 26.1L58 25.4L58 15.87" pathLength="1" data-draw="0.214 0.240"/>
+              <path class="climb__l climb__l--thin" d="M12.7 18.6C13 17.3 13.8 13.93 15.6 13.73" pathLength="1" data-draw="0.234 0.240"/>
+              <path class="climb__l" d="M13.9 21.6H20.2V24.9H13.9Z" pathLength="1" data-draw="0.238 0.246"/>
+              <path class="climb__l climb__l--hatch" d="M13.9 22.05L14.35 21.6M13.9 22.95L15.25 21.6M13.9 23.85L16.15 21.6M13.9 24.75L17.05 21.6M14.65 24.9L17.95 21.6M15.55 24.9L18.85 21.6M16.45 24.9L19.75 21.6M17.35 24.9L20.2 22.05M18.25 24.9L20.2 22.95M19.15 24.9L20.2 23.85" data-show="0.246"/>
+              <path class="climb__l climb__l--glass" d="M21.3 21.65H27.3V22.35H21.3Z" data-show="0.248"/>
+              <rect class="climb__win" x="17.2" y="17.9" width="2.4" height="2" data-show="0.226"/>
+              <rect class="climb__win" x="21.2" y="17.9" width="2.4" height="2" data-show="0.227"/>
+              <rect class="climb__win" x="25.2" y="17.9" width="2.4" height="2" data-show="0.228"/>
+              <rect class="climb__win" x="29.2" y="17.9" width="2.4" height="2" data-show="0.230"/>
+              <rect class="climb__win" x="33.2" y="17.9" width="2.4" height="2" data-show="0.231"/>
+              <rect class="climb__win" x="37.2" y="17.9" width="2.4" height="2" data-show="0.232"/>
+              <rect class="climb__win" x="41.2" y="17.9" width="2.4" height="2" data-show="0.233"/>
+              <rect class="climb__win" x="45.2" y="17.9" width="2.4" height="2" data-show="0.234"/>
+              <rect class="climb__win" x="49.2" y="17.9" width="2.4" height="2" data-show="0.236"/>
+              <rect class="climb__win" x="53.2" y="17.9" width="2.4" height="2" data-show="0.237"/>
+              <rect class="climb__win" x="30.4" y="22.95" width="1.1" height="1.1" data-show="0.234"/>
+              <rect class="climb__win" x="33" y="22.95" width="1.1" height="1.1" data-show="0.235"/>
+              <rect class="climb__win" x="35.6" y="22.95" width="1.1" height="1.1" data-show="0.236"/>
+              <rect class="climb__win" x="38.2" y="22.95" width="1.1" height="1.1" data-show="0.237"/>
+              <rect class="climb__win" x="40.8" y="22.95" width="1.1" height="1.1" data-show="0.238"/>
+              <rect class="climb__win" x="43.4" y="22.95" width="1.1" height="1.1" data-show="0.239"/>
+              <rect class="climb__win" x="46" y="22.95" width="1.1" height="1.1" data-show="0.240"/>
+              <rect class="climb__win" x="48.6" y="22.95" width="1.1" height="1.1" data-show="0.241"/>
+              <rect class="climb__win" x="51.2" y="22.95" width="1.1" height="1.1" data-show="0.242"/>
+              <rect class="climb__win" x="53.8" y="22.95" width="1.1" height="1.1" data-show="0.243"/>
+            </g>
+            <g class="climb__dims">
+              <path class="climb__l climb__l--dim" d="M0 -1.6V-22M131 -16.3V-22" pathLength="1" data-draw="0.244 0.249"/>
+              <path class="climb__l climb__l--dim" d="M0 -20.4H131" pathLength="1" data-draw="0.247 0.258"/>
+              <path class="climb__arrow" d="M0 -20.4L2.1 -20.88L2.1 -19.92ZM131 -20.4L128.9 -19.92L128.9 -20.88Z" data-show="0.258"/>
+              <path class="climb__l climb__l--dim" d="M47.2 -16V16" pathLength="1" data-draw="0.251 0.259"/>
+              <path class="climb__arrow" d="M47.2 -16L47.68 -13.9L46.72 -13.9ZM47.2 16L46.72 13.9L47.68 13.9Z" data-show="0.259"/>
+              <path class="climb__l climb__l--dim" d="M11.6 20.2V33.8M58 27.1V33.8" pathLength="1" data-draw="0.255 0.260"/>
+              <path class="climb__l climb__l--dim" d="M11.6 32.4H58" pathLength="1" data-draw="0.258 0.265"/>
+              <path class="climb__arrow" d="M11.6 32.4L13.7 31.92L13.7 32.88ZM58 32.4L55.9 32.88L55.9 31.92Z" data-show="0.265"/>
+            </g>
+            <g class="climb__leads">
+              <path class="climb__l climb__l--dim" d="M58.6 18.6H64.2" pathLength="1" data-draw="0.262 0.267"/>
+              <path class="climb__l climb__l--dim" d="M58.6 23.4L62.2 28.4H64.2" pathLength="1" data-draw="0.265 0.270"/>
+              <path class="climb__l climb__l--dim" d="M17 24.9V28.9H18.5" pathLength="1" data-draw="0.268 0.273"/>
+            </g>
+          </svg>
+          <span class="climb__dim climb__dim--len t-mono" style="--x:49.638;--y:6" data-show="0.258" aria-hidden="true">131&nbsp;m</span>
+          <span class="climb__dim climb__dim--dia t-mono" style="--x:36.377;--y:32.667" data-show="0.259" aria-hidden="true">32&nbsp;m</span>
+          <span class="climb__dim climb__dim--gon t-mono" style="--x:27.391;--y:94" data-show="0.265" aria-hidden="true">46&nbsp;m</span>
+        </div>
+        <dl class="climb__decks">
+          <div class="climb__deck climb__deck--a" style="--x:49.203;--y:71" data-show="0.267"><dt class="t-label">A deck</dt><dd>the long lounge, the galley, the library, the glass floor</dd></div>
+          <div class="climb__deck climb__deck--b" style="--x:49.203;--y:87.333" data-show="0.270"><dt class="t-label">B deck</dt><dd><span class="t-mono">48</span> berths</dd></div>
+          <div class="climb__deck climb__deck--c" style="--x:16.087;--y:88.167" data-show="0.273"><dt class="t-label">C deck</dt><dd>the camera obscura</dd></div>
+        </dl>
+        <figcaption class="climb__mark t-label" style="--x:98.188;--y:95.333" data-show="0.276"><svg class="climb__ellipse" viewBox="0 0 26 10" aria-hidden="true"><ellipse cx="13" cy="5" rx="13" ry="5" /></svg><span class="climb__mark-say"><span class="climb__mark-what">Elevation, </span>to scale</span></figcaption>
+      </figure>
+
+      <dl class="facts climb__facts" data-show="0.244">
+        <div class="climb__fact" data-show="0.248"><dt>Length</dt><dd><span class="t-figure">131</span><span class="climb__unit">m</span></dd></div>
+        <div class="climb__fact" data-show="0.252"><dt>Passengers</dt><dd><span class="t-figure">48</span><span class="climb__unit">berths</span></dd></div>
+        <div class="climb__fact" data-show="0.256"><dt>Crew</dt><dd><span class="t-figure">11</span></dd></div>
+        <div class="climb__fact" data-show="0.260"><dt>Cruising speed</dt><dd><span class="t-figure">80</span><span class="climb__unit">km/h</span></dd></div>
+        <div class="climb__fact" data-show="0.264"><dt>Ceiling</dt><dd><span class="t-figure">2,400</span><span class="climb__unit">m</span></dd></div>
+        <div class="climb__fact" data-show="0.268"><dt>The lounge</dt><dd><span class="t-figure">52</span><span class="climb__unit">dB</span><span class="climb__say">about a library&rsquo;s hush</span></dd></div>
+        <div class="climb__fact climb__fact--gas" data-show="0.272"><dt>Lifting gas</dt><dd><span class="climb__say">Helium. We&rsquo;ve read the history.</span></dd></div>
+      </dl>
     </div>
   </div></div>
-  <p class="pa" data-pa="climb" data-pa-at="0.25"><span class="pa__who">From the flight deck:</span> we're climbing through the cloud base. It'll go white for about a minute. That's normal.</p>
+
+  <!-- the PA plays as the cloud base closes over us, before it goes white (in the poster book it prints under the
+       facts, on their columns) -->
+  <div class="wrap grid climb__said">
+    <p class="pa climb__pa" data-pa="climb" data-pa-at="0.1"><span class="pa__who">From the flight deck:</span> we&rsquo;re climbing through the cloud base. It&rsquo;ll go white for a bit. That&rsquo;s normal.</p>
+  </div>
 </section>
-    <!-- clearline — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+    <!-- Clearline (30): above the weather, 09:40. The cruise, the Lookout, twenty minutes at his rock, and on board.
+
+     The Sky draws the painting (js/legs/astronaut.js): the cloud sea slides past right to left with its own
+     perspective and carries the Lookout in from the horizon, we hold exactly as painted for twenty minutes
+     (09:40–10:00), and he passes out to the left. CLEARLINE is painted into the sky (a type plane), so the h2 here is
+     for reading only in the live page (with the painting's description after it) and big in the poster book.
+
+     The paperwork, two cloud slips whose fades js/clearline.js keeps in step with the Sky:
+     - the crew line, upper left in the sky (beat 0–0.40; at rest under the header from p 0, gone by the stop);
+     - "On board", a strip along the foot of the cloud sea, under the painted word and right of the Lookout, while we
+       hold (beat 0.41–0.89). Where the foot is too shallow for it, and on phones and portrait screens, it waits for
+       the pass (0.62 on) and takes the clear sky above the word instead, so the stop belongs to the painting; on a
+       short screen in landscape (a phone on its side), with no clear sky to spare, it goes over the word, and the
+       word steps back under it (as it does under the crew line there).
+     Both are always in the reading order and the tab order; a slip that is faded out only lets the pointer through. -->
 <section class="leg clearline"
          id="clearline"
          data-module="clearline"
          data-leg="astronaut"
-         data-time="0 07:52, 1 11:40"
+         data-time="0 07:52, 0.38 09:40, 0.60 10:00, 1 11:40"
          data-alt="0 2400, 1 2400"
          data-ink="day"
          data-len="200"
@@ -218,153 +401,365 @@
     <source media="(max-width: 699px)" srcset="assets/stills/astronaut-port-s.webp 720w, assets/stills/astronaut-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
     <img src="assets/stills/astronaut-land-s.webp" srcset="assets/stills/astronaut-land-s.webp 1280w, assets/stills/astronaut-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="Above a sea of white cloud under a teal sky, a huge cratered planet with rings hangs high on the right. On a small floating island of rock in the foreground, a figure in an orange suit stands looking out." loading="lazy" decoding="async" />
   </picture>
-  <div class="beat" data-at="0.05" data-to="0.40"><div class="beat__in">
-    <div class="wrap placeholder">
-      <h2 class="leg__name t-name leg__name--painted" id="clearline-title" data-rise>Clearline</h2>
-      <p class="eyebrow t-label" data-rise><span class="t-mono">09:40</span> · 2,400 m · drawn in ink</p>
-      <p class="t-lede" data-rise>Above the weather, everything has an outline, even the weather.</p>
+
+  <h2 class="leg__name leg__name--painted" id="clearline-title">Clearline</h2>
+  <!-- the painting, said in words where the poster's alt text isn't shown (the live page) -->
+  <p class="sr-only clearline__alt">Above a sea of white cloud under a teal sky, a huge cratered planet with rings hangs high on the right. On a small floating island of rock in the foreground, a figure in an orange suit stands looking out.</p>
+
+  <!-- the crew line, while the Lookout comes in from the horizon -->
+  <div class="beat clearline__beat clearline__beat--line" data-at="0" data-to="0.40"><div class="beat__in">
+    <div class="wrap grid clearline__grid">
+      <div class="slip slip--cloud clearline__slip clearline__head" data-rise>
+        <p class="eyebrow t-label clearline__eyebrow"><span class="t-mono">09:40</span> · <span class="t-mono">2,400&nbsp;m</span> · drawn in ink</p>
+        <p class="t-voice clearline__line">Above the weather, everything has an outline, even the weather. The planet doesn&rsquo;t move. It&rsquo;s very far away, and for a few hours so are you.</p>
+      </div>
     </div>
   </div></div>
-  <p class="pa" data-pa="clearline" data-pa-at="0.42"><span class="pa__who">From the flight deck:</span> we'll pause here for twenty minutes. He's always here. He waves. We've never asked.</p>
+
+  <!-- on board: five spaces, like the legend of a deck plan -->
+  <div class="beat clearline__beat clearline__beat--board" data-at="0.41" data-to="0.89"><div class="beat__in">
+    <div class="wrap grid clearline__grid clearline__grid--board">
+      <div class="slip slip--cloud clearline__slip clearline__board" data-rise>
+        <div class="clearline__bhead">
+          <h3 class="t-label clearline__btitle" id="clearline-board">On board</h3>
+          <p class="t-label clearline__windows"><span class="t-mono">41</span> windows</p>
+        </div>
+        <dl class="clearline__spaces">
+          <div class="clearline__space"><dt class="t-label">The long lounge</dt><dd>glass on three sides, and a carpet nobody is allowed to hoover loudly</dd></div>
+          <div class="clearline__space"><dt class="t-label">The galley</dt><dd>two sittings; the soup changes with the country below</dd></div>
+          <div class="clearline__space"><dt class="t-label">The glass floor</dt><dd>2.4&nbsp;km of nothing under your socks</dd></div>
+          <div class="clearline__space"><dt class="t-label">The library</dt><dd>one shelf per country; return it by Meander</dd></div>
+          <div class="clearline__space"><dt class="t-label">The berths</dt><dd>see <a href="#umber" data-jump>the Umber</a></dd></div>
+        </dl>
+      </div>
+    </div>
+  </div></div>
+
+  <!-- the toast docks under the header at every width: at the stop the sky is clear there, and at the foot it would
+       cover the Lookout's rock (a phone) or On board (along the foot) -->
+  <p class="pa" data-pa="clearline" data-pa-at="0.42" data-pa-dock="top"><span class="pa__who">From the flight deck:</span> we&rsquo;ll pause here for twenty minutes. He&rsquo;s always here. He waves. We&rsquo;ve never asked.</p>
 </section>
-    <!-- rome — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+    <!-- Rome (40): coming down through the camera obscura on C deck, the table in the dark room, then ashore for lunch
+     and an afternoon told as a focus pull. The Sky draws the room, the table and the painting (js/legs/rome.js, the
+     obscura seam in js/seams/obscura.js); js/rome.js keeps this paperwork in step with it. -->
 <section class="leg rome"
          id="rome"
          data-module="rome"
          data-leg="rome"
          data-seam="obscura"
          data-seam-span="0 0.22"
-         data-time="0 11:40, 0.22 12:10, 0.46 12:15, 0.58 12:30, 0.70 13:10, 0.82 13:30, 1 13:40"
+         data-time="0 11:40, 0.22 12:10, 0.36 12:10, 0.46 12:15, 0.54 12:15, 0.58 12:30, 0.66 12:30, 0.70 13:10, 0.78 13:10, 0.82 13:30, 0.96 13:30, 1 13:40"
          data-alt="0 2400, 0.22 52, 1 52"
          data-ink="night"
+         data-ink-at="0.11"
          data-len="260"
          data-len-phone="210"
-         data-states="table 0.30, ashore 0.42, f1215 0.50, f1230 0.62, f1310 0.74, f1330 0.90"
+         data-states="dark 0.044, inverted 0.084, mirror 0.11, traced 0.172, table 0.30, ashore 0.42, f1215 0.50, f1230 0.62, f1310 0.74, f1330 0.90"
          aria-labelledby="rome-title">
   <picture class="leg__poster">
     <source media="(max-width: 699px)" srcset="assets/stills/rome-port-s.webp 720w, assets/stills/rome-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
     <img src="assets/stills/rome-land-s.webp" srcset="assets/stills/rome-land-s.webp 1280w, assets/stills/rome-land-l.webp 1920w" sizes="(min-width: 1680px) 1680px, 100vw" width="1920" height="1080" alt="A view of Rome in warm afternoon light: a great triumphal arch of weathered stone stands across a sandy road, the curved wall of the ancient amphitheatre visible through and beside it. Travellers in long coats and cloaks stand and talk in the road; ruined arches and trees stand at the left." loading="lazy" decoding="async" />
   </picture>
-  <div class="beat" data-at="0.22" data-to="0.40"><div class="beat__in">
-    <div class="wrap placeholder">
-      <h2 class="leg__name t-name" id="rome-title" data-rise>Rome</h2>
-      <p class="eyebrow t-label" data-rise><span class="t-mono">12:10</span> · moored 90 min · 52 m · painted in oil, as a view to take home</p>
-      <p class="t-lede" data-rise>Rome is the only stop that kept its own name. It wouldn&rsquo;t answer to anything else.</p>
+
+  <!-- p 0.02, as the obscura begins (in reading order: it comes before the table) -->
+  <p class="pa" data-pa="rome" data-pa-at="0.02"><span class="pa__who">From the flight deck:</span> coming down into Rome. The camera obscura on C deck shows it upside down for a moment. That&rsquo;s optics, not us.</p>
+
+  <!-- the table: Rome as painted, on the table in the dark room. Its caption is the section's name -->
+  <div class="beat rome__table" data-at="0.22" data-to="0.40"><div class="beat__in">
+    <div class="rome__room">
+      <h2 class="leg__name rome__name" id="rome-title" data-rise>Rome</h2>
+      <!-- live, the painting is drawn by the Sky (aria-hidden): its description sits here, as the poster's alt text does -->
+      <p class="sr-only rome__alt">A view of Rome in warm afternoon light: a great triumphal arch of weathered stone stands across a sandy road, the curved wall of the ancient amphitheatre visible through and beside it. Travellers in long coats and cloaks stand and talk in the road; ruined arches and trees stand at the left.</p>
+      <div class="rome__notes">
+        <p class="eyebrow t-label" data-rise><span class="t-mono">12:10</span> · moored <span class="t-mono">90&nbsp;min</span> · <span class="t-mono">52&nbsp;m</span> · painted&nbsp;in&nbsp;oil, as&nbsp;a&nbsp;view&nbsp;to&nbsp;take&nbsp;home</p>
+        <p class="rome__note t-lede" data-rise>Rome is the only stop that kept its own name. It wouldn&rsquo;t answer to anything else.</p>
+        <p class="rome__note t-lede" data-rise>View painters sold pictures like this one to travellers on the Grand Tour, as proof they&rsquo;d been. We stop for ninety minutes so you can stand in one.</p>
+      </div>
     </div>
   </div></div>
-  <p class="pa" data-pa="rome" data-pa-at="0.02"><span class="pa__who">From the flight deck:</span> coming down into Rome. The camera obscura on C deck shows it upside down for a moment. That's optics, not us.</p>
+
+  <!-- the afternoon, in focus: the shore programme. At each stop the lens racks to one depth and holds -->
+  <div class="beat rome__afternoon" data-at="0.44" data-to="0.975"><div class="beat__in">
+    <div class="rome__dock wrap grid">
+      <div class="slip slip--cloud rome__prog" data-rise>
+        <h3 class="rome__head t-label">The shore programme <span class="t-mono">12:10–13:40</span></h3>
+        <ol class="rome__stops">
+          <li class="rome__stop" data-stop="f1215"><span class="punch" aria-hidden="true"></span><time class="rome__time t-board" datetime="12:15">12:15</time> <span class="rome__line">Down the gangway. Cloaks are lent at the bottom: Rome is painted in 1740, and you&rsquo;ll want to fit in.</span></li>
+          <li class="rome__stop" data-stop="f1230"><span class="punch" aria-hidden="true"></span><time class="rome__time t-board" datetime="12:30">12:30</time> <span class="rome__line">Lunch at the long table in the arch&rsquo;s shade. It was put up for a parade in 315. It makes a very good wall.</span></li>
+          <li class="rome__stop" data-stop="f1310"><span class="punch" aria-hidden="true"></span><time class="rome__time t-board" datetime="13:10">13:10</time> <span class="rome__line">Walk through the middle arch and look at the amphitheatre. It&rsquo;s been closed since the sixth century, so you won&rsquo;t need a&nbsp;ticket.</span></li>
+          <li class="rome__stop" data-stop="f1330"><span class="punch" aria-hidden="true"></span><time class="rome__time t-board" datetime="13:30">13:30</time> <span class="rome__line">Then look past all of it. Rome is standing in the middle of a very good view.</span></li>
+        </ol>
+        <p class="rome__cta"><span class="rome__cta-text">Lunch ashore in Rome is in every&nbsp;fare.</span> <a class="link" href="#fares" data-jump>See fares <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></a></p>
+      </div>
+    </div>
+  </div></div>
+
 </section>
-    <!-- snow-coast — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+    <!-- The Snow Coast (50): the afternoon, printed in four blocks. The skein brings it in (twenty-seven cranes and the
+     tide of the print behind them, js/seams/skein.js); then the handscroll: the view travels right to left along the
+     print, past Fuji, to the coast where the ship turns for home (js/legs/fuji.js). js/snowcoast.js keeps this
+     paperwork in step with it. -->
 <section class="leg snowcoast"
          id="snow-coast"
          data-module="snowcoast"
          data-leg="fuji"
          data-seam="skein"
          data-seam-span="0 0.18"
-         data-time="0 13:40, 1 17:10"
-         data-alt="0 52, 1 1100"
+         data-time="0 13:40, 0.18 15:05, 1 17:10"
+         data-alt="0 52, 0.18 1100, 1 1100"
          data-ink="day"
          data-len="260"
          data-len-phone="200"
-         data-states="printed 0.28, fuji-gone 0.6, coast 0.9"
+         data-states="tide 0.09, landed 0.18, printed 0.28, under-way 0.36, fuji-gone 0.6, hills 0.72, coast 0.9"
          aria-labelledby="snow-coast-title">
   <picture class="leg__poster">
     <source media="(max-width: 699px)" srcset="assets/stills/fuji-port-s.webp 720w, assets/stills/fuji-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
     <img src="assets/stills/fuji-land-s.webp" srcset="assets/stills/fuji-land-s.webp 1280w, assets/stills/fuji-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="A woodblock-style winter scene: snow-capped Mount Fuji rises over rolling white hills beneath a sky patterned with indigo waves. Cranes fly across the middle distance, and snow-laden pines with a gnarled branch fill the foreground." loading="lazy" decoding="async" />
   </picture>
-  <div class="beat" data-at="0.18" data-to="0.45"><div class="beat__in">
-    <div class="wrap placeholder">
-      <h2 class="leg__name t-name leg__name--painted" id="snow-coast-title" data-rise>The Snow Coast</h2>
-      <p class="eyebrow t-label" data-rise><span class="t-mono">15:05</span> · 1,100 m · printed in four blocks</p>
-      <p class="t-lede" data-rise>After lunch the world is printed: indigo first, then snow.</p>
+
+  <!-- live, the print is the page: what the picture shows, for a screen reader (the poster's alt says it otherwise) -->
+  <p class="sr-only snowcoast__alt">A woodblock-style winter scene: snow-capped Mount Fuji rises over rolling white hills beneath a sky patterned with indigo waves. Cranes fly across the middle distance, and snow-laden pines with a gnarled branch fill the foreground. As you read on, the view travels left along the print, past the mountain and the hills, to the sea.</p>
+
+  <!-- the line, while the print is still: on snow paper, upper left (clear of the cone, the cranes and the PA) -->
+  <div class="beat snowcoast__beat snowcoast__beat--line" data-at="0.18" data-to="0.45"><div class="beat__in">
+    <div class="wrap grid snowcoast__grid snowcoast__grid--line">
+      <div class="slip slip--snow snowcoast__slip snowcoast__slip--line">
+        <h2 class="leg__name leg__name--painted" id="snow-coast-title">The <span class="snowcoast__nb">Snow Coast</span></h2>
+        <p class="eyebrow t-label snowcoast__eyebrow"><span class="t-mono">15:05</span> · <span class="t-mono">1,100&nbsp;m</span> · printed in four blocks</p>
+        <p class="t-lede snowcoast__line">After lunch the world is printed: indigo first, then snow. The cranes overtake us every afternoon. They&rsquo;re the second-fastest thing we meet.</p>
+      </div>
     </div>
   </div></div>
-  <p class="pa" data-pa="snow-coast" data-pa-at="0.3"><span class="pa__who">From the galley:</span> tea is served over the Snow Coast. The cranes are not on the menu.</p>
+
+  <!-- who's flying: a slip that holds still while the print travels behind it, once Fuji has gone by (on phones,
+       tablets and short screens one of them at a time) -->
+  <div class="beat snowcoast__beat snowcoast__beat--crew" data-at="0.56" data-to="0.86"><div class="beat__in">
+    <div class="wrap grid snowcoast__grid snowcoast__grid--crew">
+      <div class="slip slip--snow snowcoast__slip snowcoast__crew">
+        <h3 class="t-label snowcoast__head" id="snow-coast-crew">Who&rsquo;s flying <span class="snowcoast__count t-mono" aria-hidden="true"><span class="snowcoast__now">01</span> / 06</span></h3>
+        <dl class="snowcoast__list">
+          <div class="snowcoast__who" data-i="0"><dt class="t-label"><span class="snowcoast__role">Captain</span> Agathe Lind</dt><dd>has flown the loop 1,211 times and still looks out of the window.</dd></div>
+          <div class="snowcoast__who" data-i="1"><dt class="t-label"><span class="snowcoast__role">First Officer</span> Rafe Mensah</dt><dd>brings her down at the Stair without spilling the&nbsp;tea.</dd></div>
+          <div class="snowcoast__who" data-i="2"><dt class="t-label"><span class="snowcoast__role">Navigator</span> Sunniva Hale</dt><dd>keeps the timetable; has never been late, and was early once.</dd></div>
+          <div class="snowcoast__who" data-i="3"><dt class="t-label"><span class="snowcoast__role">Galley</span> Ines Calloway</dt><dd>two sittings, one soup that changes with the country below.</dd></div>
+          <div class="snowcoast__who" data-i="4"><dt class="t-label"><span class="snowcoast__role">Night porter</span> Bram Tolley</dt><dd>knocks at six with tea. Will not discuss the&nbsp;Umber.</dd></div>
+          <div class="snowcoast__who" data-i="5"><dt class="t-label">The Lookout</dt><dd>not crew. Orange suit. Waves.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div></div>
+
+  <p class="pa" data-pa="snow-coast" data-pa-at="0.26"><span class="pa__who">From the galley:</span> tea is served over the Snow Coast. The cranes are not on the menu.</p>
 </section>
-    <!-- verdigris — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+    <!-- #verdigris: the Verdigris, 17:40, sunset. The whip turns the ship for home (s over p 0–0.24); then the couriers
+     overtake us, five depths at five speeds, with a hold at 0.6 where the frame is exactly as painted. The name is
+     painted into the sky (a type plane), so the h2 is visually hidden in live mode, and the painting is described in
+     words beside it. The slips are the paperwork laid over the window: the line (with the rhyme on a tear-off stub under it)
+     rides above the painted name while the couriers come in; the comparison sits below the name once they pass (on a
+     phone, once they have gone), with its note on a stub of its own (beside it; on a phone, above the name). -->
 <section class="leg verdigris"
          id="verdigris"
          data-module="verdigris"
          data-leg="verdigris"
          data-seam="whip"
          data-seam-span="0 0.24"
-         data-time="0 17:10, 1 18:05"
-         data-alt="0 1100, 1 1800"
+         data-time="0 17:10, 0.24 17:40, 1 18:05"
+         data-alt="0 1100, 0.24 1800, 1 1800"
          data-ink="night"
          data-len="180"
-         data-len-phone="150"
+         data-len-phone="170"
          data-states="arrive 0.24, pass 0.45, hold 0.6, gone 0.9"
          aria-labelledby="verdigris-title">
   <picture class="leg__poster">
     <source media="(max-width: 699px)" srcset="assets/stills/verdigris-port-s.webp 720w, assets/stills/verdigris-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
     <img src="assets/stills/verdigris-land-s.webp" srcset="assets/stills/verdigris-land-s.webp 1280w, assets/stills/verdigris-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1152" alt="Four dark, long-nosed craft streak to the right over an emerald sea of cloud lined in yellow. A white sun sets behind dark peaks on the right, where a distant flight of smaller craft crosses it." loading="lazy" decoding="async" />
   </picture>
-  <div class="beat" data-at="0.26" data-to="0.56"><div class="beat__in">
-    <div class="wrap placeholder">
-      <h2 class="leg__name t-name leg__name--painted" id="verdigris-title" data-rise>The Verdigris</h2>
-      <p class="eyebrow t-label" data-rise><span class="t-mono">17:40</span> · 1,800 m · screen-printed in five inks</p>
-      <p class="t-lede" data-rise>At sunset the sky goes green and everything in it is in a hurry.</p>
+
+  <div class="beat verdigris__beat verdigris__beat--line" data-at="0.26" data-to="0.56"><div class="beat__in">
+    <div class="wrap grid verdigris__grid">
+      <div class="slip slip--green verdigris__slip verdigris__slip--line">
+        <p class="eyebrow t-label verdigris__eyebrow"><span class="t-mono">17:40</span> · <span class="t-mono">1,800&nbsp;m</span> · screen-printed in five inks</p>
+        <h2 class="leg__name t-name leg__name--painted" id="verdigris-title">The Verdigris</h2>
+        <p class="sr-only verdigris__alt">Four dark, long-nosed craft streak to the right over an emerald sea of cloud lined in yellow. A white sun sets behind dark peaks on the right, where a distant flight of smaller craft crosses it.</p>
+        <p class="t-lede verdigris__line">At sunset the sky goes green and everything in it is in a hurry. The couriers carry the evening post across all seven countries in under two hours. They overtake us here every evening. You may have seen their trail this morning.</p>
+      </div>
+      <div class="slip slip--green verdigris__slip verdigris__slip--rhyme">
+        <p class="verdigris__rhyme">The sun does what the planet did this morning: nothing.</p>
+      </div>
     </div>
   </div></div>
-  <p class="pa" data-pa="verdigris" data-pa-at="0.04"><span class="pa__who">From the flight deck:</span> we're turning for home. Hold your tea.</p>
+
+  <div class="beat verdigris__beat verdigris__beat--table" data-at="0.62" data-to="0.96"><div class="beat__in">
+    <div class="wrap grid verdigris__grid">
+      <div class="slip slip--green verdigris__slip verdigris__slip--table">
+        <table class="tt verdigris__tt">
+          <caption class="t-label">Why slow</caption>
+          <thead>
+            <tr><td></td><th scope="col">The couriers</th><th scope="col">The <i>Unhurried</i></th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Meander to Meander</th><td>1 h 52 min</td><td>23 h 05 min</td></tr>
+            <tr><th scope="row">Speed</th><td>900 km/h</td><td>80 km/h</td></tr>
+            <tr><th scope="row">Stops</th><td>none</td><td>seven, and a lookout</td></tr>
+            <tr><th scope="row">Meals</th><td>none</td><td>five, and tea at six</td></tr>
+            <tr><th scope="row">Windows</th><td>one each, small</td><td>41</td></tr>
+            <tr><th scope="row">This sunset</th><td>about four seconds</td><td>twenty-five minutes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slip slip--green verdigris__slip verdigris__slip--note">
+        <p class="verdigris__note">Nobody’s racing. They have post to deliver. We have a view to get through.</p>
+      </div>
+    </div>
+  </div></div>
+
+  <p class="pa" data-pa="verdigris" data-pa-at="0.04"><span class="pa__who">From the flight deck:</span> we’re turning for home. Hold your&nbsp;tea.</p>
 </section>
-    <!-- stair — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+    <!-- #stair: the Stair, 18:20, blue hour. The groundrush brings us down out of the Verdigris (s over p 0–0.25): the
+     hillside rushes up as the wipe and the sun sets behind it. Then the circle to moor (p 0.25–0.75), with the arch as
+     the pivot, and a plateau from 0.75 where the frame is exactly as painted, the ship's shadow beside the arch. The
+     name is painted into the sky (a type plane), so the h2 is visually hidden in live mode. The copy sits straight on
+     the ultramarine (cloud on it is 8.6:1): the line, then the visitors' book one entry at a time, then the numbers. -->
 <section class="leg stair"
          id="stair"
          data-module="stair"
          data-leg="arch"
          data-seam="groundrush"
          data-seam-span="0 0.25"
-         data-time="0 18:05, 1 19:30"
-         data-alt="0 1800, 1 690"
+         data-time="0 18:05, 0.249 18:20, 1 19:30"
+         data-alt="0 1800, 0.249 690, 1 690"
          data-ink="night"
          data-len="220"
          data-len-phone="170"
-         data-states="rush 0.12, settle 0.25, orbit 0.5, moored 0.8"
+         data-states="rush 0.12, settle 0.25, line 0.31, rhyme 0.4, orbit 0.5, book 0.67, moored 0.8, numbers 0.9"
          aria-labelledby="stair-title">
   <picture class="leg__poster">
     <source media="(max-width: 699px)" srcset="assets/stills/arch-port-s.webp 720w, assets/stills/arch-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
     <img src="assets/stills/arch-land-s.webp" srcset="assets/stills/arch-land-s.webp 1280w, assets/stills/arch-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="Under a deep ultramarine sky with a thin moon, a white marble stair climbs a green hillside scattered with red poppies to a lone stone arch beside a tall cypress at the top. Through the arch there is only sky." loading="lazy" decoding="async" />
   </picture>
-  <div class="beat" data-at="0.27" data-to="0.45"><div class="beat__in">
-    <div class="wrap placeholder">
-      <h2 class="leg__name t-name leg__name--painted" id="stair-title" data-rise>The Stair</h2>
-      <p class="eyebrow t-label" data-rise><span class="t-mono">18:20</span> · moored 70 min · 690 m · painted flat</p>
-      <p class="t-lede" data-rise>Two hundred and twelve steps to an arch that opens onto nothing.</p>
+
+  <div class="beat stair__beat stair__beat--line" data-at="0.27" data-to="0.45"><div class="beat__in">
+    <div class="wrap grid stair__grid">
+      <div class="stair__copy stair__copy--line">
+        <h2 class="leg__name t-name leg__name--painted" id="stair-title">The Stair</h2>
+        <p class="sr-only stair__alt">Under a deep ultramarine sky with a thin moon, a white marble stair climbs a green hillside scattered with red poppies to a lone stone arch beside a tall cypress at the top. Through the arch there is only sky.</p>
+        <p class="eyebrow t-label stair__eyebrow"><span class="t-mono">18:20</span>&nbsp;· moored <span class="t-mono">70&nbsp;min</span>&nbsp;· <span class="t-mono">690&nbsp;m</span>&nbsp;· painted&nbsp;flat</p>
+        <p class="t-lede stair__line">Two hundred and twelve steps to an arch that opens onto nothing. People go quiet at the top. We’ve stopped asking why.</p>
+        <p class="stair__rhyme">It’s the second arch today. Rome’s had a city behind it. This one has the sky.</p>
+      </div>
     </div>
   </div></div>
-  <p class="pa" data-pa="stair" data-pa-at="0.28"><span class="pa__who">From the flight deck:</span> we're moored for seventy minutes. It's two hundred and twelve steps. Take your time.</p>
+
+  <div class="beat stair__beat stair__beat--book" data-at="0.45" data-to="0.8"><div class="beat__in">
+    <div class="wrap grid stair__grid">
+      <div class="stair__copy stair__copy--book">
+        <h3 class="t-label stair__label" id="stair-book">From the visitors’ book</h3>
+        <ol class="stair__book" aria-labelledby="stair-book">
+          <li class="stair__entry">
+            <blockquote class="t-voice stair__quote"><p>“I went for the arches. I’ll remember the man in the orange suit.”</p></blockquote>
+            <p class="t-mono stair__who">R. T., loop 1,488</p>
+          </li>
+          <li class="stair__entry">
+            <blockquote class="t-voice stair__quote"><p>“Slept through the Umber. Booked again so I wouldn’t.”</p></blockquote>
+            <p class="t-mono stair__who">S. O., loops 211 and 940</p>
+          </li>
+          <li class="stair__entry">
+            <blockquote class="t-voice stair__quote"><p>“I waved at the couriers. One of them waved back. I’ve decided he did.”</p></blockquote>
+            <p class="t-mono stair__who">P. A., loop 1,815</p>
+          </li>
+          <li class="stair__entry">
+            <blockquote class="t-voice stair__quote"><p>“It’s two hundred and twelve steps. I counted two hundred and eleven. The last one is the view.”</p></blockquote>
+            <p class="t-mono stair__who">H. K., loop 1,702</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="beat stair__beat stair__beat--numbers" data-at="0.8" data-to="1"><div class="beat__in">
+    <div class="wrap grid stair__grid">
+      <div class="stair__copy stair__copy--numbers">
+        <ul class="stair__figs">
+          <li class="stair__fig"><span class="t-figure">1,904</span> <span class="t-label">loops since 4 May 2020</span></li>
+          <li class="stair__fig"><span class="t-figure">41,000-odd</span> <span class="t-label">passengers</span></li>
+          <li class="stair__fig"><span class="t-figure">0</span> <span class="t-label">arrivals later than tea</span></li>
+          <li class="stair__fig"><span class="t-figure">4</span> <span class="t-label">proposals under our two arches</span> <span class="stair__aside">three yeses, one “ask me on the way down”</span></li>
+        </ul>
+        <p class="stair__cta"><span class="stair__cta-text">Two arches, one fare.</span> <a class="btn btn--on-dark" href="#fares" data-jump>Hold a berth <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></a></p>
+      </div>
+    </div>
+  </div></div>
+
+  <p class="pa" data-pa="stair" data-pa-at="0.28" data-pa-dock="bottom-right bottom"><span class="pa__who">From the flight deck:</span> we’re moored for seventy minutes. It’s two hundred and twelve steps. Take your time.</p>
 </section>
-    <!-- umber — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+    <!-- #umber: the Umber, 23:50, oil on a dark ground. The nightfall takes the Stair's colours out the way dusk does (s over
+     p 0–0.30): reds before greens, the marble last, then a dark edge at the angle of the painted shaft. Then the
+     searchlight (p 0.30–0.70): the ship's lamp, an ellipse, crosses the dark once, passes his open hand and comes to
+     rest on the painted shaft (state `lamp`); the eyes adjust (to 0.82) and the rest (0.9) is the painting exactly as
+     painted. The clock reads 23:50 at `sweep`, as the lamp comes into sight (the timetable lands there).
+     The name is painted into the dark (a type plane, lit by the lamp like everything else), so the h2 is visually
+     hidden in live mode, and a visually hidden line says what the painting shows (the canvas is aria-hidden; in the
+     poster book the still's alt text does it). The copy is plain cloud on near-black in the dark right third (on
+     phones and portrait screens, a night slip resting at the screen's foot, under the figure's crop): the line while
+     the lamp travels, then the night on board. -->
 <section class="leg umber"
          id="umber"
          data-module="umber"
          data-leg="figure"
          data-seam="nightfall"
          data-seam-span="0 0.30"
-         data-time="0 19:30, 1 00:30"
-         data-alt="0 690, 1 300"
+         data-time="0 19:30, 0.30 23:40, 0.40 23:50, 1 00:30"
+         data-alt="0 690, 0.30 300, 1 300"
          data-ink="night"
          data-len="180"
-         data-len-phone="140"
-         data-states="lamp 0.70, rest 0.9"
+         data-len-phone="160"
+         data-states="dusk 0.075, edge 0.18, dark 0.27, sweep 0.40, hand 0.55, lamp 0.70, adjust 0.77, rest 0.9"
          aria-labelledby="umber-title">
   <picture class="leg__poster">
     <source media="(max-width: 699px)" srcset="assets/stills/figure-port-s.webp 720w, assets/stills/figure-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
     <img src="assets/stills/figure-land-s.webp" srcset="assets/stills/figure-land-s.webp 1280w, assets/stills/figure-land-l.webp 1344w" sizes="(min-width: 1680px) 1680px, 100vw" width="1344" height="756" alt="In near darkness, a gaunt figure draped in black looks upward into a shaft of light falling from the upper left, one hand on his chest and the other arm reaching out, palm open." loading="lazy" decoding="async" />
   </picture>
-  <div class="beat" data-at="0.32" data-to="0.6"><div class="beat__in">
-    <div class="wrap placeholder">
-      <h2 class="leg__name t-name leg__name--painted" id="umber-title" data-rise>The Umber</h2>
-      <p class="eyebrow t-label" data-rise><span class="t-mono">23:50</span> · 300 m · oil on a dark ground</p>
-      <p class="t-lede" data-rise>We don&rsquo;t land in the Umber. We fly low with the lamp on, and the people there come out to look.</p>
+
+  <div class="beat umber__beat umber__beat--line" data-at="0.32" data-to="0.6"><div class="beat__in">
+    <div class="wrap grid umber__grid">
+      <div class="slip slip--night umber__copy umber__copy--line">
+        <h2 class="leg__name t-name leg__name--painted" id="umber-title">The Umber</h2>
+        <p class="sr-only umber__painting">In near darkness, a gaunt figure draped in black looks upward into a shaft of light falling from the upper left, one hand on his chest and the other arm reaching out, palm open.</p>
+        <p class="eyebrow t-label umber__eyebrow" data-rise><span class="t-mono">23:50</span> · <span class="t-mono">300&nbsp;m</span> · oil on a dark ground</p>
+        <p class="umber__line" data-rise>We don’t land in the Umber. We fly low with the lamp on, and the people there come out to look.</p>
+      </div>
     </div>
   </div></div>
-  <p class="pa" data-pa="umber" data-pa-at="0.24"><span class="pa__who">From the night porter:</span> quiet hours from eleven. The lamp under the hull stays on.</p>
+
+  <div class="beat umber__beat umber__beat--night" data-at="0.6" data-to="0.95"><div class="beat__in">
+    <div class="wrap grid umber__grid">
+      <div class="slip slip--night umber__copy umber__copy--night">
+        <h3 class="t-label umber__label" data-rise>The night on board</h3>
+        <p class="umber__berth" data-rise>Your berth: 2.1 m long, a wool blanket, a reading lamp, and a blind you can pull (you will).</p>
+        <p class="umber__tea" data-rise>Bram knocks at six with tea.</p>
+      </div>
+    </div>
+  </div></div>
+
+  <p class="pa" data-pa="umber" data-pa-at="0.24" data-pa-dock="top"><span class="pa__who">From the night porter:</span> quiet hours from eleven. The lamp under the hull stays on.</p>
 </section>
-    <!-- fares — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+    <!-- #fares: Fares, please. 00:30, over the Umber at 300 m, in the quiet hours. The stage is the figure leg in its
+     `fares` state (owned by UMBER): the rest dimmed 50% and, on landscape screens, the figure stepped 12% of the frame
+     to the left and grown 1.08, so that his open hand points into this section's column.
+     - The opening (live, landscape): a held screen. "Fares, please." is set just beyond his open hand, on the same
+       column edge as the paperwork below (js/fares.js); a 2 px guide line then draws out of the palm to the F, shallow,
+       like a leader; it is taken back before the block leaves. On phones and portrait screens the h2 sits under the
+       figure's crop, no line.
+     - The paperwork is the booking form itself, a grid of night-paper slips in the column his hand points into: the
+       fares; the ticket office (date, berth); the plan of B deck, a band of its own across the day grid (the ship seen
+       for the second and last time, from above); the counter (name, print) with the slot at its foot; and the tray the
+       boarding pass feeds into. The tray keeps its room whether or not a pass is in it, so printing never changes the
+       section's length (the stage's hand-over to the gangway is measured from the section's end).
+     - The poster book (calm, no JS): a detail of his arm and hand beside the h2, then the slips; the plan unlit. Calm
+       books with no feed; without JS the form is replaced by one line, and the table and the plan stay. -->
 <section class="leg fares"
          id="fares"
+         data-hdr-band
          data-module="fares"
          data-leg="figure"
          data-time="0 00:30, 1 01:00"
@@ -372,15 +767,308 @@
          data-ink="night"
          data-len="auto"
          data-len-phone="auto"
+         data-states="gag 0, leave 0.13, table 0.2, book 0.36, plan 0.52, pass 0.62"
          aria-labelledby="fares-title">
-  <div class="wrap placeholder">
-    <h2 class="leg__name t-name" id="fares-title">Fares, please.</h2>
-    <p class="t-body">Bunk £390 · Cabin £640 per person · Stateroom £1,180 per person. (Placeholder: the fares.)</p>
+
+  <div class="fares__open">
+    <div class="fares__hold">
+      <picture class="leg__poster fares__poster">
+        <img src="assets/stills/figure-land-s.webp" srcset="assets/stills/figure-land-s.webp 1280w, assets/stills/figure-land-l.webp 1344w" sizes="(min-width: 1200px) 50vw, 100vw" width="1344" height="756" alt="A detail of the painting: his arm held out of the dark, the hand open and palm up." loading="lazy" decoding="async" />
+      </picture>
+      <div class="fares__gag">
+        <h2 class="leg__name t-name fares__title" id="fares-title"><span class="fares__word">Fares,</span> <span class="fares__word">please.</span></h2>
+        <p class="fares__aside"><span>He isn’t staff.</span> <span>He just does that.</span></p>
+      </div>
+      <span class="fares__guide" aria-hidden="true"></span>
+    </div>
   </div>
+
+  <!-- the paperwork: one form (it sends nothing; js/fares-book.js) laid out on the day grid. Without JS only the
+       fares, the ticket office's one line and the plan show. -->
+  <form class="wrap grid fares__grid" method="dialog" novalidate autocomplete="off">
+
+    <!-- the fares: a real table (Berth, Price, What you get); a list when its slip is narrow, CSS only -->
+    <div class="slip slip--night fares__sheet fares__fares">
+      <h3 class="t-label fares__label"><span aria-hidden="true"><span class="t-mono">00:30</span> · <span class="t-mono">300&nbsp;m</span> · </span>The fares</h3>
+      <table class="tt fares__tt" role="table">
+        <caption class="fares__cap">Fares for one loop, Meander to Meander: <span class="t-mono">23 h 05 min</span>.</caption>
+        <thead role="rowgroup">
+          <tr role="row"><th scope="col" role="columnheader">Berth</th><th scope="col" role="columnheader">Price</th><th scope="col" role="columnheader">What you get</th></tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr role="row" data-class="bunk"><th scope="row" role="rowheader">Bunk</th><td role="cell" class="fares__price"><span class="t-figure">£390</span></td><td role="cell" class="fares__get">a curtained berth in a four-berth cabin</td></tr>
+          <tr role="row" data-class="cabin"><th scope="row" role="rowheader">Cabin</th><td role="cell" class="fares__price"><span class="t-figure">£640</span> <span class="fares__pp">per person</span></td><td role="cell" class="fares__get">two berths, a window</td></tr>
+          <tr role="row" data-class="stateroom"><th scope="row" role="rowheader">Stateroom</th><td role="cell" class="fares__price"><span class="t-figure">£1,180</span> <span class="fares__pp">per person</span></td><td role="cell" class="fares__get">a glass floor panel, a bath that faces forward</td></tr>
+        </tbody>
+      </table>
+      <ul class="fares__notes">
+        <li>Under-12s ride for half.</li>
+        <li>Dogs ride free, if they’re calm at&nbsp;altitude.</li>
+        <li>Lunch ashore in Rome is included, and so is the&nbsp;cloak.</li>
+      </ul>
+      <p class="fares__incl">“Included: every meal, tea at six, the stair walk, a blanket. Not included: the weather.”</p>
+    </div>
+
+    <!-- the ticket office: 1 the date, 2 the berth -->
+    <div class="slip slip--night fares__sheet fares__office">
+      <h3 class="t-label fares__label" id="fares-book-title">The ticket office · your boarding pass</h3>
+      <p class="fares__nojs no-js-only">Booking needs JavaScript. Every fare and departure is on this page.</p>
+
+      <fieldset class="fares__step fares__step--date js-only">
+        <legend class="t-label fares__legend"><span class="fares__n t-mono" aria-hidden="true">1</span> Date <span class="fares__note">daily at <span class="t-mono">07:10</span>, except Tuesdays</span></legend>
+        <div class="fares__dates"></div>
+      </fieldset>
+
+      <fieldset class="fares__step fares__step--berth js-only">
+        <legend class="t-label fares__legend"><span class="fares__n t-mono" aria-hidden="true">2</span> Berth</legend>
+        <div class="fares__berths">
+          <label class="fares__opt" data-class="bunk">
+            <input class="fares__radio" type="radio" name="berth" value="bunk" data-berth="14C" />
+            <span class="punch" aria-hidden="true"></span>
+            <span class="fares__opt-name">Bunk</span>
+            <span class="fares__opt-price t-mono">£390</span>
+            <span class="fares__opt-get">a curtained berth in a four-berth cabin</span>
+          </label>
+          <label class="fares__opt" data-class="cabin">
+            <input class="fares__radio" type="radio" name="berth" value="cabin" data-berth="24A" />
+            <span class="punch" aria-hidden="true"></span>
+            <span class="fares__opt-name">Cabin</span>
+            <span class="fares__opt-price t-mono">£640 <span class="fares__pp">per person</span></span>
+            <span class="fares__opt-get">two berths, a window</span>
+          </label>
+          <label class="fares__opt" data-class="stateroom">
+            <input class="fares__radio" type="radio" name="berth" value="stateroom" data-berth="32A" />
+            <span class="punch" aria-hidden="true"></span>
+            <span class="fares__opt-name">Stateroom</span>
+            <span class="fares__opt-price t-mono">£1,180 <span class="fares__pp">per person</span></span>
+            <span class="fares__opt-get">a glass floor panel, a bath that faces forward</span>
+          </label>
+        </div>
+      </fieldset>
+    </div>
+
+    <!-- B deck in plan, bow to the right: the ship seen for the second and last time, now from above, on a band of its
+         own across the day grid. Lines are an SVG (non-scaling 1.5 px strokes); the numbers, the side names and the key
+         are HTML on the same box, so they stay legible at any width. On phones the band scrolls sideways, at a size
+         you can read, to the cabin you chose. -->
+    <figure class="slip slip--night fares__deck">
+      <figcaption class="fares__deck-head">
+        <span class="t-label fares__label">B deck · the berths</span>
+        <span class="fares__sides">Seen from above: port side at the top, the bow on the right.</span>
+      </figcaption>
+      <div class="fares__strip">
+        <div class="fares__plan" role="img" aria-label="B deck in plan, bow to the right, either side of a central corridor, even numbers to port: Bunk, cabins 11 to 16, four berths each, aft; Cabin, 21 to 28, two berths each, with windows, amidships; Stateroom, 31 to 34, two berths each, with a glass floor panel and a bath, forward.">
+          <div class="fares__draw">
+            <svg class="fares__lines" viewBox="0 0 1120 260" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <path class="fares__hull" d="M40 6H994C1064 6 1106 78 1112 130C1106 182 1064 254 994 254H40L14 228V32Z"/>
+                <rect class="fares__cab" data-cab="12" data-class="bunk" x="92" y="6" width="100" height="110"/>
+                <rect class="fares__cab" data-cab="11" data-class="bunk" x="92" y="144" width="100" height="110"/>
+                <rect class="fares__cab" data-cab="14" data-class="bunk" x="192" y="6" width="100" height="110"/>
+                <rect class="fares__cab" data-cab="13" data-class="bunk" x="192" y="144" width="100" height="110"/>
+                <rect class="fares__cab" data-cab="16" data-class="bunk" x="292" y="6" width="100" height="110"/>
+                <rect class="fares__cab" data-cab="15" data-class="bunk" x="292" y="144" width="100" height="110"/>
+                <rect class="fares__cab" data-cab="22" data-class="cabin" x="392" y="6" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="21" data-class="cabin" x="392" y="144" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="24" data-class="cabin" x="480" y="6" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="23" data-class="cabin" x="480" y="144" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="26" data-class="cabin" x="568" y="6" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="25" data-class="cabin" x="568" y="144" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="28" data-class="cabin" x="656" y="6" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="27" data-class="cabin" x="656" y="144" width="88" height="110"/>
+                <rect class="fares__cab" data-cab="32" data-class="stateroom" x="744" y="6" width="125" height="110"/>
+                <rect class="fares__cab" data-cab="31" data-class="stateroom" x="744" y="144" width="125" height="110"/>
+                <rect class="fares__cab" data-cab="34" data-class="stateroom" x="869" y="6" width="125" height="110"/>
+                <rect class="fares__cab" data-cab="33" data-class="stateroom" x="869" y="144" width="125" height="110"/>
+                <path d="M92 116V144M994 6V254"/>
+                <path class="fares__fine" d="M40 86H78V174H40ZM40 98.6H78M40 111.1H78M40 123.7H78M40 136.3H78M40 148.9H78M40 161.4H78"/>
+                <rect x="100" y="14" width="32" height="74"/>
+                <path class="fares__fine" d="M100 24H132"/>
+                <rect x="152" y="14" width="32" height="74"/>
+                <path class="fares__fine" d="M152 24H184"/>
+                <rect x="100" y="172" width="32" height="74"/>
+                <path class="fares__fine" d="M100 236H132"/>
+                <rect x="152" y="172" width="32" height="74"/>
+                <path class="fares__fine" d="M152 236H184"/>
+                <rect x="200" y="14" width="32" height="74"/>
+                <path class="fares__fine" d="M200 24H232"/>
+                <rect x="252" y="14" width="32" height="74"/>
+                <path class="fares__fine" d="M252 24H284"/>
+                <rect x="200" y="172" width="32" height="74"/>
+                <path class="fares__fine" d="M200 236H232"/>
+                <rect x="252" y="172" width="32" height="74"/>
+                <path class="fares__fine" d="M252 236H284"/>
+                <rect x="300" y="14" width="32" height="74"/>
+                <path class="fares__fine" d="M300 24H332"/>
+                <rect x="352" y="14" width="32" height="74"/>
+                <path class="fares__fine" d="M352 24H384"/>
+                <rect x="300" y="172" width="32" height="74"/>
+                <path class="fares__fine" d="M300 236H332"/>
+                <rect x="352" y="172" width="32" height="74"/>
+                <path class="fares__fine" d="M352 236H384"/>
+                <rect x="400" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M400 24H426"/>
+                <rect x="446" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M446 24H472"/>
+                <rect class="fares__win" x="421" y="3.5" width="30" height="5"/>
+                <rect x="400" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M400 236H426"/>
+                <rect x="446" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M446 236H472"/>
+                <rect class="fares__win" x="421" y="251.5" width="30" height="5"/>
+                <rect x="488" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M488 24H514"/>
+                <rect x="534" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M534 24H560"/>
+                <rect class="fares__win" x="509" y="3.5" width="30" height="5"/>
+                <rect x="488" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M488 236H514"/>
+                <rect x="534" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M534 236H560"/>
+                <rect class="fares__win" x="509" y="251.5" width="30" height="5"/>
+                <rect x="576" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M576 24H602"/>
+                <rect x="622" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M622 24H648"/>
+                <rect class="fares__win" x="597" y="3.5" width="30" height="5"/>
+                <rect x="576" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M576 236H602"/>
+                <rect x="622" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M622 236H648"/>
+                <rect class="fares__win" x="597" y="251.5" width="30" height="5"/>
+                <rect x="664" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M664 24H690"/>
+                <rect x="710" y="14" width="26" height="70"/>
+                <path class="fares__fine" d="M710 24H736"/>
+                <rect class="fares__win" x="685" y="3.5" width="30" height="5"/>
+                <rect x="664" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M664 236H690"/>
+                <rect x="710" y="176" width="26" height="70"/>
+                <path class="fares__fine" d="M710 236H736"/>
+                <rect class="fares__win" x="685" y="251.5" width="30" height="5"/>
+                <rect x="751" y="14" width="24" height="70"/>
+                <path class="fares__fine" d="M751 24H775"/>
+                <rect x="778" y="14" width="24" height="70"/>
+                <path class="fares__fine" d="M778 24H802"/>
+                <rect class="fares__glass" x="808" y="22" width="32" height="76"/>
+                <rect x="847" y="16" width="16" height="56"/>
+                <rect class="fares__fine" x="850" y="19" width="10" height="50"/>
+                <rect x="751" y="176" width="24" height="70"/>
+                <path class="fares__fine" d="M751 236H775"/>
+                <rect x="778" y="176" width="24" height="70"/>
+                <path class="fares__fine" d="M778 236H802"/>
+                <rect class="fares__glass" x="808" y="162" width="32" height="76"/>
+                <rect x="847" y="188" width="16" height="56"/>
+                <rect class="fares__fine" x="850" y="191" width="10" height="50"/>
+                <rect x="876" y="14" width="24" height="70"/>
+                <path class="fares__fine" d="M876 24H900"/>
+                <rect x="903" y="14" width="24" height="70"/>
+                <path class="fares__fine" d="M903 24H927"/>
+                <rect class="fares__glass" x="933" y="22" width="32" height="76"/>
+                <rect x="972" y="16" width="16" height="56"/>
+                <rect class="fares__fine" x="975" y="19" width="10" height="50"/>
+                <rect x="876" y="176" width="24" height="70"/>
+                <path class="fares__fine" d="M876 236H900"/>
+                <rect x="903" y="176" width="24" height="70"/>
+                <path class="fares__fine" d="M903 236H927"/>
+                <rect class="fares__glass" x="933" y="162" width="32" height="76"/>
+                <rect x="972" y="188" width="16" height="56"/>
+                <rect class="fares__fine" x="975" y="191" width="10" height="50"/>
+                <rect class="fares__ring" data-for="14" x="192" y="6" width="100" height="110"/>
+                <rect class="fares__ring" data-for="24" x="480" y="6" width="88" height="110"/>
+                <rect class="fares__ring" data-for="32" x="744" y="6" width="125" height="110"/>
+                </svg>
+            <div class="fares__labels">
+              <span class="fares__side fares__side--port"><span class="fares__long">Port</span><span class="fares__short">Port</span></span>
+              <span class="fares__side fares__side--stbd"><span class="fares__long">Starboard</span><span class="fares__short">Stbd</span></span>
+              <span class="fares__no fares__no--port" data-cab="12" style="--x:12.7%">12</span>
+              <span class="fares__no fares__no--stbd" data-cab="11" style="--x:12.7%">11</span>
+              <span class="fares__no fares__no--port" data-cab="14" style="--x:21.6%">14</span>
+              <span class="fares__no fares__no--stbd" data-cab="13" style="--x:21.6%">13</span>
+              <span class="fares__no fares__no--port" data-cab="16" style="--x:30.5%">16</span>
+              <span class="fares__no fares__no--stbd" data-cab="15" style="--x:30.5%">15</span>
+              <span class="fares__no fares__no--port" data-cab="22" style="--x:38.9%">22</span>
+              <span class="fares__no fares__no--stbd" data-cab="21" style="--x:38.9%">21</span>
+              <span class="fares__no fares__no--port" data-cab="24" style="--x:46.8%">24</span>
+              <span class="fares__no fares__no--stbd" data-cab="23" style="--x:46.8%">23</span>
+              <span class="fares__no fares__no--port" data-cab="26" style="--x:54.6%">26</span>
+              <span class="fares__no fares__no--stbd" data-cab="25" style="--x:54.6%">25</span>
+              <span class="fares__no fares__no--port" data-cab="28" style="--x:62.5%">28</span>
+              <span class="fares__no fares__no--stbd" data-cab="27" style="--x:62.5%">27</span>
+              <span class="fares__no fares__no--port" data-cab="32" style="--x:72%">32</span>
+              <span class="fares__no fares__no--stbd" data-cab="31" style="--x:72%">31</span>
+              <span class="fares__no fares__no--port" data-cab="34" style="--x:83.2%">34</span>
+              <span class="fares__no fares__no--stbd" data-cab="33" style="--x:83.2%">33</span>
+              <span class="fares__letter" data-for="14" style="--x:23.9%;--y:22.3%">C</span>
+              <span class="fares__letter" data-for="24" style="--x:44.7%;--y:21.5%">A</span>
+              <span class="fares__letter" data-for="32" style="--x:68.1%;--y:21.5%">A</span>
+            </div>
+          </div>
+          <div class="fares__key">
+            <span class="fares__grp" data-class="bunk"><b>Bunk</b> <span class="t-mono">11–16</span> <i>four berths each</i></span>
+            <span class="fares__grp" data-class="cabin"><b>Cabin</b> <span class="t-mono">21–28</span> <i>two each, a window</i></span>
+            <span class="fares__grp" data-class="stateroom"><b>Stateroom</b> <span class="t-mono">31–34</span> <i>two each, a glass floor panel</i></span>
+          </div>
+        </div>
+      </div>
+      <p class="fares__where js-only" aria-live="polite">Choose a berth and it lights up on the&nbsp;plan.</p>
+    </figure>
+
+    <!-- the counter: 3 the name, 4 print; the slot at its foot is where the pass comes out -->
+    <div class="slip slip--night fares__sheet fares__counter js-only">
+      <div class="fares__step fares__step--name">
+        <label class="t-label fares__legend" for="fares-name"><span class="fares__n t-mono" aria-hidden="true">3</span> Name on the pass</label>
+        <input class="fares__name" id="fares-name" name="name" type="text" maxlength="22" spellcheck="false" autocapitalize="words" placeholder="Passenger" aria-describedby="fares-name-note" />
+        <p class="fares__note fares__note--name" id="fares-name-note">Optional. Leave it and we print PASSENGER. It goes nowhere but the pass.</p>
+      </div>
+      <div class="fares__step fares__step--print">
+        <button class="btn btn--on-dark fares__print" type="submit"><span class="fares__n t-mono" aria-hidden="true">4</span> Print my boarding pass</button>
+      </div>
+      <span class="fares__slot" aria-hidden="true"></span>
+    </div>
+
+    <!-- the tray: what comes out of the slot (js/fares-pass.js fills it in; it feeds down in 14 steps, or is simply
+         there under calm). In live mode it keeps its room, invisible, until a pass is printed. -->
+    <div class="fares__sheet fares__out js-only is-empty">
+      <div class="fares__feed">
+        <div class="fares__pass" role="group" aria-label="Your boarding pass">
+          <div class="fares__main">
+            <p class="fares__head"><span class="fares__mark"><span aria-hidden="true">WEND</span><span class="sr-only">Wend</span><svg viewBox="0 0 26 10" aria-hidden="true"><ellipse cx="13" cy="5" rx="12.5" ry="4.5" /></svg></span> <span class="fares__sep" aria-hidden="true">·</span> <i>Unhurried</i> <span class="fares__route">MEANDER → MEANDER</span></p>
+            <dl class="fares__fields">
+              <div class="fares__f fares__f--time"><dt>Departs</dt><dd>07:10</dd></div>
+              <div class="fares__f"><dt>Pier</dt><dd>3</dd></div>
+              <div class="fares__f"><dt>Boards</dt><dd>06:40</dd></div>
+              <div class="fares__f fares__f--date"><dt>Date</dt><dd data-f="date">Wed 16 Dec</dd></div>
+              <div class="fares__f fares__f--berth"><dt>Berth</dt><dd data-f="berth">14C</dd></div>
+              <div class="fares__f fares__f--name"><dt>Name</dt><dd data-f="name">Passenger</dd></div>
+            </dl>
+            <div class="fares__code" aria-hidden="true"><span class="fares__bars"></span><span class="fares__digits t-mono"></span></div>
+          </div>
+          <div class="fares__stub">
+            <p class="fares__stub-head">Stub</p>
+            <p class="fares__stub-berth"><span class="fares__k">Berth</span> <span data-f="berth">14C</span></p>
+            <p class="fares__stub-line"><span data-f="date">Wed 16 Dec</span><br /><span class="fares__nb">07:10 ·</span> <span class="fares__nb">Pier 3</span></p>
+            <p class="fares__stub-line" data-f="name">Passenger</p>
+          </div>
+        </div>
+      </div>
+      <div class="fares__then">
+        <button class="btn fares__tear" type="button">Tear off the stub</button>
+        <button class="btn btn--on-dark fares__hold-btn" type="button">Hold this berth</button>
+      </div>
+      <p class="slip slip--night fares__held">Held, in spirit. Wend is a design study and no ship leaves. If one did, berth <span data-f="berth">14C</span> would be yours.</p>
+    </div>
+    <p class="sr-only fares__said js-only" aria-live="polite"></p>
+
+  </form>
 </section>
-    <!-- gangway — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+    <!-- #gangway: questions at the gangway, 01:00, over the Umber in the quiet hours. Auto height, on night-paper slips laid
+     over the figure (the leg's `gangway` state: the rest, dimmed 75%, still). Eight questions as <details>, the full
+     timetable as a real table (its columns on the day grid's hours; a stacked list on phones, CSS only), then the
+     ticket office. The now-tick on the timetable (a 2 px signal rule) is set by js/gangway.js from the visitor's
+     clock; without JS there is none. Identical in the poster book. -->
 <section class="leg gangway"
          id="gangway"
+         data-hdr-band
          data-module="gangway"
          data-leg="figure"
          data-time="0 01:00, 1 01:00"
@@ -389,41 +1077,182 @@
          data-len="auto"
          data-len-phone="auto"
          aria-labelledby="gangway-title">
-  <div class="wrap placeholder">
-    <h2 class="leg__name t-name" id="gangway-title">Questions at the gangway</h2>
-    <p class="t-body">Pier 3, Meander. Open 05:30–21:00. Ask for Ines. (Placeholder: the questions and the full timetable.)</p>
+  <div class="wrap grid gangway__grid">
+    <h2 class="leg__name t-name gangway__title" id="gangway-title">Questions at the gangway</h2>
+
+    <div class="slip slip--night gangway__slip gangway__faq">
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">What if the weather’s bad?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>We fly in most of it; above 2,400 m there usually isn’t any. If the wind at Pier 3 is over 35 km/h at 06:40 we don’t cast off, and you choose: the next morning, or your fare back, in full, that day.</p></div>
+      </details>
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">Can I stay on in Rome?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>You can leave the loop at any stop and rejoin tomorrow’s at the same time; tell Ines by noon. Rome is the popular one. Nobody has ever stayed in the&nbsp;Umber.</p></div>
+      </details>
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">Is boarding step-free?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>Yes. Pier 3 has a lift to the gangway, A and B decks are level, and one cabin of each class is fitted for wheelchairs. The stair walk is two hundred and twelve steps; the view from the bottom is also good.</p></div>
+      </details>
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">Children and dogs?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>Under-12s ride for half. Dogs ride free if they’re calm at altitude; there’s a blanket for them too.</p></div>
+      </details>
+    </div>
+
+    <div class="slip slip--night gangway__slip gangway__faq gangway__faq--b">
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">How much luggage?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>One bag each, up to 15 kg. She’s lighter than air and would like to stay&nbsp;so.</p></div>
+      </details>
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">Can I get a refund?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>In full, up to 48 hours before departure. After that, we’ll move you to another morning at no charge.</p></div>
+      </details>
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">Will I be airsick?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>There’s nothing to be sick about. She moves like a slow lift, and the lounge is about as quiet as a library.</p></div>
+      </details>
+      <details class="gangway__q">
+        <summary class="gangway__ask"><span class="gangway__q-text">What should I wear?</span><span class="gangway__sign" aria-hidden="true"></span></summary>
+        <div class="gangway__a"><p>Layers. It’s 4 °C over the Snow Coast and warm in Rome. Cloaks are lent at the gangway in Rome.</p></div>
+      </details>
+    </div>
+
+    <!-- the full timetable: columns on the day grid (Stop 4 h, Arrives 2, Departs 2, Altitude 3, Manner 6, Rhymes 5) -->
+    <div class="slip slip--night gangway__slip gangway__sheet">
+      <table class="tt gangway__tt" role="table">
+        <caption class="gangway__cap">The <i>Unhurried</i>, daily except Tuesdays</caption>
+        <colgroup><col class="gangway__c4" /><col class="gangway__c2" /><col class="gangway__c2" /><col class="gangway__c3" /><col class="gangway__c6" /><col class="gangway__c5" /></colgroup>
+        <thead role="rowgroup">
+          <tr role="row"><th scope="col" role="columnheader">Stop</th><th scope="col" role="columnheader">Arrives</th><th scope="col" role="columnheader">Departs</th><th scope="col" role="columnheader">Altitude</th><th scope="col" role="columnheader">Manner</th><th scope="col" role="columnheader">Rhymes with</th></tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr role="row" data-stop="0"><th scope="row" role="rowheader">Meander</th><td role="cell" data-h="Arrives" data-none>—</td><td role="cell" data-h="Departs">07:10</td><td role="cell" data-h="Altitude">186 m</td><td role="cell" data-h="Manner">painted wet, in gouache</td><td role="cell" data-h="Rhymes with" data-none>—</td></tr>
+          <tr role="row" data-stop="1"><th scope="row" role="rowheader">Clearline</th><td role="cell" data-h="Arrives">09:40</td><td role="cell" data-h="Departs">10:00</td><td role="cell" data-h="Altitude">2,400 m</td><td role="cell" data-h="Manner">drawn in ink</td><td role="cell" data-h="Rhymes with">the Verdigris: both skies</td></tr>
+          <tr role="row" data-stop="2"><th scope="row" role="rowheader">Rome</th><td role="cell" data-h="Arrives">12:10</td><td role="cell" data-h="Departs">13:40</td><td role="cell" data-h="Altitude">52 m, moored</td><td role="cell" data-h="Manner">painted in oil, as a view to take home</td><td role="cell" data-h="Rhymes with">the Stair: both arches</td></tr>
+          <tr role="row" data-stop="3"><th scope="row" role="rowheader">Snow Coast</th><td role="cell" data-h="Arrives">15:05</td><td role="cell" data-h="Departs" data-none>—</td><td role="cell" data-h="Altitude">1,100 m</td><td role="cell" data-h="Manner">printed in four blocks</td><td role="cell" data-h="Rhymes with" data-none>—</td></tr>
+          <tr role="row" data-stop="4"><th scope="row" role="rowheader">Verdigris</th><td role="cell" data-h="Arrives">17:40</td><td role="cell" data-h="Departs" data-none>—</td><td role="cell" data-h="Altitude">1,800 m</td><td role="cell" data-h="Manner">screen-printed in five inks</td><td role="cell" data-h="Rhymes with">Clearline: both skies</td></tr>
+          <tr role="row" data-stop="5"><th scope="row" role="rowheader">The Stair</th><td role="cell" data-h="Arrives">18:20</td><td role="cell" data-h="Departs">19:30</td><td role="cell" data-h="Altitude">690 m, moored</td><td role="cell" data-h="Manner">painted flat, in acrylic</td><td role="cell" data-h="Rhymes with">Rome: both arches</td></tr>
+          <tr role="row" data-stop="6"><th scope="row" role="rowheader">The Umber</th><td role="cell" data-h="Arrives">23:50</td><td role="cell" data-h="Departs" data-none>—</td><td role="cell" data-h="Altitude">300 m</td><td role="cell" data-h="Manner">oil on a dark ground</td><td role="cell" data-h="Rhymes with" data-none>—</td></tr>
+          <tr role="row" data-stop="7"><th scope="row" role="rowheader">Meander</th><td role="cell" data-h="Arrives">06:15</td><td role="cell" data-h="Departs">07:10</td><td role="cell" data-h="Altitude">186 m</td><td role="cell" data-h="Manner">painted wet, in gouache</td><td role="cell" data-h="Rhymes with" data-none>—</td></tr>
+        </tbody>
+      </table>
+      <p class="gangway__now js-only" hidden><span class="gangway__tick" aria-hidden="true"></span><span class="gangway__where"></span></p>
+    </div>
+
+    <div class="slip slip--night gangway__slip gangway__office">
+      <p class="gangway__desk">Pier 3, Meander. Open <span class="t-mono">05:30–21:00</span>. Ask for Ines.</p>
+      <a class="btn btn--on-dark gangway__book" href="#fares" data-jump>Hold a berth <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></a>
+    </div>
   </div>
 </section>
   </main>
-  <!-- arrival — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+  <!-- #arrival, the <footer>: the night ends behind a blind, dawn glows through the cloth, Meander at dawn, then the
+     page goes round again.
+
+     p 0 → 0.45 is the blind (the seam "blind", js/seams/blind.js): down over the night, dawn through the weave while the
+     clock races to six, then up on Meander. Its cord is the one control on the cloth (a button: drag it down or press
+     it). If the Sky can't draw the cloth, a flat linen blind in the DOM does it (.arrival__blind).
+     p 0.45 → 0.5 is the picture alone: the blind is up and WEND has risen.
+     p 0.5 → the end is the footer proper (.arrival__deck, placed by js/arrival.js: from 1024 px a held pane clear of
+     the painted WEND, in two pages where the screen is short, else slips one under another); its pier, lost, turn
+     and clone states are measured there.
+     p 0.72 → 1 is the turnaround (a fine pointer only; later when the slips are long, so that their foot has been on
+     screen first): the clock runs on to 07:10, the light warms to the hero's morning, the hero's own text comes back
+     over it, and a push past the bottom goes round (js/loop.js). Everywhere else "Go round again" does it, and in the
+     poster book it is a plain link to the top. -->
 <footer class="leg arrival"
         id="arrival"
+        data-hdr-band
         data-module="arrival"
         data-leg="dawn"
         data-seam="blind"
         data-seam-span="0 0.45"
         data-time="0 01:00, 0.11 01:00, 0.315 06:02, 0.45 06:15, 0.72 06:15, 1 07:10"
-        data-alt="0 300, 1 186"
+        data-alt="0 300, 0.3 300, 0.45 186, 1 186"
         data-ink="day"
         data-len="320"
-        data-len-phone="230"
-        data-len-short="230 0.72"
+        data-len-phone="250"
+        data-len-short="250 0.72"
         data-clock-wide="0.11 0.315"
-        data-states="down 0.11, dawn 0.225, raise 0.34, pier 0.55, turnaround 0.8"
+        data-states="night 0, down 0.1125, dawn 0.225, six 0.315, raise 0.3375, risen 0.45, pier 0.55, lost 0.66, turn 0.72, turnaround 0.8, clone 0.97, end 1"
         aria-labelledby="arrival-title">
   <picture class="leg__poster">
     <source media="(max-width: 699px)" srcset="assets/stills/dawn-port-s.webp 720w, assets/stills/dawn-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
-    <img src="assets/stills/dawn-land-s.webp" srcset="assets/stills/dawn-land-s.webp 1280w, assets/stills/dawn-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="The same green valley at dawn: rose-gold light on the river and the far mountains, and WEND standing in the valley like a range of hills." loading="lazy" decoding="async" />
+    <img src="assets/stills/dawn-land-s.webp" srcset="assets/stills/dawn-land-s.webp 1280w, assets/stills/dawn-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="Meander in the morning: the sun just over the left-hand ridge, a tall cloud over the green valley, the river winding toward the far mountains, and WEND standing in the valley like a range of hills." loading="lazy" decoding="async" />
   </picture>
-  <div class="beat" data-at="0.45" data-to="0.75"><div class="beat__in">
-    <div class="wrap placeholder">
-      <h2 class="leg__name t-name" id="arrival-title" data-rise>Back at Pier 3</h2>
-      <p class="eyebrow t-label" data-rise></p>
-      <p class="t-lede" data-rise>We land where we left. The ship turns round in fifty-five minutes.</p>
+
+  <!-- the blind: a flat linen one in the DOM while the Sky can't draw the woven one; and its cord, a button hanging
+       from the hem: the string, the wooden toggle, and a paper tag tied under it -->
+  <div class="arrival__blind" aria-hidden="true"><span class="arrival__hem"></span></div>
+  <button class="arrival__cord" type="button" aria-label="Raise the blind">
+    <span class="arrival__pull" aria-hidden="true"><span class="arrival__string"></span><span class="arrival__toggle"></span><span class="arrival__thread"></span><span class="arrival__tag t-label">Raise the blind</span></span>
+  </button>
+
+  <p class="pa" data-pa="arrival" data-pa-at="0.314"><span class="pa__who">From the night porter:</span> good morning. It’s six. Tea.</p>
+
+  <!-- the footer proper -->
+  <div class="arrival__deck">
+    <div class="arrival__pane wrap grid">
+      <div class="arrival__head slip slip--cloud" data-up>
+        <p class="eyebrow t-label arrival__eyebrow"><span class="t-mono">06:15</span> · back at Meander · <span class="t-mono">186 m</span> · <span class="arrival__nowrap">painted wet, in gouache</span></p>
+        <h2 class="leg__name t-name arrival__name" id="arrival-title">Back at Pier 3</h2>
+        <p class="sr-only arrival__alt">The painting: Meander at dawn, seen as the blind goes up. The sun is just over the left-hand ridge in a rose and gold sky, tall clouds are lit from below, the river winds through the green valley toward the far mountains, and WEND stands in the valley like a range of hills, risen with the sun.</p>
+        <p class="t-lede arrival__lede">We land where we left. The ship turns round in <span class="arrival__nowrap">fifty-five minutes.</span></p>
+      </div>
+
+      <div class="arrival__lost slip slip--cloud" data-up>
+        <h3 class="t-label arrival__h3" id="arrival-lost-title">Lost property <span class="arrival__h3note">found on this loop</span></h3>
+        <ul class="arrival__items">
+          <li><a class="arrival__item" href="#clearline" data-jump="clearline:stop"><span class="arrival__what">an orange helmet (not ours)</span><span class="arrival__where t-label">Clearline<svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></span></a></li>
+          <li><a class="arrival__item" href="#rome" data-jump="rome:f1215"><span class="arrival__what">a borrowed cloak (theirs)</span><span class="arrival__where t-label">Rome<svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></span></a></li>
+          <li><a class="arrival__item" href="#snow-coast" data-jump="snow-coast:printed"><span class="arrival__what">one glove, left</span><span class="arrival__where t-label">Snow Coast<svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></span></a></li>
+          <li><a class="arrival__item" href="#verdigris" data-jump="verdigris:hold"><span class="arrival__what">a postcard that missed the post</span><span class="arrival__where t-label">Verdigris<svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></span></a></li>
+          <li><a class="arrival__item" href="#stair" data-jump="stair:moored"><span class="arrival__what">reading glasses, found on step 211</span><span class="arrival__where t-label">The Stair<svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></span></a></li>
+          <li><a class="arrival__item" href="#umber" data-jump="umber:lamp"><span class="arrival__what">a paperback with the last page torn out</span><span class="arrival__where t-label">The Umber<svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></span></a></li>
+        </ul>
+      </div>
+
+      <div class="arrival__stub slip slip--cloud" data-up>
+        <div class="arrival__office">
+          <p class="arrival__lockup"><span class="sr-only">Wend, </span><span class="arrival__mark" aria-hidden="true"><span class="arrival__word">WEND</span><svg class="arrival__ship" viewBox="0 0 26 10"><ellipse cx="13" cy="5" rx="12.5" ry="4.5" /></svg></span><span class="arrival__the t-voice">the <em>Unhurried</em></span></p>
+          <h3 class="t-label arrival__h3" id="arrival-office-title">Ticket office</h3>
+          <p class="arrival__hours">Pier 3, Meander. Open <span class="t-mono">05:30–21:00</span>. Ask for Ines.</p>
+        </div>
+
+        <div class="arrival__print">
+          <h3 class="t-label arrival__h3" id="arrival-print-title">Small print</h3>
+          <p>Wend is a design study. No ship leaves and no fare is taken. The seven paintings arrived as layered files: five in a folder called layered-wallpapers, two later. Their painters are unknown.</p>
+          <p>Type: Archivo, Brygada 1918, Martian Mono (SIL Open Font License). Motion: GSAP, Lenis. Drawn with three.js.</p>
+          <p class="arrival__copy">© {{YEAR}} Wend, a fiction</p>
+        </div>
+
+        <div class="arrival__ctl">
+          <h3 class="sr-only">Going on</h3>
+          <p class="arrival__go">
+            <a class="btn btn--primary arrival__again" href="#departure">Go round again</a>
+            <a class="link arrival__back" href="#departure" data-jump>Back to Pier 3</a>
+            <a class="link arrival__more" href="../">More sites</a>
+          </p>
+          <ul class="arrival__switches js-only">
+            <li><button class="sw arrival__sw" type="button" role="switch" aria-checked="false" data-switch="seatbelt"><span class="sw__box" aria-hidden="true"></span><span class="sw__label">Seatbelt sign <span class="sw__note">nothing on this page will move until you switch it off</span></span></button></li>
+            <li><button class="sw arrival__sw" type="button" role="switch" aria-checked="true" data-switch="announcements"><span class="sw__box" aria-hidden="true"></span><span class="sw__label">Announcements <span class="sw__note">from the flight deck, the galley and the porter</span></span></button></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- the turnaround (live, a fine pointer: p 0.72 → 1). Its sentence is the lede's, so the slip is decoration. -->
+  <div class="arrival__turn" aria-hidden="true"><div class="wrap grid">
+    <div class="arrival__turnslip slip slip--indigo">
+      <p class="t-label arrival__turnlabel">Turnaround · Pier 3</p>
+      <p class="t-lede arrival__turnline">The ship turns round in <span class="arrival__nowrap">fifty-five minutes.</span></p>
+      <p class="t-board arrival__count">Departs <span class="arrival__countt">07:10</span> · <span class="arrival__countv">in 55 min</span></p>
     </div>
   </div></div>
-  <p class="pa" data-pa="arrival" data-pa-at="0.3"><span class="pa__who">From the night porter:</span> good morning. It's six. Tea.</p>
-  <p class="pa" data-pa="loop"><span class="pa__who">From the flight deck:</span> welcome aboard. Again.</p>
+
+  <p class="pa" data-pa="loop" data-pa-above=".departure__board"><span class="pa__who">From the flight deck:</span> welcome aboard. Again.</p>
 </footer>
 </body>
 </html>

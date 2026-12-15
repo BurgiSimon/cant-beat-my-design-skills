@@ -19,8 +19,10 @@ function tick(t) {
   for (const s of subs) {
     try { if (s.fn(t, dt)) busy = true; } catch (e) { if (!s.err) { s.err = true; console.error("[wend] frame:", e); } }
   }
-  if (busy || t < until) raf = requestAnimationFrame(tick);
-  else last = 0;
+  // a subscriber may have called wake() during this tick (it saw raf = 0 and asked for the next frame already):
+  // one frame is asked for, never two
+  if (busy || t < until) { if (!raf) raf = requestAnimationFrame(tick); }
+  else if (!raf) last = 0;
 }
 
 export const frame = {

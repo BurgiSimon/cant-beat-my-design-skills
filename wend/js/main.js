@@ -17,9 +17,10 @@ const html = document.documentElement;
 const qs = new URLSearchParams(location.search);
 const MODULES = ["departure", "climb", "clearline", "rome", "snowcoast", "verdigris", "stair", "umber", "fares", "gangway", "arrival"];
 
+// no probe canvas: there is one WebGL context on the page, ever (the stage's). If the browser has WebGL2 but can't
+// make a context, the stage's renderer throws and boot falls back to the poster book ("no Sky").
 function hasWebGL2() {
-  if (!("WebGL2RenderingContext" in window)) return false;
-  try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
+  return "WebGL2RenderingContext" in window;
 }
 function poster(why) {
   if (why) console.info(`[wend] poster mode: ${why}`);
@@ -39,20 +40,44 @@ async function initModule(root) {
   }
 }
 
-// where to start: ?at=…, a restore (the seatbelt switch, a poster switch), a #hash, or where a reload left off
+// a one-time note left in sessionStorage before a reload
+const take = (k) => { const v = core.store.get(k); if (v) { try { sessionStorage.removeItem("wend:" + k); } catch {} } return v; };
+
+// where to start: ?at=…, a restore (the seatbelt switch, a poster switch), a #hash, or where a reload left off.
+// Returns the restored section's id, if this load is a restore.
 function startAt() {
-  const take = (k) => { const v = core.store.get(k); if (v) { try { sessionStorage.removeItem("wend:" + k); } catch {} } return v; };
   const restore = take("restore");
   const resume = take("resume");
   const reload = performance.getEntriesByType?.("navigation")?.[0]?.type === "reload";
   const at = qs.get("at");
   const hash = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : null;
   const target = at || restore || (hash && journey.sec(hash) ? hash : null) || (reload ? resume : null);
-  if (target) {
-    const r = journey.resolve(target);
-    if (r) { journey.go(r.id, r.p, { snap: true }); return; }
-  }
+  // held on its target while fonts, auto sections and measured states settle (see journey.land)
+  if (target && journey.land(target)) return at ? null : restore;
   if (hash) document.getElementById(hash)?.scrollIntoView();
+  return null;
+}
+
+// after the seatbelt switch's reload, the keyboard is where it was: the switch that was used has focus again (in the
+// timetable, which opens again), or, where that switch is not on this page, the restored section's heading
+function focusAfterReload(id, key) {
+  let el = null;
+  try { el = key ? document.querySelector(key) : null; } catch {}
+  if (el?.closest("#timetable")) shell.openTimetable();
+  // not the opacity: the dialog is still fading in, and a section that fades its controls (the arrival deck) brings
+  // the focused one into view itself (its focusin)
+  if (el && el.getClientRects().length && el.checkVisibility({ visibilityProperty: true }) && !el.closest("[inert]")) {
+    el.focus({ preventScroll: true });
+    if (document.activeElement === el) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) el.scrollIntoView({ block: "center" });
+      return;
+    }
+  }
+  const h = document.getElementById(`${id}-title`) || document.getElementById(id);
+  if (!h) return;
+  if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
+  h.focus({ preventScroll: true });
 }
 
 let env = { mode: "live", calm: core.calm, sky: null };
@@ -67,8 +92,8 @@ async function boot() {
       const { createSky } = await import("./sky/stage.js");
       sky = await createSky({ journey });
     } catch (e) {
-      console.warn("[wend] the Sky could not start:", e);
-      mode = poster("no Sky");
+      if (e?.quiet) mode = poster("no WebGL2");
+      else { console.warn("[wend] the Sky could not start:", e); mode = poster("no Sky"); }
     }
     // the safety timer may have fired while we were loading
     if (html.classList.contains("poster") && mode === "live") { sky?.stop(); sky = null; mode = "poster"; }
@@ -86,12 +111,14 @@ async function boot() {
   }
 
   startJourney();
-  startAt();
+  const restored = startAt();
+  const focusKey = take("focus");
   sky?.start();
   startShell(env);
   await Promise.all([...document.querySelectorAll("[data-module]")].map(initModule));
   html.classList.add(mode === "live" ? "is-live" : "is-poster");
   clearTimeout(window.__wendSafety);
+  if (restored) focusAfterReload(restored, focusKey);
 
   // a reload comes back where it was
   addEventListener("pagehide", () => { const st = journey.state; if (st.id) core.store.set("resume", `${st.id}:${st.p.toFixed(4)}`); });

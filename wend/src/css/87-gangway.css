@@ -1,1 +1,140 @@
-/* #gangway — owned by its section. Scope everything under .gangway (placeholder: empty). */
+/* #gangway: questions at the gangway, 01:00. Night-paper slips laid over the figure (the leg dims him 75% here),
+   squared to the day grid: each slip's paper runs gutter to gutter, and its text starts one hour in, so every line on
+   the sheet (the questions, the timetable's columns, the ticket office) hangs from the same hour lines as the header.
+   - the questions: eight <details> on two slips (side by side from 1200 px); a + drawn in 2 px rules that loses its
+     upright when open;
+   - the full timetable: a real table whose columns sit on the hours (Stop 4 h, Arrives 2, Departs 2, Altitude 3,
+     Manner 6, Rhymes with 5, from column 2 to 23); under 700 px a stacked list (CSS only; the ARIA roles in the
+     markup keep the table's semantics when its display changes); rows parted by 2 px rules at 14% cloud; the
+     now-tick is a 24 px signal bar at the left of the row the visitor's clock is in (js/gangway.js): out in the empty
+     hour column from 1200 px, before the stop's name below that;
+   - the ticket office and Hold a berth. */
+
+.gangway {
+  --gw-rule: color-mix(in srgb, var(--cloud) 14%, transparent);
+  --gw-in: 0px;            /* a slip's inner inset: one hour column plus a gutter from 1200 px */
+}
+
+.gangway__grid { row-gap: var(--s5); }
+.js:not(.poster) .gangway__grid { padding-block: var(--s9); }
+.gangway__title { --c: 1; --span: var(--cols); max-width: 12em; font-weight: 450; text-wrap: balance; }
+.gangway__slip { --c: 1; --span: var(--cols); }
+
+/* ── the questions ───────────────────────────────────────────────────────────────────────────────────────────── */
+.gangway__faq { padding-block: calc(var(--s3) + 4px) var(--s3); }
+.gangway__q + .gangway__q { border-top: 2px solid var(--gw-rule); }
+.gangway__ask {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s5);
+  min-height: 44px; padding-block: var(--s4); list-style: none; cursor: pointer;
+  font: 500 var(--t-lede) / 1.3 var(--f-text); color: var(--slip-ink);
+}
+.gangway__ask::-webkit-details-marker { display: none; }
+.gangway__ask::marker { content: none; }
+.gangway__q-text {
+  text-decoration: underline 2px transparent; text-underline-offset: 6px;
+  transition: text-decoration-color 140ms var(--ease-buoy);
+}
+.gangway__ask:hover .gangway__q-text { text-decoration-color: color-mix(in srgb, var(--cloud) 40%, transparent); }
+/* the sign: a + in 2 px rules; the upright folds away when the question is open (a −) */
+.gangway__sign { position: relative; width: 16px; height: 16px; flex: none; }
+.gangway__sign::before, .gangway__sign::after { content: ""; position: absolute; background: currentColor; }
+.gangway__sign::before { left: 0; right: 0; top: 7px; height: 2px; }
+.gangway__sign::after { top: 0; bottom: 0; left: 7px; width: 2px; transition: scale 260ms var(--ease-buoy); }
+.gangway__q[open] .gangway__sign::after { scale: 1 0; }
+.gangway__a { padding-bottom: var(--s5); }
+.gangway__a p { max-width: 36em; font: 400 var(--t-body) / var(--lh-body) var(--f-text); color: var(--slip-ink); }
+.gangway__q[open] .gangway__a { animation: gangway-open 260ms var(--ease-buoy); }
+@keyframes gangway-open { from { opacity: 0; translate: 0 -6px; } }
+
+/* ── the full timetable ──────────────────────────────────────────────────────────────────────────────────────── */
+.gangway__sheet { padding-bottom: var(--s5); }
+.gangway__tt { --rule: var(--cloud); color: var(--slip-ink); }
+.gangway__tt caption.gangway__cap { padding-bottom: var(--s4); font: 400 var(--t-lede) / var(--lh-lede) var(--f-text); color: var(--slip-ink); }
+.gangway__tt thead th { color: var(--muted); vertical-align: bottom; }
+.gangway__tt tbody th {
+  font-family: var(--f-display); font-size: var(--t-label); line-height: var(--lh-mono);
+  font-stretch: 78%; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase;
+}
+.gangway__tt td { white-space: nowrap; }
+.gangway__tt td:is([data-h="Manner"], [data-h="Rhymes with"]) { white-space: normal; font: 400 16px / 20px var(--f-text); }
+.gangway__tt td[data-h="Rhymes with"] { color: var(--muted); }
+.gangway__tt td[data-none] { color: var(--muted); }
+.gangway__tt tbody tr + tr :is(th, td) { border-top: 2px solid var(--gw-rule); }
+/* the now-tick: a 24 px signal bar at the left of the row the visitor's clock is in (a mark, never text); the same
+   bar keys the line under the table */
+.gangway__tt tbody tr.is-now th::before {
+  content: ""; display: inline-block; width: 24px; height: 2px; margin-right: var(--s3); vertical-align: 0.3em;
+  background: var(--signal);
+}
+.gangway__now { display: flex; align-items: baseline; gap: var(--s3); margin-top: var(--s4); font: 400 16px / 24px var(--f-text); color: var(--muted); }
+.gangway__now[hidden] { display: none; }
+.gangway__tick { display: inline-block; width: 24px; height: 2px; flex: none; background: var(--signal); translate: 0 -5px; }
+
+/* ── the ticket office ───────────────────────────────────────────────────────────────────────────────────────── */
+.gangway__office { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s4) var(--s6); }
+.gangway__desk { font: 400 var(--t-lede) / var(--lh-lede) var(--f-text); }
+.gangway__desk .t-mono { font-size: 0.8em; white-space: nowrap; }
+
+/* ── the day grid from 1200 px: two slips of questions side by side; every slip's text one hour in ─────────── */
+@media (min-width: 1200px) {
+  .gangway__title { --c: 2; --span: 16; }
+  .gangway__slip { display: grid; grid-template-columns: subgrid; padding-inline: 0; align-content: start; }
+  .gangway__faq > * { grid-column: 2 / span 10; }
+  .gangway__sheet > * { grid-column: 2 / span 22; }
+  .gangway__faq { --span: 12; }
+  .gangway__faq--b { --c: 13; }
+  .gangway__grid { align-items: start; }
+  .gangway__sheet { --span: 24; }
+  .gangway__office { --span: 24; }
+  .gangway__office > .gangway__desk { grid-column: 2 / span 14; }
+  .gangway__office > .gangway__book { grid-column: 16 / span 8; justify-self: end; }
+  /* the table on the hours: a grid of subgrid rows (the explicit roles keep it a table) */
+  .gangway__tt { display: grid; grid-template-columns: subgrid; border-top: 0; }
+  .gangway__tt :is(thead, tbody) { display: contents; }
+  .gangway__tt caption.gangway__cap { grid-column: 1 / -1; display: block; }
+  .gangway__tt tr { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+  .gangway__tt :is(th, td) { padding-right: 0; }
+  .gangway__tt tr > :nth-child(1) { grid-column: 1 / span 4; }
+  .gangway__tt tr > :nth-child(2) { grid-column: 5 / span 2; }
+  .gangway__tt tr > :nth-child(3) { grid-column: 7 / span 2; }
+  .gangway__tt tr > :nth-child(4) { grid-column: 9 / span 3; }
+  .gangway__tt tr > :nth-child(5) { grid-column: 12 / span 6; }
+  .gangway__tt tr > :nth-child(6) { grid-column: 18 / span 5; }
+  /* rules run the full width of the sheet, gutters and all */
+  .gangway__tt thead tr { border-block: 2px solid var(--rule); }
+  .gangway__tt thead th { border-bottom: 0; }
+  .gangway__tt tbody tr + tr { border-top: 2px solid var(--gw-rule); }
+  .gangway__tt tbody tr + tr :is(th, td) { border-top: 0; }
+  /* the tick hangs in the empty hour column, its right end a --s3 short of the name (it takes no room in the row) */
+  .gangway__tt tbody tr.is-now th::before { margin-left: calc(-24px - var(--s3)); }
+}
+
+/* ── phones: one column; the timetable as a stacked list ─────────────────────────────────────────────────────── */
+@media (max-width: 699px) {
+  .gangway__grid { row-gap: var(--s4); }
+  .js:not(.poster) .gangway__grid { padding-block: var(--s8); }
+  .gangway__slip { padding-inline: var(--s4); }
+  .gangway__ask { font-size: 19px; line-height: 26px; padding-block: var(--s3); }
+  .gangway__tt { display: block; border-bottom: 0; }
+  .gangway__tt caption.gangway__cap { display: block; font-size: var(--t-body); line-height: var(--lh-body); }
+  .gangway__tt thead { display: none; }
+  .gangway__tt tbody { display: block; }
+  .gangway__tt tr { display: grid; grid-template-columns: repeat(3, max-content) 1fr; gap: var(--s2) var(--s4); align-items: baseline; padding: var(--s3) 0; border-top: 2px solid var(--gw-rule); }
+  .gangway__tt tbody tr:first-child { border-top: 2px solid var(--rule); }
+  .gangway__tt tbody tr:last-child { border-bottom: 2px solid var(--rule); }
+  .gangway__tt :is(th, td) { padding: 0; border: 0 !important; }
+  .gangway__tt tbody th { grid-column: 1 / -1; }
+  .gangway__tt td[data-none] { display: none; }
+  .gangway__tt td::before {
+    content: attr(data-h); display: block; margin-bottom: 2px; color: var(--muted);
+    font: 600 10px / 14px var(--f-display); font-stretch: 78%; letter-spacing: 0.09em; text-transform: uppercase;
+  }
+  .gangway__tt td:is([data-h="Manner"], [data-h="Rhymes with"]) { grid-column: 1 / -1; }
+  .gangway__tt td[data-h="Manner"]::before { content: none; }
+  .gangway__tt td[data-h="Manner"] { color: var(--muted); }
+  .gangway__office { flex-direction: column; align-items: flex-start; }
+}
+
+/* ── the poster book: identical, on the night paper's darker ground ──────────────────────────────────────────── */
+:is(.poster, .no-js) .gangway .gangway__title { font-size: var(--t-name); line-height: var(--lh-name); font-weight: 450; margin-bottom: var(--s3); }
+:is(.poster, .no-js) .gangway__slip { --slip: var(--umber); }

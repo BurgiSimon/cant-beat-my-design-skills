@@ -1,27 +1,56 @@
-<!-- snow-coast — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<!-- The Snow Coast (50): the afternoon, printed in four blocks. The skein brings it in (twenty-seven cranes and the
+     tide of the print behind them, js/seams/skein.js); then the handscroll: the view travels right to left along the
+     print, past Fuji, to the coast where the ship turns for home (js/legs/fuji.js). js/snowcoast.js keeps this
+     paperwork in step with it. -->
 <section class="leg snowcoast"
          id="snow-coast"
          data-module="snowcoast"
          data-leg="fuji"
          data-seam="skein"
          data-seam-span="0 0.18"
-         data-time="0 13:40, 1 17:10"
-         data-alt="0 52, 1 1100"
+         data-time="0 13:40, 0.18 15:05, 1 17:10"
+         data-alt="0 52, 0.18 1100, 1 1100"
          data-ink="day"
          data-len="260"
          data-len-phone="200"
-         data-states="printed 0.28, fuji-gone 0.6, coast 0.9"
+         data-states="tide 0.09, landed 0.18, printed 0.28, under-way 0.36, fuji-gone 0.6, hills 0.72, coast 0.9"
          aria-labelledby="snow-coast-title">
   <picture class="leg__poster">
     <source media="(max-width: 699px)" srcset="assets/stills/fuji-port-s.webp 720w, assets/stills/fuji-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
     <img src="assets/stills/fuji-land-s.webp" srcset="assets/stills/fuji-land-s.webp 1280w, assets/stills/fuji-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="A woodblock-style winter scene: snow-capped Mount Fuji rises over rolling white hills beneath a sky patterned with indigo waves. Cranes fly across the middle distance, and snow-laden pines with a gnarled branch fill the foreground." loading="lazy" decoding="async" />
   </picture>
-  <div class="beat" data-at="0.18" data-to="0.45"><div class="beat__in">
-    <div class="wrap placeholder">
-      <h2 class="leg__name t-name leg__name--painted" id="snow-coast-title" data-rise>The Snow Coast</h2>
-      <p class="eyebrow t-label" data-rise><span class="t-mono">15:05</span> · 1,100 m · printed in four blocks</p>
-      <p class="t-lede" data-rise>After lunch the world is printed: indigo first, then snow.</p>
+
+  <!-- live, the print is the page: what the picture shows, for a screen reader (the poster's alt says it otherwise) -->
+  <p class="sr-only snowcoast__alt">A woodblock-style winter scene: snow-capped Mount Fuji rises over rolling white hills beneath a sky patterned with indigo waves. Cranes fly across the middle distance, and snow-laden pines with a gnarled branch fill the foreground. As you read on, the view travels left along the print, past the mountain and the hills, to the sea.</p>
+
+  <!-- the line, while the print is still: on snow paper, upper left (clear of the cone, the cranes and the PA) -->
+  <div class="beat snowcoast__beat snowcoast__beat--line" data-at="0.18" data-to="0.45"><div class="beat__in">
+    <div class="wrap grid snowcoast__grid snowcoast__grid--line">
+      <div class="slip slip--snow snowcoast__slip snowcoast__slip--line">
+        <h2 class="leg__name leg__name--painted" id="snow-coast-title">The <span class="snowcoast__nb">Snow Coast</span></h2>
+        <p class="eyebrow t-label snowcoast__eyebrow"><span class="t-mono">15:05</span> · <span class="t-mono">1,100&nbsp;m</span> · printed in four blocks</p>
+        <p class="t-lede snowcoast__line">After lunch the world is printed: indigo first, then snow. The cranes overtake us every afternoon. They&rsquo;re the second-fastest thing we meet.</p>
+      </div>
     </div>
   </div></div>
-  <p class="pa" data-pa="snow-coast" data-pa-at="0.3"><span class="pa__who">From the galley:</span> tea is served over the Snow Coast. The cranes are not on the menu.</p>
+
+  <!-- who's flying: a slip that holds still while the print travels behind it, once Fuji has gone by (on phones,
+       tablets and short screens one of them at a time) -->
+  <div class="beat snowcoast__beat snowcoast__beat--crew" data-at="0.56" data-to="0.86"><div class="beat__in">
+    <div class="wrap grid snowcoast__grid snowcoast__grid--crew">
+      <div class="slip slip--snow snowcoast__slip snowcoast__crew">
+        <h3 class="t-label snowcoast__head" id="snow-coast-crew">Who&rsquo;s flying <span class="snowcoast__count t-mono" aria-hidden="true"><span class="snowcoast__now">01</span> / 06</span></h3>
+        <dl class="snowcoast__list">
+          <div class="snowcoast__who" data-i="0"><dt class="t-label"><span class="snowcoast__role">Captain</span> Agathe Lind</dt><dd>has flown the loop 1,211 times and still looks out of the window.</dd></div>
+          <div class="snowcoast__who" data-i="1"><dt class="t-label"><span class="snowcoast__role">First Officer</span> Rafe Mensah</dt><dd>brings her down at the Stair without spilling the&nbsp;tea.</dd></div>
+          <div class="snowcoast__who" data-i="2"><dt class="t-label"><span class="snowcoast__role">Navigator</span> Sunniva Hale</dt><dd>keeps the timetable; has never been late, and was early once.</dd></div>
+          <div class="snowcoast__who" data-i="3"><dt class="t-label"><span class="snowcoast__role">Galley</span> Ines Calloway</dt><dd>two sittings, one soup that changes with the country below.</dd></div>
+          <div class="snowcoast__who" data-i="4"><dt class="t-label"><span class="snowcoast__role">Night porter</span> Bram Tolley</dt><dd>knocks at six with tea. Will not discuss the&nbsp;Umber.</dd></div>
+          <div class="snowcoast__who" data-i="5"><dt class="t-label">The Lookout</dt><dd>not crew. Orange suit. Waves.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div></div>
+
+  <p class="pa" data-pa="snow-coast" data-pa-at="0.26"><span class="pa__who">From the galley:</span> tea is served over the Snow Coast. The cranes are not on the menu.</p>
 </section>

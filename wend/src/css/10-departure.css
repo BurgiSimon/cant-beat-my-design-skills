@@ -1,3 +1,277 @@
-/* #departure — owned by its section. Scope everything under .departure (placeholder: empty). */
-/* placeholder by the foundation: keep the hero text clear of the header's bottom edge (the phone's progress line) */
-.js:not(.poster) .departure__text { padding-top: var(--s5); }
+/* #departure: the board (the preloader) and the hero, Meander at 07:10.
+   The hero's styles hang on .departure__* classes alone (never on #departure), so the loop's clone of .departure__text
+   (ARRIVAL) looks the same wherever it is put. */
+
+/* ── the board ────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* Live only, before boarding: the indigo the valley comes up from. Under html.board (the first visit in a tab) it is
+   the departure board itself; on a repeat visit only the indigo, under the header. departure.js sets html.board-run
+   when it takes charge; if it never does, the board goes as soon as the page is live. */
+.gate { display: none; position: fixed; inset: 0; z-index: calc(var(--z-header) - 1); pointer-events: none; }
+html.board .gate { z-index: var(--z-board); pointer-events: auto; }
+html.js:not(.poster):not(.is-live) .gate,
+html.js:not(.poster).board-run .gate:not(.is-gone) { display: block; }
+
+.gate__panel {
+  position: absolute; inset: 0; isolation: isolate; display: grid; place-items: center;
+  color: var(--cloud); will-change: transform;
+}
+/* the paper: indigo from the first paint (::before); once departure.js has laid its own sheet in (an SVG whose mask
+   cuts the minute holes and the torn perforation at the foot), that sheet is the paper */
+.gate__panel::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--indigo); }
+.gate__panel.has-paper::before { content: none; }
+.gate__paper { position: absolute; left: 0; top: 0; z-index: -1; color: var(--indigo); pointer-events: none; }
+.gate__in { display: none; }
+html.board .gate__in {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: var(--s7) var(--margin); translate: 0 -2vh;
+}
+.gate__label { color: var(--cloud); }
+.gate__clock {
+  margin-top: var(--s4); height: 0.92em; display: flex; align-items: center;
+  font: 300 clamp(72px, 12vw, 200px) / 1 var(--f-mono); font-stretch: 87.5%;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--cloud);
+}
+.gate__time { display: block; transform-origin: 0 0; }
+/* a row of 30 holes, 8 px at a 14 px pitch: one a minute */
+.gate__holes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: var(--s6); max-width: 414px; }
+.gate .punch {
+  position: relative; background: transparent;
+  box-shadow: inset 0 0 0 1.25px color-mix(in srgb, var(--cloud) 34%, transparent);
+  transition: box-shadow 120ms var(--ease-buoy);
+}
+.gate .punch.is-on { box-shadow: inset 0 0 0 0 transparent; }
+/* the chad: the punched-out disc of board, dropping away */
+.gate .punch.is-on::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: #24335A; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cloud) 28%, transparent);
+  animation: board-chad 640ms cubic-bezier(.5, 0, .9, .6) forwards;
+}
+@keyframes board-chad {
+  0% { translate: 0 0; opacity: 1; scale: 1 1; }
+  100% { translate: var(--chad-x, 3px) 46px; opacity: 0; scale: 0.4 1; }
+}
+/* two lines kept for the status, so the column never re-centres (and the holes never move) when it wraps */
+.gate__status {
+  margin-top: var(--s5); height: calc(2 * var(--lh-mono)); max-width: 34em; text-wrap: balance;
+  color: color-mix(in srgb, var(--cloud) 70%, transparent);
+}
+@media (max-width: 459px) { .gate__holes { max-width: 206px; row-gap: 8px; } }
+
+/* the fallback: the board just fades (the full hand-off lifts it with the clock's flight, in departure.js) */
+.gate.is-fading { opacity: 0; transition: opacity 400ms linear; }
+/* the clock in flight to the header, lifted out of the panel */
+.gate__fly {
+  position: fixed; left: 0; top: 0; z-index: 1; margin: 0; pointer-events: none; white-space: nowrap;
+  font: 300 clamp(72px, 12vw, 200px) / 1 var(--f-mono); font-stretch: 87.5%;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--cloud); transform-origin: 0 0;
+}
+/* the header clock waits for the board's clock to land */
+html.board #hdr-clock { visibility: hidden; }
+
+/* the hero rises only once the board has lifted */
+html.js:not(.poster):not(.is-live) .departure__beat [data-rise],
+html.board-run:not(.is-boarded) .departure__beat [data-rise] { opacity: 0; translate: 0 14px; transition: none; pointer-events: none; }
+/* the loop lands on the hero as it already is: no rise, no turn */
+.departure.is-instant :is(.departure__beat [data-rise], .departure__head) { transition: none !important; }
+
+/* ── the hero ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+.departure__text { --ink: var(--pine); --muted: #3C5A55; color: var(--ink); }
+.departure__h1 { color: var(--ink); text-wrap: balance; }
+.departure__br { display: none; }
+.departure__eyebrow { color: var(--ink); }
+.departure__lede { max-width: 36em; text-wrap: pretty; }
+.departure__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-top: var(--s5); }
+.departure__ride { color: var(--slip-ink); }
+.departure__ride .icon { transition: translate 240ms var(--ease-buoy); }
+.departure__ride:is(:hover, :focus-visible) .icon { translate: 0 3px; }
+
+/* the departure board: one fact a line, label and figure */
+.departure__board { color: var(--cloud); }
+.departure__rows { display: grid; grid-template-columns: max-content 1fr; column-gap: var(--s5); row-gap: 2px; margin: 0; }
+.departure__row { display: contents; }
+.departure__row dt {
+  font-family: var(--f-display); font-size: var(--t-label); line-height: var(--lh-board); font-stretch: 78%; font-weight: 600;
+  letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted);
+}
+.departure__row dd { margin: 0; color: var(--cloud); white-space: nowrap; }
+.departure__row dd.is-flip { animation: departure-flip 420ms var(--ease-buoy); }
+@keyframes departure-flip { 0% { clip-path: inset(0 0 100% 0); translate: 0 -6px; } 100% { clip-path: inset(0); translate: 0 0; } }
+/* without JS, one line; it breaks only before a separator, which starts the next line */
+.departure__static { margin: 0; color: var(--cloud); }
+.departure__static span { white-space: nowrap; }
+
+/* ── live, landscape: the head on the bright sky right above WEND; the slips at the foot ─────────────────────── */
+/* The head's foot is pinned to WEND's cap top. WEND's place comes from assets/layouts/valley.json (land): the frame
+   covers the screen (A = 1.7918, focus v 0.5, zoom 1), and the cap top is at --wend-cap of its height. */
+.js:not(.poster) .departure__text {
+  --wend-cap: 0.447;
+  --fh: max(55.81vw, 100vh);
+  --head-zone: calc(50vh + (var(--wend-cap) - 0.5) * var(--fh) - var(--header) - var(--s6));
+  box-sizing: border-box; height: 100%; max-width: var(--maxw); margin-inline: auto; padding: 0 var(--margin) var(--s5);
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
+  grid-template-rows: minmax(min-content, var(--head-zone)) 1fr auto;
+  pointer-events: none;
+}
+.js:not(.poster) .departure__text > * { pointer-events: auto; }
+.js:not(.poster) .departure__head {
+  grid-column: 2 / span 16; grid-row: 1; align-self: end; justify-self: start;
+  padding: var(--s5) 0 0; color: var(--ink);
+}
+.js:not(.poster) .departure__head::before { content: none; }
+.js:not(.poster) .departure__eyebrow { margin-bottom: var(--s4); }
+.js:not(.poster) .departure__foot {
+  grid-column: 1 / -1; grid-row: 3; pointer-events: none;
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); align-items: end;
+}
+.js:not(.poster) .departure__foot > * { pointer-events: auto; }
+/* the exit: once the pane lets go of the header (p 0.45), each part of the text that rides in it fades as it nears
+   the header, and has gone before it gets there (departure.js writes --exit 1 → 0 on the head and the foot, or on the
+   compact hero's lede), out of the pointer's reach once it is faint (.is-past) */
+.js:not(.poster) :is(.departure__head, .departure__foot) { opacity: var(--exit, 1); }
+.js:not(.poster) .departure__text .is-past, .js:not(.poster) .departure__text .is-past * { pointer-events: none; }
+.js:not(.poster) .departure__slip { grid-column: 2 / span 9; }
+.js:not(.poster) .departure__board { grid-column: 16 / span 8; justify-self: stretch; }
+
+@media (max-width: 1199px) {
+  .js:not(.poster) .departure__head { grid-column: 1 / span 11; }
+  .js:not(.poster) .departure__slip { grid-column: 1 / span 6; }
+  .js:not(.poster) .departure__board { grid-column: 8 / span 5; }
+}
+/* short screens: a smaller lede on a wider slip, so the slip stays under WEND */
+@media (max-height: 820px) and (min-aspect-ratio: 4/5) {
+  .js:not(.poster) .departure__lede { font-size: var(--t-body); line-height: var(--lh-body); }
+}
+@media (max-height: 820px) and (min-width: 1200px) and (min-aspect-ratio: 4/5) {
+  .js:not(.poster) .departure__slip { grid-column: 2 / span 10; }
+}
+/* narrow landscape (a small tablet on its side): the slips share a row while the board fits beside the lede, and
+   the board wraps under it when it doesn't */
+@media (max-width: 959px) and (min-aspect-ratio: 4/5) {
+  .js:not(.poster) .departure__head { grid-column: 1 / -1; }
+  .js:not(.poster) .departure__foot { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--gutter); }
+  .js:not(.poster) .departure__slip { flex: 1 1 18rem; max-width: 32rem; }
+  .js:not(.poster) .departure__board { flex: 0 0 auto; margin-left: auto; }
+  .js:not(.poster) :is(.departure__slip, .departure__board) { padding: calc(var(--s4) + 4px) var(--s4) var(--s4); }
+  .js:not(.poster) .departure__rows { column-gap: var(--s4); }
+}
+
+/* ── live, compact: portrait (the Sky's port layout) and landscape under 520 px tall ─────────────────────────── */
+/* The painting needs the screen, and a pane held at the foot would still be on screen when the climb begins. So the
+   head and the lede share one place at the top: the head first, then, once under way (departure.js: .is-turned), the
+   lede turns up where it was. Before that the lede waits unseen, but it is still read, and a focus inside it turns it
+   up. The board stays on the pier: fixed at the foot of the screen, it falls away with the pines as we lift
+   (departure.js writes --drop), and has left the screen before the climb. */
+@media (max-aspect-ratio: 4/5), (max-height: 520px) {
+  .js:not(.poster) .departure__text { display: block; position: relative; padding: var(--s3) var(--margin) 0; }
+  .js:not(.poster) .departure__foot { display: contents; }
+  .js:not(.poster) .departure__head { transition: opacity 360ms var(--ease-buoy), translate 480ms var(--ease-buoy); }
+  .js:not(.poster) .departure__slip {
+    position: absolute; top: var(--s3); left: var(--margin); right: var(--margin); max-width: 34rem;
+    padding: calc(var(--s4) + 4px) var(--s4) var(--s4);
+  }
+  .js:not(.poster) .departure__beat.is-on .departure__text:not(.is-turned) .departure__slip:not(:focus-within) {
+    opacity: 0; translate: 0 14px; pointer-events: none; transition-delay: 0ms;
+  }
+  .js:not(.poster) .departure__text.is-turned .departure__head,
+  .js:not(.poster) .departure__text:has(.departure__slip:focus-within) .departure__head {
+    opacity: 0; translate: 0 -10px; pointer-events: none;
+  }
+  .js:not(.poster) .departure__lede { font-size: 17px; line-height: 26px; }
+  .js:not(.poster) .departure__acts { margin-top: var(--s4); }
+  /* the lede's exit (its own opacity is the turn's): its paper and its lines fade */
+  .js:not(.poster) .departure__slip::before, .js:not(.poster) .departure__slip > * { opacity: var(--exit, 1); }
+  /* the board on the pier (the drop is a transform, the rise keeps its translate: they never fight) */
+  .js:not(.poster) .departure__board {
+    position: fixed; z-index: 1; left: var(--margin); right: var(--margin); bottom: max(var(--s3), env(safe-area-inset-bottom));
+    padding: calc(var(--s3) + 6px) var(--s4) var(--s3);
+    transform: translateY(var(--drop, 0px));
+  }
+  .js:not(.poster) .departure__board.is-away { visibility: hidden; }
+  .js:not(.poster) .departure__rows { column-gap: var(--s4); row-gap: 0; }
+  .js:not(.poster) .departure__row :is(dt, dd) { line-height: 20px; }
+  .js:not(.poster) .departure__row dd { font-size: 14px; }
+}
+/* portrait: the head on a cloud slip as wide as its longest line, so the sky shows beside it; WEND stands in the
+   valley below, and the board is a strip along the foot */
+@media (max-aspect-ratio: 4/5) {
+  .js:not(.poster) .departure__head {
+    width: fit-content; max-width: 100%; box-sizing: border-box;
+    padding: calc(var(--s4) + 4px) var(--s4) var(--s4); color: var(--ink); --slip: var(--cloud);
+  }
+  .js:not(.poster) .departure__head::before { content: ""; }
+  /* the eyebrow wraps inside the h1's measure instead of widening the slip */
+  .js:not(.poster) .departure__eyebrow { width: 0; min-width: 100%; margin-bottom: var(--s3); }
+  .js:not(.poster) .departure__h1 { font-size: clamp(34px, 10.2vw, 64px); line-height: 1; white-space: nowrap; }
+  .js:not(.poster) .departure__br { display: inline; }
+}
+@media (max-aspect-ratio: 4/5) and (min-width: 700px) {
+  .js:not(.poster) .departure__board { right: auto; width: 26rem; box-sizing: border-box; }
+}
+/* the narrowest phones: the board's figures in Martian Mono's narrower width, so "07:10 · Wednesday" keeps its slip */
+@media (max-width: 389px) {
+  .departure__row dd { font-stretch: 87.5%; }
+  .departure__rows, .js:not(.poster) .departure__rows { column-gap: var(--s3); }
+}
+/* landscape under 520 px tall (a phone on its side): the head on the sky above WEND, clear of the header's progress
+   line; the lede's slip turns up there; the board is a two-line strip in the bottom right corner */
+@media (max-height: 520px) and (min-aspect-ratio: 4/5) {
+  .js:not(.poster) .departure__head { padding: 0; }
+  .js:not(.poster) .departure__eyebrow { margin-bottom: var(--s2); }
+  .js:not(.poster) .departure__h1 { font-size: clamp(24px, 7vh, 40px); line-height: 1.04; white-space: nowrap; }
+  .js:not(.poster) .departure__h1 br { display: none; } /* one line, clear of WEND */
+  .js:not(.poster) .departure__slip { max-width: 30rem; }
+  .js:not(.poster) .departure__lede { font-size: 15px; line-height: 22px; }
+  .js:not(.poster) .departure__acts { margin-top: var(--s3); }
+  .js:not(.poster) .departure__board { left: auto; }
+}
+/* the smallest phones on their side: no room for the lede and a four-line board, so the board steps down off the
+   pier while the lede is up, and back when it turns down again */
+@media (max-height: 400px) and (min-aspect-ratio: 4/5) and (max-width: 639px) {
+  .js:not(.poster) .departure__board { transition: opacity 700ms var(--ease-buoy), translate 480ms var(--ease-buoy); }
+  .js:not(.poster) .departure__text:is(.is-turned, :has(.departure__slip:focus-within)) .departure__board {
+    translate: 0 calc(100% + var(--s4)); transition-delay: 0ms;
+  }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 4/5) and (min-width: 640px) {
+  .js:not(.poster) .departure__rows { grid-template-columns: repeat(2, max-content max-content); column-gap: var(--s3); }
+  .js:not(.poster) .departure__row dd { margin-right: var(--s3); }
+}
+
+/* ── the poster book and the page without JS: the still (with WEND), the h1, the lede and buttons, the board ──── */
+:is(.poster, .no-js) .departure__text {
+  max-width: var(--maxw); margin: 0 auto; padding-inline: var(--margin);
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
+}
+:is(.poster, .no-js) .departure__head { grid-column: 1 / -1; padding: 0; color: var(--ink); }
+:is(.poster, .no-js) .departure__head::before { content: none; }
+:is(.poster, .no-js) .departure__alt { display: none; }   /* the still's own alt says it there */
+:is(.poster, .no-js) .departure__eyebrow { margin-bottom: var(--s4); }
+:is(.poster, .no-js) .departure__h1 {
+  font-family: var(--f-display); font-size: var(--t-h1); line-height: var(--lh-h1); font-stretch: 110%; font-weight: 700;
+  letter-spacing: -0.01em; max-width: none; margin: 0; padding: 0;
+}
+:is(.poster, .no-js) .departure__foot { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: var(--s7); margin-top: var(--s6); }
+:is(.poster, .no-js) .departure__slip { grid-column: 1 / span 12; padding: 0; color: var(--ink); }
+:is(.poster, .no-js) .departure__slip::before { content: none; }
+:is(.poster, .no-js) .departure__ride { color: var(--ink); }
+/* the board: a static slip below */
+:is(.poster, .no-js) .departure__board { grid-column: 1 / span 9; }
+/* the PA prints under the text, on the same column start */
+:is(.poster, .no-js) .departure > .pa { max-width: var(--maxw); box-sizing: border-box; }
+/* wide: a timetable page. The board stands beside the h1 (its first line on the h1's first baseline), the lede under
+   the h1, as the live hero has them */
+@media (min-width: 1200px) {
+  :is(.poster, .no-js) .departure__text { align-items: start; }
+  :is(.poster, .no-js) :is(.departure__head, .departure__foot) { display: contents; }
+  :is(.poster, .no-js) .departure__eyebrow { grid-column: 1 / span 16; grid-row: 1; }
+  :is(.poster, .no-js) .departure__h1 { grid-column: 1 / span 16; grid-row: 2; }
+  :is(.poster, .no-js) .departure__slip { grid-column: 1 / span 12; grid-row: 3; margin-top: var(--s6); }
+  :is(.poster, .no-js) .departure__board { grid-column: 17 / span 8; grid-row: 2 / span 2; align-self: first baseline; }
+}
+@media (max-width: 1199px) {
+  :is(.poster, .no-js) .departure__slip { grid-column: 1 / span 9; }
+  :is(.poster, .no-js) .departure__board { grid-column: 1 / span 6; }
+}
+@media (max-width: 699px) {
+  :is(.poster, .no-js) .departure__slip, :is(.poster, .no-js) .departure__board { grid-column: 1 / -1; }
+}

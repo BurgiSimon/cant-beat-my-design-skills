@@ -1,1 +1,199 @@
-/* #rome — owned by its section. Scope everything under .rome (placeholder: empty). */
+/* Rome (40): the dark room on C deck, the table, the caption under it; then the shore programme, a cloud slip.
+   Live, js/rome.js writes:
+     data-room   side | short | stack   the room side by side (short: on a short landscape screen) or stacked (portrait)
+     data-prog   list | compact | dock  the programme: the full list at the right; compact (a row of times and the
+                                        current line) at the right; or compact and docked at the bottom (portrait)
+     data-fit    0 … 4                  the list tightened (1), then widened (2), to fit the screen; compact, the fare
+                                        note cut to its link (1), then the slip widened (2 … 4)
+     data-cols   1 | 2                  side by side: the notes under the table in one column or two (≥ 520 px free)
+     --tb-x/y/w/h  the slab's rectangle (viewport px, the same numbers the Sky draws it at); --notes-x/w the notes' column
+     --room-a    the paperwork fading before the picture grows under it; --out (0 → 1) the slip withdrawn at the end,
+                 by --slide-x / --slide-y px; --rome-lines the tallest programme line (compact and docked) */
+
+.rome {
+  --tb-x: 0px; --tb-y: 0px; --tb-w: 0px; --tb-h: 0px;
+  --notes-x: 0px; --notes-w: 0px;
+  --room-a: 1; --out: 0; --slide-x: 0px; --slide-y: 0px;
+  --rome-lines: 112px;
+}
+
+/* the caption: the heaviest word on the site, because Rome is the lowest stop */
+.rome__name {
+  font-family: var(--f-display); font-size: var(--t-rome); line-height: var(--lh-rome);
+  font-weight: var(--alt-wght); font-stretch: 125%; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ink);
+}
+.rome__note { color: var(--ink); max-width: 34em; text-wrap: pretty; }
+.rome__notes > * + * { margin-top: var(--s4); }
+/* the eyebrow's phrases are held together (nbsp in the HTML); balanced, no word is left alone on a line */
+.rome__notes .eyebrow { text-wrap: balance; }
+.rome__notes .eyebrow + .rome__note { margin-top: var(--s5); }
+:is(.poster, .no-js) .rome__alt { display: none; }
+
+/* ── the programme ─────────────────────────────────────────────────────────────────────────────────────────────── */
+.rome__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s2) var(--s4); color: var(--muted); padding-bottom: var(--s3); border-bottom: 2px solid var(--slip-ink); }
+.rome__head .t-mono { color: var(--slip-ink); }
+.rome__stops { list-style: none; margin: 0; padding: 0; }
+.rome__stop, .rome__go {
+  display: grid; grid-template-columns: 8px 3.6em minmax(0, 1fr); column-gap: var(--s3); align-items: baseline;
+}
+.rome__stop { padding: var(--s3) 0; }
+.rome__stop .punch { align-self: start; margin-top: 9px; }
+.rome__time { color: var(--slip-ink); }
+/* the crew's voice: Brygada italic, on the body size */
+.rome__line { font-family: var(--f-text); font-style: italic; font-size: var(--t-body); line-height: var(--lh-body); color: var(--slip-ink); }
+.rome__cta { margin-top: var(--s2); padding-top: var(--s4); border-top: 2px solid var(--slip-ink); font-size: var(--t-body); line-height: var(--lh-body); text-wrap: pretty; }
+.rome__cta .link { margin-left: var(--s1); vertical-align: middle; }
+
+/* ── the poster book (calm, no WebGL, no JS): the still, the caption and its notes, the programme as a plain list ── */
+:is(.poster, .no-js) .rome .pa { margin: 0 auto var(--s7); }
+:is(.poster, .no-js) .rome__room {
+  max-width: var(--maxw); margin-inline: auto; padding-inline: var(--margin);
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter);
+}
+:is(.poster, .no-js) .rome .rome__name {
+  grid-column: 1 / -1; margin: 0 0 var(--s5); padding: 0; max-width: none;
+  font-size: var(--t-poster); letter-spacing: 0.12em; font-stretch: 125%; text-transform: uppercase;
+}
+:is(.poster, .no-js) .rome__notes { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: var(--s5); }
+:is(.poster, .no-js) .rome__notes > *, :is(.poster, .no-js) .rome__notes .eyebrow + .rome__note { margin: 0; }
+:is(.poster, .no-js) .rome__notes .eyebrow { grid-column: 1 / span 14; }
+:is(.poster, .no-js) .rome__notes .rome__note:nth-of-type(2) { grid-column: 1 / span 9; }
+:is(.poster, .no-js) .rome__notes .rome__note:nth-of-type(3) { grid-column: 11 / span 10; }
+:is(.poster, .no-js) .rome__afternoon { margin-top: var(--s8); }
+:is(.poster, .no-js) .rome__prog { grid-column: 1 / span 12; }
+:is(.poster, .no-js) .rome__stop { grid-template-columns: 3.6em minmax(0, 1fr); }
+:is(.poster, .no-js) .rome__stop .punch { display: none; }
+:is(.poster, .no-js) .rome__stop + .rome__stop { border-top: 2px solid color-mix(in srgb, var(--slip-ink) 14%, transparent); }
+@media (max-width: 1199px) {
+  :is(.poster, .no-js) .rome__notes .eyebrow { grid-column: 1 / -1; }
+  :is(.poster, .no-js) .rome__notes .rome__note:nth-of-type(2) { grid-column: 1 / span 5; }
+  :is(.poster, .no-js) .rome__notes .rome__note:nth-of-type(3) { grid-column: 7 / span 6; }
+  :is(.poster, .no-js) .rome__prog { grid-column: 1 / span 10; }
+}
+@media (max-width: 699px) {
+  :is(.poster, .no-js) .rome__notes .rome__note:is(:nth-of-type(2), :nth-of-type(3)) { grid-column: 1 / -1; }
+  :is(.poster, .no-js) .rome__prog { grid-column: 1 / -1; }
+}
+
+/* ── live: the room ─────────────────────────────────────────────────────────────────────────────────────────────── */
+/* the paperwork is only touchable while the table holds (outside it, it is faded or not yet risen) */
+.js:not(.poster) .rome__room { position: absolute; inset: 0; opacity: var(--room-a); pointer-events: none; }
+.js:not(.poster) .rome.is-table .rome__room > * { pointer-events: auto; }
+/* a caption: never wider than the table it sits under (that only bites on the smallest screens) */
+.js:not(.poster) .rome__name {
+  position: absolute; left: var(--tb-x); top: calc(var(--tb-y) + var(--tb-h) - var(--header));
+  font-size: min(var(--t-rome), calc(var(--tb-w) / 4.6));
+  margin: calc(var(--s5) - 0.13em) 0 0; white-space: nowrap;
+  font-stretch: 62%; transform: skewX(var(--lean)); transform-origin: 0 100%;
+  transition: font-stretch 1s var(--ease-buoy), opacity 700ms var(--ease-buoy), translate 700ms var(--ease-buoy);
+}
+.js:not(.poster) .rome.is-table .rome__name { font-stretch: 125%; }
+.js:not(.poster) .rome__notes { position: absolute; left: var(--notes-x); top: calc(var(--tb-y) - var(--header) - 4px); width: var(--notes-w); }
+/* side by side (a desk or laptop screen): the notes go under the table too, beside the caption and level with its
+   top, so nothing hangs beside the picture like a label: the eyebrow across, the two notes in two columns under it
+   (one where narrow). On a short screen (a phone on its side) there is no room under it: they stand beside it. */
+.js:not(.poster) .rome[data-room="side"] .rome__notes { top: calc(var(--tb-y) + var(--tb-h) - var(--header) + var(--s5)); }
+.js:not(.poster) .rome[data-room="side"][data-cols="2"] .rome__notes { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gutter); align-items: start; }
+.js:not(.poster) .rome[data-room="side"][data-cols="2"] .rome__notes .eyebrow { grid-column: 1 / -1; }
+.js:not(.poster) .rome[data-room="side"][data-cols="2"] .rome__notes .rome__note { margin-top: var(--s4); }
+/* the paperwork waits for the room: hidden while its pane slides in under the obscura, rising once the table holds */
+.js:not(.poster) .rome:not(.is-table) .rome__table [data-rise],
+.js:not(.poster) .rome:not(.is-afternoon) .rome__afternoon [data-rise] { opacity: 0; translate: 0 14px; }
+.js:not(.poster) .rome:not(.is-table) .rome__table .rome__name { font-stretch: 62%; }
+
+/* a short landscape screen (a phone on its side): the notes on the body size beside a smaller table */
+.js:not(.poster) .rome[data-room="short"] .rome__note { font-size: var(--t-body); line-height: var(--lh-body); }
+.js:not(.poster) .rome[data-room="short"] .rome__notes .eyebrow + .rome__note { margin-top: var(--s4); }
+.js:not(.poster) .rome[data-room="short"] .rome__notes > * + * { margin-top: var(--s3); }
+/* under the browser's bars, on the phone's body size wherever the phone is held */
+@media (max-height: 359px) { .js:not(.poster) .rome[data-room="short"] .rome__note { font-size: 18px; line-height: 28px; } }
+
+/* portrait: the caption above the table, the notes below it */
+.js:not(.poster) .rome[data-room="stack"] .rome__name {
+  left: var(--margin); top: auto; bottom: calc(100% + var(--header) - var(--tb-y));
+  margin: 0 0 calc(var(--s3) - 0.17em);
+}
+.js:not(.poster) .rome[data-room="stack"] .rome__notes { left: var(--margin); right: var(--margin); width: auto; top: calc(var(--tb-y) + var(--tb-h) - var(--header) + var(--s5)); }
+.js:not(.poster) .rome[data-room="stack"] .rome__note { font-size: var(--t-body); line-height: var(--lh-body); }
+
+/* ── live: the programme ────────────────────────────────────────────────────────────────────────────────────────── */
+/* outside the afternoon the slip is hidden (not yet risen, or slid off): it stays in the Tab order (js/rome.js glides
+   the ship to it on focus) but takes no clicks */
+.js:not(.poster) .rome:not(.is-afternoon) .rome__prog { pointer-events: none; }
+/* withdrawn at the end of the afternoon: slid off the screen (right, or down when docked), never faded; the pane
+   clips it there, so it neither widens the page nor comes back up with the pane as it lets go */
+.js:not(.poster) .rome__afternoon > .beat__in { overflow: clip; }
+.js:not(.poster) .rome__dock {
+  position: absolute; inset: 0; align-content: start; padding-top: var(--s7); pointer-events: none;
+  translate: calc(var(--out) * var(--slide-x)) calc(var(--out) * var(--slide-y));
+}
+.js:not(.poster) .rome__prog { grid-column: 18 / span 6; pointer-events: auto; }
+@media (max-width: 1199px) { .js:not(.poster) .rome__prog { grid-column: 8 / span 5; } }
+@media (max-width: 699px) { .js:not(.poster) .rome__prog { grid-column: 3 / span 2; } }
+.js:not(.poster) .rome__stop { display: block; padding: 0; }
+.js:not(.poster) .rome__go {
+  width: 100%; margin: 0; padding: var(--s3) 0; border: 0; background: none; color: inherit; text-align: left; font: inherit;
+  cursor: pointer;
+}
+.js:not(.poster) .rome__go .rome__time { text-decoration: underline 2px transparent; text-underline-offset: 5px; transition: text-decoration-color 140ms var(--ease-buoy); }
+.js:not(.poster) .rome__go:hover .rome__time { text-decoration-color: currentColor; }
+.js:not(.poster) .rome__stop:not(.is-now) .rome__line { color: var(--muted); }
+.js:not(.poster) .rome__line { transition: color 260ms var(--ease-buoy); }
+/* only the current stop is marked: a real hole punched through the slip (core.holes), showing the painting behind */
+
+/* the list, fitted: tightened (1), then widened to eight columns (2; seven of twelve) */
+.js:not(.poster) .rome:is([data-fit="1"], [data-fit="2"]) .rome__dock { padding-top: var(--s5); }
+.js:not(.poster) .rome:is([data-fit="1"], [data-fit="2"]) .rome__go { padding: var(--s2) 0; }
+.js:not(.poster) .rome:is([data-fit="1"], [data-fit="2"]) .rome__cta { padding-top: var(--s3); }
+.js:not(.poster) .rome[data-fit="2"] .rome__prog { grid-column: 16 / span 8; }
+@media (max-width: 1199px) { .js:not(.poster) .rome[data-fit="2"] .rome__prog { grid-column: 6 / span 7; } }
+
+/* compact (short landscape screens, pinned at the right) and docked (portrait, at the bottom): the four times in a
+   row, the current line in full under them, then the fare note. The others' lines stay in the document (and their
+   buttons keep their names), shown one at a time. Set on the phone's body size. */
+.js:not(.poster) .rome:is([data-prog="compact"], [data-prog="dock"]) .rome__head {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.js:not(.poster) .rome:is([data-prog="compact"], [data-prog="dock"]) .rome__stops {
+  position: relative; display: grid; grid-template-columns: repeat(4, max-content); justify-content: space-between;
+  column-gap: var(--s2); padding-bottom: calc(var(--rome-lines) + var(--s3) + 14px);
+}
+.js:not(.poster) .rome:is([data-prog="compact"], [data-prog="dock"]) .rome__go { grid-template-columns: 8px auto; column-gap: 6px; align-items: center; min-height: 44px; padding: 0; }
+.js:not(.poster) .rome:is([data-prog="compact"], [data-prog="dock"]) .rome__go .punch { margin: 0; align-self: center; }
+.js:not(.poster) .rome:is([data-prog="compact"], [data-prog="dock"]) .rome__stop:not(.is-now) .rome__time { color: var(--muted); }
+.js:not(.poster) .rome:is([data-prog="compact"], [data-prog="dock"]) .rome__line {
+  position: absolute; left: 0; right: 0; top: calc(44px + var(--s2)); padding-top: var(--s3); border-top: 2px solid var(--slip-ink);
+  font-size: 18px; line-height: 28px; opacity: 0; pointer-events: none; transition: opacity 260ms var(--ease-buoy);
+}
+.js:not(.poster) .rome:is([data-prog="compact"], [data-prog="dock"]) .rome__stop.is-now .rome__line { opacity: 1; color: var(--slip-ink); }
+.js:not(.poster) .rome:is([data-prog="compact"], [data-prog="dock"]) .rome__cta { margin: 0; padding: 0; border: 0; font-size: 18px; line-height: 28px; color: var(--muted); }
+.js:not(.poster) .rome:is([data-prog="compact"], [data-prog="dock"]) .rome__cta .link { color: var(--slip-ink); }
+
+.js:not(.poster) .rome[data-prog="compact"] .rome__dock { padding-top: var(--s3); }
+/* never narrower than its row of times: it grows leftwards, over the painting */
+.js:not(.poster) .rome[data-prog="compact"] .rome__prog { justify-self: end; width: 100%; min-width: min-content; padding: calc(var(--s4) + 4px) var(--s4) var(--s4); }
+/* compact, fitted to a very short screen (a phone on its side, under the browser's bars): the fare note cut to its
+   link (1; the sentence stays for screen readers), then the slip widened (2), then wider again (3, 4) */
+.js:not(.poster) .rome[data-prog="compact"]:not([data-fit="0"]) .rome__cta-text {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.js:not(.poster) .rome[data-prog="compact"]:not([data-fit="0"]) .rome__cta .link { margin-left: 0; }
+.js:not(.poster) .rome[data-prog="compact"][data-fit="2"] .rome__prog { grid-column: 15 / span 10; }
+.js:not(.poster) .rome[data-prog="compact"][data-fit="3"] .rome__prog { grid-column: 13 / span 12; }
+.js:not(.poster) .rome[data-prog="compact"][data-fit="4"] .rome__prog { grid-column: 9 / span 16; }
+.js:not(.poster) .rome[data-prog="compact"]:is([data-fit="3"], [data-fit="4"]) .rome__dock { padding-top: var(--s2); }
+.js:not(.poster) .rome[data-prog="compact"]:is([data-fit="3"], [data-fit="4"]) .rome__prog { padding-top: calc(var(--s3) + 4px); padding-bottom: var(--s3); }
+@media (max-width: 1199px) {
+  .js:not(.poster) .rome[data-prog="compact"][data-fit="2"] .rome__prog { grid-column: 7 / span 6; }
+  .js:not(.poster) .rome[data-prog="compact"][data-fit="3"] .rome__prog { grid-column: 5 / span 8; }
+  .js:not(.poster) .rome[data-prog="compact"][data-fit="4"] .rome__prog { grid-column: 1 / span 12; }
+}
+@media (max-width: 699px) {
+  .js:not(.poster) .rome[data-prog="compact"][data-fit="2"] .rome__prog { grid-column: 2 / span 3; }
+  .js:not(.poster) .rome[data-prog="compact"]:is([data-fit="3"], [data-fit="4"]) .rome__prog { grid-column: 1 / span 4; }
+}
+
+.js:not(.poster) .rome[data-prog="dock"] .rome__dock { display: flex; flex-direction: column; justify-content: flex-end; padding: 0; max-width: none; }
+.js:not(.poster) .rome[data-prog="dock"] .rome__prog { width: 100%; padding: calc(var(--s4) + 4px) var(--margin) var(--s5); }

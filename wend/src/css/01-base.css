@@ -6,6 +6,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--indigo); color-scheme: light; }
+/* the fixed header: whatever the browser scrolls into view (a focused control, an anchor) lands below it */
+html { scroll-padding-top: calc(var(--header) + var(--s4)); }
+/* nothing wider than the screen widens the page: on a phone it would widen the layout viewport, and the fixed header
+   would lay out past the screen's edge (clip, not hidden: no scroll container, so sticky panes still stick) */
+html { overflow-x: clip; }
 body {
   margin: 0;
   min-width: 320px;
@@ -70,6 +75,9 @@ table { border-collapse: collapse; }
 .t-poster { font-family: var(--f-display); font-size: var(--t-poster); line-height: var(--lh-poster); font-stretch: var(--fit-stretch, 125%); font-weight: var(--alt-wght); }
 .t-label .t-mono, .eyebrow .t-mono { font-size: 1em; line-height: inherit; }
 em, i, cite { font-style: italic; }
+/* body copy never ends on a lone word (the longhand only: a nowrap set by a section, or inherited, still holds).
+   Not h1/h2, whose breaks are designed. */
+:where(p, li, dd, h3, figcaption) { text-wrap-style: pretty; }
 
 /* ── the day grid ─────────────────────────────────────────────────────────────────────────────────────────────── */
 .wrap { width: 100%; max-width: var(--maxw); margin-inline: auto; padding-inline: var(--margin); }
@@ -77,10 +85,12 @@ em, i, cite { font-style: italic; }
 .grid > * { grid-column: var(--c, auto) / span var(--span, var(--cols)); min-width: 0; }
 
 /* ── a section is a leg of the trip ──────────────────────────────────────────────────────────────────────────── */
+/* live: journey.js keeps the place itself (resize, auto sections); the browser's scroll anchoring would move it too */
+html.js:not(.poster), html.js:not(.poster) body { overflow-anchor: none; }
 .leg { position: relative; color: var(--ink); }
 .js:not(.poster) .leg { background: transparent; }
-.js:not(.poster) .leg[data-len]:not([data-len="auto"]) { contain: layout; }
-:is(.poster, .no-js) .leg { background: var(--paper); padding-block: calc(var(--header) + var(--s8)) var(--s9); scroll-margin-top: 0; }
+/* a section's own padding already clears the header: its anchor lands at its top edge, as without scroll-padding */
+:is(.poster, .no-js) .leg { background: var(--paper); padding-block: calc(var(--header) + var(--s8)) var(--s9); scroll-margin-top: calc(-1 * (var(--header) + var(--s4))); }
 
 /* palettes: from data-ink first, then each country (every pair ≥ 4.5:1, measured) */
 .leg[data-ink="day"] { --paper: var(--cloud); --ink: var(--indigo); --muted: #4F5D73; --rule: var(--ink); --slip: var(--cloud); --slip-ink: var(--indigo); }
@@ -117,10 +127,15 @@ em, i, cite { font-style: italic; }
 
 /* ── beats: text that holds still on screen while part of the leg plays ─────────────────────────────────────── */
 /* journey.js sets each beat's top (at × len) and height ((to − at) × len + 100vh); its pane sticks under the header */
+/* a beat is (to − at) × len + 100vh tall, so its pane reaches into the next section's box; that box must not take
+   its clicks. Section boxes are transparent to pointers; their non-beat children and the panes' children opt back
+   in. Those two are :where() (zero specificity), so a section's own pointer-events rule on them always wins: a
+   faded control must still set pointer-events: none (or inert) itself, or it can be clicked while invisible. */
+.js:not(.poster) .leg { pointer-events: none; }
+:where(.js:not(.poster) .leg > :not(.beat)), :where(.js:not(.poster) .beat__in > *) { pointer-events: auto; }
 .js:not(.poster) .leg > .beat { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
 .js:not(.poster) .beat__in { position: sticky; top: var(--header); height: calc(100vh - var(--header)); }
 @media (max-width: 699px) { .js:not(.poster) .beat__in { height: calc(100svh - var(--header)); } }
-.js:not(.poster) .beat__in > * { pointer-events: auto; }
 :is(.poster, .no-js) .beat, :is(.poster, .no-js) .beat__in { position: static; height: auto !important; }
 :is(.poster, .no-js) .beat + .beat { margin-top: var(--s7); }
 
@@ -182,7 +197,7 @@ em, i, cite { font-style: italic; }
   mask: radial-gradient(circle at 5px 50%, #0000 2px, #000 2.6px) 0 0 / 10px 100% repeat-x;
 }
 
-.eyebrow { color: var(--muted); }
+.eyebrow { color: var(--muted); text-wrap-style: auto; } /* pretty wrapping would move a separator dot to the start of a line */
 .eyebrow .t-mono { color: var(--ink); }
 .slip .eyebrow .t-mono { color: var(--slip-ink); }
 
@@ -207,6 +222,8 @@ em, i, cite { font-style: italic; }
 .btn--on-dark { --btn-bg: var(--cloud); --btn-ink: var(--indigo); }
 .btn:not(.btn--primary, .btn--on-dark) { --btn-edge: currentColor; }
 @media (pointer: coarse) { .btn { min-height: 44px; } }
+/* forced colours drop the paper (a background) and its edge (a shadow): a real border keeps the button's box */
+@media (forced-colors: active) { .btn { border: 1px solid ButtonText; } }
 
 .link {
   display: inline-flex; align-items: center; gap: var(--s2); min-height: 40px;
@@ -254,4 +271,4 @@ em, i, cite { font-style: italic; }
 .placeholder { padding-top: var(--s7); }
 .placeholder > * { max-width: 34em; }
 .placeholder > * + * { margin-top: var(--s4); }
-.js:not(.poster) .placeholder > * { width: fit-content; background: color-mix(in srgb, var(--paper) 88%, transparent); padding: 2px 8px; }
+.js:not(.poster) .placeholder > :not(.leg__name--painted) { width: fit-content; background: color-mix(in srgb, var(--paper) 88%, transparent); padding: 2px 8px; }

@@ -1,1 +1,149 @@
-/* #clearline — owned by its section. Scope everything under .clearline (placeholder: empty). */
+/* #clearline: above the weather, 09:40, drawn in ink. Two cloud slips laid over the painting:
+
+   - the crew line, upper left in the sky (beat 0–0.40), while the Lookout comes in from the horizon;
+   - "On board", a strip along the foot of the cloud sea, under the painted word and right of the Lookout, while we
+     hold at his rock (beat 0.41–0.89): five spaces side by side, like the legend of a deck plan, their columns sized
+     by what each says; where the foot is narrow or shallow, run in as one paragraph.
+
+   js/clearline.js measures where the painted CLEARLINE and the Lookout are drawn, and writes on the root:
+   - --cl-line, --cl-board: the slips' fades (pure functions of the scroll; data-line/data-board "off" at 0, so a slip
+     faded right out lets the pointer through, while its text stays in the reading order and the tab order);
+   - data-fit: where On board goes. "foot" under the painted word; "sky" between the header and the word, during the
+     pass, where the foot is too shallow (a squarish window); "top" from the top of the page, over the word, on a
+     short screen in landscape (a phone on its side), during the pass, while the leg lets the word step back under the
+     slips; "band" on phones and portrait screens. data-head: its head "top" (above the list) or "side" (beside it,
+     behind a 2 px rule). data-list: the five spaces as "cols" (side by side, like a deck plan's legend), "run" (run in
+     as one paragraph, where the foot is narrow or shallow) or "table" (names and notes in two columns);
+   - data-wide: the crew line takes the page's width, where at its own it would reach down to the word;
+   - --cl-c: the first grid column clear of the Lookout's rock, for On board at the foot;
+   - --cl-band: the foot of the clear sky above the painted word (px above the bottom of the screen), and on portrait
+     screens above the Lookout's helmet too. On phones and portrait screens both slips sit in it, one at a time; on a
+     squarish window, On board. */
+
+.clearline { --cl-line: 1; --cl-board: 1; --cl-band: 31svh; --cl-pad: var(--s5); }
+
+/* ── the slips ──────────────────────────────────────────────────────────────────────────────────────────────── */
+.clearline__slip { padding: calc(var(--cl-pad) + 6px) var(--cl-pad) var(--cl-pad); }
+.clearline__head { --c: 2; --span: 9; }
+@media (min-width: 1680px) { .clearline__head { --span: 8; } }
+@media (max-width: 1199px) { .clearline__head { --c: 1; --span: 7; } }
+@media (max-width: 699px) { .clearline { --cl-pad: var(--s4); } .clearline__head { --c: 1; --span: 4; } }
+
+.clearline__eyebrow { margin-bottom: var(--s3); }
+.clearline__line { color: var(--slip-ink); text-wrap: pretty; }
+
+/* on board: a head with its 2 px rule, then the five spaces */
+.clearline__bhead {
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4);
+  padding-bottom: var(--s2); border-bottom: var(--rule-w) solid var(--slip-ink);
+}
+.clearline__btitle, .clearline__windows { margin: 0; color: var(--slip-ink); }
+.clearline__windows { color: var(--muted); }
+.clearline__windows .t-mono { color: var(--slip-ink); margin-right: 0.2em; }
+.clearline__spaces { margin: 0; }
+.clearline__space dt { color: var(--slip-ink); }
+.clearline__space dd { margin: 0; color: var(--slip-ink); text-wrap: pretty; }
+.clearline__space a { text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+/* the one control here: a 44 px target on touch, without moving the line */
+@media (pointer: coarse) { .clearline__space a { padding-block: 12px; margin-block: -12px; } }
+
+/* ── live ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.js:not(.poster) .clearline__alt { margin: 0; }
+.js:not(.poster) .clearline__grid { position: absolute; inset: 0; align-content: start; padding-top: var(--s7); pointer-events: none; }
+.js:not(.poster) .clearline__slip { pointer-events: auto; }
+.js:not(.poster) .clearline__beat--line .clearline__grid { opacity: var(--cl-line); }
+.js:not(.poster) .clearline__beat--board .clearline__grid { opacity: var(--cl-board); }
+.js:not(.poster) .clearline[data-line="off"] .clearline__beat--line .clearline__slip,
+.js:not(.poster) .clearline[data-board="off"] .clearline__beat--board .clearline__slip { pointer-events: none; }
+
+/* one small step of body type for the spaces, on the 8 px baseline */
+.js:not(.poster) .clearline__space dd { font: 400 16px / 24px var(--f-text); }
+
+/* On board along the foot, from the first column clear of the Lookout's rock to the right margin. Each column is as
+   wide as its words want, so no description runs past three lines */
+.js:not(.poster) .clearline[data-fit="foot"] .clearline__grid--board { align-content: end; padding-top: 0; padding-bottom: var(--s4); }
+.js:not(.poster) .clearline__board { grid-column: var(--cl-c, 8) / -1; }
+.js:not(.poster) .clearline[data-list="cols"] .clearline__spaces {
+  display: grid; column-gap: var(--s5);
+  grid-template-columns: minmax(min-content, 62fr) minmax(min-content, 50fr) minmax(min-content, 42fr) minmax(min-content, 44fr) max-content;
+}
+.js:not(.poster) .clearline:not([data-fit="band"]) .clearline__space dt { white-space: nowrap; }
+.js:not(.poster) .clearline[data-list="cols"] .clearline__space { padding-top: var(--s3); }
+.js:not(.poster) .clearline[data-list="cols"] .clearline__space dd { margin-top: var(--s1); }
+/* run in: one paragraph, each name in small capitals before its note */
+.js:not(.poster) .clearline[data-list="run"] .clearline__spaces { padding-top: var(--s2); font: 400 16px / 24px var(--f-text); }
+.js:not(.poster) .clearline[data-list="run"] .clearline__space,
+.js:not(.poster) .clearline[data-list="run"] .clearline__space :is(dt, dd) { display: inline; }
+.js:not(.poster) .clearline[data-list="run"] .clearline__space dt { margin-right: 0.6em; }
+.js:not(.poster) .clearline[data-list="run"] .clearline__space dd { margin-right: 1.4em; }
+/* a shallow foot: the head goes beside the list, behind a 2 px rule */
+.js:not(.poster) .clearline[data-head="side"] { --cl-pad: var(--s4); }
+.js:not(.poster) .clearline[data-head="side"] .clearline__board { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--s5); }
+.js:not(.poster) .clearline[data-head="side"] .clearline__bhead {
+  flex-direction: column; justify-content: flex-start; gap: var(--s1);
+  padding: 0 var(--s5) 0 0; border-bottom: 0; border-right: var(--rule-w) solid var(--slip-ink);
+}
+.js:not(.poster) .clearline[data-head="side"] .clearline__spaces { column-gap: var(--s4); }
+.js:not(.poster) .clearline[data-head="side"] .clearline__space,
+.js:not(.poster) .clearline[data-head="side"] .clearline__spaces { padding-top: 0; }
+/* where the crew line would reach down to the word (data-wide, from js/clearline.js), it takes the page's width */
+.js:not(.poster) .clearline[data-wide] .clearline__head { --c: 1; --span: var(--cols); max-width: 60em; }
+/* a squarish window: On board waits for the pass, in the sky between the header and the word */
+.js:not(.poster) .clearline[data-fit="sky"] .clearline__grid--board { align-content: end; padding-top: 0; padding-bottom: var(--cl-band); }
+.js:not(.poster) .clearline[data-fit="sky"] .clearline__board { grid-column: 1 / -1; max-width: 60em; }
+/* a short screen in landscape: both slips from the top of the page, over the word, their paper drawn closer; the crew
+   line as wide as a comfortable measure allows, On board across the page */
+.js:not(.poster) .clearline[data-fit="top"] { --cl-pad: var(--s4); }
+.js:not(.poster) .clearline[data-fit="top"] .clearline__grid { padding-top: var(--s3); }
+.js:not(.poster) .clearline[data-fit="top"] .clearline__head { --c: 1; --span: 14; }
+.js:not(.poster) .clearline[data-fit="top"] .clearline__eyebrow { margin-bottom: var(--s2); }
+.js:not(.poster) .clearline[data-fit="top"] .clearline__board { grid-column: 1 / -1; max-width: 60em; }
+@media (max-width: 1199px) { .js:not(.poster) .clearline[data-fit="top"] .clearline__head { --span: var(--cols); } }
+
+/* short landscape screens: the crew line widens (fewer lines) so it ends above the Lookout's helmet */
+@media (min-width: 700px) and (max-height: 820px) and (min-aspect-ratio: 4/5) {
+  .js:not(.poster) .clearline__grid { padding-top: var(--s5); }
+  .js:not(.poster) .clearline__head { --span: 11; }
+}
+@media (min-width: 700px) and (max-width: 1199px) and (max-height: 820px) and (min-aspect-ratio: 4/5) {
+  .js:not(.poster) .clearline__head { --span: 8; }
+}
+
+/* phones and portrait screens: both slips in the clear band under the planet, one at a time, over the painted word */
+@media (max-aspect-ratio: 4/5) {
+  .js:not(.poster) .clearline__head, .js:not(.poster) .clearline__board { grid-column: 1 / -1; }
+  .js:not(.poster) .clearline__grid,
+  .js:not(.poster) .clearline__grid--board { align-content: end; padding-top: 0; padding-bottom: var(--cl-band); }
+  /* the list as one two-column table: the names as wide as the widest, the notes beside them */
+  .js:not(.poster) .clearline__spaces { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--s4); align-items: baseline; }
+  .js:not(.poster) .clearline__space { display: contents; }
+  .js:not(.poster) .clearline__space :is(dt, dd) { padding-top: var(--s2); }
+}
+@media (max-width: 380px) {
+  .js:not(.poster) .clearline__spaces { column-gap: var(--s3); }
+}
+
+/* ── the poster book (calm, and no JS): the still, the name, the eyebrow, the line, the five spaces on a slip ── */
+/* the name at the lightest the poster allows, with or without the shell (2,400 m) */
+:is(.poster, .no-js) .clearline { --alt-wght: 200; }
+:is(.poster, .no-js) .clearline__alt { display: none; }      /* the still's alt text says it there */
+:is(.poster, .no-js) .clearline__head { --c: 1; --span: 24; padding: 0; color: var(--ink); }
+:is(.poster, .no-js) .clearline__head::before { display: none; }
+:is(.poster, .no-js) .clearline__eyebrow { color: var(--ink); }
+:is(.poster, .no-js) .clearline__line { max-width: 30em; color: var(--ink); }
+:is(.poster, .no-js) .clearline__board { --c: 1; --span: 14; margin-top: var(--s4); }
+:is(.poster, .no-js) .clearline__space {
+  display: grid; grid-template-columns: 11em minmax(0, 1fr); column-gap: var(--s5); align-items: baseline;
+  padding-top: var(--s4);
+}
+:is(.poster, .no-js) .clearline__space dd { font-size: var(--t-body); line-height: var(--lh-body); }
+/* the PA line flush with the section's first column, like everything else here */
+:is(.poster, .no-js) .clearline .pa { margin-inline: max(0px, (100% - var(--maxw)) / 2) auto; }
+@media (max-width: 1199px) {
+  :is(.poster, .no-js) .clearline__head { --span: 12; }
+  :is(.poster, .no-js) .clearline__board { --span: 10; }
+}
+@media (max-width: 699px) {
+  :is(.poster, .no-js) .clearline__head, :is(.poster, .no-js) .clearline__board { --span: 4; }
+  :is(.poster, .no-js) .clearline__space { grid-template-columns: minmax(0, 1fr); row-gap: var(--s1); }
+}

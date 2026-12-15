@@ -16,6 +16,10 @@ The boxes file: either a list of boxes or {"viewport": {"width", "height"}, "dpr
 "color" (a computed CSS colour: "rgb(r, g, b)", "rgba(r, g, b, a)", "color(srgb r g b / a)" or "#rrggbb") and,
 optionally, "label" / "selector" / "text" (for the report) and "min". The shot's scale (device pixels per CSS px) comes
 from "dpr", else from the image width over viewport.width, else 1.
+
+A box marked "covered": true (shoot.mjs: page text wholly under the fixed header's slips, the phone's header band or
+the PA toast, which paint over it) is not measured: it is counted apart ("covered") and never fails. --include-covered
+measures those too.
 """
 import argparse
 import json
@@ -78,6 +82,7 @@ def main():
     ap.add_argument("--min", type=float, default=4.5)
     ap.add_argument("--dpr", type=float)
     ap.add_argument("--json", action="store_true", help="print the results as JSON")
+    ap.add_argument("--include-covered", action="store_true", help="measure boxes marked covered too")
     a = ap.parse_args()
 
     img = np.asarray(Image.open(a.background).convert("RGB"), np.float64) / 255
@@ -90,10 +95,14 @@ def main():
         scale = W / data["viewport"]["width"]
     scale = scale or 1.0
 
-    results, failed = [], 0
+    results, failed, covered = [], 0, 0
     for i, b in enumerate(boxes):
         label = b.get("label") or " ".join(v for v in (b.get("selector"), f'"{b["text"][:40]}"' if b.get("text") else None)
                                            if v) or f"box {i}"
+        if b.get("covered") and not a.include_covered:
+            covered += 1
+            results.append({"label": label, "skipped": "covered by the header or the PA toast", "covered": True})
+            continue
         x, y, w, h = box_rect(b)
         x0, y0 = max(int(np.floor(x * scale)), 0), max(int(np.floor(y * scale)), 0)
         x1, y1 = min(int(np.ceil((x + w) * scale)), W), min(int(np.ceil((y + h) * scale)), H)
@@ -116,7 +125,7 @@ def main():
                         "ratio": round(worst, 2), "min": need, "pass": ok})
 
     if a.json:
-        print(json.dumps({"failed": failed, "results": results}, indent=2))
+        print(json.dumps({"failed": failed, "covered": covered, "results": results}, indent=2))
     else:
         for r in results:
             if "skipped" in r:
@@ -124,7 +133,7 @@ def main():
                 continue
             print(f"  {'ok  ' if r['pass'] else 'FAIL'}  {r['ratio']:5.2f}:1 (min {r['min']})  {r['label']}  "
                   f"[{r['text']} text {r['color']}; background {r['background']}]")
-        print(f"{len(results)} boxes, {failed} failing")
+        print(f"{len(results) - covered} boxes, {failed} failing" + (f" ({covered} covered, not measured)" if covered else ""))
     return 1 if failed else 0
 
 

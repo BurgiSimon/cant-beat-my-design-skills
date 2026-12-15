@@ -1,4 +1,19 @@
-<!-- climb — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<!-- #climb (20): through the cloud base, 07:18 → 07:52, 400 → 2,400 m. The one place the ship is shown: on paper, in
+     ink, never in the sky.
+
+     The section is itself the white seam (js/seams/white.js): the valley drops away as we climb into the painting's
+     own cumulus (p 0–0.20), the screen holds white (0.20–0.71), then the cloud takes on ink, line-drawn banks sink
+     past and Clearline is left at rest (0.71–0.85). The whiteout is used as a page: one beat (0.13–0.715) holds the
+     h2, the ship's ink elevation and her facts on the cream. js/climb.js condenses the page out of the cloud
+     (0.13–0.20), draws the elevation with the scroll (hull, then gondola, then dimensions with the facts, then the
+     callouts, 0.168–0.28) and lets the page go back into the cloud (0.69–0.715) before the beat lets go, so the paper
+     never moves while it fades. The finished page holds from 0.285 to 0.69: 0.4 of the section, longer than a
+     PageDown, so every way of scrolling stops on it at least once. In the poster book and without JS it rests
+     complete.
+
+     The elevation is in metres (x from the nose, y down from the axis): its labels sit over it at percentages of the
+     viewBox (--x, --y). The deck callouts are a <dl>: laid on the drawing with leaders where the drawing is wide,
+     a list under it where it is not. -->
 <section class="leg climb"
          id="climb"
          data-module="climb"
@@ -6,17 +21,102 @@
          data-seam="white"
          data-seam-span="0 0.85"
          data-time="0 07:18, 1 07:52"
-         data-alt="0 400, 1 2400"
+         data-alt="0 400, 0.13 450, 0.69 2000, 0.85 2400, 1 2400"
          data-ink="day"
-         data-len="200"
-         data-len-phone="150"
-         data-states="whiteout 0.45, ink 0.72, clear 0.9"
+         data-len="220"
+         data-len-phone="165"
+         data-states="cumulus 0.1, white 0.2, drawing 0.23, page 0.5, change 0.71, contours 0.74, banks 0.77, landing 0.81, clear 0.85"
          aria-labelledby="climb-title">
-  <div class="beat" data-at="0.26" data-to="0.62"><div class="beat__in">
-    <div class="wrap placeholder">
-      <h2 class="leg__name t-name" id="climb-title" data-rise>The <em>Unhurried</em></h2>
-      <p class="t-body" data-rise>Envelope 131 m long, 32 m across. 48 berths, a crew of 11, 80 km/h. (Placeholder: the climb's whiteout page.)</p>
+  <div class="beat climb__beat" data-at="0.13" data-to="0.715"><div class="beat__in">
+    <div class="wrap grid climb__page">
+      <div class="climb__head">
+        <p class="eyebrow t-label climb__eyebrow"><span class="t-mono">07:18</span> · through the cloud base&nbsp;· <span class="t-mono">400&ndash;2,400&nbsp;m</span></p>
+        <h2 class="leg__name t-name climb__name" id="climb-title">The <em>Unhurried</em></h2>
+      </div>
+
+      <figure class="climb__plan">
+        <div class="climb__sheet">
+          <svg class="climb__svg" viewBox="-3 -24 138 60" role="img" aria-labelledby="climb-plan-title">
+            <title id="climb-plan-title">The Unhurried drawn in elevation, to scale: an envelope 131 m long and 32 m across with four fins at the tail, and under its front third the 46 m gondola, with its two rows of windows, the glass floor and the small dark room under its nose.</title>
+            <g class="climb__ink">
+              <path class="climb__l" d="M0 0C0.05 -0.3 0.1 -1.2 0.3 -1.79C0.49 -2.38 0.79 -2.98 1.18 -3.56C1.57 -4.14 2.07 -4.72 2.65 -5.28C3.23 -5.85 3.91 -6.4 4.67 -6.94C5.43 -7.48 6.29 -8.01 7.23 -8.51C8.16 -9.02 9.19 -9.51 10.29 -9.98C11.39 -10.44 12.57 -10.89 13.81 -11.31C15.06 -11.74 16.38 -12.14 17.76 -12.51C19.13 -12.88 20.58 -13.23 22.07 -13.55C23.56 -13.87 25.11 -14.16 26.7 -14.42C28.28 -14.67 29.92 -14.9 31.58 -15.1C33.25 -15.3 34.95 -15.47 36.67 -15.6C38.38 -15.73 40.13 -15.83 41.88 -15.9C43.63 -15.97 45.64 -15.99 47.16 -16C48.68 -16.01 49.7 -16 50.97 -15.99C52.24 -15.98 53.51 -15.97 54.78 -15.94C56.05 -15.92 57.32 -15.89 58.59 -15.85C59.86 -15.81 61.13 -15.77 62.4 -15.71C63.67 -15.65 64.94 -15.59 66.21 -15.51C67.48 -15.43 68.76 -15.34 70.03 -15.24C71.3 -15.15 72.57 -15.04 73.84 -14.92C75.11 -14.79 76.38 -14.66 77.65 -14.52C78.92 -14.37 80.19 -14.21 81.46 -14.04C82.73 -13.87 84 -13.69 85.27 -13.49C86.54 -13.29 87.81 -13.09 89.08 -12.86C90.35 -12.64 91.62 -12.4 92.89 -12.15C94.16 -11.9 95.43 -11.63 96.7 -11.35C97.97 -11.07 99.24 -10.78 100.51 -10.47C101.78 -10.16 103.05 -9.83 104.32 -9.5C105.59 -9.16 106.86 -8.8 108.13 -8.43C109.4 -8.06 110.68 -7.67 111.95 -7.27C113.22 -6.87 114.49 -6.45 115.76 -6.02C117.03 -5.58 118.3 -5.13 119.57 -4.66C120.84 -4.2 122.11 -3.71 123.38 -3.21C124.65 -2.71 125.92 -2.19 127.19 -1.66C128.46 -1.12 131 -0.55 131 0C131 0.55 128.46 1.12 127.19 1.66C125.92 2.19 124.65 2.71 123.38 3.21C122.11 3.71 120.84 4.2 119.57 4.66C118.3 5.13 117.03 5.58 115.76 6.02C114.49 6.45 113.22 6.87 111.95 7.27C110.68 7.67 109.4 8.06 108.13 8.43C106.86 8.8 105.59 9.16 104.32 9.5C103.05 9.83 101.78 10.16 100.51 10.47C99.24 10.78 97.97 11.07 96.7 11.35C95.43 11.63 94.16 11.9 92.89 12.15C91.62 12.4 90.35 12.64 89.08 12.86C87.81 13.09 86.54 13.29 85.27 13.49C84 13.69 82.73 13.87 81.46 14.04C80.19 14.21 78.92 14.37 77.65 14.52C76.38 14.66 75.11 14.79 73.84 14.92C72.57 15.04 71.3 15.15 70.03 15.24C68.76 15.34 67.48 15.43 66.21 15.51C64.94 15.59 63.67 15.65 62.4 15.71C61.13 15.77 59.86 15.81 58.59 15.85C57.32 15.89 56.05 15.92 54.78 15.94C53.51 15.97 52.24 15.98 50.97 15.99C49.7 16 48.68 16.01 47.16 16C45.64 15.99 43.63 15.97 41.88 15.9C40.13 15.83 38.38 15.73 36.67 15.6C34.95 15.47 33.25 15.3 31.58 15.1C29.92 14.9 28.28 14.67 26.7 14.42C25.11 14.16 23.56 13.87 22.07 13.55C20.58 13.23 19.13 12.88 17.76 12.51C16.38 12.14 15.06 11.74 13.81 11.31C12.57 10.89 11.39 10.44 10.29 9.98C9.19 9.51 8.16 9.02 7.23 8.51C6.29 8.01 5.43 7.48 4.67 6.94C3.91 6.4 3.23 5.85 2.65 5.28C2.07 4.72 1.57 4.14 1.18 3.56C0.79 2.98 0.49 2.38 0.3 1.79C0.1 1.2 0.05 0.3 0 0Z" pathLength="1" data-draw="0.168 0.210"/>
+              <path class="climb__l climb__l--axis" d="M-2.4 0H133.4" data-show="0.188"/>
+              <path class="climb__l climb__l--gore" d="M1.18 -3.08C1.43 -3.33 2.07 -4.09 2.65 -4.58C3.23 -5.06 3.91 -5.55 4.67 -6.01C5.43 -6.48 6.29 -6.93 7.23 -7.37C8.16 -7.81 9.19 -8.23 10.29 -8.64C11.39 -9.04 12.57 -9.43 13.81 -9.8C15.06 -10.16 16.38 -10.51 17.76 -10.83C19.13 -11.16 20.58 -11.46 22.07 -11.73C23.56 -12.01 25.11 -12.26 26.7 -12.48C28.28 -12.71 29.92 -12.91 31.58 -13.08C33.25 -13.25 34.95 -13.39 36.67 -13.51C38.38 -13.62 40.13 -13.71 41.88 -13.77C43.63 -13.83 45.64 -13.84 47.16 -13.86C48.68 -13.87 49.7 -13.85 50.97 -13.85C52.24 -13.84 53.51 -13.83 54.78 -13.81C56.05 -13.79 57.32 -13.76 58.59 -13.73C59.86 -13.69 61.13 -13.65 62.4 -13.6C63.67 -13.55 64.94 -13.5 66.21 -13.43C67.48 -13.36 68.76 -13.29 70.03 -13.2C71.3 -13.12 72.57 -13.02 73.84 -12.92C75.11 -12.81 76.38 -12.7 77.65 -12.57C78.92 -12.44 80.19 -12.31 81.46 -12.16C82.73 -12.01 84 -11.85 85.27 -11.68C86.54 -11.51 87.81 -11.33 89.08 -11.14C90.35 -10.94 91.62 -10.74 92.89 -10.52C94.16 -10.3 95.43 -10.07 96.7 -9.83C97.97 -9.59 99.24 -9.33 100.51 -9.07C101.78 -8.8 103.05 -8.52 104.32 -8.22C105.59 -7.93 106.86 -7.62 108.13 -7.3C109.4 -6.98 110.68 -6.64 111.95 -6.3C113.22 -5.95 114.49 -5.59 115.76 -5.21C117.03 -4.83 118.3 -4.44 119.57 -4.04C120.84 -3.63 122.11 -3.21 123.38 -2.78C124.65 -2.35 126.55 -1.66 127.19 -1.43" pathLength="1" data-draw="0.188 0.214"/>
+              <path class="climb__l climb__l--gore" d="M1.18 -1.78C1.43 -1.92 2.07 -2.36 2.65 -2.64C3.23 -2.92 3.91 -3.2 4.67 -3.47C5.43 -3.74 6.29 -4 7.23 -4.26C8.16 -4.51 9.19 -4.75 10.29 -4.99C11.39 -5.22 12.57 -5.45 13.81 -5.66C15.06 -5.87 16.38 -6.07 17.76 -6.25C19.13 -6.44 20.58 -6.61 22.07 -6.77C23.56 -6.93 25.11 -7.08 26.7 -7.21C28.28 -7.34 29.92 -7.45 31.58 -7.55C33.25 -7.65 34.95 -7.73 36.67 -7.8C38.38 -7.87 40.13 -7.92 41.88 -7.95C43.63 -7.98 45.64 -7.99 47.16 -8C48.68 -8.01 49.7 -8 50.97 -7.99C52.24 -7.99 53.51 -7.98 54.78 -7.97C56.05 -7.96 57.32 -7.95 58.59 -7.93C59.86 -7.91 61.13 -7.88 62.4 -7.85C63.67 -7.83 64.94 -7.79 66.21 -7.75C67.48 -7.72 68.76 -7.67 70.03 -7.62C71.3 -7.57 72.57 -7.52 73.84 -7.46C75.11 -7.4 76.38 -7.33 77.65 -7.26C78.92 -7.18 80.19 -7.11 81.46 -7.02C82.73 -6.94 84 -6.84 85.27 -6.75C86.54 -6.65 87.81 -6.54 89.08 -6.43C90.35 -6.32 91.62 -6.2 92.89 -6.07C94.16 -5.95 95.43 -5.82 96.7 -5.68C97.97 -5.54 99.24 -5.39 100.51 -5.23C101.78 -5.08 103.05 -4.92 104.32 -4.75C105.59 -4.58 106.86 -4.4 108.13 -4.21C109.4 -4.03 110.68 -3.84 111.95 -3.64C113.22 -3.43 114.49 -3.23 115.76 -3.01C117.03 -2.79 118.3 -2.57 119.57 -2.33C120.84 -2.1 122.11 -1.86 123.38 -1.61C124.65 -1.35 126.55 -0.96 127.19 -0.83" pathLength="1" data-draw="0.193 0.219"/>
+              <path class="climb__l climb__l--gore" d="M1.18 1.78C1.43 1.92 2.07 2.36 2.65 2.64C3.23 2.92 3.91 3.2 4.67 3.47C5.43 3.74 6.29 4 7.23 4.26C8.16 4.51 9.19 4.75 10.29 4.99C11.39 5.22 12.57 5.45 13.81 5.66C15.06 5.87 16.38 6.07 17.76 6.25C19.13 6.44 20.58 6.61 22.07 6.77C23.56 6.93 25.11 7.08 26.7 7.21C28.28 7.34 29.92 7.45 31.58 7.55C33.25 7.65 34.95 7.73 36.67 7.8C38.38 7.87 40.13 7.92 41.88 7.95C43.63 7.98 45.64 7.99 47.16 8C48.68 8.01 49.7 8 50.97 7.99C52.24 7.99 53.51 7.98 54.78 7.97C56.05 7.96 57.32 7.95 58.59 7.93C59.86 7.91 61.13 7.88 62.4 7.85C63.67 7.83 64.94 7.79 66.21 7.75C67.48 7.72 68.76 7.67 70.03 7.62C71.3 7.57 72.57 7.52 73.84 7.46C75.11 7.4 76.38 7.33 77.65 7.26C78.92 7.18 80.19 7.11 81.46 7.02C82.73 6.94 84 6.84 85.27 6.75C86.54 6.65 87.81 6.54 89.08 6.43C90.35 6.32 91.62 6.2 92.89 6.07C94.16 5.95 95.43 5.82 96.7 5.68C97.97 5.54 99.24 5.39 100.51 5.23C101.78 5.08 103.05 4.92 104.32 4.75C105.59 4.58 106.86 4.4 108.13 4.21C109.4 4.03 110.68 3.84 111.95 3.64C113.22 3.43 114.49 3.23 115.76 3.01C117.03 2.79 118.3 2.57 119.57 2.33C120.84 2.1 122.11 1.86 123.38 1.61C124.65 1.35 126.55 0.96 127.19 0.83" pathLength="1" data-draw="0.198 0.224"/>
+              <path class="climb__l climb__l--gore" d="M1.18 3.08C1.43 3.33 2.07 4.09 2.65 4.58C3.23 5.06 3.91 5.55 4.67 6.01C5.43 6.48 6.29 6.93 7.23 7.37C8.16 7.81 9.19 8.23 10.29 8.64C11.39 9.04 12.57 9.43 13.81 9.8C15.06 10.16 16.38 10.51 17.76 10.83C19.13 11.16 20.58 11.46 22.07 11.73C23.56 12.01 25.11 12.26 26.7 12.48C28.28 12.71 29.92 12.91 31.58 13.08C33.25 13.25 34.95 13.39 36.67 13.51C38.38 13.62 40.13 13.71 41.88 13.77C43.63 13.83 45.64 13.84 47.16 13.86C48.68 13.87 49.7 13.85 50.97 13.85C52.24 13.84 53.51 13.83 54.78 13.81C56.05 13.79 57.32 13.76 58.59 13.73C59.86 13.69 61.13 13.65 62.4 13.6C63.67 13.55 64.94 13.5 66.21 13.43C67.48 13.36 68.76 13.29 70.03 13.2C71.3 13.12 72.57 13.02 73.84 12.92C75.11 12.81 76.38 12.7 77.65 12.57C78.92 12.44 80.19 12.31 81.46 12.16C82.73 12.01 84 11.85 85.27 11.68C86.54 11.51 87.81 11.33 89.08 11.14C90.35 10.94 91.62 10.74 92.89 10.52C94.16 10.3 95.43 10.07 96.7 9.83C97.97 9.59 99.24 9.33 100.51 9.07C101.78 8.8 103.05 8.52 104.32 8.22C105.59 7.93 106.86 7.62 108.13 7.3C109.4 6.98 110.68 6.64 111.95 6.3C113.22 5.95 114.49 5.59 115.76 5.21C117.03 4.83 118.3 4.44 119.57 4.04C120.84 3.63 122.11 3.21 123.38 2.78C124.65 2.35 126.55 1.66 127.19 1.43" pathLength="1" data-draw="0.203 0.229"/>
+              <path class="climb__l" d="M97.5 -11.17L117.2 -15.2L128.4 -15.2L129.6 -0.67" pathLength="1" data-draw="0.200 0.214"/>
+              <path class="climb__l" d="M97.5 11.17L117.2 15.2L128.4 15.2L129.6 0.67" pathLength="1" data-draw="0.203 0.217"/>
+              <path class="climb__l climb__l--thin" d="M100.5 -0.32L129.6 -0.32L129.6 0.32L100.5 0.32Z" pathLength="1" data-draw="0.208 0.220"/>
+              <path class="climb__l" d="M15.4 11.83C13.2 13.23 11.4 17.2 11.6 19C11.7 20.4 12.1 21.6 13 21.6L13.9 21.6M20.2 21.6L28.4 21.6M28.4 21.6L28.4 25.4L29.1 26.1L57.3 26.1L58 25.4L58 15.87" pathLength="1" data-draw="0.214 0.240"/>
+              <path class="climb__l climb__l--thin" d="M12.7 18.6C13 17.3 13.8 13.93 15.6 13.73" pathLength="1" data-draw="0.234 0.240"/>
+              <path class="climb__l" d="M13.9 21.6H20.2V24.9H13.9Z" pathLength="1" data-draw="0.238 0.246"/>
+              <path class="climb__l climb__l--hatch" d="M13.9 22.05L14.35 21.6M13.9 22.95L15.25 21.6M13.9 23.85L16.15 21.6M13.9 24.75L17.05 21.6M14.65 24.9L17.95 21.6M15.55 24.9L18.85 21.6M16.45 24.9L19.75 21.6M17.35 24.9L20.2 22.05M18.25 24.9L20.2 22.95M19.15 24.9L20.2 23.85" data-show="0.246"/>
+              <path class="climb__l climb__l--glass" d="M21.3 21.65H27.3V22.35H21.3Z" data-show="0.248"/>
+              <rect class="climb__win" x="17.2" y="17.9" width="2.4" height="2" data-show="0.226"/>
+              <rect class="climb__win" x="21.2" y="17.9" width="2.4" height="2" data-show="0.227"/>
+              <rect class="climb__win" x="25.2" y="17.9" width="2.4" height="2" data-show="0.228"/>
+              <rect class="climb__win" x="29.2" y="17.9" width="2.4" height="2" data-show="0.230"/>
+              <rect class="climb__win" x="33.2" y="17.9" width="2.4" height="2" data-show="0.231"/>
+              <rect class="climb__win" x="37.2" y="17.9" width="2.4" height="2" data-show="0.232"/>
+              <rect class="climb__win" x="41.2" y="17.9" width="2.4" height="2" data-show="0.233"/>
+              <rect class="climb__win" x="45.2" y="17.9" width="2.4" height="2" data-show="0.234"/>
+              <rect class="climb__win" x="49.2" y="17.9" width="2.4" height="2" data-show="0.236"/>
+              <rect class="climb__win" x="53.2" y="17.9" width="2.4" height="2" data-show="0.237"/>
+              <rect class="climb__win" x="30.4" y="22.95" width="1.1" height="1.1" data-show="0.234"/>
+              <rect class="climb__win" x="33" y="22.95" width="1.1" height="1.1" data-show="0.235"/>
+              <rect class="climb__win" x="35.6" y="22.95" width="1.1" height="1.1" data-show="0.236"/>
+              <rect class="climb__win" x="38.2" y="22.95" width="1.1" height="1.1" data-show="0.237"/>
+              <rect class="climb__win" x="40.8" y="22.95" width="1.1" height="1.1" data-show="0.238"/>
+              <rect class="climb__win" x="43.4" y="22.95" width="1.1" height="1.1" data-show="0.239"/>
+              <rect class="climb__win" x="46" y="22.95" width="1.1" height="1.1" data-show="0.240"/>
+              <rect class="climb__win" x="48.6" y="22.95" width="1.1" height="1.1" data-show="0.241"/>
+              <rect class="climb__win" x="51.2" y="22.95" width="1.1" height="1.1" data-show="0.242"/>
+              <rect class="climb__win" x="53.8" y="22.95" width="1.1" height="1.1" data-show="0.243"/>
+            </g>
+            <g class="climb__dims">
+              <path class="climb__l climb__l--dim" d="M0 -1.6V-22M131 -16.3V-22" pathLength="1" data-draw="0.244 0.249"/>
+              <path class="climb__l climb__l--dim" d="M0 -20.4H131" pathLength="1" data-draw="0.247 0.258"/>
+              <path class="climb__arrow" d="M0 -20.4L2.1 -20.88L2.1 -19.92ZM131 -20.4L128.9 -19.92L128.9 -20.88Z" data-show="0.258"/>
+              <path class="climb__l climb__l--dim" d="M47.2 -16V16" pathLength="1" data-draw="0.251 0.259"/>
+              <path class="climb__arrow" d="M47.2 -16L47.68 -13.9L46.72 -13.9ZM47.2 16L46.72 13.9L47.68 13.9Z" data-show="0.259"/>
+              <path class="climb__l climb__l--dim" d="M11.6 20.2V33.8M58 27.1V33.8" pathLength="1" data-draw="0.255 0.260"/>
+              <path class="climb__l climb__l--dim" d="M11.6 32.4H58" pathLength="1" data-draw="0.258 0.265"/>
+              <path class="climb__arrow" d="M11.6 32.4L13.7 31.92L13.7 32.88ZM58 32.4L55.9 32.88L55.9 31.92Z" data-show="0.265"/>
+            </g>
+            <g class="climb__leads">
+              <path class="climb__l climb__l--dim" d="M58.6 18.6H64.2" pathLength="1" data-draw="0.262 0.267"/>
+              <path class="climb__l climb__l--dim" d="M58.6 23.4L62.2 28.4H64.2" pathLength="1" data-draw="0.265 0.270"/>
+              <path class="climb__l climb__l--dim" d="M17 24.9V28.9H18.5" pathLength="1" data-draw="0.268 0.273"/>
+            </g>
+          </svg>
+          <span class="climb__dim climb__dim--len t-mono" style="--x:49.638;--y:6" data-show="0.258" aria-hidden="true">131&nbsp;m</span>
+          <span class="climb__dim climb__dim--dia t-mono" style="--x:36.377;--y:32.667" data-show="0.259" aria-hidden="true">32&nbsp;m</span>
+          <span class="climb__dim climb__dim--gon t-mono" style="--x:27.391;--y:94" data-show="0.265" aria-hidden="true">46&nbsp;m</span>
+        </div>
+        <dl class="climb__decks">
+          <div class="climb__deck climb__deck--a" style="--x:49.203;--y:71" data-show="0.267"><dt class="t-label">A deck</dt><dd>the long lounge, the galley, the library, the glass floor</dd></div>
+          <div class="climb__deck climb__deck--b" style="--x:49.203;--y:87.333" data-show="0.270"><dt class="t-label">B deck</dt><dd><span class="t-mono">48</span> berths</dd></div>
+          <div class="climb__deck climb__deck--c" style="--x:16.087;--y:88.167" data-show="0.273"><dt class="t-label">C deck</dt><dd>the camera obscura</dd></div>
+        </dl>
+        <figcaption class="climb__mark t-label" style="--x:98.188;--y:95.333" data-show="0.276"><svg class="climb__ellipse" viewBox="0 0 26 10" aria-hidden="true"><ellipse cx="13" cy="5" rx="13" ry="5" /></svg><span class="climb__mark-say"><span class="climb__mark-what">Elevation, </span>to scale</span></figcaption>
+      </figure>
+
+      <dl class="facts climb__facts" data-show="0.244">
+        <div class="climb__fact" data-show="0.248"><dt>Length</dt><dd><span class="t-figure">131</span><span class="climb__unit">m</span></dd></div>
+        <div class="climb__fact" data-show="0.252"><dt>Passengers</dt><dd><span class="t-figure">48</span><span class="climb__unit">berths</span></dd></div>
+        <div class="climb__fact" data-show="0.256"><dt>Crew</dt><dd><span class="t-figure">11</span></dd></div>
+        <div class="climb__fact" data-show="0.260"><dt>Cruising speed</dt><dd><span class="t-figure">80</span><span class="climb__unit">km/h</span></dd></div>
+        <div class="climb__fact" data-show="0.264"><dt>Ceiling</dt><dd><span class="t-figure">2,400</span><span class="climb__unit">m</span></dd></div>
+        <div class="climb__fact" data-show="0.268"><dt>The lounge</dt><dd><span class="t-figure">52</span><span class="climb__unit">dB</span><span class="climb__say">about a library&rsquo;s hush</span></dd></div>
+        <div class="climb__fact climb__fact--gas" data-show="0.272"><dt>Lifting gas</dt><dd><span class="climb__say">Helium. We&rsquo;ve read the history.</span></dd></div>
+      </dl>
     </div>
   </div></div>
-  <p class="pa" data-pa="climb" data-pa-at="0.25"><span class="pa__who">From the flight deck:</span> we're climbing through the cloud base. It'll go white for about a minute. That's normal.</p>
+
+  <!-- the PA plays as the cloud base closes over us, before it goes white (in the poster book it prints under the
+       facts, on their columns) -->
+  <div class="wrap grid climb__said">
+    <p class="pa climb__pa" data-pa="climb" data-pa-at="0.1"><span class="pa__who">From the flight deck:</span> we&rsquo;re climbing through the cloud base. It&rsquo;ll go white for a bit. That&rsquo;s normal.</p>
+  </div>
 </section>

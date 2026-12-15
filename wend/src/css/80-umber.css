@@ -1,1 +1,100 @@
-/* #umber — owned by its section. Scope everything under .umber (placeholder: empty). */
+/* #umber: the Umber, 23:50, oil on a dark ground. Plain cloud on near-black (14.5:1 and up): no lamp masks, no reveal
+   tricks. On landscape screens the copy stands in the dark right third, clear of his open hand and below the painted
+   name: the line while the lamp travels (beat 0.32–0.6), then the night on board in the same place (0.6–0.95). On
+   phones and portrait screens the figure is drawn into the upper part of the screen and the copy is a night slip
+   resting at the screen's foot, under his crop, one slip at a time. In live mode js/umber.js lays each block down
+   only inside its own window of p (.is-shown), so the nightfall and the lamp's entry play with nothing over them and
+   no block is ever under the next section's text; on landscape screens it keeps a soft scrim under the copy while the
+   lamp's light passes behind it. */
+
+.umber { --um-top: 25vh; --um-rule: color-mix(in srgb, var(--cloud) 24%, transparent); }
+
+/* ── the copy ────────────────────────────────────────────────────────────────────────────────────────────────── */
+.umber__copy { --c: 17; --span: 7; }
+@media (max-width: 1199px) { .umber__copy { --c: 8; --span: 5; } }
+@media (max-width: 699px) { .umber__copy { --c: 1; --span: 4; } }
+
+/* the slip classes are for phones and portrait screens in live mode only (below); everywhere else the copy is plain
+   text on the dark */
+.umber .umber__copy.slip { padding: 0; }
+.umber .umber__copy.slip::before { content: none; }
+
+.umber .umber__eyebrow { margin-bottom: var(--s4); }
+.umber__line {
+  max-width: 17em; text-wrap: pretty;
+  font: 400 clamp(22px, 1.9vw, 30px) / 1.3 var(--f-text);
+}
+.umber__label { margin-bottom: var(--s4); color: var(--muted); }
+.umber__berth { max-width: 19em; text-wrap: pretty; font: 400 var(--t-lede) / var(--lh-lede) var(--f-text); }
+/* the porter's knock, under a short 2 px rule: the last thing said before the night */
+.umber__tea {
+  width: fit-content; margin-top: var(--s5); padding-top: var(--s4); border-top: 2px solid var(--um-rule);
+  font: 400 var(--t-body) / var(--lh-body) var(--f-text);
+}
+
+/* ── live: laid down and lifted by js/umber.js ──────────────────────────────────────────────────────────────── */
+.js:not(.poster) .umber__copy { opacity: 0; pointer-events: none; transition: opacity 240ms var(--ease-buoy); }
+.js:not(.poster) .umber__beat.is-shown .umber__copy { opacity: 1; pointer-events: auto; transition: opacity 700ms var(--ease-buoy); }
+/* the shell's rise, gated on the window too: a beat is .is-on as soon as its pane is on screen, which here is during
+   the nightfall */
+.js:not(.poster) .umber__beat:not(.is-shown) [data-rise] { opacity: 0; translate: 0 14px; }
+.js:not(.poster) .umber__beat.is-shown [data-rise] { opacity: 1; translate: 0 0; }
+
+/* landscape: in the dark right third, a little under the painted name (--um-top follows its baseline) */
+.js:not(.poster) .umber__grid { padding-top: max(var(--s5), calc(var(--um-top) - var(--header))); }
+
+/* phones and portrait screens: each pane holds as usual (sticky under the header, one screen tall), and its slip
+   rests at the pane's foot, which is the screen's, below the figure's crop. The two slips take turns in the same
+   place: the line, then the night on board. */
+@media (max-width: 699px), (max-aspect-ratio: 4/5) {
+  .js:not(.poster) .umber__beat .beat__in { display: flex; flex-direction: column; justify-content: flex-end; }
+  .js:not(.poster) .umber .beat__in > .umber__grid { padding: 0 var(--margin) var(--margin); pointer-events: none; }
+  .js:not(.poster) .umber__copy { --c: 1; --span: var(--cols); }
+  .js:not(.poster) .umber .umber__copy.slip { padding: calc(var(--s5) + 4px) var(--s5) var(--s5); }
+  .js:not(.poster) .umber .umber__copy.slip::before { content: ""; }
+  .js:not(.poster) .umber__line { max-width: 24em; }
+  .js:not(.poster) .umber__berth { max-width: 26em; }
+}
+@media (min-width: 700px) and (max-aspect-ratio: 4/5) {
+  .js:not(.poster) .umber__copy { --span: 8; }
+}
+@media (max-width: 699px) {
+  .umber__line { font-size: 20px; line-height: 28px; }
+  .umber__berth { font-size: var(--t-body); line-height: var(--lh-body); }
+  .umber .umber__eyebrow, .umber__label { margin-bottom: var(--s3); }
+  .umber__tea { margin-top: var(--s3); padding-top: var(--s3); }
+  .js:not(.poster) .umber .umber__copy.slip { padding: calc(var(--s4) + 4px) var(--s4) var(--s4); }
+}
+
+/* ── the poster book (calm, and no JS): the still and the name, then the line and the night on board side by side
+   on the day grid (the section is the grid; the beats and the line's block let their children onto it) ──────── */
+:is(.poster, .no-js) .umber {
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); align-items: start;
+  padding-inline: calc(max(0px, (100% - var(--maxw)) / 2) + var(--margin));
+}
+:is(.poster, .no-js) .umber > .beat,
+:is(.poster, .no-js) .umber .beat__in,
+:is(.poster, .no-js) .umber .umber__grid,
+:is(.poster, .no-js) .umber .umber__copy--line { display: contents; }
+:is(.poster, .no-js) .umber > * { grid-column: 1 / -1; }
+:is(.poster, .no-js) .umber .leg__poster { grid-row: 1; max-width: none; margin: 0 0 var(--s7); padding-inline: 0; }
+:is(.poster, .no-js) .umber .leg__name { grid-column: 1 / -1; grid-row: 2; margin-bottom: var(--s6); }
+:is(.poster, .no-js) .umber__painting { display: none; }
+:is(.poster, .no-js) .umber__eyebrow { grid-column: 1 / span 12; grid-row: 3; }
+:is(.poster, .no-js) .umber__line { grid-column: 1 / span 12; grid-row: 4; max-width: 22em; font-size: clamp(24px, 2.4vw, 36px); }
+:is(.poster, .no-js) .umber__copy--night { grid-column: 14 / span 11; grid-row: 3 / span 2; }
+:is(.poster, .no-js) .umber .pa { grid-row: 5; }
+@media (max-width: 1199px) {
+  :is(.poster, .no-js) .umber__eyebrow, :is(.poster, .no-js) .umber__line { grid-column: 1 / span 10; }
+  :is(.poster, .no-js) .umber__copy--night { grid-column: 1 / span 9; grid-row: 5; margin-top: var(--s7); }
+  :is(.poster, .no-js) .umber .pa { grid-row: 6; }
+}
+@media (max-width: 699px) {
+  :is(.poster, .no-js) .umber__eyebrow, :is(.poster, .no-js) .umber__line, :is(.poster, .no-js) .umber__copy--night { grid-column: 1 / -1; }
+  :is(.poster, .no-js) .umber__line { font-size: 22px; line-height: 30px; }
+}
+/* the phone still: the figure is drawn to the head-and-arm crop and his drape stops short of the frame's foot; the
+   still is cut at that edge (live, the drape dissolves into the ground there) */
+@media (max-width: 699px) {
+  :is(.poster, .no-js) .umber .leg__poster img { aspect-ratio: 1080 / 1236; object-fit: cover; object-position: 50% 0; }
+}

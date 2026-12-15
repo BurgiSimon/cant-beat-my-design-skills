@@ -172,20 +172,29 @@ def ink_metrics(font, text):
 
 
 def draw_type(canvas, t, F, V, origin, D, ss=2):
-    """The type plane: Archivo X at t.weight, ink spanning x0-x1, on the baseline; vertical gradient, haze, alpha."""
+    """The type plane: Archivo X at t.weight, ink spanning x0-x1, on the baseline; vertical gradient, haze, alpha.
+    Sized as js/sky/type.js typeGeometry does: by x0-x1 (the widest line's ink), else by "cap" (the cap height, frame
+    v or viewport fraction), else at 0.1 of the frame (or viewport) height; x0 defaults to 0.1, baseline to 0.5."""
     vh, vw = canvas.shape[:2]
     (ox, oy), (dw, dh) = origin, D
-    lines = t.get("lines") or [t["text"]]
+    lines = t.get("lines") or [t.get("text", "")]
     if "view" in t:
-        v = t["view"]
-        X0, X1, B = v["x0"] * vw, v["x1"] * vw, v["baseline"] * vh
+        src, X, Y, span = t["view"], (lambda u: u * vw), (lambda q: q * vh), vh
     else:
-        X0, X1, B = ox + t["x0"] * dw, ox + t["x1"] * dw, oy + t["baseline"] * dh
+        src, X, Y, span = t, (lambda u: ox + u * dw), (lambda q: oy + q * dh), dh
+    X0, B = X(src.get("x0", 0.1)), Y(src.get("baseline", 0.5))
     font = ImageFont.truetype(FONT, 1000)
     font.set_variation_by_axes([float(t.get("weight", 700))])
     widths = [ink_metrics(font, ln) for ln in lines]
-    widest = max(m[1] - m[0] for m in widths)
-    size = (X1 - X0) / widest * 1000 * ss
+    widest = max(max(m[1] - m[0] for m in widths), 1)
+    if src.get("x1") is not None:
+        size1 = (X(src["x1"]) - X0) / widest * 1000
+    elif src.get("cap") is not None:
+        size1 = src["cap"] * span / max(1, -ink_metrics(font, "H")[2]) * 1000
+    else:
+        size1 = 0.1 * span
+    X1 = X0 + widest * size1 / 1000
+    size = size1 * ss
     font = ImageFont.truetype(FONT, size)
     font.set_variation_by_axes([float(t.get("weight", 700))])
     lead = t.get("leading", 1.0) * size

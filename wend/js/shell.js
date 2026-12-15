@@ -4,11 +4,12 @@
 // "while you were away" and the console line.
 //
 //   shell.say(key, { who, text }?)     play a PA line: a section's p.pa[data-pa=key], or an extra with its own text
+//   shell.hush(key?)                   send the toast away now (only if it is playing `key`, when given) → bool
 //   shell.bindSwitch(button, "seatbelt" | "announcements" | "sound")    wire another role="switch" to the same setting
 //   shell.setSeatbelt(on)              stores wend:seatbelt and reloads in place (live ↔ poster is never switched live)
 //   shell.openTimetable()
 import * as core from "./core.js";
-import { on, emit, fmt, minutes, clamp, altWeight, leanOf, store, prefs, sound, holes, _setJumper } from "./core.js";
+import { on, emit, fmt, minutes, clamp, altWeight, leanOf, store, prefs, sound, holes, _setJumper, _weightChanged } from "./core.js";
 import { journey } from "./journey.js";
 import { frame } from "./frame.js";
 import { STOPS, whereIsShe, DEPART, LOOP } from "./route.js";
@@ -17,29 +18,65 @@ const $ = (s, r = document) => r.querySelector(s);
 const root = document.documentElement;
 const SEC_STOP = { departure: 0, climb: 0, clearline: 1, rome: 2, "snow-coast": 3, verdigris: 4, stair: 5, umber: 6, fares: 6, gangway: 6, arrival: 7 };
 const STOP_TRIP = STOPS.map((s, i) => (i === STOPS.length - 1 ? LOOP : (minutes(s.arrives || s.departs) - DEPART + 1440) % 1440));
+// the tab's place: one phrase, or [before she gets there, once she is there]; "there" is the stop's arrival on the
+// clock (the third item: another time), so a descent never reads as moored and the night never as home
 const PLACE = {
-  departure: "at Pier 3, Meander", climb: "climbing through the cloud", clearline: "above the weather", rome: "ashore in Rome",
-  "snow-coast": "over the Snow Coast", verdigris: "over the Verdigris", stair: "moored at the Stair", umber: "over the Umber",
-  fares: "fares, please", gangway: "at the gangway", arrival: "back at Pier 3",
+  departure: ["at Pier 3, Meander", "leaving Meander", "07:12"], climb: "climbing through the cloud", clearline: "above the weather",
+  rome: ["coming down into Rome", "ashore in Rome"], "snow-coast": ["on the way to the Snow Coast", "over the Snow Coast"],
+  verdigris: ["on the way to the Verdigris", "over the Verdigris"], stair: ["coming down at the Stair", "moored at the Stair"],
+  umber: ["on the way to the Umber", "over the Umber"], fares: "fares, please", gangway: "over the Umber, in the quiet hours",
+  arrival: ["on the way home to Meander", "back at Pier 3"],
 };
+function placeOf(id, clock) {
+  const v = PLACE[id];
+  if (!v) return "on the loop";
+  if (typeof v === "string") return v;
+  const there = v[2] ? tripOf(id, minutes(v[2])) : STOP_TRIP[SEC_STOP[id]];
+  return tripOf(id, clock) >= there ? v[1] : v[0];
+}
 const LEG_COLOUR = { valley: "#DAF4F5", astronaut: "#72A0A0", rome: "#16130F", fuji: "#F1EDE0", verdigris: "#183F3E", arch: "#022EB3", figure: "#16130F", dawn: "#F3C9A8" };
 const PA_MAX = 12;
 
 let env = { mode: "live", calm: false, sky: null };
 const hdr = {};
-let ticketHoles = null, stopX = [], ticketW = 0, punched = -1, cur = -1, paCount = 0;
+let ticketHoles = null, stopX = [], stopY = [], ticketW = 0, punched = -1, cur = -1, paCount = 0;
+const cueT = [];
 const saidExtras = new Set();
 
-// ── trip minutes (0 = 07:10 departure … 1385 = 06:15 back) from the state ─────────────────────────────────────────
-function tripOf(st) {
-  let t = (st.time - DEPART + 1440) % 1440;
-  if (st.id === "arrival" && t < 600) t += 1440; // the turnaround ends at 07:10 again: 1440, not 0
-  if (st.id === "departure" && t > 1200) t = 0;
+// ── trip minutes (0 = 07:10 departure … 1385 = 06:15 back) from a section and its clock ───────────────────────────
+function tripOf(id, time) {
+  let t = (time - DEPART + 1440) % 1440;
+  if (id === "arrival" && t < 600) t += 1440; // the turnaround ends at 07:10 again: 1440, not 0
+  if (id === "departure" && t > 1200) t = 0;
   return t;
 }
 function curStop(st) {
   const id = st.seam && st.s < 0.5 ? st.prev : st.id;
   return SEC_STOP[id] ?? 0;
+}
+// the sections by id, and what each declares for the header: data-ink-at (the seam's s at which its ink takes the
+// header; 0.5 when not given, read once) and data-hdr-band (the backing band while it is under the header: read
+// live, since a section may drop it for a while, as the footer's turnaround does before the loop)
+const secInfo = new Map();
+function info(id) {
+  let v = secInfo.get(id);
+  if (!v) {
+    const s = journey.sec(id);
+    const n = parseFloat(s?.el.dataset.inkAt);
+    v = { sec: s, inkAt: Number.isFinite(n) ? clamp(n) : 0.5 };
+    secInfo.set(id, v);
+  }
+  return v;
+}
+const hasBand = (id) => !!info(id).sec?.el.hasAttribute("data-hdr-band");
+// the section whose page is under the header's lower edge: live, from the real scroll (the text moves with it, not
+// with the spring); in the poster book, the current one
+function underHeader(st) {
+  if (env.mode !== "live") return st.id;
+  const y = journey.scrollY + (core.phone ? 56 : 64) + 0.5;
+  let id = st.id;
+  for (const s of journey.sections) if (s.top <= y) id = s.id;
+  return id;
 }
 
 // ── the header ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -66,11 +103,18 @@ function initHeader() {
   if (hdr.tt) hdr.tt.addEventListener("click", openTimetable);
   if (hdr.belt) bindSwitch(hdr.belt, "seatbelt");
 }
+// the stops' holes, in the ticket's own pixels: read on load and after every layout ("resize" follows the fonts too),
+// never inside a frame (the heading marker and the chads use them)
 function measureTicket() {
   if (!hdr.ticket) return;
   const b = hdr.ticket.getBoundingClientRect();
   ticketW = b.width;
-  stopX = hdr.stops.map((s) => { const q = s.querySelector(".punch").getBoundingClientRect(); return q.left + q.width / 2 - b.left; });
+  stopX = []; stopY = [];
+  for (const s of hdr.stops) {
+    const q = s.querySelector(".punch").getBoundingClientRect();
+    stopX.push(q.left + q.width / 2 - b.left);
+    stopY.push(q.top - b.top);
+  }
   last.trip = -1;
 }
 
@@ -88,11 +132,11 @@ function punch(k, animate) {
   store.set("punched", punched);
 }
 function chad(i) {
+  if (!ticketW || stopX[i] == null) return;   // no ticket on screen (under 1000 px: the line's notch punches instead)
   const c = document.createElement("span");
   c.className = "ticket__chad";
-  const b = hdr.ticket.getBoundingClientRect(), q = hdr.stops[i].querySelector(".punch").getBoundingClientRect();
-  c.style.left = `${q.left + q.width / 2 - b.left - 4}px`;
-  c.style.top = `${q.top - b.top}px`;
+  c.style.left = `${stopX[i] - 4}px`;
+  c.style.top = `${stopY[i]}px`;
   hdr.ticket.appendChild(c);
   setTimeout(() => c.remove(), 520);
 }
@@ -102,36 +146,53 @@ function reissue() {
   store.set("punched", null);
   last.trip = -1;
 }
+// the next stop's ring blinks twice (a CSS animation, restarted without a forced style flush: if it is already
+// running, it is taken off now and put back on the next frame)
 function cue(k) {
   const s = hdr.stops[k];
   if (!s || env.calm) return;
-  s.classList.remove("is-cue");
-  void s.offsetWidth;
-  s.classList.add("is-cue");
-  setTimeout(() => s.classList.remove("is-cue"), 700);
+  clearTimeout(cueT[k]);
+  if (s.classList.contains("is-cue")) { s.classList.remove("is-cue"); requestAnimationFrame(() => s.classList.add("is-cue")); }
+  else s.classList.add("is-cue");
+  cueT[k] = setTimeout(() => s.classList.remove("is-cue"), 760);
 }
 
-const last = { clock: "", alt: "", spd: "", wght: 0, lean: "", theme: "", trip: -1, heading: "", wide: "", title: "", cur: -1, cueY: 0 };
+// the backing band, while a data-hdr-band section's page is under the header (every moving frame, and whenever a
+// section sets or drops its data-hdr-band: that can happen on a frame after the header's, with no frame to follow)
+function syncBand(st = journey.state) {
+  const band = hasBand(underHeader(st));
+  if (band !== last.band) { last.band = band; hdr.el.toggleAttribute("data-band", band); }
+}
+function watchBands() {
+  if (typeof MutationObserver !== "function") return;
+  const mo = new MutationObserver(() => syncBand());
+  for (const s of journey.sections) mo.observe(s.el, { attributes: true, attributeFilter: ["data-hdr-band"] });
+}
+
+// what the header last wrote: numbers are compared before any string is built (this runs every moving frame)
+const last = { cm: -1, alt: NaN, spd: -1, wght: 0, lean: NaN, theme: "", band: null, trip: -1, wd: NaN, tcm: -1, tid: null, cueY: 0 };
 function syncHeader(st) {
-  const clock = fmt.time(st.time);
-  if (clock !== last.clock) { last.clock = clock; hdr.clock.textContent = clock; }
-  const alt = fmt.alt(Math.round(st.alt));
-  if (alt !== last.alt) { last.alt = alt; hdr.alt.textContent = alt; }
-  const spd = String(Math.round(80 + 60 * clamp(Math.abs(st.V) / 3000)));
-  if (spd !== last.spd) { last.spd = spd; hdr.spd.textContent = spd; }
-  const sec = st.seam && st.s < 0.5 ? journey.sec(st.prev) : journey.sec(st.id);
-  const theme = sec?.ink === "night" ? "night" : "day";
+  const cm = ((Math.floor(st.time + 0.1) % 1440) + 1440) % 1440;   // the minute the clock shows (fmt.time's rounding)
+  if (cm !== last.cm) { last.cm = cm; hdr.clock.textContent = fmt.time(cm); }
+  const alt = Math.round(st.alt);
+  if (alt !== last.alt) { last.alt = alt; hdr.alt.textContent = fmt.alt(alt); }
+  const spd = Math.round(80 + 60 * clamp(Math.abs(st.V) / 3000));
+  if (spd !== last.spd) { last.spd = spd; hdr.spd.textContent = String(spd); }
+  // the theme: the previous section's ink until the seam reaches the new section's data-ink-at
+  const id = st.seam && st.s < info(st.id).inkAt ? st.prev : st.id;
+  const theme = info(id).sec?.ink === "night" ? "night" : "day";
   if (theme !== last.theme) { last.theme = theme; hdr.el.dataset.theme = theme; }
+  syncBand(st);
   const w = altWeight(st.alt);
-  if (w !== last.wght) { last.wght = w; root.style.setProperty("--alt-wght", w); }
-  const lean = `${(Math.round(leanOf(st.V) * 10) / 10).toFixed(1)}deg`;
-  if (lean !== last.lean) { last.lean = lean; root.style.setProperty("--lean", env.calm ? "0deg" : lean); }
+  if (w !== last.wght) { last.wght = w; root.style.setProperty("--alt-wght", w); _weightChanged(); }
+  const lean = Math.round(leanOf(st.V) * 10);
+  if (lean !== last.lean) { last.lean = lean; root.style.setProperty("--lean", env.calm ? "0deg" : `${(lean / 10).toFixed(1)}deg`); }
   // the clock's digits widen while p is in the section's data-clock-wide range
-  const a = journey.sec(st.id);
+  const a = info(st.id).sec;
   let wd = 100;
   if (a?.clockWide && st.p >= a.clockWide[0] && st.p <= a.clockWide[1]) wd = 100 + 12.5 * Math.sin(Math.PI * clamp((st.p - a.clockWide[0]) / (a.clockWide[1] - a.clockWide[0])));
-  const wide = `${wd.toFixed(1)}%`;
-  if (wide !== last.wide) { last.wide = wide; hdr.clock.style.fontStretch = wide; }
+  const wide = Math.round(wd * 10);
+  if (wide !== last.wd) { last.wd = wide; hdr.clock.style.fontStretch = `${(wide / 10).toFixed(1)}%`; }
   // the ticket: the current stop's ring, punches, the heading marker, the phone's line
   const c = curStop(st);
   if (c !== cur) {
@@ -141,7 +202,7 @@ function syncHeader(st) {
     hdr.stops.forEach((s, i) => (i === cur ? s.setAttribute("aria-current", "location") : s.removeAttribute("aria-current")));
     if (cur - 1 > punched) punch(cur - 1, env.mode === "live");
   }
-  const trip = tripOf(st);
+  const trip = tripOf(st.id, st.time);
   if (Math.abs(trip - last.trip) > 0.05) {
     last.trip = trip;
     const f = clamp(trip / LOOP);
@@ -166,9 +227,9 @@ function syncHeader(st) {
     last.cueY = yy;
   }
   // the tab's title
-  if (!document.hidden) {
-    const title = `Wend · ${clock}, ${PLACE[st.id] || "on the loop"}`;
-    if (title !== last.title) { last.title = title; document.title = title; }
+  if (!document.hidden && (cm !== last.tcm || st.id !== last.tid)) {
+    last.tcm = cm; last.tid = st.id;
+    document.title = `Wend · ${fmt.time(cm)}, ${placeOf(st.id, cm)}`;
   }
 }
 
@@ -187,14 +248,28 @@ function favicon(leg) {
 }
 
 // ── the PA ───────────────────────────────────────────────────────────────────────────────────────────────────────
-const pa = { el: null, who: null, line: null, t1: 0, t2: 0 };
+// Where the toast docks: data-pa-dock on the line's p.pa, else on its section (an extra line: the current section),
+// else "top bottom". One value for every width, or two: the first from 700 px up, the second on phones.
+// Docks: "top" (under the header, columns 2–11; full width on phones), "bottom" (the same, at the foot),
+// "bottom-right" (the foot, columns 14–23, sliding in from the right; on phones the same as "bottom").
+// data-pa-above="<selector>" on the line: while the toast is docked at the foot and would cover that element (the
+// departure board on a phone), it sits just above the element's top instead, following it.
+const pa = { el: null, slip: null, who: null, line: null, t1: 0, t2: 0, key: null, show: 0, above: null, track: 0, base: -1, bottom: "" };
+const DOCKS = ["top", "bottom", "bottom-right"];
+const PA_GAP = 8;
 const announcements = () => prefs.get("pa") !== "off";
+function dockOf(lineEl) {
+  const secEl = lineEl?.closest(".leg") || journey.sec(journey.state.id)?.el;
+  const v = (lineEl?.dataset.paDock || secEl?.dataset.paDock || "").trim().split(/\s+/).filter((d) => DOCKS.includes(d));
+  const wide = v[0] || "top", narrow = v.length > 1 ? v[1] : v[0] || "bottom";
+  return core.phone ? narrow : wide;
+}
 export function say(key, extra = null) {
   if (env.mode !== "live" || env.calm || !announcements() || paCount >= PA_MAX) return false;
-  let who, text;
+  let who, text, el = null;
   if (extra) ({ who, text } = extra);
   else {
-    const el = document.querySelector(`.pa[data-pa="${key}"]`);
+    el = document.querySelector(`.pa[data-pa="${key}"]`);
     if (!el) return false;
     const w = el.querySelector(".pa__who");
     who = w ? w.textContent : "";
@@ -203,30 +278,77 @@ export function say(key, extra = null) {
   if (saidExtras.has(key)) return false;
   saidExtras.add(key);
   paCount++;
+  // the old line goes at once; the new one is set now and slides in on the next frame, from its own dock's side
+  // (no forced style flush inside the frame)
+  reset();
+  pa.key = key;
+  pa.el.dataset.dock = dockOf(el);
   pa.who.textContent = who.replace(/:\s*$/, "");
   pa.line.textContent = text;
-  clearTimeout(pa.t1); clearTimeout(pa.t2);
-  pa.el.classList.remove("is-in", "is-out");
-  void pa.el.offsetWidth;
-  pa.el.classList.add("is-in");
-  sound.chime();
-  pa.t1 = setTimeout(() => pa.el.classList.add("is-out"), 6000);
-  pa.t2 = setTimeout(() => pa.el.classList.remove("is-in", "is-out"), 6400);
+  pa.above = aboveOf(el);
+  pa.show = requestAnimationFrame(() => {
+    pa.show = 0;
+    if (pa.above) track();
+    pa.el.classList.add("is-in");
+    sound.chime();
+    pa.t1 = setTimeout(() => pa.el.classList.add("is-out"), 6000);
+    pa.t2 = setTimeout(reset, 6400);
+  });
   return true;
 }
-function hushPA() {
+// the toast gone: no line, no timers, back on its dock
+function reset() {
   clearTimeout(pa.t1); clearTimeout(pa.t2);
+  cancelAnimationFrame(pa.show); cancelAnimationFrame(pa.track);
+  pa.show = pa.track = 0;
   pa.el?.classList.remove("is-in", "is-out");
+  pa.key = null; pa.above = null;
+  if (pa.bottom) { pa.bottom = ""; pa.el.style.bottom = ""; }
+}
+const hushPA = reset;
+// a section sends its own announcement away early (the usual 300 ms fade); with a key, only if that line is playing
+export function hush(key = null) {
+  if (key != null && key !== pa.key) return false;
+  if (pa.show) { reset(); return true; }   // set to play on the next frame: it never shows
+  if (!pa.el?.classList.contains("is-in") || pa.el.classList.contains("is-out")) return false;
+  clearTimeout(pa.t1); clearTimeout(pa.t2);
+  pa.el.classList.add("is-out");
+  pa.t2 = setTimeout(reset, 400);
+  return true;
+}
+function aboveOf(lineEl) {
+  const sel = lineEl?.dataset.paAbove;
+  if (!sel) return null;
+  try { return lineEl.closest(".leg")?.querySelector(sel) || document.querySelector(sel); } catch { return null; }
+}
+// data-pa-above: read at the very start of each frame, before the frame's own writes, so the reads cost no layout
+// (this rAF is always queued ahead of frame.js's next tick); runs only while such a line is on screen
+function track() {
+  pa.track = 0;
+  if (!pa.above || pa.key == null) return;
+  let bottom = "";
+  if (pa.el.dataset.dock !== "top") {
+    if (pa.base < 0) pa.base = parseFloat(getComputedStyle(pa.el).bottom) || 12;   // the dock's own bottom (no inline style yet)
+    const H = innerHeight, h = pa.slip.offsetHeight, r = pa.above.getBoundingClientRect();
+    const shown = r.height > 0 && r.bottom > 0 && r.top < H && pa.above.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+    // it would cover the element where it docks, and it fits between the element and the header: lift it
+    if (shown && r.top < H - pa.base && r.bottom > H - pa.base - h) {
+      const want = H - r.top + PA_GAP;
+      if (want > pa.base && want + h <= H - (core.phone ? 56 : 64) - PA_GAP) bottom = `${Math.round(want)}px`;
+    }
+  }
+  if (bottom !== pa.bottom) { pa.bottom = bottom; pa.el.style.bottom = bottom; }
+  pa.track = requestAnimationFrame(track);
 }
 function initPA() {
-  pa.el = $("#pa"); pa.who = $(".patoast__who", pa.el); pa.line = $(".patoast__line", pa.el);
+  pa.el = $("#pa"); pa.slip = $(".patoast__slip", pa.el); pa.who = $(".patoast__who", pa.el); pa.line = $(".patoast__line", pa.el);
   on("pa", ({ key }) => say(key));
   // "while you were away": on return after ≥ 60 s, the distance at 80 km/h
   let away = 0;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { away = Date.now(); document.title = "Wend · still flying"; }
     else {
-      last.title = "";
+      last.tcm = -1;
       const mins = (Date.now() - away) / 60000;
       if (away && mins >= 1) {
         const km = Math.round((80 * mins) / 60);
@@ -243,7 +365,7 @@ function syncFast(st) {
   const dt = fastT ? (t - fastT) / 1000 : 0;
   fastT = t;
   fastFor = Math.abs(st.V) > 6000 ? fastFor + dt : 0;
-  if (fastFor > 1.5 && !saidExtras.has("fast")) say("fast", { who: "From the flight deck:", text: "we do eighty. You're welcome to go faster. The view isn't." });
+  if (fastFor > 1.5 && !saidExtras.has("fast")) say("fast", { who: "From the flight deck:", text: "we do eighty. You’re welcome to go faster. The view isn’t." });
 }
 
 // ── switches: seatbelt, announcements, cabin sound ──────────────────────────────────────────────────────────────
@@ -256,20 +378,33 @@ export function bindSwitch(btn, kind) {
   btn.setAttribute("role", "switch");
   switches.add(btn);
   btn.addEventListener("click", () => {
-    if (kind === "seatbelt") return setSeatbelt(!env.calm);
+    if (kind === "seatbelt") return setSeatbelt(!env.calm, btn);
     if (kind === "announcements") prefs.set("pa", announcements() ? "off" : null);
     if (kind === "sound") { sound.on = !sound.on; sound.chime(); }
     reflect();
   });
   reflect();
 }
-export function setSeatbelt(onOff) {
+// from: the switch that was used. After the reload main.js gives it focus again (see focusAfterReload in main.js)
+export function setSeatbelt(onOff, from = null) {
   prefs.set("seatbelt", onOff ? "on" : "off");
   store.set("restore", journey.state.id || null);
+  store.set("focus", switchKey(from));
   store.set("boarded", "1");
   const u = new URL(location.href);
   u.searchParams.delete("calm"); u.searchParams.delete("at");
   location.replace(u.pathname + u.search);
+}
+
+// a selector that finds the same switch after a reload: the header's, the dialog's, or one in a section
+function switchKey(btn) {
+  if (!btn?.dataset.switch) return null;
+  if (btn.id) return `#${btn.id}`;
+  const sw = `[data-switch="${btn.dataset.switch}"]`;
+  if (btn.closest("#hdr")) return `#hdr ${sw}`;
+  if (btn.closest("#timetable")) return `#timetable ${sw}`;
+  const leg = btn.closest(".leg[id]");
+  return leg ? `#${leg.id} ${sw}` : null;
 }
 
 // ── the timetable dialog ────────────────────────────────────────────────────────────────────────────────────────
@@ -284,8 +419,11 @@ function initTimetable() {
     const tr = document.createElement("tr");
     tr.innerHTML = `<th scope="row"><button class="ttd__stop" type="button"><span class="punch" aria-hidden="true"></span><span class="t-label"></span></button></th><td></td><td></td><td></td><td class="ttd__rhyme"></td>`;
     tr.querySelector(".t-label").textContent = s.label;
+    // the two Meanders: which one, for a list of the buttons alone
+    const which = i === 0 ? `, departs ${s.departs}` : i === STOPS.length - 1 ? `, back at ${s.arrives}` : "";
+    if (which) tr.querySelector(".t-label").insertAdjacentHTML("afterend", `<span class="sr-only">${which}</span>`);
     const td = tr.querySelectorAll("td");
-    td[0].textContent = s.arrives || "—"; td[1].textContent = s.departs || "—"; td[2].textContent = s.altText; td[3].textContent = s.rhymes || "";
+    td[0].textContent = s.arrives || "—"; td[1].textContent = s.departs || "—"; td[2].textContent = s.altText; td[3].textContent = s.rhymes || "—";
     tr.querySelector("button").addEventListener("click", () => {
       const t = s.arrives && i > 0 ? journey.locate(minutes(s.arrives), s.section) : null;
       closeTo(t ? `${t.id}:${t.p.toFixed(4)}` : `#${s.section}`);
@@ -296,12 +434,17 @@ function initTimetable() {
   $(".ttd__close", dialog).addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener("close", () => core.lenis?.start());
-  $(".ttd__join", dialog).addEventListener("click", () => { const w = whereIsShe(new Date(), (c) => journey.locate(c)); closeTo(`${w.section}:${(w.p || 0).toFixed(4)}`); });
+  $(".ttd__join", dialog).addEventListener("click", () => { const w = whereIsShe(new Date(), locateAt); closeTo(`${w.section}:${(w.p || 0).toFixed(4)}`); });
   dialog.querySelectorAll(".sw[data-switch]").forEach((b) => bindSwitch(b, b.dataset.switch));
+}
+// a clock time → where she is on the page then, and her altitude there (not the stop's)
+function locateAt(clock) {
+  const t = journey.locate(clock);
+  return t && { id: t.id, p: t.p, alt: journey.altAt(t.id, t.p) };
 }
 export function openTimetable() {
   if (!dialog) return;
-  const w = whereIsShe(new Date(), (c) => journey.locate(c));
+  const w = whereIsShe(new Date(), locateAt);
   $(".ttd__where", dialog).textContent = w.text;
   dialog.querySelectorAll(".ttd__stop").forEach((b, i) => b.classList.toggle("is-now", i === cur));
   reflect();
@@ -399,10 +542,11 @@ export function startShell(e) {
   journey.onFrame((st) => { syncHeader(st); if (env.mode === "live") syncFast(st); });
   on("leg", ({ id }) => favicon(id));
   on("loop", () => { reissue(); syncHeader(journey.state); });
+  watchBands();
   syncHeader(journey.state);
   favicon(journey.state.leg || "valley");
   reflect();
   console.log("WEND⬬  The long way round, on purpose. Daily at 07:10, except Tuesdays.");
 }
 
-export const shell = { say, bindSwitch, setSeatbelt, openTimetable, jump, start: startShell };
+export const shell = { say, hush, bindSwitch, setSeatbelt, openTimetable, jump, start: startShell };

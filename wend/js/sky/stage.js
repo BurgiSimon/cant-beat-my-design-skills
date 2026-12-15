@@ -3,24 +3,32 @@
 //
 //   const sky = await createSky({ journey });       (main.js; throws when WebGL2 is missing → poster)
 //   sky.ready                  Promise: the first frame of the current leg drawn with its textures
-//   sky.assets.onProgress(fn)  fn({ loaded, total, label }) for the critical set → off
+//   sky.assets.onProgress(fn)  fn({ loaded, total, label, bytes, totalBytes }) for the critical set → off (called at once)
 //   sky.project(leg, k, u, v)  → { x, y } viewport px of frame-uv (u, v) on plane k as last drawn (or at rest), or null
 //   sky.scrim(key, rect | null, k)    a soft local scrim under DOM text ({x, y, w, h} viewport px; k 0..1; ≤ 6)
 //   sky.quality, sky.tier      "full" | "lite"; "l" | "s"
 //   sky.wake(ms)               keep drawing for ms
 //   sky.legReady(leg)          Promise: that leg's planes are built (or it failed and shows its still)
 //   sky.idle()                 true when nothing is loading, no wake is running and the last change was drawn
-//   sky.state                  { legs: resident ids, scale, dpr, fps, gpuMB, w, h }
+//   sky.state                  { legs: resident ids, scale, dpr, gpuMB, w, h, drawn (frames drawn so far) }
+//   sky.layout(leg), sky.data(leg)   the leg's computed layout (as ctx.layout) and its legs.json entry
+//   sky.start(), sky.stop(), sky.renderer, sky.debug { insts, seams, rt, renderer() }   (main.js and tools only)
 //
 // THE LEG CONTRACT (js/legs/<leg>.js, default export):
-//   { id, planes: [z…] | null (all), extras: [files under assets/], params: { … }, lite,
-//     build(ctx), layout(ctx), update(ctx, p, info), dispose(ctx) }
+//   { id, planes: [z…] | null (all), extras: [extra…], params: { … }, lite,
+//     build(ctx) (may be async), layout(ctx), update(ctx, p, info), dispose(ctx) }
+//   An extra is a file under assets/ loaded with the leg's planes (and counted in its readiness): "sprites/x-{tier}.webp"
+//   ({tier} → l | s), { l, s } (one per tier), or { file, data, wrap } (data: straight alpha, no mips; wrap: "mirror" |
+//   "repeat" | "repeat-x"). lines/ files default to data, tiles/ files to wrap "mirror". ctx.extra(x) hands it back.
+//   The leg is ready (its still gives way) once build() has resolved and every texture it asked for has arrived.
 //   info = { sec, role: "main" | "from" | "to", s, V, t, dt, params }. `this` is the leg object; this.params is reset
 //   to its defaults at the start of every frame, then the seam (if any) sets it, then update() runs.
 //   A leg that throws at build or update (or whose shaders fail) shows its still for the rest of the session.
 //
 // THE SEAM CONTRACT (js/seams/<seam>.js, default export):
-//   { id, from, to, uniforms, fragment, build(ctx), update(ctx, s, info), lite }
+//   { id, from, to, uniforms, fragment, build(ctx) (may be async), layout(ctx)?, update(ctx, s, info), needs(s)?, lite }
+//   layout(ctx) runs once right after build and again on every resize. needs(s) → { from, to } (booleans): a side the
+//   fragment does not read at this s is not rendered that frame (its target keeps an older frame).
 //   `fragment` defines  vec4 seam(vec2 uv)  (GLSL ES 3.00; uv 0..1, y up; return premultiplied rgba). The stage wraps it:
 //
 //     precision highp float;
@@ -39,14 +47,18 @@
 //     <your fragment>
 //     void main() { outColor = seam(vUv); }
 //
-//   info = { s, p, V, t, dt, from, to, params: { [leg]: params } }; ctx.params(leg) is the same object.
+//   info = { s, p, V, t, dt, from, to, params: { [leg]: params } }; ctx.params(leg) is the same object (both legs
+//   always have one; while a leg is still loading it is a throwaway). update() runs before both legs' updates.
+//   Until the seam is built (and every texture its build asked for has arrived) the stage shows tFrom below s 0.5
+//   and tTo from 0.5 (a cut).
 //   A seam that throws (or whose shader fails) falls back to the cross-fade for the session.
 //
 // ctx (legs and seams):
 //   THREE, w, h, dpr, portrait, phone, quality, lite, tier, time
-//   data(leg), layout(leg), plane(leg, k, { order, defaults }), tile(file, { order, mirror, box, repeat }),
+//   data(leg), layout(leg), plane(leg, k, { order, defaults, wrap, fadeEdges }), tile(file, { order, mirror, box, repeat }),
 //   typePlane({ leg, text, lines, weight, colors, alpha, haze, order, … }), instances({…}), quad({…}),
-//   texture(file, { data }), buildRest(leg) → { planes: { z: Plane }, type }, grade(g | null), wake(ms),
+//   texture(file, { data, wrap }) → Promise<Texture>, extra(x) → Texture | null (a preloaded extra),
+//   buildRest(leg) → { planes: { z: Plane }, type }, grade(g | null), wake(ms),
 //   scene (this leg's), camera; seams also: overlay (a Scene drawn over the composite), rt { from, to, half },
 //   params(leg), leg(id) (that leg's object).
 import * as THREE from "three";
@@ -60,7 +72,8 @@ import { gradePass, fullScreen, normGrade, mixGrade, IDENTITY } from "./grade.js
 import { CROSSFADE, SEAMS } from "./stubs.js";
 
 const ORDER = ["valley", "astronaut", "rome", "fuji", "verdigris", "arch", "figure", "dawn"];
-const CLEAR = new THREE.Color(0x14213d);
+// the page's indigo as the bytes the pipeline passes through (a hex would be linearised to rgb 2, 4, 12)
+const CLEAR = new THREE.Color().setRGB(20 / 255, 33 / 255, 61 / 255, THREE.LinearSRGBColorSpace);
 const MAGENTA = new THREE.Color(0xff00ff);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const once = new Set();
@@ -138,6 +151,11 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
   let quality = forcedQ === "lite" ? "lite" : "full";
   const measuring = !forcedQ;
 
+  // The page's one WebGL context, made here with exactly the attributes three asks for (three always asks for alpha:
+  // true and keeps `alpha: false` for its own clears), so three's getContext on this canvas returns this same context.
+  // A browser that has WebGL2 but can't make a context fails quietly here (main.js falls back to the poster book).
+  const GL_ATTRS = { alpha: true, depth: false, stencil: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false };
+  if (!canvas.getContext("webgl2", GL_ATTRS)) throw Object.assign(new Error("no WebGL2 context"), { quiet: true });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
   if (!renderer.capabilities.isWebGL2) throw new Error("WebGL2 unavailable");
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -152,7 +170,7 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
   for (const id of ORDER) if (!manifest[id]) console.warn(`[wend] legs.json has no "${id}" yet: it will show its still, if any`);
 
   // ── sizes ──
-  let w = 1, h = 1, dpr = 1, scale = 1, dyn = 1, seamScale = 1, rtW = 1, rtH = 1;
+  let w = 1, h = 1, dpr = 1, scale = 1, dyn = 1, seamScale = 1, rtW = 1, rtH = 1, sharp = false;
   const rtOpts = { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.UnsignedByteType, colorSpace: THREE.NoColorSpace };
   const rt = { main: new THREE.WebGLRenderTarget(1, 1, rtOpts), from: new THREE.WebGLRenderTarget(1, 1, rtOpts), to: new THREE.WebGLRenderTarget(1, 1, rtOpts), half: null };
   const grade = gradePass();
@@ -165,14 +183,25 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
     dpr = quality === "lite" ? 1 : Math.min(devicePixelRatio || 1, dprCap());
     layouts.clear();
   }
+  // Render scale: phones draw at 0.8 (× 0.75 in a seam) while anything moves, and the one frame the canvas comes to
+  // rest on at full scale (`sharp`), so painted type is crisp once it holds still (the DPR cap of 2 stays). Only the
+  // main target and the canvas grow for it; the seam targets keep the moving size (a resting frame never seams).
+  // Lite draws at 0.75 instead (at DPR 1, on a phone too: 0.75 × 0.75 in a seam). Dynamic resolution (dyn) never
+  // takes the scale under 0.6, and never lifts one that is under it already.
+  const baseScale = () => (quality === "lite" ? 0.75 : ua.phone ? 0.8 : 1);
+  const dynMin = () => Math.min(1, 0.6 / baseScale());
   function applySize() {
-    scale = (ua.phone ? 0.8 : 1) * (quality === "lite" ? 0.75 : 1) * dyn * seamScale;
-    const pr = dpr * scale;
+    const nominal = baseScale() * seamScale;
+    const moving = Math.max(Math.min(nominal, 0.6), nominal * dyn);
+    scale = sharp ? (quality === "lite" ? 0.75 : 1) : moving;
+    const pr = dpr * scale, mpr = dpr * moving;
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
     rtW = Math.max(1, Math.round(w * pr)); rtH = Math.max(1, Math.round(h * pr));
-    for (const k of ["main", "from", "to"]) rt[k].setSize(rtW, rtH);
-    rt.half?.setSize(Math.max(1, rtW >> 1), Math.max(1, rtH >> 1));
+    const mW = Math.max(1, Math.round(w * mpr)), mH = Math.max(1, Math.round(h * mpr));
+    rt.main.setSize(rtW, rtH);
+    rt.from.setSize(mW, mH); rt.to.setSize(mW, mH);
+    rt.half?.setSize(Math.max(1, mW >> 1), Math.max(1, mH >> 1));
     camera.left = 0; camera.right = w; camera.top = 0; camera.bottom = h;
     camera.updateProjectionMatrix();
     grade.uniforms.uRes.value.set(w, h);
@@ -193,6 +222,8 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
   let readyResolve;
   const ready = new Promise((r) => (readyResolve = r));
   let readyDone = false;
+  // fn once the main thread is quiet (Safari has no requestIdleCallback: a short timeout there)
+  const onIdle = (fn, timeout = 1500) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout }) : setTimeout(fn, 300));
   let owner = null;            // who is drawing (for shader errors)
 
   renderer.debug.onShaderError = (gl, program, vs, fs) => {
@@ -203,13 +234,29 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
   };
 
   // ── leg instances ──
+  // A leg module is a singleton that lives for the session, and build() may write anything on it (this.planes = …).
+  // What the stage needs to (re)build the leg — its `planes`, `extras` and `params` defaults — is copied once, when
+  // the module registers, so a rebuild after eviction or a lost context never reads the leg's own state.
   const defs = new Map();
+  const specs = new Map();     // leg → { planes: [z…] | null, extras: [extra…], params: {…} } as first declared
+  const clone = (o) => JSON.parse(JSON.stringify(o ?? {}));
+  const specOf = (def) => ({
+    planes: Array.isArray(def.planes) ? def.planes.map(Number) : null,
+    extras: Array.isArray(def.extras) ? def.extras.map((x) => (x && typeof x === "object" ? { ...x } : x)) : [],
+    params: clone(def.params),
+  });
   const loadDef = (leg) => {
-    if (!defs.has(leg)) defs.set(leg, importRetry(`../legs/${leg}.js`).then((m) => m.default).catch((e) => { logOnce("def" + leg, `[wend] legs/${leg}.js:`, e); return null; }));
+    if (!defs.has(leg)) {
+      defs.set(leg, importRetry(`../legs/${leg}.js`).then((m) => {
+        const def = m.default;
+        if (def && !specs.has(leg)) specs.set(leg, specOf(def));
+        return def;
+      }).catch((e) => { logOnce("def" + leg, `[wend] legs/${leg}.js:`, e); return null; }));
+    }
     return defs.get(leg);
   };
 
-  // an extras entry: "lines/rome-lines.webp", "tiles/fuji-band-{tier}.webp", { l, s } (picked by tier), or
+  // an extras entry: "lines/rome-lines.webp", "sprites/cranes-{tier}.webp", { l, s } (picked by tier), or
   // { file, data, wrap }. lines/ files load as data (straight alpha, no mips); tiles/ files are mirror-wrapped in u.
   function extraSpec(x) {
     if (!x) return null;
@@ -225,7 +272,7 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
 
   function newInst(leg) {
     const inst = {
-      leg, def: null, data: manifest[leg], state: "idle", scene: new THREE.Scene(), objects: [], planes: [], byZ: new Map(),
+      leg, def: null, spec: null, data: manifest[leg], state: "idle", scene: new THREE.Scene(), objects: [], planes: [], byZ: new Map(),
       types: [], quads: [], insts: [], texFiles: [], preloaded: new Map(), stillPlane: null, stillTex: null, defaults: {},
       gradeOverride: null, pending: new Set(), readyP: null, readyR: null, used: 0, failed: false,
     };
@@ -249,9 +296,10 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
     const stillP = stillFile && !holes ? holdTex(inst, stillFile).then((t) => { if (inst.state !== "ready" && inst.state !== "disposed") showStill(inst, t); }).catch(() => {}) : Promise.resolve();
     const def = await loadDef(leg);
     inst.def = def;
-    if (def) inst.defaults = JSON.parse(JSON.stringify(def.params || {}));
-    // 2. the planes, the extras, soft copies, holes masks
-    const want = def?.planes || data.planes.map((p) => p.z);
+    inst.spec = def ? specs.get(leg) : null;
+    if (def) inst.defaults = clone(inst.spec.params);
+    // 2. the planes, the extras, soft copies, holes masks (from the copies made when the leg registered)
+    const want = inst.spec?.planes || data.planes.map((p) => p.z);
     const jobs = [];
     const first = !readyDone && leg === journey.state.leg;
     const crit = [];
@@ -262,7 +310,7 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
       if (p.soft) jobs.push(holdTex(inst, p.soft).then((t) => inst.preloaded.set(p.soft, t)).catch(() => {}));
       if (holes && p.holes) jobs.push(holdTex(inst, p.holes, { data: true }).then((t) => inst.preloaded.set(p.holes, t)).catch(() => {}));
     }
-    for (const x of def?.extras || []) {
+    for (const x of inst.spec?.extras || []) {
       const e = extraSpec(x);
       if (!e) continue;
       jobs.push(holdTex(inst, e.file, { data: e.data, wrap: e.wrap }).then((t) => inst.preloaded.set(e.key, t)).catch((err) => logOnce("x" + e.file, `[wend] ${leg}: extra ${e.file}:`, err)));
@@ -310,6 +358,7 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
     inst.readyR();
     dirty = true;
     frame.wake(100);
+    warm("leg", inst);
   }
 
   function showStill(inst, tex) {
@@ -374,11 +423,13 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
   }
 
   // ── ctx ──
-  const sys = { lite: () => quality === "lite", get aspect() { return 16 / 9; } };
+  // cheap(): phones, touch screens and lite draw a plane's focus blur in one tap (plane.js)
+  const isLite = () => quality === "lite", isCheap = () => quality === "lite" || ua.phone || !core.fine;
+  const sys = { lite: isLite, cheap: isCheap, get aspect() { return 16 / 9; } };
   function sysFor(leg) {
     const d = manifest[leg];
     const a = d ? d.frame.l[0] / d.frame.l[1] : 16 / 9;
-    return { lite: () => quality === "lite", aspect: a };
+    return { lite: isLite, cheap: isCheap, aspect: a };
   }
 
   function makeCtx(I) {
@@ -405,19 +456,23 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
       // a file the leg listed in `extras`, already decoded: → Texture (or null if it failed)
       extra(x) { const e = extraSpec(x); return (e && I.preloaded.get(e.key)) || null; },
 
-      plane(leg = I.leg, k = 0, { order, defaults } = {}) {
+      // wrap: "mirror" | "repeat" | "repeat-x" gives the plane a wrapped texture (for set({ scroll })); list the plane
+      // in extras as { file: "planes/<leg>-z<k>-{tier}.webp", wrap } (and leave it out of `planes`) to preload it
+      // fadeEdges: { left, top, right, bottom } the frame edges this plane's hook dissolves (the ?holes test ignores
+      // their edge band); also settable later as pl.fadeEdges
+      plane(leg = I.leg, k = 0, { order, defaults, wrap = null, fadeEdges = null } = {}) {
         const d = manifest[leg];
         const p = d?.planes.find((q) => q.z === +k);
         if (!p) throw new Error(`[wend] ${leg} has no plane z${k}`);
         const f = assets.pick(p.files);
-        let tex = I.preloaded.get(f) || null;
+        let tex = I.preloaded.get(wrap ? `${f}|${wrap}` : f) || null;
         const pl = new Plane(sysFor(leg), {
           tex, box: p.box, name: `${leg} z${k}`, order: order ?? 10 * (+k + 1), defaults,
           rest: () => layoutOf(leg).rest(k),
           soft: p.soft ? I.preloaded.get(p.soft) : null,
-          holesTex: holes && p.holes ? I.preloaded.get(p.holes) : null,
+          holesTex: holes && p.holes ? I.preloaded.get(p.holes) : null, fadeEdges,
         });
-        if (!tex) { const job = holdTex(I, f).then((t) => { pl.setTexture(t); dirty = true; }); I.pending.add(job); job.finally(() => I.pending.delete(job)); }
+        if (!tex) { const job = holdTex(I, f, { wrap }).then((t) => { pl.setTexture(t); dirty = true; }); I.pending.add(job); job.finally(() => I.pending.delete(job)); }
         pl.leg = leg; pl.z = +k;
         if (!I.byZ.has(`${leg}:${k}`)) I.byZ.set(`${leg}:${k}`, pl);
         return track(I.planes, pl, pl.mesh);
@@ -477,7 +532,7 @@ export async function createSky({ journey, canvas = document.querySelector(".sky
       // every plane of the leg at its rest, and its type plane if the layout has one
       buildRest(leg = I.leg) {
         const d = manifest[leg];
-        const want = I.def?.planes || d.planes.map((p) => p.z);
+        const want = I.spec?.planes || d.planes.map((p) => p.z);
         const planes = {};
         for (const p of d.planes) if (want.includes(p.z)) planes[p.z] = ctx.plane(leg, p.z);
         const anchors = d.anchors || {};
@@ -540,8 +595,13 @@ void main() { outColor = seam(vUv); }`;
         const b = S.def.build?.call(S.def, S.ctx);
         owner = null;
         if (b && typeof b.then === "function") await b;
+        // once after build (as a leg's), then again on every resize
+        owner = { kind: "seam", inst: S };
+        S.def.layout?.call(S.def, S.ctx);
+        owner = null;
         while (S.I.pending.size) await Promise.all([...S.I.pending]);
         S.built = true;
+        warm("seam", S);
       } catch (e) { owner = null; failSeam(S, e); }
     }
     dirty = true;
@@ -568,7 +628,7 @@ void main() { outColor = seam(vUv); }`;
       get from() { return rt.from; },
       get to() { return rt.to; },
       get half() {
-        if (!rt.half) rt.half = new THREE.WebGLRenderTarget(Math.max(1, rtW >> 1), Math.max(1, rtH >> 1), rtOpts);
+        if (!rt.half) rt.half = new THREE.WebGLRenderTarget(Math.max(1, rt.to.width >> 1), Math.max(1, rt.to.height >> 1), rtOpts);
         S.wantHalf = true;
         if (S.fs) S.fs.uniforms.tHalf.value = rt.half.texture;
         return rt.half;
@@ -584,6 +644,112 @@ uniform sampler2D tSrc;
 in vec2 vUv;
 out vec4 outColor;
 void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wend-copy");
+
+  // ── warming ahead ──
+  // A program's first use links it (three asks for its status then, which waits for the link), drivers finish
+  // compiling it at its first draw, and a texture uploads at its first use: on a seam's first frame that was a stall
+  // at the moment the transition is meant to be watched. So a seam once built and a leg once ready are warmed ahead,
+  // one small step at a time, and only while the reader is at rest (the journey settled, nothing animating the sky):
+  // each program compiled on its own (or all of them at once with compileAsync, off the main thread, where the
+  // browser has KHR_parallel_shader_compile), each texture uploaded, each program drawn once into a 1×1 target
+  // (hidden objects too). After each step a fence waits until the GPU has done it, so a step lands on a frame only if
+  // the reader starts to scroll during that one step. Seams go first. A reader who never pauses between a seam's
+  // build and the seam meets it unwarmed, as before; the next seam is therefore built at the first rest in a leg.
+  const gl = renderer.getContext();
+  const warmRT = new THREE.WebGLRenderTarget(1, 1, rtOpts);
+  const parallel = !!gl.getExtension("KHR_parallel_shader_compile");
+  const warmQ = [], warmed = new Set();   // the jobs; the programs (by source) already drawn once
+  let warming = false;
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  const alive = ({ kind, it }) => !lost && !stopped && (kind === "seam"
+    ? it.built && !it.failed && seams.get(it.id) === it
+    : it.state === "ready" && !it.failed && insts.get(it.leg) === it);
+  // the reader is at rest: settled, or the scroll still for 250 ms with the ship within half a pixel of it and its
+  // speed under 40 px/s (the lean left is under 0.1°)
+  let restY = NaN, restT = 0;
+  function resting() {
+    const now = performance.now(), st = journey.state, y = journey.scrollY;
+    if (y !== restY) { restY = y; restT = now; }
+    return st.settled || (now - restT > 250 && Math.abs(st.V) < 40 && Math.abs(st.y - y) < 0.5);
+  }
+  // → true once the reader is at rest and nothing animates the sky (a sky kept awake gets its turn after 4 s);
+  // false if the sky stopped
+  const atRest = () => new Promise((res) => {
+    const t0 = performance.now();
+    const look = () => {
+      const now = performance.now();
+      if (lost || stopped) res(false);
+      else if (resting() && (now >= wakeUntil || now - t0 > 4000)) res(true);
+      else setTimeout(() => onIdle(look, 1000), 100);
+    };
+    onIdle(look, 1000);
+  });
+  // → once the GPU has done everything asked of it so far (a fence, polled: nothing waits on it)
+  function gpuDone() {
+    let f = null;
+    try { f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); } catch {}
+    if (!f) return pause(100);
+    const t0 = performance.now();
+    return new Promise((res) => {
+      const poll = () => {
+        let done = true;
+        try { done = gl.isContextLost() || gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED || performance.now() - t0 > 3000; } catch {}
+        if (!done) return void setTimeout(poll, 20);
+        try { gl.deleteSync(f); } catch {}
+        res();
+      };
+      setTimeout(poll, 20);
+    });
+  }
+  function warm(kind, it) {
+    const job = { kind, it, steps: null, scenes: kind === "seam" ? [it.fs.scene, it.overlay, copy.scene] : [it.scene], compiled: null };
+    // off the main thread, so at once (compileAsync asks three for the extension, which warns where it is missing)
+    if (parallel) job.compiled = Promise.all(job.scenes.map((sc) => renderer.compileAsync(sc, camera))).catch(() => {});
+    if (kind === "seam") warmQ.unshift(job); else warmQ.push(job);
+    if (!warming) warmNext();
+  }
+  async function warmNext() {
+    warming = true;
+    while (warmQ.length) {
+      if (!(await atRest())) break;
+      const job = warmQ[0];   // a seam queued meanwhile comes first
+      job.steps ||= warmSteps(job);
+      const n = alive(job) ? job.steps.next() : { done: true };
+      if (n.done) { warmQ.shift(); continue; }
+      // a shader that fails is reported (and its leg or seam failed) through onShaderError, as at a real draw
+      try { await n.value(); await gpuDone(); }
+      catch (e) { owner = null; warmQ.shift(); logOnce("warm" + (job.it.id || job.it.leg), "[wend] warming:", e); }
+    }
+    warming = false;
+  }
+  function* warmSteps(job) {
+    const texs = new Set(), draws = new Map();
+    for (const sc of job.scenes) {
+      sc.traverse((o) => {
+        const m = o.material, u = m?.uniforms;
+        if (u) for (const k in u) { const v = u[k]?.value; if (v?.isTexture && v.image && !v.isRenderTargetTexture) texs.add(v); }
+        const key = o.isMesh && m && !Array.isArray(m) && m.vertexShader + "\u0000" + m.fragmentShader + JSON.stringify(m.defines || 0);
+        if (key && !warmed.has(key) && !draws.has(key)) draws.set(key, [o, sc]);
+      });
+    }
+    if (parallel) yield () => job.compiled;
+    else for (const [o, sc] of draws.values()) yield () => renderer.compile(o, camera, sc);
+    for (const t of texs) {
+      const p = renderer.properties.get(t);
+      if (!(p.__webglTexture && p.__version === t.version)) yield () => renderer.initTexture(t);
+    }
+    for (const [key, [o]] of draws) {
+      yield () => {
+        if (warmed.has(key)) return;
+        syncObjects(job.kind === "seam" ? job.it.I : job.it);
+        const vis = o.visible, cull = o.frustumCulled;
+        o.visible = true; o.frustumCulled = false;
+        owner = { kind: job.kind, inst: job.it };
+        try { renderer.setRenderTarget(warmRT); renderer.render(o, camera); warmed.add(key); }
+        finally { o.visible = vis; o.frustumCulled = cull; owner = null; renderer.setRenderTarget(null); }
+      };
+    }
+  }
 
   // ── drawing ──
   function resetParams(I) {
@@ -647,6 +813,9 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
     manage(st);
     const moving = st.J !== lastJ || Math.abs(st.V - lastV) > 0.5;
     const woke = t < wakeUntil;
+    // phones: the frame the canvas idles on (one leg, no seam, the ship settled, no one-shot running) is drawn sharp
+    const rest = ua.phone && !st.seam && st.settled && !moving && !woke;
+    if (rest !== sharp) { sharp = rest; applySize(); }
     if (!dirty && !moving && !woke) { idleFrames++; return false; }
     // covered: a fully opaque section is on screen and no seam runs
     const sec = journey.sec(st.id);
@@ -667,16 +836,25 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
       if (S && !S.failed) {
         owner = { kind: "seam", inst: S };
         try {
-          const params = {};
-          if (A?.def) params[st.from] = A.def.params;
-          if (B?.def) params[st.to] = B.def.params;
+          // both legs always have an object (a throwaway one while a leg is still loading), so a seam can write
+          // info.params[leg].x on any frame
+          const params = { [st.from]: A?.def?.params || {}, [st.to]: B?.def?.params || {} };
           S.def.update?.call(S.def, S.ctx, st.s, { s: st.s, p: st.p, V: st.V, t: t / 1000, dt, from: st.from, to: st.to, params });
         } catch (e) { failSeam(S, e); }
         owner = null;
       }
-      renderLeg(A, 1, { ...info, sec: st.prev, role: "from" }, rt.from);
-      renderLeg(B, st.p, { ...info, role: "to" }, rt.to);
-      if (S?.wantHalf && rt.half) {
+      // a seam may say which sides it reads this frame (needs(s) → { from, to }); a side it doesn't read is not drawn
+      // (its target keeps an older frame, which the seam promises not to sample)
+      let need = { from: true, to: true };
+      if (S && !S.failed && typeof S.def.needs === "function") {
+        try { const n = S.def.needs.call(S.def, st.s); if (n) need = { from: n.from !== false, to: n.to !== false }; }
+        catch (e) { failSeam(S, e); }
+      }
+      if (need.from || !S || S.failed) renderLeg(A, 1, { ...info, sec: st.prev, role: "from" }, rt.from);
+      else if (A) A.used = performance.now();
+      if (need.to || !S || S.failed) renderLeg(B, st.p, { ...info, role: "to" }, rt.to);
+      else if (B) B.used = performance.now();
+      if (S?.wantHalf && rt.half && (need.to || S.failed)) {
         copy.uniforms.tSrc.value = rt.to.texture;
         renderer.setRenderTarget(rt.half);
         renderer.render(copy.scene, camera);
@@ -737,18 +915,24 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
 
   // ── loading by journey order; at most three legs resident ──
   let idleFrames = 0, drawn = 0, loading = null;
+  // the first view is the current leg alone: the next one is fetched once the visitor has boarded and the page has
+  // gone quiet (or once they are a third of the way through this leg, whichever comes first)
+  let nextOK = document.documentElement.classList.contains("is-boarded");
+  if (!nextOK) { const off = core.on("boarded", () => { off(); onIdle(() => { nextOK = true; frame.wake(30); }); }); }
   const secLegs = () => journey.sections.map((s) => s.leg);
   function wanted(st) {
     const legs = secLegs();
     const i = st.index;
     const cur = st.seam ? [st.from, st.to] : [st.leg];
     let next = null, prev = null;
-    for (let k = i + 1; k < legs.length; k++) if (legs[k] !== st.leg && !cur.includes(legs[k])) { next = legs[k]; break; }
+    // the next leg wraps past the end of the page (the footer goes round to the hero, so the valley is resident
+    // before the loop lands on it); the previous one does not (the hero never preloads the footer's dawn)
+    for (let j = 1; j < legs.length; j++) { const l = legs[(i + j) % legs.length]; if (l !== st.leg && !cur.includes(l)) { next = l; break; } }
     for (let k = i - 1; k >= 0; k--) if (legs[k] !== st.leg && !cur.includes(legs[k])) { prev = legs[k]; break; }
     const out = [...cur];
     if (next && (st.p > 0.4 || st.seam)) out.push(next);
     if (prev) out.push(prev);
-    if (next && !out.includes(next)) out.push(next);
+    if (next && !out.includes(next) && (nextOK || st.p > 0.3)) out.push(next);
     return [...new Set(out)].filter((l) => manifest[l]);
   }
   function manage(st) {
@@ -756,9 +940,14 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
     const W = wanted(st);
     const keep = new Set(W.slice(0, 3));
     if (st.seam && !seams.has(st.seam)) seamInst(st.seam);
-    // pre-load the next seam's module once we're near it
+    // pre-load the next seam's module once we're near it, or at the reader's first rest in this leg (once it is
+    // drawn), so it can be warmed at rest (above)
     const nxt = journey.sections[st.index + 1];
     if (nxt?.seam && st.p > 0.4 && !seams.has(nxt.seam)) seamInst(nxt.seam);
+    if (nextOK && !st.seam && insts.get(st.leg)?.state === "ready" && resting()) {
+      const ahead = journey.sections.slice(st.index + 1).find((s) => s.seam);
+      if (ahead && !seams.has(ahead.seam)) seamInst(ahead.seam);
+    }
     if (!loading) {
       for (const leg of W.slice(0, 3)) {
         const I = inst(leg);
@@ -795,7 +984,7 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
     if (t - tm.winT >= 1000) {
       const mean = tm.win.reduce((a, b) => a + b, 0) / tm.win.length;
       tm.win.length = 0; tm.winT = t;
-      if (mean > 20 && dyn > 0.6 + 1e-6) { dyn = Math.max(0.6, dyn - 0.1); tm.good = 0; applySize(); }
+      if (mean > 20 && dyn > dynMin() + 1e-6) { dyn = Math.max(dynMin(), dyn - 0.1); tm.good = 0; applySize(); }
       else if (mean < 12) { if (++tm.good >= 3 && dyn < 1) { dyn = Math.min(1, dyn + 0.1); tm.good = 0; applySize(); } }
       else tm.good = 0;
     }

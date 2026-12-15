@@ -19,9 +19,8 @@ This file is private (the build does not publish `README.md`, `tools/` or `src/`
 | `assets/planes/` | `<leg>-z<k>-<l\|s>.webp`, each plane cropped to its alpha box + 8 px; Rome's `-soft` copies |
 | `assets/holes/` | `<leg>-z<k>.png`, 512 wide, frame-aligned: 255 marks a plane's holes, 160 a 2 px band at a frame edge it is cut by |
 | `assets/lines/` | `rome-lines.webp`, the ink outlines of Rome's planes (data: load it unpremultiplied) |
-| `assets/tiles/` | `fuji-band` and `fuji-hills`, seamless mirrored tiles for the handscroll |
 | `assets/sprites/` | `cranes-<l\|s>.webp`, the atlas of Fuji's crane blobs |
-| `assets/stills/` | `<leg>-<land\|port>-<l\|s>.webp`, the paintings at rest (poster mode and loading) |
+| `assets/stills/` | `<leg>-<land\|port>-<l\|s>.webp`, the paintings at rest (poster mode and loading); `rome-ink.webp`, the obscura seam's ink map (data, baked by `tools/ink.py`) |
 | `assets/fonts/` | Archivo, Brygada 1918 (roman and italic), Martian Mono, and the Archivo X instance, with their OFL licences |
 | `assets/img/` | `favicon.svg`, `og.jpg` |
 | `vendor/` | three r187, gsap 3.15.0 (ESM), Lenis 1.3.30, minified; versions and licences in `vendor/README.txt` |
@@ -42,7 +41,7 @@ Python is always run isolated (`python3 -I`); it needs PIL, numpy and fontTools 
   `assets/` and writes `assets/legs.json`. Valley, astronaut, arch, fuji and figure are re-encoded from Loggia's
   processed planes (`loggia/assets/scenes/`, placed by their boxes in its `manifest.json`); Rome and Verdigris come from
   the raw layered paintings, so each `--raw <leg>=<folder>` names one raw painting folder, kept outside the repo. It writes the planes (alpha bleed, WebP q82 / q80 for z0, lossless alpha), Rome's fixes,
-  soft copies and line maps, Verdigris's fixes, the Fuji tiles and crane atlas, the holes masks, the budgets, the
+  soft copies and line maps, Verdigris's fixes, the Fuji crane atlas, the holes masks, the budgets, the
   anchors, the grades and the palettes, logging every decision. `--check` writes check images (rest composites,
   anchors, holes, the amphitheatre fill, the crane atlas) and `planes-log.txt` to a scratch folder. Never point it into
   the repo.
@@ -56,11 +55,15 @@ Python is always run isolated (`python3 -I`); it needs PIL, numpy and fontTools 
   transparent and the text boxes written by `shoot.mjs --boxes`, and reports each box's WCAG ratio against the worst 5%
   of the background under it (the 95th luminance percentile for light text, the 5th for dark). Exit status 1 if any
   box is under 4.5 (or its own `min`).
+- **`tools/ink.py <rome-lines.webp> <rome-ink.webp>`**: bakes `assets/stills/rome-ink.webp`, the obscura seam's ink map,
+  from `assets/lines/rome-lines.webp` (each plane's strokes thinned, bridged and stored as nearness; lossless; the
+  procedure the seam once ran in the browser, byte for byte). Run it after `planes.py` changes the line maps.
 - **`tools/assemble.mjs`**, **`tools/shoot.mjs`**: the page assembler and the screenshot tool (see their headers).
 - The picker's Wend stills: `node picker/tools/stills.mjs wend` (the valley flattened from its four planes, without
   WEND, in the valley grade). It also re-renders `picker/assets/og.jpg`.
 
-Order after a change to the paintings: `planes.py`, then `stills.py --all` and `stills.py --og`, then the picker still.
+Order after a change to the paintings: `planes.py` (and `ink.py` if Rome's lines changed), then `stills.py --all` and
+`stills.py --og`, then the picker still.
 After a change to a layout: `stills.py --leg <id>` (valley also needs `--leg dawn` and `--og`).
 
 ## `assets/legs.json`
@@ -88,8 +91,7 @@ planes in the dawn grade: `"uses": "valley"`, its own `grade`, `stills` and `alt
 - `alt` (the alt text), `palette` (six colours, k-means of the rest composite).
 - Rome adds `lines` (the line map file: R = z1, G = z2, B = z3, A = z4, 960 x 540) and `source` (per plane: whether
   it was re-cut from the source picture, its mean difference, offset, region size and the pixels the local guard kept).
-- Fuji adds `tiles` (`band`, `hills`: `{ plane, box, files, px, kb, period: 2 }`, the box being one period, the file
-  the crop plus its mirror), `sprites` (one record per crane blob: `rect` in the L atlas, px; `box` and `pos` in the
+- Fuji adds `sprites` (one record per crane blob: `rect` in the L atlas, px; `box` and `pos` in the
   frame; `size` (L px); `pose` `up | level | down`; `pair`) and `atlas` (`{ files, px, kb }`; S rects are the L rects
   scaled by `px.s / px.l`).
 - Verdigris adds `source` (re-cut decisions and the colour fits of z0 and z1).

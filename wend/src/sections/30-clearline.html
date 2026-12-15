@@ -1,9 +1,23 @@
-<!-- clearline — placeholder by the foundation; the section's owner replaces everything inside the root (keep the root's attributes in line with the brief). -->
+<!-- Clearline (30): above the weather, 09:40. The cruise, the Lookout, twenty minutes at his rock, and on board.
+
+     The Sky draws the painting (js/legs/astronaut.js): the cloud sea slides past right to left with its own
+     perspective and carries the Lookout in from the horizon, we hold exactly as painted for twenty minutes
+     (09:40–10:00), and he passes out to the left. CLEARLINE is painted into the sky (a type plane), so the h2 here is
+     for reading only in the live page (with the painting's description after it) and big in the poster book.
+
+     The paperwork, two cloud slips whose fades js/clearline.js keeps in step with the Sky:
+     - the crew line, upper left in the sky (beat 0–0.40; at rest under the header from p 0, gone by the stop);
+     - "On board", a strip along the foot of the cloud sea, under the painted word and right of the Lookout, while we
+       hold (beat 0.41–0.89). Where the foot is too shallow for it, and on phones and portrait screens, it waits for
+       the pass (0.62 on) and takes the clear sky above the word instead, so the stop belongs to the painting; on a
+       short screen in landscape (a phone on its side), with no clear sky to spare, it goes over the word, and the
+       word steps back under it (as it does under the crew line there).
+     Both are always in the reading order and the tab order; a slip that is faded out only lets the pointer through. -->
 <section class="leg clearline"
          id="clearline"
          data-module="clearline"
          data-leg="astronaut"
-         data-time="0 07:52, 1 11:40"
+         data-time="0 07:52, 0.38 09:40, 0.60 10:00, 1 11:40"
          data-alt="0 2400, 1 2400"
          data-ink="day"
          data-len="200"
@@ -14,12 +28,41 @@
     <source media="(max-width: 699px)" srcset="assets/stills/astronaut-port-s.webp 720w, assets/stills/astronaut-port-l.webp 1080w" sizes="100vw" width="1080" height="1920" />
     <img src="assets/stills/astronaut-land-s.webp" srcset="assets/stills/astronaut-land-s.webp 1280w, assets/stills/astronaut-land-l.webp 2048w" sizes="(min-width: 1680px) 1680px, 100vw" width="2048" height="1143" alt="Above a sea of white cloud under a teal sky, a huge cratered planet with rings hangs high on the right. On a small floating island of rock in the foreground, a figure in an orange suit stands looking out." loading="lazy" decoding="async" />
   </picture>
-  <div class="beat" data-at="0.05" data-to="0.40"><div class="beat__in">
-    <div class="wrap placeholder">
-      <h2 class="leg__name t-name leg__name--painted" id="clearline-title" data-rise>Clearline</h2>
-      <p class="eyebrow t-label" data-rise><span class="t-mono">09:40</span> · 2,400 m · drawn in ink</p>
-      <p class="t-lede" data-rise>Above the weather, everything has an outline, even the weather.</p>
+
+  <h2 class="leg__name leg__name--painted" id="clearline-title">Clearline</h2>
+  <!-- the painting, said in words where the poster's alt text isn't shown (the live page) -->
+  <p class="sr-only clearline__alt">Above a sea of white cloud under a teal sky, a huge cratered planet with rings hangs high on the right. On a small floating island of rock in the foreground, a figure in an orange suit stands looking out.</p>
+
+  <!-- the crew line, while the Lookout comes in from the horizon -->
+  <div class="beat clearline__beat clearline__beat--line" data-at="0" data-to="0.40"><div class="beat__in">
+    <div class="wrap grid clearline__grid">
+      <div class="slip slip--cloud clearline__slip clearline__head" data-rise>
+        <p class="eyebrow t-label clearline__eyebrow"><span class="t-mono">09:40</span> · <span class="t-mono">2,400&nbsp;m</span> · drawn in ink</p>
+        <p class="t-voice clearline__line">Above the weather, everything has an outline, even the weather. The planet doesn&rsquo;t move. It&rsquo;s very far away, and for a few hours so are you.</p>
+      </div>
     </div>
   </div></div>
-  <p class="pa" data-pa="clearline" data-pa-at="0.42"><span class="pa__who">From the flight deck:</span> we'll pause here for twenty minutes. He's always here. He waves. We've never asked.</p>
+
+  <!-- on board: five spaces, like the legend of a deck plan -->
+  <div class="beat clearline__beat clearline__beat--board" data-at="0.41" data-to="0.89"><div class="beat__in">
+    <div class="wrap grid clearline__grid clearline__grid--board">
+      <div class="slip slip--cloud clearline__slip clearline__board" data-rise>
+        <div class="clearline__bhead">
+          <h3 class="t-label clearline__btitle" id="clearline-board">On board</h3>
+          <p class="t-label clearline__windows"><span class="t-mono">41</span> windows</p>
+        </div>
+        <dl class="clearline__spaces">
+          <div class="clearline__space"><dt class="t-label">The long lounge</dt><dd>glass on three sides, and a carpet nobody is allowed to hoover loudly</dd></div>
+          <div class="clearline__space"><dt class="t-label">The galley</dt><dd>two sittings; the soup changes with the country below</dd></div>
+          <div class="clearline__space"><dt class="t-label">The glass floor</dt><dd>2.4&nbsp;km of nothing under your socks</dd></div>
+          <div class="clearline__space"><dt class="t-label">The library</dt><dd>one shelf per country; return it by Meander</dd></div>
+          <div class="clearline__space"><dt class="t-label">The berths</dt><dd>see <a href="#umber" data-jump>the Umber</a></dd></div>
+        </dl>
+      </div>
+    </div>
+  </div></div>
+
+  <!-- the toast docks under the header at every width: at the stop the sky is clear there, and at the foot it would
+       cover the Lookout's rock (a phone) or On board (along the foot) -->
+  <p class="pa" data-pa="clearline" data-pa-at="0.42" data-pa-dock="top"><span class="pa__who">From the flight deck:</span> we&rsquo;ll pause here for twenty minutes. He&rsquo;s always here. He waves. We&rsquo;ve never asked.</p>
 </section>
