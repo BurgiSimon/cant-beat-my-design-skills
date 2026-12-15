@@ -10,14 +10,13 @@
 // (--st-top) sits under the painted name, measured from the same layout the Sky draws THE STAIR with (and the same
 // lift under the header: js/stair-name.js), on load and resize only.
 // Poster: the h2 is condensed to fit its column, like every display word.
-import { fitWidth, on } from "./core.js";
+import { fitWidth, on, shownIn, HYST } from "./core.js";
 import { journey } from "./journey.js";
 import { nameLift } from "./stair-name.js";
 
 const WINDOWS = { line: [0.255, 0.44], book: [0.445, 0.79], numbers: [0.79, 0.985] };
 const ENTRIES = [0.53, 0.615, 0.7];      // where the 2nd, 3rd and 4th entries of the book take over
 const RHYME = 0.355;                     // on a phone the rhyme takes the line's place here
-const HYST = 0.004;
 
 // the ink width of the widest line and the cap height, in em, in the face the Sky paints names in
 function inkEm(lines, weight) {
@@ -49,11 +48,7 @@ export default function init(root, env) {
   let entry = 0, rhyme = false;
   const sync = () => {
     const p = journey.p("stair");
-    for (const b of beats) {
-      const h = b.on ? HYST : 0;
-      const on = p >= b.a - h && p < b.b + h;
-      if (on !== b.on) { b.on = on; b.el.classList.toggle("is-shown", on); }
-    }
+    for (const b of beats) shownIn(b, p, b.a, b.b);
     // the entry for p, kept while p is within HYST of the boundary it would cross
     let e = 1;
     for (const x of ENTRIES) if (p >= x) e++;

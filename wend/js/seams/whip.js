@@ -28,68 +28,73 @@ export default {
   id: "whip",
   from: "fuji",
   to: "verdigris",
-  uniforms: { uOff: { value: 0 }, uVel: { value: 0 }, uInk: { value: 0 }, uLen: { value: 0.42 }, uTaps: { value: 12 } },
+  // (the stage declares these for the shader)
+  uniforms: {
+    uOff: { value: 0 },      // how far the strip has slid left, in screen widths (ease-whip of s)
+    uVel: { value: 0 },      // the pan's speed, 0..1 (1 at the middle of the turn)
+    uInk: { value: 0 },      // how far the colours have gone over to the five inks
+    uLen: { value: 0.42 },   // the longest smear, in screen widths, at full speed
+    uTaps: { value: 12 },    // 12 (6 on phones and in lite)
+  },
+  // In the shader: inks() is the Verdigris's five inks, darkest to lightest (#183F3E, #118275, #A0D081, #E0E874,
+  // #FFFFFD), each placed at its own luminance (0.21, 0.41, 0.75, 0.87, 1.0) and eased into the next: the picture's
+  // values come through the change of ink (a darker sky above, a lighter horizon, a glow) instead of being flattened
+  // into one ink or barred between two. strip() is the two prints side by side: the Snow Coast on [0, J), the
+  // Verdigris from J on, J being this row's tear (near 1); past its own edge a print is read mirrored, so a row torn a
+  // little early or late carries on in its own picture.
+  // In seam(): rows 2–7 px tall (the screen in bands of 24 px, each band cut into rows of its own height); len is this
+  // row's smear (towards where the print has been: it moves left, so its trail lies to the right on screen); J is
+  // where this row tears from one print to the other, up to 3 % of the screen either side of the join and never
+  // further than the join is from the screen's edge (so s 0 is the Snow Coast exactly, and s 1 the Verdigris). In the
+  // taps, w weights the newest position strongest (a head and a fading tail), and lo/hi gather the picture's own value
+  // range along this row's smear. Then the speed lines: each row is broken along its length into streaks of its own
+  // lengths, which ride with the print; a streak has a sharp bright head at the front of the motion (the left) and a
+  // long tail fading back into the row, a few are deep gaps instead, and some stretches of a row have none. A head
+  // reaches only a little past the brightest the picture is along that row (a gap a little below its darkest), and
+  // each row's own lift is held to the same range, so the sky stays darker above, the horizon and the sun's glow
+  // lighter: a pan, not a lost signal. Last, a row goes over to the inks with its own smear: the long streaks first,
+  // the whole screen only at full speed.
   fragment: /* glsl */ `
-uniform float uOff;    // how far the strip has slid left, in screen widths (ease-whip of s)
-uniform float uVel;    // the pan's speed, 0..1 (1 at the middle of the turn)
-uniform float uInk;    // how far the colours have gone over to the five inks
-uniform float uLen;    // the longest smear, in screen widths, at full speed
-uniform float uTaps;   // 12 (6 on phones and in lite)
-
 float h11(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
-// the Verdigris's five inks, darkest to lightest, each placed at its own luminance (0.21, 0.41, 0.75, 0.87, 1.0) and
-// eased into the next: the picture's values come through the change of ink (a darker sky above, a lighter horizon, a
-// glow) instead of being flattened into one ink or barred between two
 vec3 inks(float l) {
-  vec3 c = vec3(0.094, 0.247, 0.243);                                   // #183F3E
-  c = mix(c, vec3(0.067, 0.510, 0.459), smoothstep(0.21, 0.41, l));     // #118275
-  c = mix(c, vec3(0.627, 0.816, 0.506), smoothstep(0.41, 0.75, l));     // #A0D081
-  c = mix(c, vec3(0.878, 0.910, 0.455), smoothstep(0.75, 0.87, l));     // #E0E874
-  c = mix(c, vec3(1.0, 1.0, 0.992), smoothstep(0.87, 1.0, l));          // #FFFFFD
+  vec3 c = vec3(0.094, 0.247, 0.243);
+  c = mix(c, vec3(0.067, 0.510, 0.459), smoothstep(0.21, 0.41, l));
+  c = mix(c, vec3(0.627, 0.816, 0.506), smoothstep(0.41, 0.75, l));
+  c = mix(c, vec3(0.878, 0.910, 0.455), smoothstep(0.75, 0.87, l));
+  c = mix(c, vec3(1.0, 1.0, 0.992), smoothstep(0.87, 1.0, l));
   return c;
 }
 
-// the two prints side by side: the Snow Coast on [0, J), the Verdigris from J on, J being this row's tear (near 1).
-// Past its own edge a print is read mirrored, so a row torn a little early or late carries on in its own picture
 vec3 strip(float X, float y, float J) {
   return X < J ? texture(tFrom, vec2(1.0 - abs(1.0 - clamp(X, 0.0, 2.0)), y)).rgb
                : texture(tTo, vec2(abs(clamp(X - 1.0, -1.0, 1.0)), y)).rgb;
 }
 
 vec4 seam(vec2 uv) {
-  // rows 2–7 px tall: the screen in bands of 24 px, each band cut into rows of its own height
   float py = (1.0 - uv.y) * uRes.y;
   float band = floor(py / 24.0);
   float rh = 2.0 + floor(h11(band + 0.37) * 6.0);
   float row = band * 13.0 + floor((py - band * 24.0) / rh);
   float k1 = h11(row + 1.71), k2 = h11(row * 1.37 + 5.13), k3 = h11(row * 0.73 + 9.91);
-  // this row's smear (towards where the print has been: it moves left, so its trail lies to the right on screen)
   float len = uLen * uVel * (0.12 + 0.88 * k1 * k1);
   float X = uv.x + uOff + (k2 - 0.5) * 0.05 * uVel;
-  // where this row tears from one print to the other: up to 3 % of the screen either side of the join, and never
-  // further than the join is from the screen's edge (so s 0 is the Snow Coast exactly, and s 1 the Verdigris)
   float J = 1.0 + (h11(row * 3.07 + 1.93) - 0.5) * 2.0 * min(0.03, min(uOff, 1.0 - uOff));
   vec3 c = vec3(0.0);
   float wsum = 0.0, lo = 1.0, hi = 0.0;
   for (int i = 0; i < 12; i++) {
     if (float(i) >= uTaps) break;
     float t = (float(i) + k3) / uTaps;
-    float w = 1.0 - 0.65 * t;              // the newest position strongest: a head and a fading tail
+    float w = 1.0 - 0.65 * t;
     vec3 q = strip(X - len * t, uv.y, J);
     float lq = luma(q);
-    lo = min(lo, lq); hi = max(hi, lq);    // the picture's own value range along this row's smear
+    lo = min(lo, lq); hi = max(hi, lq);
     c += w * q;
     wsum += w;
   }
   c /= wsum;
   float l = luma(c);
-  // the speed lines. Each row is broken along its length into streaks of its own lengths, which ride with the print;
-  // a streak has a sharp bright head at the front of the motion (the left) and a long tail fading back into the row,
-  // a few are deep gaps instead, and some stretches of a row have none. A head reaches only a little past the
-  // brightest the picture is along that row (a gap a little below its darkest), and each row's own lift is held to
-  // the same range, so the sky stays darker above, the horizon and the sun's glow lighter: a pan, not a lost signal
   float k4 = h11(row * 2.17 + 3.3);
   float seg = (70.0 + 520.0 * h11(row * 4.11 + 0.7)) / uRes.x;
   float xs = X / seg + h11(row * 5.31 + 2.1);
@@ -98,7 +103,6 @@ vec4 seam(vec2 uv) {
   float head = smoothstep(0.0, 0.03, f) * pow(1.0 - f, 2.5);
   float lift = kind < 0.5 ? max(hi + 0.15 - l, 0.2) : kind < 0.68 ? -max(l - lo + 0.08, 0.1) : 0.0;
   l += uVel * ((k4 - 0.5) * min(0.16, 0.5 * (hi - lo) + 0.04) + head * amp * lift);
-  // a row goes over to the inks with its own smear: the long streaks first, the whole screen only at full speed
   float r = uLen > 0.0 ? len / uLen : uVel;
   float ink = uInk * max(smoothstep(0.04, 0.3, r), uVel * uVel);
   return vec4(mix(c, inks(l), ink), 1.0);

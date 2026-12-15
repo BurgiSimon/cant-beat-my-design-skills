@@ -8,7 +8,7 @@
 //   journey.sec(id)   { el, id, index, module, leg, seam, span, states, top, len, P, auto, ink }
 //   journey.p(id)     that section's damped progress (0..1; 0..P for a short section)
 //   journey.onFrame(fn) → off      fn(state) on every frame the journey moves: DOM writes only, never layout reads
-//   journey.go(id, p, { cut = false, snap = true, smooth = false, duration })
+//   journey.go(id, p, { snap = true, smooth = false, duration })
 //   journey.resolve("rome:f1310" | "rome:0.5" | "#rome") → { id, p } | null   ("#rome": the end of its seam)
 //   journey.measure(id, fn) → off   fn(sec) → { state: p, … } merged into sec.states after every layout and
 //                     re-measure (reads only: an auto section names its states by what is where)
@@ -21,7 +21,7 @@
 //   sec.time and sec.alt are parsed once and read live: a module may move a keyframe's p (arrival's turnaround)
 //   events: "resize" after every layout (not after a re-measure or relayout: use journey.measure, or relayout's
 //   promise); "settled" (state) each time the ship comes to rest (live mode)
-import { mode, fine, clamp, damp, minutes, emit, jumpTo, _setPhone } from "./core.js";
+import { mode, fine, clamp, damp, minutes, emit, _setPhone } from "./core.js";
 import * as core from "./core.js";
 import { frame } from "./frame.js";
 import { STOPS } from "./route.js";
@@ -38,6 +38,8 @@ let landing = null;            // { target, until } while a first landing is bei
 const beatY = (s, q) => (Math.min(q, s.P) / s.P) * s.len;
 
 const pairs = (s) => (s || "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => x.split(/\s+/));
+// "a b …" → [a, b, …] (null when absent)
+const nums = (s) => (s ? s.trim().split(/\s+/).map(Number) : null);
 function keyframes(attr, time = false) {
   const out = [];
   let add = 0, prev = -Infinity;
@@ -61,8 +63,7 @@ function parse() {
   secs.length = 0; byId.clear();
   document.querySelectorAll(".leg[data-leg]").forEach((el, index) => {
     const d = el.dataset;
-    const span = d.seamSpan ? d.seamSpan.trim().split(/\s+/).map(Number) : null;
-    const short = d.lenShort ? d.lenShort.trim().split(/\s+/).map(Number) : null;
+    const span = nums(d.seamSpan), short = nums(d.lenShort);
     const states = {};
     for (const [k, p] of pairs(d.states)) states[k] = parseFloat(p);
     const stop = STOPS.find((s) => s.section === el.id);
@@ -70,7 +71,7 @@ function parse() {
       el, id: el.id, index, module: d.module, leg: d.leg, ink: d.ink || "day",
       seam: d.seam && span ? d.seam : null, span: d.seam && span ? span : null, states,
       time: keyframes(d.time, true), alt: keyframes(d.alt),
-      lenAttr: d.len, lenPhone: d.lenPhone || d.len, short, clockWide: d.clockWide ? d.clockWide.trim().split(/\s+/).map(Number) : null,
+      lenAttr: d.len, lenPhone: d.lenPhone || d.len, short, clockWide: nums(d.clockWide),
       auto: d.len === "auto", top: 0, len: 1, P: 1, stop,
       beats: [...el.querySelectorAll(":scope > .beat")].map((b) => ({ el: b, at: parseFloat(b.dataset.at) || 0, to: parseFloat(b.dataset.to ?? 1), on: false })),
       pas: [...el.querySelectorAll(".pa[data-pa-at]")].map((p) => ({ el: p, key: p.dataset.pa, at: parseFloat(p.dataset.paAt) })),
@@ -194,11 +195,10 @@ export const journey = {
     return true;
   },
 
-  go(id, p = 0, { cut = false, snap = true, smooth = false, duration = 1.2, _land = false } = {}) {
+  go(id, p = 0, { snap = true, smooth = false, duration = 1.2, _land = false } = {}) {
     const s = journey.sec(id);
     if (!s) return Promise.resolve();
     if (!_land && landing) landing = null;   // somebody else is steering now
-    if (cut) return jumpTo(`${s.id}:${p}`);
     const ty = journey.yFor(s.id, p);
     if (smooth && mode !== "poster" && !core.calm) {
       if (core.lenis) core.lenis.scrollTo(ty, { duration, easing: core.ease.buoy, force: true });
@@ -505,4 +505,3 @@ export function startJourney() {
   });
 }
 document.fonts?.ready.then(() => { if (started) journey.layout(); });
-export const _internal = { played };

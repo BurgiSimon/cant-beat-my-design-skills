@@ -107,10 +107,9 @@ const QUILT = {
 // seam by texture v (bottom first), in 255ths of uQuilt.y; uQuilt is (the period, the seam's scale), texture widths.
 // Sample at a level of detail from the unquilted q: textureLod(map, quilt(q), quiltLod(q, uTexel)). Implicit
 // derivatives would see the jump at the seam and pick the smallest mip along it; textureGrad avoids that too, but costs
-// ~40% of a phone's frame on a software GPU, and the sea is drawn at one scale on both axes, so one level is exact
+// ~40% of a phone's frame on a software GPU, and the sea is drawn at one scale on both axes, so one level is exact.
+// uSeam and uQuilt are declared for it from quiltUniforms() (by the plane, or the instances), so use the two together.
 export const QUILT_GLSL = /* glsl */ `
-uniform sampler2D uSeam;
-uniform vec2 uQuilt;
 float seamAt(float v) { return texture(uSeam, vec2(v, 0.5)).r * uQuilt.y; }
 vec2 quilt(vec2 q, float c) { return vec2(c + mod(q.x - c, uQuilt.x), q.y); }
 vec2 quilt(vec2 q) { return quilt(q, seamAt(q.y)); }

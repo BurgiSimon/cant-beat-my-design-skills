@@ -12,7 +12,6 @@ export function grid(w) {
   const col = (width - (cols - 1) * gutter) / cols;
   return {
     cols, left, right: left + width, col, gutter,
-    at: (c) => left + (c - 1) * (col + gutter),
     span: (n) => n * col + (n - 1) * gutter,
     // the first column edge at or after x (on the 4-column phone grid a column is too wide to snap to: x itself)
     after: (x) => (cols === 4 ? x : left + Math.ceil(Math.max(0, x - left) / (col + gutter) - 1e-6) * (col + gutter)),
@@ -71,12 +70,13 @@ export const DEPTH = [4.0, 3.0, 2.0, 1.3, 1.0];
 export const LENS = [[0.0, 0.42], [0.12, 0.56], [0.26, 0.7], [0.42, 0.84], [0.58, 1.0]];
 export const sharp = (lens, k) => ease.buoy(span(lens, LENS[k][0], LENS[k][1]));
 
-// The shore programme: four stops, each a plateau where the lens holds one depth.
+// The shore programme: four stops (12:15, 12:30, 13:10, 13:30: data-states f1215 …), each a plateau where the lens
+// holds one depth.
 export const STOPS = [
-  { id: "f1215", at: 0.46, to: 0.54, p: 0.5, focus: 1 },
-  { id: "f1230", at: 0.58, to: 0.66, p: 0.62, focus: 2 },
-  { id: "f1310", at: 0.7, to: 0.78, p: 0.74, focus: 3 },
-  { id: "f1330", at: 0.82, to: 1.0, p: 0.9, focus: 4 },
+  { at: 0.46, to: 0.54, p: 0.5, focus: 1 },
+  { at: 0.58, to: 0.66, p: 0.62, focus: 2 },
+  { at: 0.7, to: 0.78, p: 0.74, focus: 3 },
+  { at: 0.82, to: 1.0, p: 0.9, focus: 4 },
 ];
 
 // The room: the paperwork beside the table fades first (0.335–0.36), then the picture grows to full bleed by 0.42

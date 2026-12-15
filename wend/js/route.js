@@ -8,14 +8,14 @@
 import { hash, fmt, minutes } from "./core.js";
 
 export const STOPS = [
-  { label: "MEANDER", name: "Meander", section: "departure", leg: "valley", arrives: null, departs: "07:10", alt: 186, altText: "186 m", moored: false, manner: "painted wet, in gouache", rhymes: null },
-  { label: "CLEARLINE", name: "Clearline", section: "clearline", leg: "astronaut", arrives: "09:40", departs: "10:00", alt: 2400, altText: "2,400 m", moored: false, manner: "drawn in ink", rhymes: "the Verdigris: both skies" },
-  { label: "ROME", name: "Rome", section: "rome", leg: "rome", arrives: "12:10", departs: "13:40", alt: 52, altText: "52 m, moored", moored: true, manner: "painted in oil, as a view to take home", rhymes: "the Stair: both arches" },
-  { label: "SNOW COAST", name: "the Snow Coast", section: "snow-coast", leg: "fuji", arrives: "15:05", departs: null, alt: 1100, altText: "1,100 m", moored: false, manner: "printed in four blocks", rhymes: null },
-  { label: "VERDIGRIS", name: "the Verdigris", section: "verdigris", leg: "verdigris", arrives: "17:40", departs: null, alt: 1800, altText: "1,800 m", moored: false, manner: "screen-printed in five inks", rhymes: "Clearline: both skies" },
-  { label: "THE STAIR", name: "the Stair", section: "stair", leg: "arch", arrives: "18:20", departs: "19:30", alt: 690, altText: "690 m, moored", moored: true, manner: "painted flat, in acrylic", rhymes: "Rome: both arches" },
-  { label: "THE UMBER", name: "the Umber", section: "umber", leg: "figure", arrives: "23:50", departs: null, alt: 300, altText: "300 m", moored: false, manner: "oil on a dark ground", rhymes: null },
-  { label: "MEANDER", name: "Meander", section: "arrival", leg: "dawn", arrives: "06:15", departs: "07:10", alt: 186, altText: "186 m", moored: false, manner: "painted wet, in gouache", rhymes: null },
+  { label: "MEANDER", name: "Meander", section: "departure", arrives: null, departs: "07:10", alt: 186, moored: false, rhymes: null },
+  { label: "CLEARLINE", name: "Clearline", section: "clearline", arrives: "09:40", departs: "10:00", alt: 2400, moored: false, rhymes: "the Verdigris: both skies" },
+  { label: "ROME", name: "Rome", section: "rome", arrives: "12:10", departs: "13:40", alt: 52, moored: true, rhymes: "the Stair: both arches" },
+  { label: "SNOW COAST", name: "the Snow Coast", section: "snow-coast", arrives: "15:05", departs: null, alt: 1100, moored: false, rhymes: null },
+  { label: "VERDIGRIS", name: "the Verdigris", section: "verdigris", arrives: "17:40", departs: null, alt: 1800, moored: false, rhymes: "Clearline: both skies" },
+  { label: "THE STAIR", name: "the Stair", section: "stair", arrives: "18:20", departs: "19:30", alt: 690, moored: true, rhymes: "Rome: both arches" },
+  { label: "THE UMBER", name: "the Umber", section: "umber", arrives: "23:50", departs: null, alt: 300, moored: false, rhymes: null },
+  { label: "MEANDER", name: "Meander", section: "arrival", arrives: "06:15", departs: "07:10", alt: 186, moored: false, rhymes: null },
 ];
 export const DEPART = minutes("07:10"), BOARD = minutes("06:40"), BACK = minutes("06:15"), LOOP = 23 * 60 + 5;
 

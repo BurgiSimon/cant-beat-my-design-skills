@@ -12,13 +12,12 @@ import { journey } from "./journey.js";
 import { shell } from "./shell.js";
 import { frame } from "./frame.js";
 import * as core from "./core.js";
-import { gsap, emit, clamp, smoothstep, fmt } from "./core.js";
+import { gsap, emit, clamp, smoothstep, fmt, wait, focusHeading } from "./core.js";
 import { shared } from "./arrival-blind.js";
 
 export const TURN = 0.72;
 const PUSH = 240, PUSH_MS = 1200, PAUSE = 450, DWELL = 700, HOLD_MAX = 2500;
 const SIX15 = 6 * 60 + 15;
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // resolves once the stage has drawn `n` frames from now (or after `ms`)
 function drawn(sky, n, ms) {
@@ -38,8 +37,8 @@ function drawn(sky, n, ms) {
 export function startLoop(root, env) {
   const sec = journey.sec("arrival"), dep = journey.sec("departure");
   if (!sec || !dep) return;
-  const slip = root.querySelector(".arrival__turn"), countv = root.querySelector(".arrival__countv");
-  const again = root.querySelector(".arrival__again");
+  const $ = (s) => root.querySelector(s);
+  const slip = $(".arrival__turn"), countv = $(".arrival__countv"), again = $(".arrival__again");
   const clock = document.getElementById("hdr-clock");
   const sky = env.sky;
   const long = () => sec.P === 1 && shared.zone;   // the turnaround zone exists (a fine pointer, and room for it)
@@ -168,11 +167,7 @@ export function startLoop(root, env) {
     else await wait(300);
     // the reader goes on from the top: focus where the shell's cut puts it. Only now, once the hero has had a frame
     // at p 0: its parts are whole there, so the focus is no cue for its keyboard glide (which reads them per frame)
-    const title = document.getElementById("departure-title");
-    if (title && journey.state.id === "departure") {
-      if (!title.hasAttribute("tabindex")) title.setAttribute("tabindex", "-1");
-      title.focus({ preventScroll: true });
-    }
+    if (journey.state.id === "departure") focusHeading("departure");
     going = false;
     if (byWheel) landed = lastSwallow = performance.now();
     dropClone();

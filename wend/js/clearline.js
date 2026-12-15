@@ -15,7 +15,7 @@
 //   and, on load and resize only, where things go: data-fit/data-head/data-list, --cl-c and --cl-band (see
 //   30-clearline.css).
 // The fades are pure functions of the scroll. In the poster book none of this runs.
-import { on, span } from "./core.js";
+import { on, span, headerPx } from "./core.js";
 import { journey } from "./journey.js";
 import { SLIPS, crowded, nudge } from "./clearline-slips.js";
 
@@ -27,10 +27,9 @@ const SKY = 24;                // px kept clear under the header (--s5)
 export default function init(root, env) {
   const sky = env.sky;
   if (env.mode !== "live" || !sky) return;
-  const board = root.querySelector(".clearline__board");
-  const grid = root.querySelector(".clearline__grid--board");
-  const head = root.querySelector(".clearline__head");
-  const lineGrid = root.querySelector(".clearline__beat--line .clearline__grid");
+  const $ = (s) => root.querySelector(s);
+  const board = $(".clearline__board"), grid = $(".clearline__grid--board"), head = $(".clearline__head");
+  const lineGrid = $(".clearline__beat--line .clearline__grid");
   const stacked = matchMedia("(max-aspect-ratio: 4/5)");
   let mctx = null;
   let fit = "foot";
@@ -108,7 +107,7 @@ export default function init(root, env) {
       // or beside them where the foot is shallow, or else run in as one paragraph (a narrow or shallow foot).
       // Where none of those fits (a squarish window), in the sky between the header and the word, during the pass
       const base = m ? m.base : 0.69 * H, cap = m ? m.cap : 0.55 * H;
-      const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header")) || 64;
+      const header = headerPx();
       // the crew line, upper left, ends above the word; where it would not, it takes the width of the page
       const crew = () => header + (parseFloat(getComputedStyle(lineGrid).paddingTop) || 0) + head.offsetHeight;
       if (crew() > cap - GAP) root.dataset.wide = "";

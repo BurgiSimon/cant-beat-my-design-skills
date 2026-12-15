@@ -84,15 +84,10 @@ const ROUTE = { land: [[-0.03, 0.165], [1.03, 0.09]], port: [[-0.03, 0.235], [1.
 // crisp at the craft, a soft band at the far end), thins as 1 / √width, breaks into puffs and fades: all along the
 // route (s, px), so it is the same trail on every frame. h1 / n1: smooth value noise along the route, 0..1.
 // Uniforms: uZ0Xf z0's uv (y down) → px (xy + uv * zw); uLine the trail's ends, px; uHead 0..1, how much is drawn;
-// uW its grown width, px (2 → 14 with the scroll); uA its strength (0.7 → 0); uDraw seconds to draw it all.
+// uW its grown width, px (2 → 14 with the scroll); uA its strength (0.7 → 0); uDraw seconds to draw it all. (The quad
+// declares them all but uZ0, z0's texture, which is null until the first frame.)
 const POST_GLSL = /* glsl */ `
 uniform sampler2D uZ0;
-uniform vec4 uZ0Xf;
-uniform vec4 uLine;
-uniform float uHead;
-uniform float uW;
-uniform float uA;
-uniform float uDraw;
 float cloudAt(vec2 uv, float lod) {
   vec3 c = textureLod(uZ0, vec2(uv.x, 1.0 - uv.y), lod).rgb;
   float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));

@@ -21,9 +21,10 @@ const GLOW = [0xf3 / 255, 0xc9 / 255, 0xa8 / 255];   // #F3C9A8, the bloom (at m
 
 // the dawn on the painting: d 0..1. The sky's blue goes violet at the top and rose-gold low down, the sun's glow is
 // upper left; the land takes a low, rose light (its highlights warm, its shade cooler). d = 0 returns c untouched.
+// uDawn is d; uSky is 1 on the sky plane (both declared by the plane). On the sky: blue sky goes to a dawn gradient that
+// keeps the painting's own light and dark; cloud is lit from below, gold under, rose above; the sun is upper left; the
+// far mountains take the first light. On the land: low light, rose in the highlights, a cooler shade.
 const LIGHT = /* glsl */ `
-uniform float uDawn;
-uniform float uSky;
 vec4 shade(vec4 c, vec2 uv, vec2 f) {
   if (uDawn <= 0.0) return c;
   vec3 col = c.rgb;
@@ -32,24 +33,19 @@ vec4 shade(vec4 c, vec2 uv, vec2 f) {
   float sat = (mx - mn) / max(mx, 1e-3);
   vec3 dawn;
   if (uSky > 0.5) {
-    // blue sky → a dawn gradient that keeps the painting's own light and dark
     float blue = smoothstep(0.02, 0.22, col.b - max(col.r, col.g * 0.92)) * smoothstep(0.1, 0.35, sat);
     vec3 zen = vec3(0.47, 0.42, 0.62), rose = vec3(0.96, 0.70, 0.66), gold = vec3(1.0, 0.86, 0.66);
     vec3 grad = mix(zen, rose, smoothstep(0.02, 0.36, f.y));
     grad = mix(grad, gold, smoothstep(0.3, 0.55, f.y));
     vec3 sky = grad * (0.62 + 0.55 * lum);
-    // cloud: lit from below, gold under, rose above
     float cloud = smoothstep(0.55, 0.85, lum) * (1.0 - smoothstep(0.12, 0.3, sat));
     vec3 lit = col * mix(vec3(1.02, 0.86, 0.84), vec3(1.06, 0.93, 0.80), smoothstep(0.1, 0.45, f.y));
     dawn = mix(col * vec3(1.0, 0.9, 0.88), sky, blue);
     dawn = mix(dawn, lit, cloud * (1.0 - blue));
-    // the sun, upper left
     float g = exp(-pow(length((f - vec2(0.08, 0.1)) * vec2(1.0, 1.5)) / 0.42, 2.0));
     dawn += vec3(0.20, 0.11, 0.05) * g;
-    // the far mountains take the first light
     dawn = mix(dawn, dawn * vec3(1.08, 0.9, 0.86), smoothstep(0.32, 0.5, f.y) * (1.0 - blue) * 0.6);
   } else {
-    // the land: low light, rose in the highlights, a cooler shade
     vec3 shadeCol = col * vec3(0.8, 0.78, 0.86);
     vec3 litCol = col * vec3(1.1, 0.9, 0.84);
     dawn = mix(shadeCol, litCol, smoothstep(0.25, 0.7, lum));
@@ -58,12 +54,9 @@ vec4 shade(vec4 c, vec2 uv, vec2 f) {
 }`;
 
 // WEND at dawn keeps its sage (light at the cap, deep at the foot); the low sun behind it warms the upper part of
-// each letter and lights a thin gold rim along the top edges. uCap: the cap line and the baseline in texture v (y up)
+// each letter and lights a thin gold rim along the top edges. uCap: the cap line and the baseline in texture v (y up);
+// uRim, the rim's strength; uRimW, its width (texture v). All declared by the plane.
 const TYPE = /* glsl */ `
-uniform float uDawn;
-uniform float uRim;
-uniform vec2 uCap;
-uniform float uRimW;
 vec4 shade(vec4 c, vec2 uv, vec2 f) {
   if (uDawn <= 0.0 || c.a <= 0.0) return c;
   float h = clamp((uv.y - uCap.y) / max(uCap.x - uCap.y, 1e-3), 0.0, 1.0);
@@ -76,13 +69,11 @@ vec4 shade(vec4 c, vec2 uv, vec2 f) {
 
 // the sun's glow, added (premultiplied, alpha 0) after the mountains and before WEND and the floor, so the floor
 // hides its lower half: a halo of the letters themselves (their texture's alpha, blurred by its mips) on a wide soft
-// glow along their cap line; it goes up with them
+// glow along their cap line; it goes up with them. uType: WEND's texture (declared here: null until the first frame);
+// uRect: WEND's box now, px (x, y, w, h); uSun: the wide glow, centre and radii, px; uK, its strength; uGlow, its
+// colour (the quad declares those).
 const BLOOM = /* glsl */ `
 uniform sampler2D uType;
-uniform vec4 uRect;   // WEND's box now, px (x, y, w, h)
-uniform vec4 uSun;    // the wide glow: centre and radii, px
-uniform float uK;
-uniform vec3 uGlow;
 vec4 shade(vec2 px, vec2 f) {
   vec2 d = (px - uSun.xy) / uSun.zw;
   float g = 0.4 * exp(-1.2 * dot(d, d));

@@ -16,11 +16,9 @@ const PORT = (berth) => `Berth ${berth}, B deck, on the port side.`;
 const AT = { "14C": 0.216, "24A": 0.468, "32A": 0.72 };
 
 export function booking(root, env) {
-  const form = root.querySelector(".fares__grid");
-  const strip = root.querySelector(".fares__dates");
-  const plan = root.querySelector(".fares__plan");
-  const deck = root.querySelector(".fares__strip");
-  const where = root.querySelector(".fares__where");
+  const $ = (s) => root.querySelector(s);
+  const form = $(".fares__grid"), strip = $(".fares__dates"), plan = $(".fares__plan"), deck = $(".fares__strip");
+  const where = $(".fares__where");
   if (!form || !strip) return;
   const days = departures(new Date(), 14);
   const first = days.find((d) => !d.tuesday);

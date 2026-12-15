@@ -6,10 +6,8 @@
 // 06:15–07:10) the tick is on the last row, at Pier 3. Live and in the poster book alike; without JS neither shows.
 // It checks again every 30 s while the section is near the screen, and when the tab comes back.
 import { STOPS, DEPART, whereIsShe } from "./route.js";
-import { minutes } from "./core.js";
+import { minutes, fmt } from "./core.js";
 
-const pad = (n) => String(n).padStart(2, "0");
-const hhmm = (m) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
 const trip = (clock) => (clock - DEPART + 1440) % 1440;
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -28,7 +26,7 @@ export function nowRow(now = new Date()) {
     if (s.name === "Rome") says = `She’s moored in Rome until ${s.departs}; the passengers are ashore for lunch`;
   } else if (s.departs) says = `She left ${s.name} at ${s.departs}${then}`;
   else says = `She’s been over ${s.name} since ${s.arrives}${then}`;
-  return { row, text: `It’s ${hhmm(m)}. ${cap(says)}.` };
+  return { row, text: `It’s ${fmt.time(m)}. ${cap(says)}.` };
 }
 
 export default function init(root, env) {

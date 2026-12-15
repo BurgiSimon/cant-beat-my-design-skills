@@ -17,11 +17,6 @@ const html = document.documentElement;
 const qs = new URLSearchParams(location.search);
 const MODULES = ["departure", "climb", "clearline", "rome", "snowcoast", "verdigris", "stair", "umber", "fares", "gangway", "arrival"];
 
-// no probe canvas: there is one WebGL context on the page, ever (the stage's). If the browser has WebGL2 but can't
-// make a context, the stage's renderer throws and boot falls back to the poster book ("no Sky").
-function hasWebGL2() {
-  return "WebGL2RenderingContext" in window;
-}
 function poster(why) {
   if (why) console.info(`[wend] poster mode: ${why}`);
   html.classList.add("poster");
@@ -41,7 +36,7 @@ async function initModule(root) {
 }
 
 // a one-time note left in sessionStorage before a reload
-const take = (k) => { const v = core.store.get(k); if (v) { try { sessionStorage.removeItem("wend:" + k); } catch {} } return v; };
+const take = (k) => { const v = core.store.get(k); if (v) core.store.set(k, null); return v; };
 
 // where to start: ?at=…, a restore (the seatbelt switch, a poster switch), a #hash, or where a reload left off.
 // Returns the restored section's id, if this load is a restore.
@@ -74,10 +69,7 @@ function focusAfterReload(id, key) {
       return;
     }
   }
-  const h = document.getElementById(`${id}-title`) || document.getElementById(id);
-  if (!h) return;
-  if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
-  h.focus({ preventScroll: true });
+  core.focusHeading(id);
 }
 
 let env = { mode: "live", calm: core.calm, sky: null };
@@ -85,7 +77,9 @@ let env = { mode: "live", calm: core.calm, sky: null };
 async function boot() {
   history.scrollRestoration = "manual";
   let mode = html.classList.contains("poster") ? "poster" : "live";
-  if (mode === "live" && !hasWebGL2()) mode = poster("no WebGL2");
+  // no probe canvas: there is one WebGL context on the page, ever (the stage's). If the browser has WebGL2 but can't
+  // make a context, the stage's renderer throws and boot falls back to the poster book ("no Sky").
+  if (mode === "live" && !("WebGL2RenderingContext" in window)) mode = poster("no WebGL2");
   let sky = null;
   if (mode === "live") {
     try {
@@ -127,7 +121,7 @@ async function boot() {
 }
 
 function expose(sky) {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const { wait } = core;
   const inView = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && r.width > 0; };
   window.__wend = {
     ready: sky ? sky.ready : Promise.resolve(),

@@ -1,12 +1,12 @@
 // Wend — core (foundation; read-only). The shared toolkit every module imports:
-//   mode, calm, fine, phone · gsap, CustomEase · lenis · on/emit · ease/easeCSS · maths · fmt ·
-//   fitWidth · holes · jumpTo · store · sound
+//   mode, calm, fine, phone · gsap · lenis · on/emit · ease · maths · fmt · wait · headerPx, nameLift, focusHeading ·
+//   fitWidth · holes · store · sound
 import { gsap } from "gsap";
 import { CustomEase } from "gsap/CustomEase.js";
 
 // (SplitText and Flip are vendored but not loaded: nothing on the page uses them; import them where one does)
 gsap.registerPlugin(CustomEase);
-export { gsap, CustomEase };
+export { gsap };
 
 // ── mode ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 // live bindings: main.js decides them before any section's init runs
@@ -61,19 +61,12 @@ function bezier(x1, y1, x2, y2) {
     return sy(t);
   };
 }
-export const easeCSS = {
-  buoy: "cubic-bezier(.3,0,.1,1)",
-  trim: "cubic-bezier(.6,0,.4,1)",
-  whip: "cubic-bezier(.7,0,.25,1)",
-  print: "steps(14)",
-};
 export const ease = {
   buoy: bezier(0.3, 0, 0.1, 1),
   trim: bezier(0.6, 0, 0.4, 1),
   whip: bezier(0.7, 0, 0.25, 1),
   // once on the site: the Stair's hillside settling as the mooring line takes the weight
   backOut: (s = 1.2) => (t) => { t = Math.min(Math.max(t, 0), 1) - 1; return t * t * ((s + 1) * t + s) + 1; },
-  linear: (t) => t,
 };
 // GSAP knows them by name: gsap.to(el, { ease: "buoy" })
 CustomEase.create("buoy", "M0,0 C0.3,0 0.1,1 1,1");
@@ -83,12 +76,8 @@ CustomEase.create("whip", "M0,0 C0.7,0 0.25,1 1,1");
 // ── maths ────────────────────────────────────────────────────────────────────────────────────────────────────────
 export const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
-export const mix = lerp;
-export const remap = (v, a, b, c, d) => c + (d - c) * clamp((v - a) / (b - a || 1e-9), 0, 1);
 export const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a || 1e-9), 0, 1); return t * t * (3 - 2 * t); };
 export const span = (p, a, b) => clamp((p - a) / (b - a || 1e-9), 0, 1);
-// rises over a→b, holds 1 over b→c, falls over c→d (linear: put an ease on it)
-export const plateau = (p, [a, b, c, d]) => (p < b ? span(p, a, b) : p <= c ? 1 : 1 - span(p, c, d));
 // exponential smoothing toward b; halfLife and dt in the same unit (seconds)
 export const damp = (a, b, halfLife, dt) => b + (a - b) * Math.pow(2, -dt / Math.max(halfLife, 1e-6));
 // stable 0..1 for any number (integer-ish inputs give well-spread outputs)
@@ -110,7 +99,6 @@ export const fmt = {
     return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
   },
   alt: (m) => `${nf.format(Math.round(m))} m`,
-  money: (n) => `£${nf.format(n)}`,
   int: (n) => nf.format(n),
 };
 // "07:10" → 430
@@ -120,11 +108,42 @@ export const altWeight = (alt) => Math.round((900 - (700 * clamp(alt, 0, 2400)) 
 // the lean of display type with scroll speed (degrees, ≤ 5 either way; forwards leans to −5°)
 export const leanOf = (V) => -5 * clamp(V / 3000, -1, 1);
 
+// ── small shared helpers ─────────────────────────────────────────────────────────────────────────────────────────
+// a section's copy is laid down (.is-shown) while p is in [a, b), with a little hysteresis (HYST) so a spring settling
+// on a boundary can't flicker it. s: { el, on }; returns whether it is shown
+export const HYST = 0.004;
+export function shownIn(s, p, a, b) {
+  const h = s.on ? HYST : 0, on = p >= a - h && p < b + h;
+  if (on !== s.on) { s.on = on; s.el.classList.toggle("is-shown", on); }
+  return on;
+}
+export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// the header's height (CSS px), as the tokens set it (--header)
+export const headerPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header")) || 64;
+// A painted name's cap top stays 16 px under the header (the header never covers key text): on a short screen where
+// the layout would put it under the header, the name comes down by this many px (#stair's and #umber's names)
+export const nameLift = (capTop) => Math.max(0, Math.ceil(headerPx() + 16 - capTop));
+// keyboard focus to a section's heading (or the section itself), without scrolling
+export function focusHeading(id) {
+  const h = document.getElementById(`${id}-title`) || document.getElementById(id);
+  if (!h) return;
+  if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
+  h.focus({ preventScroll: true });
+}
+
 // ── fitWidth: solve font-stretch (62–125) so a display word fills its measure; again on every resize ─────────────
 // fitWidth(el, { min, max, weight }): one entry per element (calling it again replaces the options). With `weight`
 // the fit is solved at that font-weight (the weight the word rests at); without it, at the element's own computed
 // weight, and solved again (150 ms after the last change) whenever the altitude moves --alt-wght and so that weight.
 const fitted = new Map();      // el → { min, max, weight, at: the weight it was solved at }
+// the widest font-stretch in [lo, hi] whose width(s) is at most room, bisected n times (lo when even that is too wide;
+// width(s) sets the stretch it measures at, so the last one it was called with is left set)
+export function widest(width, room, lo = 62, hi = 125, n = 9) {
+  if (width(hi) <= room) return hi;
+  if (width(lo) > room) return lo;
+  for (let i = 0; i < n; i++) { const s = (lo + hi) / 2; if (width(s) > room) hi = s; else lo = s; }
+  return lo;
+}
 export function fitWidth(el, { min = 62, max = 125, weight = null } = {}) {
   if (!el) return 100;
   const f = { min, max, weight, at: null };
@@ -142,14 +161,7 @@ function solveFit(el, f) {
   const range = document.createRange();
   range.selectNodeContents(el);
   const widthAt = (s) => { el.style.setProperty("--fit-stretch", `${s}%`); el.style.fontStretch = `${s}%`; return range.getBoundingClientRect().width; };
-  let lo = min, hi = max, s = max;
-  if (widthAt(max) <= measure) s = max;
-  else if (widthAt(min) > measure) s = min;
-  else {
-    for (let i = 0; i < 9; i++) { s = (lo + hi) / 2; if (widthAt(s) > measure) hi = s; else lo = s; }
-    s = lo;
-  }
-  s = Math.round(s * 10) / 10;
+  const s = Math.round(widest(widthAt, measure, min, max) * 10) / 10;
   el.style.fontStretch = "";
   el.style.fontWeight = fw;
   el.style.setProperty("--fit-stretch", `${s}%`);
@@ -175,16 +187,22 @@ export function _weightChanged() {
 
 // ── holes: real punched holes. Cuts every `.punch` in `el` out of its paper (a .slip's ::before, or el's own mask) ──
 // const h = holes(slip); h.open(i, true|false, animate) · h.layout() (call on resize; done for you on "resize")
+// Every hole starts closed; an open one has radius R.
 const holed = new Set();
-export function holes(el, { selector = ".punch", r = 4, open = true } = {}) {
-  const punches = [...el.querySelectorAll(selector)];
-  const st = punches.map(() => ({ r: open ? r : 0, x: 0, y: 0, raf: 0 }));
+const R = 4;
+export function holes(el) {
+  const punches = [...el.querySelectorAll(".punch")];
+  const st = punches.map(() => ({ r: 0, x: 0, y: 0, raf: 0 }));
   let w = 0, h = 0;
   const own = !el.classList.contains("slip");
   el.classList.add("is-holed");
   const write = () => {
     let d = `M0 0H${w}V${h}H0Z`;
-    for (const s of st) if (s.r > 0.05) d += `M${(s.x - s.r).toFixed(2)} ${s.y.toFixed(2)}a${s.r.toFixed(2)} ${s.r.toFixed(2)} 0 1 0 ${(2 * s.r).toFixed(2)} 0a${s.r.toFixed(2)} ${s.r.toFixed(2)} 0 1 0 ${(-2 * s.r).toFixed(2)} 0Z`;
+    for (const s of st) {
+      if (!(s.r > 0.05)) continue;
+      const r = s.r.toFixed(2);
+      d += `M${(s.x - s.r).toFixed(2)} ${s.y.toFixed(2)}a${r} ${r} 0 1 0 ${(2 * s.r).toFixed(2)} 0a${r} ${r} 0 1 0 ${(-2 * s.r).toFixed(2)} 0Z`;
+    }
     const url = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'><path fill-rule='evenodd' d='${d}'/></svg>`)}")`;
     if (own) { el.style.maskImage = url; el.style.webkitMaskImage = url; el.style.maskSize = "100% 100%"; el.style.maskRepeat = "no-repeat"; }
     else el.style.setProperty("--holes-img", url);
@@ -198,10 +216,10 @@ export function holes(el, { selector = ".punch", r = 4, open = true } = {}) {
       write();
     },
     // open (or close) hole i; animate: the hole opens in 120 ms
-    open(i, on = true, animate = true) {
+    open(i, on, animate = true) {
       const s = st[i];
       if (!s) return;
-      const to = on ? r : 0;
+      const to = on ? R : 0;
       // each hole animates on its own (opening two at once never cancels the first)
       cancelAnimationFrame(s.raf);
       s.raf = 0;
@@ -215,8 +233,6 @@ export function holes(el, { selector = ".punch", r = 4, open = true } = {}) {
       };
       s.raf = requestAnimationFrame(step);
     },
-    isOpen: (i) => (st[i]?.r || 0) > 0.05,
-    punches,
   };
   holed.add(ctl);
   ctl.layout();
@@ -224,26 +240,14 @@ export function holes(el, { selector = ".punch", r = 4, open = true } = {}) {
 }
 on("resize", () => { for (const h of holed) { if (!h.el.isConnected) holed.delete(h); else h.layout(); } });
 
-// ── jumps (the shell installs the timetable cut) ─────────────────────────────────────────────────────────────────
-let jumper = null;
-export function _setJumper(fn) { jumper = fn; }
-// "#fares", "rome:0.9", "rome:f1310" → there, through the timetable cut when it is more than one section away
-export function jumpTo(target) {
-  if (jumper) return jumper(target);
-  const id = String(target).replace(/^#/, "").split(":")[0];
-  document.getElementById(id)?.scrollIntoView();
-  return Promise.resolve();
-}
-
-// ── session store (sessionStorage, prefixed wend:) ───────────────────────────────────────────────────────────────
-export const store = {
-  get(k) { try { return sessionStorage.getItem(`wend:${k}`); } catch { return null; } },
-  set(k, v) { try { if (v == null) sessionStorage.removeItem(`wend:${k}`); else sessionStorage.setItem(`wend:${k}`, String(v)); } catch {} },
-};
-export const prefs = {
-  get(k) { try { return localStorage.getItem(`wend:${k}`); } catch { return null; } },
-  set(k, v) { try { if (v == null) localStorage.removeItem(`wend:${k}`); else localStorage.setItem(`wend:${k}`, String(v)); } catch {} },
-};
+// ── the session store (sessionStorage) and the preferences (localStorage), prefixed wend: ──────────────────────────
+// (the storage is reached inside the try: merely naming it can throw where storage is blocked)
+const keep = (area) => ({
+  get(k) { try { return area().getItem(`wend:${k}`); } catch { return null; } },
+  set(k, v) { try { if (v == null) area().removeItem(`wend:${k}`); else area().setItem(`wend:${k}`, String(v)); } catch {} },
+});
+export const store = keep(() => sessionStorage);
+export const prefs = keep(() => localStorage);
 
 // ── cabin sound: opt-in, synthesised (no files). Off by default; the timetable's switch turns it on. ─────────────
 let ac = null;

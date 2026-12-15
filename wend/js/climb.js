@@ -11,7 +11,7 @@
 // (--px), where its tail ends (--plan-r) and so how wide the heading may be (--head-w), and how far the page
 // must rise where it is taller than its pane. In the poster book (and without JS) the markup already rests complete;
 // only the name is fitted.
-import { on, span, ease, altWeight } from "./core.js";
+import { on, span, ease, altWeight, widest } from "./core.js";
 import { journey } from "./journey.js";
 
 const VB_W = 138;                        // the elevation's viewBox width, in metres
@@ -36,12 +36,7 @@ function fitName(el, weight) {
   const { transition, fontStretch, fontWeight } = el.style;
   el.style.transition = "none";
   el.style.fontWeight = String(weight);
-  const at = (s) => { el.style.fontStretch = `${s}%`; return r.getBoundingClientRect().width; };
-  let lo = 62, hi = 125, s = 125;
-  if (at(125) > measure) {
-    if (at(62) > measure) s = 62;
-    else { for (let i = 0; i < 9; i++) { s = (lo + hi) / 2; if (at(s) > measure) hi = s; else lo = s; } s = lo; }
-  }
+  const s = widest((v) => { el.style.fontStretch = `${v}%`; return r.getBoundingClientRect().width; }, measure);
   Object.assign(el.style, { fontStretch, fontWeight });
   el.style.setProperty("--fit-stretch", `${Math.floor(s * 10) / 10}%`);
   void el.offsetWidth;   // settle the restored styles before the transition comes back
@@ -54,12 +49,10 @@ function fitName(el, weight) {
 // move the drawing across its container query (callouts on it or listed under it) or rewrap the facts, which changes
 // the rest: so up to 3 passes. Returns how far the page runs on below the pane (0 where it fits).
 function measurer(root) {
-  const page = root.querySelector(".climb__page");
-  const svg = root.querySelector(".climb__svg");
-  const sheet = root.querySelector(".climb__sheet");
-  const plan = root.querySelector(".climb__plan");
-  const head = root.querySelector(".climb__head");
-  const rows = [head, plan, root.querySelector(".climb__facts")];
+  const $ = (s) => root.querySelector(s);
+  const page = $(".climb__page"), svg = $(".climb__svg"), sheet = $(".climb__sheet"), plan = $(".climb__plan");
+  const head = $(".climb__head");
+  const rows = [head, plan, $(".climb__facts")];
   if (!page || !svg || !sheet || !rows.every(Boolean)) return null;
   const px = (v) => `${Math.round(v)}px`;
   return () => {

@@ -42,15 +42,16 @@ in vec3 position;
 out vec2 vUv;
 void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
+// uRes: CSS px; uPr: device px per CSS px; uScrim: x, y, w, h in CSS px (y down)
 const FRAG = /* glsl */ `
 precision highp float;
 uniform sampler2D tMain;
 uniform vec3 uLift, uGamma, uGain;
 uniform vec4 uTint;
 uniform float uVignette, uGrain, uSeed, uOff;
-uniform vec2 uRes;           // CSS px
-uniform float uPr;           // device px per CSS px
-uniform vec4 uScrim[6];      // x, y, w, h in CSS px (y down)
+uniform vec2 uRes;
+uniform float uPr;
+uniform vec4 uScrim[6];
 uniform float uScrimK[6];
 in vec2 vUv;
 out vec4 outColor;

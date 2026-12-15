@@ -61,12 +61,11 @@ const passRate = (p, run = 1) => clamp((p - HOLD[1]) / EASE_W + 0.5) + run * cla
 
 // the craft's own look. While a craft trails by speed (uCrisp 1) the craft itself is laid sharp over its smear, so it
 // keeps a crisp nose with the trail behind it. Then the exhaust: the warm, bright trails behind the engines, keyed by
-// luminance and hue (never the craft's teal edges), brightened by uHeat
+// luminance and hue (never the craft's teal edges), brightened by uHeat (both declared by the plane). s, the craft
+// laid sharp, is premultiplied, and nothing when it is not trailing.
 const CRAFT = /* glsl */ `
-uniform float uHeat;
-uniform float uCrisp;
 vec4 shade(vec4 c, vec2 uv, vec2 f) {
-  vec4 s = texture(map, uv) * uCrisp;                    // premultiplied; nothing when not trailing
+  vec4 s = texture(map, uv) * uCrisp;
   float a = s.a + c.a * (1.0 - s.a);
   c = vec4(a > 0.0 ? (s.rgb + c.rgb * c.a * (1.0 - s.a)) / a : vec3(0.0), a);
   float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
