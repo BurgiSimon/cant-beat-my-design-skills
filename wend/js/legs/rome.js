@@ -33,7 +33,9 @@ const ROOM = /* glsl */ `
 uniform vec4 uWin;    // the picture's window (the table's picture, growing to full bleed): x, y, w, h in CSS px
 uniform vec4 uRoom;   // the slab's stone round it (0 once ashore), the keystone (per px above the near edge), the near
                       // edge's y, the picture's soft edge (px)
-uniform sampler2D tGlow;  // the picture's colour, averaged small (rows from its bottom)
+uniform sampler2D tZ0, tZ1, tZ2, tZ3, tZ4;  // the picture's planes, back to front (premultiplied, with mips)
+uniform vec4 uZBox[5];    // their boxes in the frame (uv, y down)
+uniform float uLit;       // 1 once all five are in (until then the stone takes an even light)
 uniform vec2 uMirror;     // the obscura's mirror line (picture v): below it the picture is thrown upside down (the
                           // seam turns what lies inside the table's picture; the stone outside it is lit so here);
                           // the window's inset from that picture (px)
@@ -45,10 +47,31 @@ float vnoise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+// the picture's colour about g (frame uv), averaged over about a 48th of its width: each plane read at the mip of that
+// size and laid over the one behind it
+vec3 over(vec3 c, sampler2D t, vec4 b, vec2 g) {
+  vec2 uv = (g - b.xy) / b.zw;
+  if (any(lessThan(uv, vec2(-0.001))) || any(greaterThan(uv, vec2(1.001)))) return c;
+  uv = clamp(uv, 0.0, 1.0);
+  vec4 p = textureLod(t, vec2(uv.x, 1.0 - uv.y), max(0.0, log2(float(textureSize(t, 0).x) / (48.0 * b.z))));
+  return p.rgb + c * (1.0 - p.a);
+}
+vec3 glow(vec2 g) {
+  vec3 c = vec3(0.588);
+  if (uLit < 0.5) return c;
+  c = over(c, tZ0, uZBox[0], g);
+  c = over(c, tZ1, uZBox[1], g);
+  c = over(c, tZ2, uZBox[2], g);
+  c = over(c, tZ3, uZBox[3], g);
+  return over(c, tZ4, uZBox[4], g);
+}
 vec4 shade(vec2 px, vec2 f) {
   float m = uRoom.x, cx = uWin.x + 0.5 * uWin.z;
   px.x = cx + (px.x - cx) / (1.0 - uRoom.y * (uRoom.z - px.y));
   vec2 d = min(px - uWin.xy, uWin.xy + uWin.zw - px);
+  // (inside the picture, past its soft edge, the room is clear)
+  float a = 1.0 - smoothstep(0.0, uRoom.w + 0.001, min(d.x, d.y));
+  if (a <= 0.0) return vec4(0.0);
   vec2 o = max(-d, 0.0);
   float away = length(o), near = step(uWin.y + uWin.w, px.y);
   // the stone showing: a full margin to the straight near edge, less at the split sides, least beyond the far edge
@@ -61,10 +84,9 @@ vec4 shade(vec2 px, vec2 f) {
   float vein = vnoise(vec2(px.x * 0.018, px.y * 0.3)) * 0.6 + vnoise(px * 0.21) * 0.4;
   vec2 g = clamp((px - uWin.xy) / uWin.zw, 0.0, 1.0);
   if (max(o.x, o.y) > uMirror.y && g.y >= uMirror.x) g.y = 1.0 - g.y;
-  vec3 lit = texture(tGlow, vec2(g.x, 1.0 - g.y)).rgb;
+  vec3 lit = slab > 0.0 ? glow(g) : vec3(0.0);
   vec3 stone = SLAB * (0.12 + 0.8 * lit * exp(-away / (0.45 * m + 1.0))) * (0.92 + 0.12 * vein);
   vec3 col = mix(mix(DARK, stone, slab), SLAB * (0.12 + 0.03 * vein), face);
-  float a = 1.0 - smoothstep(0.0, uRoom.w + 0.001, min(d.x, d.y));
   return vec4(col * a, a);
 }`;
 
@@ -123,33 +145,18 @@ export default {
     // (the aprons only show in the afternoon, where there is no keystone)
     for (const pl of this.pl) pl.hook = { glsl: KEYED, uniforms: { uKey: { value: new ctx.THREE.Vector4() }, uThin: { value: 0 } } };
     const V4 = ctx.THREE.Vector4;
-    // the picture's light on the stone: its colour averaged to 48 × 27 (an even light until its planes have loaded)
-    this.glow = new ctx.THREE.DataTexture(new Uint8Array(48 * 27 * 4).fill(150), 48, 27);
-    this.glow.minFilter = this.glow.magFilter = ctx.THREE.LinearFilter;
-    this.glow.needsUpdate = true;
-    this.lit = false;
-    this.room = ctx.quad({ order: 60, fragment: ROOM, uniforms: { uWin: { value: new V4(0, 0, 1, 1) }, uRoom: { value: new V4() }, tGlow: { value: this.glow }, uMirror: { value: new ctx.THREE.Vector2(2, 0) } } });
+    // the picture's light on the stone: the room reads it from the planes' own textures (their mips)
+    const zs = this.pl.map(() => ({ value: null }));
+    this.room = ctx.quad({ order: 60, fragment: ROOM, uniforms: {
+      uWin: { value: new V4(0, 0, 1, 1) }, uRoom: { value: new V4() }, uMirror: { value: new ctx.THREE.Vector2(2, 0) },
+      uLit: { value: 0 }, uZBox: { value: this.pl.map((pl) => new V4(...pl.box)) }, ...Object.fromEntries(zs.map((u, k) => [`tZ${k}`, u])),
+    } });
+    this.zs = zs;
     this.base = ctx.data("rome").grade;
     this.gk = -1;
   },
 
   layout() {},
-
-  // the frame drawn small from its planes' bitmaps, once (they are stored upside down, so its rows run from the
-  // frame's bottom, as GL reads them)
-  light() {
-    const ims = this.pl.map((pl) => pl.texture?.image);
-    if (!ims.every((im) => im?.width)) return;
-    this.lit = true;
-    try {
-      const W = 48, H = 27, cv = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(W, H) : Object.assign(document.createElement("canvas"), { width: W, height: H });
-      const g = cv.getContext("2d");
-      g.imageSmoothingQuality = "high";
-      this.pl.forEach((pl, k) => g.drawImage(ims[k], pl.box[0] * W, (1 - pl.box[1] - pl.box[3]) * H, pl.box[2] * W, pl.box[3] * H));
-      this.glow.image.data.set(g.getImageData(0, 0, W, H).data);
-      this.glow.needsUpdate = true;
-    } catch {}
-  },
 
   // the warm noon grade comes up as we step out; in the dark room the picture is exactly as painted
   grade(ctx, k) {
@@ -222,9 +229,14 @@ export default {
     this.room.uniforms.uRoom.value.set((T.m + e) * (1 - fr), kp, kb, SOFT * T.w * (1 - fr));
     this.room.uniforms.uMirror.value.set(this.params.mirror, e);
     this.room.visible = fr < 1;
-    if (!this.lit && fr < 1) this.light();
+    if (fr < 1) {
+      let n = 0;
+      for (let k = 0; k < 5; k++) if ((this.zs[k].value = this.pl[k].texture)) n++;
+      this.room.uniforms.uLit.value = n === 5 ? 1 : 0;
+    }
     this.grade(ctx, fr);
   },
 
+  // (nothing of its own to free: the planes, the room and their textures are the stage's)
   dispose() {},
 };

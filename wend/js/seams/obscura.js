@@ -20,114 +20,12 @@
 import { ease, span, smoothstep } from "../core.js";
 import { table, keyOf, SOFT, sharp } from "../rome-room.js";
 
-// The line map cleaned into ink, once, as the seam is built: per plane (channel), the strokes thinned to one pixel, a
-// stroke's end bridged to another it points at (up to 3 px roughly ahead, 7 px straight ahead), fragments still under
-// 8 px dropped; stored as nearness to the segments joining the strokes' pixels (255 on a stroke, 0 three texels away),
-// so the fragment can draw a pen line of a set width at any scale. The raw map (straight alpha: four separate maps) is
-// read back through a scratch WebGL2 context; the work pauses between steps so no task runs long.
-const pause = () => new Promise((r) => setTimeout(r, 0));
-async function inked(bmp, THREE) {
-  const W = bmp.width, H = bmp.height, N = W * H;
-  const cv = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(W, H) : Object.assign(document.createElement("canvas"), { width: W, height: H });
-  const gl = cv.getContext("webgl2");
-  const src = new Uint8Array(N * 4);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, gl.getParameter(gl.TEXTURE_BINDING_2D), 0);
-  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, src);
-  gl.getExtension("WEBGL_lose_context")?.loseContext();
-  if (!src.some((v) => v)) throw new Error("empty line map");
-  const out = new Uint8Array(N * 4), b = new Uint8Array(N), lab = new Int32Array(N), st = new Int32Array(N), p = new Uint8Array(8);
-  const NX = [0, 1, 1, 1, 0, -1, -1, -1], NY = [-1, -1, 0, 1, 1, 1, 0, -1], NB = NX.map((x, k) => NY[k] * W + x);
-  const label = (ink) => {
-    lab.fill(0);
-    const size = [0];
-    for (const i of ink) {
-      if (!b[i] || lab[i]) continue;
-      const id = size.length;
-      let top = 0, n = 0;
-      st[top++] = i; lab[i] = id;
-      while (top) { const j = st[--top]; n++; for (let k = 0; k < 8; k++) { const q = j + NB[k]; if (b[q] && !lab[q]) { lab[q] = id; st[top++] = q; } } }
-      size.push(n);
-    }
-    return size;
-  };
-  for (let c = 0; c < 4; c++) {
-    let ink = [];
-    for (let y = 1; y < H - 1; y++) for (let x = 1, i = y * W + 1; x < W - 1; x++, i++) if ((b[i] = src[4 * i + c] > 96 ? 1 : 0)) ink.push(i);
-    // thinned (Zhang–Suen)
-    for (let gone = 1; gone; ) {
-      gone = 0;
-      for (let s = 0; s < 2; s++) {
-        const del = [];
-        for (const i of ink) {
-          let n = 0, t = 0;
-          for (let k = 0; k < 8; k++) n += p[k] = b[i + NB[k]];
-          if (n < 2 || n > 6) continue;
-          for (let k = 0; k < 8; k++) if (!p[k] && p[(k + 1) & 7]) t++;
-          if (t !== 1 || (s ? (p[0] & p[2] & p[6]) | (p[0] & p[4] & p[6]) : (p[0] & p[2] & p[4]) | (p[2] & p[4] & p[6]))) continue;
-          del.push(i);
-        }
-        for (const i of del) b[i] = 0;
-        gone += del.length;
-      }
-      ink = ink.filter((i) => b[i]);
-    }
-    await pause();
-    // bridged: a stroke's end (its direction taken over its last 4 px) to another stroke ahead of it
-    label(ink);
-    for (const i of ink) {
-      let n = 0, kb = 0;
-      for (let k = 0; k < 8; k++) if (b[i + NB[k]]) { n++; kb = k; }
-      if (n !== 1) continue;
-      let j = i + NB[kb], prev = i;
-      for (let s = 0; s < 3; s++) {
-        let nx = -1;
-        for (let k = 0; k < 8; k++) { const q = j + NB[k]; if (b[q] && q !== prev && q !== i) { nx = q; break; } }
-        if (nx < 0) break;
-        prev = j; j = nx;
-      }
-      const x0 = i % W, y0 = (i - x0) / W, jx = j % W;
-      let dx = x0 - jx, dy = y0 - (j - jx) / W, best = -1, bd = 50;
-      const dl = Math.hypot(dx, dy) || 1;
-      dx /= dl; dy /= dl;
-      for (let oy = -7; oy <= 7; oy++) for (let ox = -7; ox <= 7; ox++) {
-        const d = ox * ox + oy * oy, x = x0 + ox, y = y0 + oy, q = y * W + x;
-        if (d >= bd || x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || !b[q] || lab[q] === lab[i] || (ox * dx + oy * dy) / Math.sqrt(d) < (d <= 9 ? 0.3 : 0.9)) continue;
-        best = q; bd = d;
-      }
-      if (best < 0) continue;
-      const x1 = best % W, y1 = (best - x1) / W, m = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-      for (let k = 1; k < m; k++) { const q = Math.round(y0 + ((y1 - y0) * k) / m) * W + Math.round(x0 + ((x1 - x0) * k) / m); if (!b[q]) { b[q] = 1; ink.push(q); } }
-    }
-    await pause();
-    // the nearness field of what is 8 px or longer
-    const size = label(ink);
-    for (const i of ink) {
-      if (size[lab[i]] < 8) continue;
-      const x0 = i % W, y0 = (i - x0) / W;
-      for (let k = 2; k < 6; k++) {
-        const ex = NX[k], ey = NY[k], L = ex * ex + ey * ey;
-        if (!b[i + NB[k]]) continue;
-        for (let y = Math.max(0, y0 - 3), y1 = Math.min(H - 1, y0 + ey + 3); y <= y1; y++)
-          for (let x = Math.max(0, x0 + Math.min(0, ex) - 3), x1 = Math.min(W - 1, x0 + Math.max(0, ex) + 3); x <= x1; x++) {
-            const px = x - x0, py = y - y0, t = Math.min(1, Math.max(0, (px * ex + py * ey) / L)), qx = px - t * ex, qy = py - t * ey, d2 = qx * qx + qy * qy;
-            if (d2 < 9) { const o = 4 * (y * W + x) + c, v = 255 - Math.round(85 * Math.sqrt(d2)); if (v > out[o]) out[o] = v; }
-          }
-      }
-    }
-    for (const i of ink) b[i] = 0;
-    await pause();
-  }
-  const tex = new THREE.DataTexture(out, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
-  tex.minFilter = tex.magFilter = THREE.LinearFilter;
-  tex.colorSpace = THREE.NoColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
+// The ink: Rome's line map (lines/rome-lines.webp) cleaned offline, per plane (channel): the strokes thinned to one
+// pixel, a stroke's end bridged to another it points at (up to 3 px roughly ahead, 7 px straight ahead), fragments
+// still under 8 px dropped; stored as nearness to the segments joining the strokes' pixels (255 on a stroke, 0 three
+// texels away), so the fragment can draw a pen line of a set width at any scale. Kept with Rome's stills; straight
+// alpha (four separate maps), so it loads as data.
+const INK_MAP = "stills/rome-ink.webp";
 
 export default {
   id: "obscura",
@@ -231,9 +129,7 @@ vec4 seam(vec2 uv) {
     const V = ctx.THREE.Vector4;
     for (const k of ["uTable", "uSlab", "uKey", "uDraw"]) this.uniforms[k].value = new V();
     this.uniforms.uInk.value = new V(1, 1, 1, 1);
-    const raw = await ctx.texture("lines/rome-lines.webp", { data: true });
-    // the raw map if it can't be read back (its strokes then come out thicker and rougher)
-    this.uniforms.tLines.value = await inked(raw.image, ctx.THREE).catch(() => raw);
+    this.uniforms.tLines.value = await ctx.texture(INK_MAP, { data: true });
   },
   update(ctx, s, info) {
     const u = this.uniforms, T = table(ctx.w, ctx.h), S = T.slab, g = span(s, 0.4, 0.62), [kx, kp, kb] = keyOf(T);

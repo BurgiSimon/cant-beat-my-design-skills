@@ -646,70 +646,107 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
 
   // ── warming ahead ──
   // A program's first use links it (three asks for its status then, which waits for the link), drivers finish
-  // compiling at its first draw, and a texture uploads at its first use: on a seam's first frame that was a stall at
-  // the moment the transition is meant to be watched. So a seam once built (at p > 0.4 of the leg before) and a leg
-  // once ready (and not on screen) are compiled ahead (compileAsync, off the main thread, where the browser has
-  // KHR_parallel_shader_compile; elsewhere the GPU process is given a moment to link before anything asks), then
-  // their textures are uploaded a few at a time and each scene is drawn once into a 1×1 target. One job at a time;
-  // the main thread spends a few ms on each step, the GPU's own work lands mid-leg instead of on the seam.
+  // compiling it at its first draw, and a texture uploads at its first use: on a seam's first frame that was a stall
+  // at the moment the transition is meant to be watched. So a seam once built and a leg once ready are warmed ahead,
+  // one small step at a time, and only while the reader is at rest (the journey settled, nothing animating the sky):
+  // each program compiled on its own (or all of them at once with compileAsync, off the main thread, where the
+  // browser has KHR_parallel_shader_compile), each texture uploaded, each program drawn once into a 1×1 target
+  // (hidden objects too). After each step a fence waits until the GPU has done it, so a step lands on a frame only if
+  // the reader starts to scroll during that one step. Seams go first. A reader who never pauses between a seam's
+  // build and the seam meets it unwarmed, as before; the next seam is therefore built at the first rest in a leg.
+  const gl = renderer.getContext();
   const warmRT = new THREE.WebGLRenderTarget(1, 1, rtOpts);
-  const parallel = !!renderer.getContext().getExtension("KHR_parallel_shader_compile");
-  const warmQ = [];
+  const parallel = !!gl.getExtension("KHR_parallel_shader_compile");
+  const warmQ = [], warmed = new Set();   // the jobs; the programs (by source) already drawn once
   let warming = false;
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-  const alive = (kind, it) => !lost && !stopped && (kind === "seam"
+  const alive = ({ kind, it }) => !lost && !stopped && (kind === "seam"
     ? it.built && !it.failed && seams.get(it.id) === it
     : it.state === "ready" && !it.failed && insts.get(it.leg) === it);
-  const onScreen = (kind, it) => {
-    const st = journey.state;
-    return kind === "seam" ? st.seam === it.id : st.seam ? st.from === it.leg || st.to === it.leg : st.leg === it.leg;
-  };
+  // the reader is at rest: settled, or the scroll still for 250 ms with the ship within half a pixel of it and its
+  // speed under 40 px/s (the lean left is under 0.1°)
+  let restY = NaN, restT = 0;
+  function resting() {
+    const now = performance.now(), st = journey.state, y = journey.scrollY;
+    if (y !== restY) { restY = y; restT = now; }
+    return st.settled || (now - restT > 250 && Math.abs(st.V) < 40 && Math.abs(st.y - y) < 0.5);
+  }
+  // → true once the reader is at rest and nothing animates the sky (a sky kept awake gets its turn after 4 s);
+  // false if the sky stopped
+  const atRest = () => new Promise((res) => {
+    const t0 = performance.now();
+    const look = () => {
+      const now = performance.now();
+      if (lost || stopped) res(false);
+      else if (resting() && (now >= wakeUntil || now - t0 > 4000)) res(true);
+      else setTimeout(() => onIdle(look, 1000), 100);
+    };
+    onIdle(look, 1000);
+  });
+  // → once the GPU has done everything asked of it so far (a fence, polled: nothing waits on it)
+  function gpuDone() {
+    let f = null;
+    try { f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); } catch {}
+    if (!f) return pause(100);
+    const t0 = performance.now();
+    return new Promise((res) => {
+      const poll = () => {
+        let done = true;
+        try { done = gl.isContextLost() || gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED || performance.now() - t0 > 3000; } catch {}
+        if (!done) return void setTimeout(poll, 20);
+        try { gl.deleteSync(f); } catch {}
+        res();
+      };
+      setTimeout(poll, 20);
+    });
+  }
   function warm(kind, it) {
-    // a seam first: it is the one about to be watched
-    if (kind === "seam") warmQ.unshift({ kind, it }); else warmQ.push({ kind, it });
+    const job = { kind, it, steps: null, scenes: kind === "seam" ? [it.fs.scene, it.overlay, copy.scene] : [it.scene], compiled: null };
+    // off the main thread, so at once (compileAsync asks three for the extension, which warns where it is missing)
+    if (parallel) job.compiled = Promise.all(job.scenes.map((sc) => renderer.compileAsync(sc, camera))).catch(() => {});
+    if (kind === "seam") warmQ.unshift(job); else warmQ.push(job);
     if (!warming) warmNext();
   }
   async function warmNext() {
     warming = true;
     while (warmQ.length) {
-      const { kind, it } = warmQ.shift();
+      if (!(await atRest())) break;
+      const job = warmQ[0];   // a seam queued meanwhile comes first
+      job.steps ||= warmSteps(job);
+      const n = alive(job) ? job.steps.next() : { done: true };
+      if (n.done) { warmQ.shift(); continue; }
       // a shader that fails is reported (and its leg or seam failed) through onShaderError, as at a real draw
-      try { await warmOne(kind, it); } catch (e) { owner = null; logOnce("warm" + (it.id || it.leg), "[wend] warming:", e); }
+      try { await n.value(); await gpuDone(); }
+      catch (e) { owner = null; warmQ.shift(); logOnce("warm" + (job.it.id || job.it.leg), "[wend] warming:", e); }
     }
     warming = false;
   }
-  async function warmOne(kind, it) {
-    if (!alive(kind, it) || onScreen(kind, it)) return;
-    const scenes = kind === "seam" ? [it.fs.scene, it.overlay, copy.scene] : [it.scene];
-    // (compileAsync asks three for the extension, which warns where it is missing: compile() there)
-    if (parallel) await Promise.all(scenes.map((sc) => renderer.compileAsync(sc, camera)));
-    else { for (const sc of scenes) renderer.compile(sc, camera); await pause(200); }
-    // the textures, then one draw per distinct program (hidden objects too), a moment apart: a frame waits on at most
-    // one of them
-    const texs = new Set(), seen = new Set(), draws = [];
-    for (const sc of scenes) {
+  function* warmSteps(job) {
+    const texs = new Set(), draws = new Map();
+    for (const sc of job.scenes) {
       sc.traverse((o) => {
         const m = o.material, u = m?.uniforms;
         if (u) for (const k in u) { const v = u[k]?.value; if (v?.isTexture && v.image && !v.isRenderTargetTexture) texs.add(v); }
-        const key = o.isMesh && m && !Array.isArray(m) && m.vertexShader + "\u0000" + m.fragmentShader;
-        if (key && !seen.has(key)) { seen.add(key); draws.push(o); }
+        const key = o.isMesh && m && !Array.isArray(m) && m.vertexShader + "\u0000" + m.fragmentShader + JSON.stringify(m.defines || 0);
+        if (key && !warmed.has(key) && !draws.has(key)) draws.set(key, [o, sc]);
       });
     }
-    let n = 0;
+    if (parallel) yield () => job.compiled;
+    else for (const [o, sc] of draws.values()) yield () => renderer.compile(o, camera, sc);
     for (const t of texs) {
-      if (!alive(kind, it)) return;
-      renderer.initTexture(t);
-      if (++n % 3 === 0) await pause(40);
+      const p = renderer.properties.get(t);
+      if (!(p.__webglTexture && p.__version === t.version)) yield () => renderer.initTexture(t);
     }
-    for (const o of draws) {
-      if (!alive(kind, it) || onScreen(kind, it)) return;
-      syncObjects(kind === "seam" ? it.I : it);
-      const vis = o.visible, cull = o.frustumCulled;
-      o.visible = true; o.frustumCulled = false;
-      owner = { kind, inst: it };
-      try { renderer.setRenderTarget(warmRT); renderer.render(o, camera); }
-      finally { o.visible = vis; o.frustumCulled = cull; owner = null; renderer.setRenderTarget(null); }
-      await pause(60);
+    for (const [key, [o]] of draws) {
+      yield () => {
+        if (warmed.has(key)) return;
+        syncObjects(job.kind === "seam" ? job.it.I : job.it);
+        const vis = o.visible, cull = o.frustumCulled;
+        o.visible = true; o.frustumCulled = false;
+        owner = { kind: job.kind, inst: job.it };
+        try { renderer.setRenderTarget(warmRT); renderer.render(o, camera); warmed.add(key); }
+        finally { o.visible = vis; o.frustumCulled = cull; owner = null; renderer.setRenderTarget(null); }
+      };
     }
   }
 
@@ -902,9 +939,14 @@ void main() { outColor = texture(tSrc, vUv); }`, { tSrc: { value: null } }, "wen
     const W = wanted(st);
     const keep = new Set(W.slice(0, 3));
     if (st.seam && !seams.has(st.seam)) seamInst(st.seam);
-    // pre-load the next seam's module once we're near it
+    // pre-load the next seam's module once we're near it, or at the reader's first rest in this leg (once it is
+    // drawn), so it can be warmed at rest (above)
     const nxt = journey.sections[st.index + 1];
     if (nxt?.seam && st.p > 0.4 && !seams.has(nxt.seam)) seamInst(nxt.seam);
+    if (nextOK && !st.seam && insts.get(st.leg)?.state === "ready" && resting()) {
+      const ahead = journey.sections.slice(st.index + 1).find((s) => s.seam);
+      if (ahead && !seams.has(ahead.seam)) seamInst(ahead.seam);
+    }
     if (!loading) {
       for (const leg of W.slice(0, 3)) {
         const I = inst(leg);

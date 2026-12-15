@@ -24,6 +24,7 @@
 // (any uniform in `uniforms` it doesn't declare is declared for it). c is the straight (un-premultiplied) colour after
 // the built-ins, uv the plane's texture uv (0..1, y up), f the frame uv (0..1, y down). Return straight rgba.
 // Available in the hook: uniform sampler2D map; float uAlpha; vec2 uTexel (1 / texture size); float uAspect (frame).
+// (uAlpha, uLod and uCheap are #defines into one vec4, uPack: read them, never declare them.)
 import * as THREE from "three";
 
 // ── GLSL helpers ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -117,7 +118,11 @@ precision highp float;
 uniform sampler2D map;
 uniform sampler2D softMap;
 uniform sampler2D holesMap;
-uniform float uAlpha, uLod, uSoftOn, uHolesOn, uAspect;
+uniform float uSoftOn, uHolesOn, uAspect;
+uniform vec4 uPack;
+#define uAlpha uPack.x
+#define uLod uPack.y
+#define uCheap uPack.z
 uniform vec4 uTint, uHaze;
 uniform vec2 uTexel, uScroll;
 uniform vec3 uSmear;
@@ -127,7 +132,6 @@ uniform vec4 uLight, uLight2, uLightTint;
 uniform vec4 uHoleEdge;   // (holes test) the mask's frame-edge band in u and v, and how near the viewport edge (device px) it is ignored
 uniform vec4 uFadeEdges;  // (holes test) the frame edges a hook dissolves (left, top, right, bottom: 1 = faded): their band is ignored
 uniform vec2 uView;       // the render target, device px
-uniform float uCheap;
 in vec2 vUv;
 in vec2 vF;
 out vec4 outColor;
@@ -202,7 +206,7 @@ const blank = new THREE.Texture();
 export function planeMaterial(tex, hook = null, extraUniforms = {}) {
   const uniforms = {
     map: { value: tex || blank }, softMap: { value: blank }, holesMap: { value: blank },
-    uAlpha: { value: 1 }, uLod: { value: 0 }, uSoftOn: { value: 0 }, uHolesOn: { value: 0 }, uAspect: { value: 16 / 9 },
+    uPack: { value: new Float32Array([1, 0, 0, 0]) }, uSoftOn: { value: 0 }, uHolesOn: { value: 0 }, uAspect: { value: 16 / 9 },
     uTint: { value: new THREE.Vector4(1, 1, 1, 0) }, uHaze: { value: new THREE.Vector4(1, 1, 1, 0) },
     uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) }, uScroll: { value: new THREE.Vector2() },
     uSmear: { value: new THREE.Vector3() },
@@ -210,7 +214,6 @@ export function planeMaterial(tex, hook = null, extraUniforms = {}) {
     uLight: { value: new THREE.Vector4(0.5, 0.5, 0.2, 0.2) }, uLight2: { value: new THREE.Vector4() }, uLightTint: { value: new THREE.Vector4() },
     uBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uRepeat: { value: new THREE.Vector2(1, 1) }, uFlip: { value: 0 },
     uHoleEdge: { value: new THREE.Vector4(0, 0, 0, 0) }, uView: { value: new THREE.Vector2(1, 1) }, uFadeEdges: { value: new THREE.Vector4(0, 0, 0, 0) },
-    uCheap: { value: 0 },
     ...extraUniforms,
   };
   const h = hook ? { glsl: hook.glsl, decl: declare(hook.uniforms, hook.glsl) } : null;
@@ -234,14 +237,31 @@ export function unitQuad() {
   return quadGeo;
 }
 
-const DEF = { x: 0, y: 0, dx: 0, dy: 0, s: 1, sx: 1, sy: 1, rot: 0, shear: 0, alpha: 1, tint: null, haze: null, lod: 0, smear: null, shadow: null, light: null, scroll: null, visible: true };
-const KEYS = Object.keys(DEF);
+// a plane's state: one fixed shape, filled from the keys given, then the plane's defaults, then the rest values. Its
+// fields start null so V8 keeps them tagged: a number set() is handed is kept as it is, never boxed again
+class State {
+  constructor() {
+    this.x = this.y = this.dx = this.dy = this.s = this.sx = this.sy = this.rot = this.shear = this.alpha = this.lod = null;
+    this.tint = this.haze = this.smear = this.shadow = this.light = this.scroll = this.visible = null;
+  }
+}
 const NONE = Object.freeze({});
+const pick = (a, b, c) => (a !== undefined ? a : b !== undefined ? b : c);
+function fill(st, o, d) {
+  st.x = pick(o.x, d.x, 0); st.y = pick(o.y, d.y, 0); st.dx = pick(o.dx, d.dx, 0); st.dy = pick(o.dy, d.dy, 0);
+  st.s = pick(o.s, d.s, 1); st.sx = pick(o.sx, d.sx, 1); st.sy = pick(o.sy, d.sy, 1);
+  st.rot = pick(o.rot, d.rot, 0); st.shear = pick(o.shear, d.shear, 0);
+  st.alpha = pick(o.alpha, d.alpha, 1); st.lod = pick(o.lod, d.lod, 0);
+  st.tint = pick(o.tint, d.tint, null); st.haze = pick(o.haze, d.haze, null); st.smear = pick(o.smear, d.smear, null);
+  st.shadow = pick(o.shadow, d.shadow, null); st.light = pick(o.light, d.light, null); st.scroll = pick(o.scroll, d.scroll, null);
+  st.visible = pick(o.visible, d.visible, true);
+}
 // the built-in uniforms _sync writes every frame, held in one fixed shape (a hook's own uniforms give each hooked
-// material's uniforms object a shape of its own)
+// material's uniforms object a shape of its own); alpha, lod and cheap share one vec4 held in a Float32Array, so
+// writing them makes no garbage
 const builtins = (m) => {
   const u = m.uniforms;
-  return { uAlpha: u.uAlpha, uTint: u.uTint, uHaze: u.uHaze, uLod: u.uLod, uCheap: u.uCheap, uSmear: u.uSmear, uShadow: u.uShadow,
+  return { uPack: u.uPack.value, uTint: u.uTint, uHaze: u.uHaze, uSmear: u.uSmear, uShadow: u.uShadow,
     uShadowK: u.uShadowK, uLight: u.uLight, uLight2: u.uLight2, uLightTint: u.uLightTint, uScroll: u.uScroll };
 };
 
@@ -256,7 +276,8 @@ export class Plane {
     this._restFn = opts.rest;
     this._rest = null;
     this.defaults = { ...(opts.defaults || {}) };
-    this.state = { ...DEF, ...this.defaults };
+    this.state = new State();
+    fill(this.state, NONE, this.defaults);
     this._pivot = null;
     this._hook = null;
     this._m = { m00: NaN, m01: NaN, m10: NaN, m11: NaN, P0x: NaN, P0y: NaN, Tx: NaN, Ty: NaN, fx: NaN, fy: NaN };   // _affine's (reused)
@@ -329,8 +350,8 @@ export class Plane {
   }
 
   set(o = NONE) {
-    const st = this.state, d = this.defaults;
-    for (let i = 0; i < KEYS.length; i++) { const k = KEYS[i]; st[k] = o[k] !== undefined ? o[k] : d[k] !== undefined ? d[k] : DEF[k]; }
+    const st = this.state;
+    fill(st, o, this.defaults);
     this.mesh.visible = !!st.visible && !this._rest?.hidden;
     return this;
   }
@@ -365,13 +386,14 @@ export class Plane {
     e[8] = 0; e[9] = 0; e[10] = 1; e[11] = 0;
     e[12] = tx; e[13] = ty; e[14] = 0; e[15] = 1;
     this.mesh.matrixWorld.copy(this.mesh.matrix);
-    u.uAlpha.value = st.alpha;
+    const pk = u.uPack;
+    pk[0] = st.alpha;
     setVec4(u.uTint.value, st.tint, 0);
     setVec4(u.uHaze.value, st.haze, 0);
     if (!st.tint) u.uTint.value.w = 0;
     if (!st.haze) u.uHaze.value.w = 0;
-    u.uLod.value = Math.max(0, Math.min(3.5, st.lod || 0));
-    u.uCheap.value = this.sys.cheap?.() ? 1 : 0;
+    pk[1] = Math.max(0, Math.min(3.5, st.lod || 0));
+    pk[2] = this.sys.cheap?.() ? 1 : 0;
     if (st.smear && st.smear[0] > 0.01) {
       const L = st.smear[0], ang = st.smear[1] || 0;
       const w = Math.hypot(A00, A10) || 1, h = Math.hypot(A01, A11) || 1;

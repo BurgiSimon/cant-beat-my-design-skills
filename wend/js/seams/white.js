@@ -3,12 +3,15 @@
 //   p 0    → 0.20  Into the cloud base. The valley drops away and tips (its altitude 0.5 → 1, tilt 0 → 1; the climb
 //                  leaves at the departure's own rate, so the hand-over has no hitch) and hazes as the cumulus
 //                  overhead closes and comes down to us: a deck of it, its leading edge sliding in from the top, in a
-//                  softened perspective (big lumps overhead, small toward the horizon, faded out before they would
-//                  alias), then the cloud we climb into, its flat-based front coming down the screen. Gouache, not
-//                  noise: overlapping round lumps (a second, smaller course along the edges, not on phones or in
-//                  lite), each painted in four flat values of the valley's cloud (#FEFEF4 lit, #F3E7CD half-light,
-//                  #CDEBF0 shade, #A9C2CC deep) with a firm edge, lit from the upper left, the masses darker
-//                  underneath, every edge dragged by a dry brush. They take on the cream from p 0.13, all of it by 0.2.
+//                  softened perspective (big lobes overhead, small and hazed toward the horizon, faded out before they
+//                  would alias; where it is dense it closes into one ceiling), then the cloud we climb into: a bank of
+//                  it coming down the screen, all its lobes ending on one flat, ragged base with a band of shade
+//                  above it. Gouache, not noise: round lobes of very different sizes, some cells left empty (a
+//                  second, smaller course along the edges, not on phones or in lite), joined as one height field (a
+//                  soft maximum of domes), so the light runs across them and the terminators curve with the lobes.
+//                  Four flat values of the valley's cloud (#FEFEF4 lit, #F3E7CD half-light, #CDEBF0 shade, #A9C2CC
+//                  deep), lit from the upper left; every edge and every value boundary dragged by a dry brush (short
+//                  slanted strokes). They take on the cream from p 0.13, all of it by 0.2.
 //   p 0.20 → 0.71  Whiteout. Cream (#F6EAD3) with a soft (±1.25%) mottle: the field the ink will draw (lobes about
 //                  240 CSS px tall and 1.6 times as wide, drifting down as we climb, faster as we come out of the
 //                  top). The page (js/climb.js) holds here, and has gone by 0.715.
@@ -78,6 +81,16 @@ vec4 shade(vec2 uv, vec4 a, vec4 b) {
 
 const smooth = (a, b, x) => { const t = span(x, a, b); return t * t * (3 - 2 * t); };
 
+// The cumulus in the fragment (p < 0.2). lobes(): one course of lobes into a height field; M gathers w·(1, normal),
+// w = cover·e^(K·height), so the highest dome wins and the normals blend where they meet; cells with e.x < 0.18 stay
+// empty; lay = (depth jitter, how much the lower lobes stand in front per cell, how frontal the domes are); a fades a
+// course out. paint(): v = n·L (L: to the light, the upper left and toward us) + m (darker: the underside) + the dry
+// brush, cut into the four values; fl flattens the normals (the base's band of shade); going into the white (toCream)
+// the shadows fill first, then everything takes the cream. brush(): short strokes laid on at a slant, gone where a
+// pixel would span them. The deck: the nearer lobes (higher on the screen) in front; its warp calms toward the horizon,
+// where the perspective would wind it into swirls; where dense it stands on one ceiling (bd). The bank: y down in
+// cells, its base at 0 (yb, ragged); the lower lobes in front, all ending on the base.
+
 export default {
   id: "white",
   from: "valley",
@@ -132,37 +145,45 @@ float dens(vec2 c) {
   return uOct > 4.0 ? d + 0.5 * gnoise(c * 0.73 + vec2(1.9, 8.4)) : d * 1.3;
 }
 
-vec4 lumps(vec4 o, vec2 q, float n, vec3 pr, vec2 sv, float br, float aa, float a) {
-  vec3 L = normalize(vec3(-0.55, -0.6, 0.58));
+const float K = 16.0;
+const vec3 L = vec3(-0.52, -0.62, 0.59);
+float lobes(inout vec4 M, float cov, vec2 q, float n, vec3 pr, vec3 lay, float dr, float aa, float a) {
   vec2 off = vec2(0.37, 0.61) * step(1.5, n), qn = q * n + off, b = floor(qn);
-  float an = aa * n;
+  float an = aa * n, big = step(n, 1.5);
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     vec2 id = b + vec2(i, j);
-    vec3 h = h3(id + 71.0 * n);
-    vec2 cn = id + 0.5 + 0.7 * (h.xy - 0.5), c = (cn - off) / n;
+    vec3 h = h3(id + 71.0 * n), e = h3(id.yx * 1.31 + 17.0 * n);
+    if (e.x < 0.18) continue;
+    vec2 cn = id + 0.5 + 0.8 * (h.xy - 0.5), c = (cn - off) / n;
     float P = pr.x * dens(c) - pr.y * c.y + pr.z;
-    float g = clamp(4.0 * (n > 1.5 ? 0.22 - abs(P - 0.08) : P), 0.0, 1.0);
+    float g = clamp(4.0 * (big > 0.5 ? P : 0.22 - abs(P - 0.08)), 0.0, 1.0);
     if (g <= 0.0) continue;
-    float r = (0.5 + 0.4 * h.z) * (0.55 + 0.45 * g);
+    float r = mix(0.3, 0.93, h.z * h.z) * (0.55 + 0.45 * g);
     vec2 rel = (qn - cn) / r;
     float d2 = dot(rel, rel);
-    if (d2 > 1.4) continue;
-    float m = sv.x * clamp(1.0 + sv.y * c.y, 0.0, 1.0);
-    float v = dot(vec3(rel, sqrt(max(0.0, 1.0 - d2)) * (1.0 + 0.8 * m)), L) + 0.1 * br + m;
-    float sd = min(1.0 - sqrt(d2), 0.75 - rel.y) * r + 0.025 * br * (0.5 + 0.5 * v);
-    float cv = smoothstep(-an, an, sd) * smoothstep(0.0, 0.4, g) * a, w = an / r + 0.01;
-    vec3 col = mix(DEEP, SHADE, smoothstep(-0.35 - w, -0.35 + w, v));
-    col = mix(col, WARM, smoothstep(0.05 - w, 0.05 + w, v));
-    col = mix(mix(col, LIT, smoothstep(0.45 - w, 0.45 + w, v)) * (1.0 + 0.03 * (h.x - 0.5)), CREAM, toCream);
-    o = o * (1.0 - cv) + vec4(col, 1.0) * cv;
+    if (d2 > 1.35) continue;
+    float cv = smoothstep(-an, an, (1.0 - sqrt(d2)) * r + 0.03 * dr) * smoothstep(0.0, 0.3, g) * a;
+    float z = sqrt(max(0.0, 1.0 - d2));
+    float ht = lay.x * e.y + lay.y * (c.y - q.y) + 0.3 * (1.0 - big) + r * z / n;
+    M += cv * exp(clamp(K * ht, -60.0, 60.0)) * vec4(1.0, rel, lay.z * z);
+    cov = max(cov, cv);
   }
-  return o;
+  return cov;
+}
+vec3 paint(vec4 M, float m, float dr, float w, float fl) {
+  vec3 nr = normalize(mix(M.x > 0.0 ? normalize(M.yzw) : vec3(0.0, 0.0, 1.0), vec3(0.0, 0.0, 1.0), fl));
+  float v = max(dot(nr, L) + m + 0.07 * dr, min(0.0, 1.8 * fl - 1.0));
+  float d0 = -0.15 - 2.0 * toCream, d1 = 0.28 - toCream;
+  vec3 col = mix(DEEP, SHADE, smoothstep(d0 - w, d0 + w, v));
+  col = mix(col, WARM, smoothstep(d1 - w, d1 + w, v));
+  return mix(mix(col, LIT, smoothstep(0.5 - w, 0.5 + w, v)), CREAM, toCream);
 }
 
-vec2 warp(vec2 q) { return 0.2 * vec2(gnoise(q * 1.3 + 3.1), gnoise(q * 1.3 + vec2(8.7, 1.9))); }
+vec2 warp(vec2 q) { return 0.18 * vec2(gnoise(q * 1.3 + 3.1), gnoise(q * 1.3 + vec2(8.7, 1.9))); }
 float brush(vec2 q, float aa) {
-  float b = gnoise(q * vec2(4.0, 10.0)) + 0.5 * gnoise(q * vec2(9.0, 23.0) + 3.3);
-  return clamp(1.5 * b, -1.0, 1.0) * (1.0 - smoothstep(0.012, 0.03, aa));
+  vec2 s = mat2(0.87, 0.5, -0.5, 0.87) * q;
+  float b = gnoise(s * vec2(5.0, 17.0)) + 0.6 * gnoise(s * vec2(11.0, 37.0) + 3.3);
+  return clamp(1.6 * b, -1.0, 1.0) * (1.0 - smoothstep(0.006, 0.02, aa));
 }
 
 vec4 seam(vec2 uv) {
@@ -191,27 +212,33 @@ vec4 seam(vec2 uv) {
     vec2 w = vec2((uv.x - 0.5) * uRes.x / uRes.y / tt, pow(tt, -0.65)) * D + vec2(0.3, 0.8 * p);
     float aa = 0.75 * max(fwidth(w.x), fwidth(w.y)) + 1e-4;
     float fade = smoothstep(0.004, 0.09, t) * (1.0 - smoothstep(0.025, 0.07, aa)) * smoothstep(0.0, 0.02, p);
-    vec4 dk = vec4(0.0);
     if (fade > 0.0) {
       vec3 pr = vec3(1.0, 0.6, 0.6 * mix(1.2, 14.0, smoothstep(0.0, 0.11, p)) - thr);
-      vec2 sv = vec2(-0.22, 0.0);
-      float br = brush(w, aa);
-      w += warp(w);
-      dk = lumps(dk, w, 1.0, pr, sv, br, aa, 1.0);
-      if (uOct > 4.0 && aa < 0.03) dk = lumps(dk, w, 2.3, pr, sv, br, aa, 1.0 - smoothstep(0.02, 0.03, aa));
+      float dr = brush(w, aa);
+      w += warp(w) * (1.0 - smoothstep(0.004, 0.016, aa));
+      float bd = smoothstep(0.5, 1.5, pr.x * dens(w) - pr.y * w.y + pr.z);
+      vec4 M = vec4(1.0, 0.0, 0.0, 1.0) * bd * exp(K * (-0.3));
+      float cv = lobes(M, bd, w, 1.0, pr, vec3(0.25, -0.12, 2.2), dr, aa, 1.0);
+      if (uOct > 4.0 && aa < 0.012)
+        cv = lobes(M, cv, w, 2.3, pr, vec3(0.25, -0.12, 2.2), dr, aa, 1.0 - smoothstep(0.006, 0.012, aa));
+      vec3 col = mix(paint(M, -0.18, dr, 0.012 + 2.0 * aa, 0.0), HAZE, 0.75 * smoothstep(0.3, 0.03, t));
+      o = mix(o, col, cv * fade);
     }
-    dk.rgb = mix(dk.rgb, HAZE * dk.a, 0.5 * smoothstep(0.25, 0.0, t));
-    o = o * (1.0 - dk.a * fade) + dk.rgb * fade;
     if (p > 0.055) {
       float cell = max(mix(0.22, 0.36, smoothstep(0.06, 0.16, p)), 100.0 / sh);
       float base = mix(-0.3, 1.35, smoothstep(0.06, 0.155, p));
       vec2 fq = vec2(q0.x + 0.37, -q0.y - (base - 0.5) * uRes.y / sh) / cell;
-      float fa = 0.75 / (cell * sh * uPr) + 1e-4, br = brush(fq, fa);
-      vec4 fr = vec4(mix(mix(SHADE, WARM, 0.4), CREAM, toCream), 1.0) * smoothstep(-0.2, -1.2, fq.y);
-      fq += warp(fq);
-      fr = lumps(fr, fq, 1.0, vec3(0.45, 1.0, 0.0), vec2(-0.55, 0.4), br, fa, 1.0);
-      if (uOct > 4.0) fr = lumps(fr, fq, 2.3, vec3(0.45, 1.0, 0.0), vec2(-0.55, 0.4), br, fa, 1.0);
-      o = o * (1.0 - fr.a) + fr.rgb;
+      float fa = 0.75 / (cell * sh * uPr) + 1e-4, dr = brush(fq, fa);
+      float yb = 0.16 * gnoise(vec2(0.55 * fq.x, 3.7)) + 0.06 * dr;
+      float body = smoothstep(-fa, fa, yb - fq.y);
+      if (body > 0.0) {
+        vec2 wq = fq + warp(fq);
+        vec4 M = vec4(1.0, 0.0, 0.0, 1.0) * exp(K * (-0.2));
+        float cv = lobes(M, 0.0, wq, 1.0, vec3(0.45, 1.0, 0.45), vec3(0.25, 0.14, 1.35), dr, fa, 1.0);
+        if (uOct > 4.0) cv = lobes(M, cv, wq, 2.3, vec3(0.45, 1.0, 0.0), vec3(0.25, 0.14, 1.35), dr, fa, 1.0);
+        float m = -0.42 * smoothstep(-0.65, -0.05, fq.y) - 0.1 * smoothstep(-2.5, -0.5, fq.y);
+        o = mix(o, paint(M, m, dr, 0.012 + 2.0 * fa, smoothstep(-0.6, -0.1, fq.y + 0.15 * dr)), body);
+      }
     }
     return vec4(mix(o, c, smoothstep(0.16, ${CUMULUS.toFixed(2)}, p)), 1.0);
   }

@@ -22,6 +22,30 @@
          data-states="rest 0, castoff 0.3, lift 0.65, end 1"
          aria-labelledby="departure-title">
 
+  <!-- before the board can paint (departure.js may be seconds away on a slow line): main is busy until the board has
+       gone, and someone at the keyboard (a key that is not a shortcut, or a focus moving) marks html.board-cut, which
+       departure.js reads to cut the board at once -->
+  <script>
+    (function (h) {
+      if (!h.classList.contains("board")) return;
+      var m = document.querySelector("main");
+      if (m) {
+        m.setAttribute("aria-busy", "true");
+        new MutationObserver(function (r, o) { if (!h.classList.contains("board")) { m.removeAttribute("aria-busy"); o.disconnect(); } })
+          .observe(h, { attributes: true, attributeFilter: ["class"] });
+      }
+      function cut(e) {
+        if (e.type === "keydown" ? e.ctrlKey || e.metaKey || e.altKey || /^(Shift|Control|Alt|Meta|OS|CapsLock|Fn)$/.test(e.key)
+          : !(e.target instanceof Element) || e.target === document.body) return;
+        h.classList.add("board-cut");
+        removeEventListener("keydown", cut, true);
+        removeEventListener("focusin", cut, true);
+      }
+      addEventListener("keydown", cut, true);
+      addEventListener("focusin", cut, true);
+    })(document.documentElement);
+  </script>
+
   <div class="gate" aria-hidden="true">
     <div class="gate__panel">
       <div class="gate__in">

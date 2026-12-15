@@ -55,18 +55,20 @@ function curStop(st) {
   return SEC_STOP[id] ?? 0;
 }
 // the sections by id, and what each declares for the header: data-ink-at (the seam's s at which its ink takes the
-// header; 0.5 when not given) and data-hdr-band (the backing band while it is under the header)
+// header; 0.5 when not given, read once) and data-hdr-band (the backing band while it is under the header: read
+// live, since a section may drop it for a while, as the footer's turnaround does before the loop)
 const secInfo = new Map();
 function info(id) {
   let v = secInfo.get(id);
   if (!v) {
     const s = journey.sec(id);
     const n = parseFloat(s?.el.dataset.inkAt);
-    v = { sec: s, inkAt: Number.isFinite(n) ? clamp(n) : 0.5, band: !!s?.el.hasAttribute("data-hdr-band") };
+    v = { sec: s, inkAt: Number.isFinite(n) ? clamp(n) : 0.5 };
     secInfo.set(id, v);
   }
   return v;
 }
+const hasBand = (id) => !!info(id).sec?.el.hasAttribute("data-hdr-band");
 // the section whose page is under the header's lower edge: live, from the real scroll (the text moves with it, not
 // with the spring); in the poster book, the current one
 function underHeader(st) {
@@ -155,6 +157,18 @@ function cue(k) {
   cueT[k] = setTimeout(() => s.classList.remove("is-cue"), 760);
 }
 
+// the backing band, while a data-hdr-band section's page is under the header (every moving frame, and whenever a
+// section sets or drops its data-hdr-band: that can happen on a frame after the header's, with no frame to follow)
+function syncBand(st = journey.state) {
+  const band = hasBand(underHeader(st));
+  if (band !== last.band) { last.band = band; hdr.el.toggleAttribute("data-band", band); }
+}
+function watchBands() {
+  if (typeof MutationObserver !== "function") return;
+  const mo = new MutationObserver(() => syncBand());
+  for (const s of journey.sections) mo.observe(s.el, { attributes: true, attributeFilter: ["data-hdr-band"] });
+}
+
 // what the header last wrote: numbers are compared before any string is built (this runs every moving frame)
 const last = { cm: -1, alt: NaN, spd: -1, wght: 0, lean: NaN, theme: "", band: null, trip: -1, wd: NaN, tcm: -1, tid: null, cueY: 0 };
 function syncHeader(st) {
@@ -168,9 +182,7 @@ function syncHeader(st) {
   const id = st.seam && st.s < info(st.id).inkAt ? st.prev : st.id;
   const theme = info(id).sec?.ink === "night" ? "night" : "day";
   if (theme !== last.theme) { last.theme = theme; hdr.el.dataset.theme = theme; }
-  // the backing band, while a data-hdr-band section's page is under the header
-  const band = info(underHeader(st)).band;
-  if (band !== last.band) { last.band = band; hdr.el.toggleAttribute("data-band", band); }
+  syncBand(st);
   const w = altWeight(st.alt);
   if (w !== last.wght) { last.wght = w; root.style.setProperty("--alt-wght", w); _weightChanged(); }
   const lean = Math.round(leanOf(st.V) * 10);
@@ -530,6 +542,7 @@ export function startShell(e) {
   journey.onFrame((st) => { syncHeader(st); if (env.mode === "live") syncFast(st); });
   on("leg", ({ id }) => favicon(id));
   on("loop", () => { reissue(); syncHeader(journey.state); });
+  watchBands();
   syncHeader(journey.state);
   favicon(journey.state.leg || "valley");
   reflect();

@@ -6,8 +6,9 @@
 // punches a real hole in the board (the valley shows through it). At 07:10: "Casting off", a 300 ms hold, then the
 // clock flies to the header clock while the board slides up off the valley; the hero rises. Then boarded: html.board
 // off, html.is-boarded on, sessionStorage wend:boarded, emit("boarded"). The fallback (any error) fades the board out.
-// Someone at the keyboard (a key, or a focus moving under the board) cuts it short to that fade, as soon as the valley
-// is there. While it runs, main is aria-busy. A repeat visit has no board: the valley fades up from indigo in 400 ms.
+// Someone at the keyboard (a key, or a focus moving under the board) cuts it short to that fade at once; the section's
+// inline script hears them from the board's first paint, and keeps main aria-busy until the board has gone. A repeat
+// visit has no board: the valley fades up from indigo in 400 ms.
 // The poster book is boarded at once.
 import { on, emit, store, gsap, lenis, ease } from "./core.js";
 import { journey } from "./journey.js";
@@ -67,7 +68,6 @@ export default function init(root, env) {
     return;
   }
   lock();
-  main?.setAttribute("aria-busy", "true");
   try {
     runBoard(board, sky, boarded, gone, fade);
   } catch (e) {
@@ -196,23 +196,24 @@ function runBoard(board, sky, boarded, gone, fade) {
   addEventListener("resize", measure);
   document.fonts?.ready.then(measure);
 
-  // someone at the keyboard (a key, or a focus moving under the board): no clock to watch, only the fade, as soon as
-  // the valley is there (and never later than the board's own longest)
-  const quit = () => { removeEventListener("keydown", cut, true); removeEventListener("focusin", cut, true); };
+  // someone at the keyboard (html.board-cut, from the section's inline script: a key that is not a shortcut, or a
+  // focus moving; also a focus that moved before that script ran): no clock to watch, only the fade, at once. The
+  // stage shows the valley's still until the valley is ready.
+  const h = document.documentElement;
+  const quit = () => { removeEventListener("keydown", hear, true); removeEventListener("focusin", hear, true); };
   const cut = () => {
     quit();
     if (handed) return;
-    const fall = () => {
-      if (handed) return;
-      handed = true;
-      off?.();
-      removeEventListener("resize", measure);
-      fade();
-    };
-    Promise.race([sky.ready, wait(Math.max(0, MAX * 1000 - (performance.now() - start)))]).then(fall, fall);
+    handed = true;
+    off?.();
+    removeEventListener("resize", measure);
+    fade();
   };
-  addEventListener("keydown", cut, true);
-  addEventListener("focusin", cut, true);
+  const hear = () => { if (h.classList.contains("board-cut")) cut(); };
+  addEventListener("keydown", hear, true);
+  addEventListener("focusin", hear, true);
+  const a = document.activeElement;
+  if (h.classList.contains("board-cut") || (a && a !== document.body)) cut();
 
   const tick = () => {
     const now = performance.now();

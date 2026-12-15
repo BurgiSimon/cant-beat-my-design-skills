@@ -442,9 +442,12 @@ main, .arrival { position: relative; }
 .hdr[data-theme="night"] { --slip: var(--night-paper); --slip-ink: var(--cloud); --muted: #A89C86; }
 /* the backing band: while a section with data-hdr-band is under the header (fares, the gangway, the footer: page text
    scrolls up under it), one band in the header's paper sits behind the slips at every width, so the text never shows
-   between them; it takes taps, so nothing hidden under it can be hit. Phones always have it (below). */
-.hdr { transition: background-color 260ms var(--ease-buoy); }
-.hdr[data-band] { background: var(--slip); pointer-events: auto; }
+   between them; it takes taps, so nothing hidden under it can be hit. Phones always have it (below).
+   --band is a hair short of opaque (99.6%: what is under it shows by one level of 255 at most). A fixed layer that is
+   wholly opaque lets Chromium's compositor cull the Sky's canvas behind it, and for the WebGL canvas (a flipped
+   texture) it culls the wrong end: the Sky's lowest header-height strip goes unpainted and the .sky ground shows. */
+.hdr { --band: color-mix(in srgb, var(--slip) 99.6%, transparent); transition: background-color 260ms var(--ease-buoy); }
+.hdr[data-band] { background: var(--band); pointer-events: auto; }
 .hdr__in { height: 100%; align-items: center; }
 .hdr__in > * { pointer-events: auto; }
 .hdr__slip {
@@ -576,7 +579,7 @@ main, .arrival { position: relative; }
 /* phones: one backing band in the header's paper behind the slips, so the page never shows between them (it takes
    taps too, so nothing hidden under it can be hit); the progress line keeps a visible track on it */
 @media (max-width: 699px) {
-  .hdr { background: var(--slip); pointer-events: auto; }
+  .hdr { background: var(--band); pointer-events: auto; }
   .hdr__line { background: color-mix(in srgb, var(--slip-ink) 18%, var(--slip)); }
 }
 .hdr[data-band] .hdr__line { background: color-mix(in srgb, var(--slip-ink) 18%, var(--slip)); }
