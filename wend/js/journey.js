@@ -498,7 +498,9 @@ export function startJourney() {
       keep = null; holding = false;
       w = innerWidth; h = innerHeight;
       journey.layout();
-      if (k) journey.go(k.id, k.p, { snap: true });
+      // sections that re-wrap in their own resize handlers change their height after this layout: put the place
+      // back once the relayout has measured them too
+      if (k) journey.relayout().then(() => journey.go(k.id, k.p, { snap: true }));
     }, 150);
   });
 }
