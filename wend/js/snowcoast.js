@@ -7,11 +7,12 @@
 // can't flicker a slip. The slips stay in the accessibility tree throughout (only their opacity changes).
 // On phones, tablets and short screens the crew slip shows one of the six at a time, turning the page as the print
 // goes by (`.is-now`, and the counter); elsewhere the class is set the same way and changes nothing.
-import { clamp, shownIn } from "./core.js";
+import { clamp } from "./core.js";
 import { journey } from "./journey.js";
 
 // [from, to) in p for each slip: on just before its beat holds, off once it starts to leave
 const WINDOWS = { line: [0.176, 0.462], crew: [0.556, 0.872] };
+const HYST = 0.004;
 // the crew's pages: six over the crew beat
 const CREW = [0.56, 0.86];
 
@@ -26,7 +27,11 @@ export default function init(root, env) {
 
   const sync = () => {
     const p = journey.p("snow-coast");
-    for (const s of slips) shownIn(s, p, s.a, s.b);
+    for (const s of slips) {
+      const h = s.on ? HYST : 0;
+      const on = p >= s.a - h && p < s.b + h;
+      if (on !== s.on) { s.on = on; s.el.classList.toggle("is-shown", on); }
+    }
     if (!who.length) return;
     const n = who.length;
     const i = clamp(Math.floor(((p - CREW[0]) / (CREW[1] - CREW[0])) * n), 0, n - 1);

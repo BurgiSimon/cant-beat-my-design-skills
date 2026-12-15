@@ -31,39 +31,24 @@ export default {
   id: "obscura",
   from: "astronaut",
   to: "rome",
-  // (the stage declares the numbers for the shader; the vectors and the map, null until build, are declared in it)
   uniforms: {
-    uTable: { value: null },   // the picture on the table, flat (before the keystone): x, y, w, h (CSS px, y down)
-    uSlab: { value: null },    // the slab round it, with room for its ragged edge and near face
-    uKey: { value: null },     // the keystone: the centre line's x, per px above the near edge, the near edge's y; the
-                               // picture's soft edge (px)
-    uIris: { value: 1 },       // how much of Clearline's light is left (1.22 → 0)
-    uUp: { value: 0 },         // the picture coming up on the slab (0 → 1)
-    uMirror: { value: -1 },    // the mirror's line, from the picture's top (< 0: all upside down; > 1: all upright)
-    uGlint: { value: 0 },      // the cream glint on that line
-    uFx: { value: 1 },         // the lens's faults: barrel, fringe, the warm fall-off (1 → 0 as it comes into focus)
-    uDraw: { value: null },    // each plane's trace drawn so far (z1 … z4)
-    uInk: { value: null },     // the ink left on z1 … z4 (each lifts as its plane sharpens)
-    tLines: { value: null },   // the line map, cleaned (inked): nearness to the strokes of z1 … z4 in r, g, b, a (y up)
+    uTable: { value: null }, uSlab: { value: null }, uKey: { value: null }, uIris: { value: 1 }, uUp: { value: 0 },
+    uMirror: { value: -1 }, uGlint: { value: 0 }, uFx: { value: 1 }, uDraw: { value: null }, uInk: { value: null },
+    tLines: { value: null },
   },
-  // In the shader: lines() draws the strokes as a pen line 1.2 to 1.5 px wide, its width wandering a little along the
-  // stroke, anti-aliased. In seam(), on the slab: tl is where this point of the table lies on the flat picture (the
-  // keystone undone); warm is the lens's light, a warm cast falling off warm toward the edges, and the stone just round
-  // the picture, lit by it, takes the same fall-off; dim is the slab only just there in the dark (the leg's own stone,
-  // dimmed; flat where the picture will come). Inside the picture: v is the mirror (above its line the picture is
-  // upright, below it still upside down); then the lens, a little barrel (k 0.04, the edges' midpoints held) and a
-  // 3-tap colour fringe, 0.6 px at the edges; the leg's own soft edge comes with the picture, so it fades into the
-  // stone where the barrel pulls it in (held to the picture's edge: the stone beyond it is lit for where it lies, not
-  // for where the mirror would put it). The trace: each plane's lines drawn on behind a front moving across from the
-  // left (g, a little ragged, as a hand works), lifting as that plane sharpens, kept off the picture's soft edge (a
-  // small picture holds as many strokes in less room: they go a little lighter there). The glint: a thin cream line on
-  // the mirror's edge, and a little bloom off it. (The picture's soft edge is the leg's, turned with it; the stone
-  // outside is lit as the turned picture lights it.) Last, Clearline's light, leaving from the corners in: r is a
-  // squarish distance from the table's centre, the farthest corner at 1. It has closed before the picture comes up,
-  // so the two never lie over each other.
   fragment: /* glsl */ `
-uniform vec4 uTable, uSlab, uKey, uDraw, uInk;
-uniform sampler2D tLines;
+uniform vec4 uTable;      // the picture on the table, flat (before the keystone): x, y, w, h (CSS px, y down)
+uniform vec4 uSlab;       // the slab round it, with room for its ragged edge and near face
+uniform vec4 uKey;        // the keystone: the centre line's x, per px above the near edge, the near edge's y; the
+                          // picture's soft edge (px)
+uniform float uIris;      // how much of Clearline's light is left (1.22 → 0)
+uniform float uUp;        // the picture coming up on the slab (0 → 1)
+uniform float uMirror;    // the mirror's line, from the picture's top (< 0: all upside down; > 1: all upright)
+uniform float uGlint;     // the cream glint on that line
+uniform float uFx;        // the lens's faults: barrel, fringe, the warm fall-off (1 → 0 as it comes into focus)
+uniform vec4 uDraw;       // each plane's trace drawn so far (z1 … z4)
+uniform vec4 uInk;        // the ink left on z1 … z4 (each lifts as its plane sharpens)
+uniform sampler2D tLines; // the line map, cleaned (inked): nearness to the strokes of z1 … z4 in r, g, b, a (y up)
 const vec3 ROOM = vec3(0.0863, 0.0745, 0.0588);
 const vec3 SLAB = vec3(0.773, 0.753, 0.561);
 const vec3 INK = vec3(0.180, 0.227, 0.271);
@@ -79,6 +64,7 @@ vec3 at(vec2 px) { return texture(tTo, vec2(px.x, uRes.y - px.y) / uRes).rgb; }
 bool within(vec2 px, vec4 r) { return all(greaterThanEqual(px, r.xy)) && all(lessThanEqual(px, r.xy + r.zw)); }
 float keyS(float y) { return 1.0 - uKey.y * (uKey.z - y); }
 
+// the strokes as a pen line 1.2 to 1.5 px wide, its width wandering a little along the stroke, anti-aliased
 vec4 lines(vec2 q) {
   vec4 d = 3.0 * (1.0 - texture(tLines, vec2(q.x, 1.0 - q.y))) * uTable.z * uPr / 960.0;
   float r = (0.6 + 0.15 * vnoise(q * vec2(40.0, 24.0))) * uPr;
@@ -89,14 +75,22 @@ vec4 seam(vec2 uv) {
   vec2 px = vec2(uv.x, 1.0 - uv.y) * uRes;
   vec3 col = texture(tTo, uv).rgb;
   if (within(px, uSlab)) {
+    // where this point of the table lies on the flat picture (the keystone undone)
     vec2 tl = (vec2(uKey.x + (px.x - uKey.x) / keyS(px.y), px.y) - uTable.xy) / uTable.zw;
     vec2 e0 = min(tl, 1.0 - tl) * uTable.zw;
     float win = smoothstep(0.0, uKey.w, min(e0.x, e0.y));
+    // the lens's light: a warm cast, falling off warm toward the edges; the stone just round the picture, lit by it,
+    // takes the same fall-off
     vec3 warm = mix(vec3(1.0), vec3(1.0, 0.975, 0.88) * mix(vec3(1.0), vec3(0.86, 0.78, 0.66), smoothstep(0.6, 1.5, length(tl * 2.0 - 1.0))), uFx);
     col *= mix(vec3(1.0), warm, 1.0 - smoothstep(0.0, 2.0 * uKey.w, -min(e0.x, e0.y)));
+    // the slab only just there in the dark (the leg's own stone, dimmed; flat where the picture will come)
     vec3 dim = mix(mix(ROOM, col, 0.22), mix(ROOM, SLAB, 0.16), win);
     if (min(e0.x, e0.y) > 0.0) {
+      // the mirror: above its line the picture is upright, below it still upside down
       float v = tl.y < uMirror ? tl.y : 1.0 - tl.y;
+      // the lens: a little barrel (k 0.04, the edges' midpoints held), and a 3-tap colour fringe, 0.6 px at the edges;
+      // the leg's own soft edge comes with the picture, so it fades into the stone where the barrel pulls it in (held
+      // to the picture's edge: the stone beyond it is lit for where it lies, not for where the mirror would put it)
       vec2 c = vec2(tl.x, v) * 2.0 - 1.0;
       float k = 0.04 * uFx;
       vec2 cb = c * (1.0 + k * dot(c, c)) / (1.0 + k);
@@ -105,18 +99,25 @@ vec4 seam(vec2 uv) {
       sp.x = uKey.x + (sp.x - uKey.x) * keyS(sp.y);
       vec3 pic = vec3(at(sp + fr).r, at(sp).g, at(sp - fr).b);
       pic *= warm;
+      // the trace: each plane's lines drawn on behind a front moving across from the left (a little ragged, as a hand
+      // works), lifting as that plane sharpens; kept off the picture's soft edge
       vec2 e = min(q, 1.0 - q) * uTable.zw;
       float g = 0.8 * q.x + 0.2 * q.y + 0.09 * (vnoise(q * vec2(13.0, 9.0)) - 0.5) + 0.05 * (vnoise(q * vec2(41.0, 29.0)) - 0.5);
       vec4 shown = smoothstep(vec4(-0.04), vec4(0.0), uDraw * 1.16 - 0.08 - g);
       vec4 ink = lines(q) * vec4(1.0, 1.0, 0.7, 1.0) * shown * uInk * smoothstep(0.3 * uKey.w, uKey.w, min(e.x, e.y));
+      // (a small picture holds as many strokes in less room: they go a little lighter there)
       pic = mix(pic, INK, (0.51 + 0.34 * smoothstep(320.0, 800.0, uTable.z)) * max(max(ink.r, ink.g), max(ink.b, ink.a)));
+      // the glint: a thin cream line on the mirror's edge, and a little bloom off it
       float d = abs(px.y - (uTable.y + uMirror * uTable.w));
       float ends = smoothstep(0.0, 0.06, tl.x) * smoothstep(0.0, 0.06, 1.0 - tl.x);
       pic = mix(pic, CREAM, clamp(uGlint * ends * (exp(-d * d / 0.9) + 0.22 * exp(-d / 6.0)), 0.0, 1.0));
+      // (the picture's soft edge is the leg's, turned with it; the stone outside is lit as the turned picture lights it)
       col = pic;
     }
     col = mix(dim, col, uUp);
   }
+  // Clearline's light, leaving from the corners in: a squarish distance from the table's centre, the farthest corner
+  // at 1. It has closed before the picture comes up, so the two never lie over each other.
   vec2 m = uTable.xy + 0.5 * uTable.zw;
   vec2 qd = abs(px - m) / max(m, uRes - m);
   float r = pow(pow(qd.x, 4.0) + pow(qd.y, 4.0), 0.25) / pow(2.0, 0.25);

@@ -13,7 +13,7 @@
 // the next section's first lines would reach the pinned comparison; then that pane lets go early (`--vg-carry`) and
 // the page carries the slip away ahead of them, so text never lies on text.
 // Poster: the h2 is condensed to fit its column, like every display word.
-import { fitWidth, on, clamp, phone, shownIn } from "./core.js";
+import { fitWidth, on, clamp, phone } from "./core.js";
 import { journey } from "./journey.js";
 
 // [from, to) in p for each slip, by composition. In portrait the line sits above the name, so it may stay a little
@@ -24,6 +24,7 @@ const WINDOWS = {
   port: { line: [0.236, 0.44], table: [0.82, 0.94] },
 };
 const RHYME = 0.36;        // portrait, closer set: here the rhyme's stub takes the line's place
+const HYST = 0.004;
 // the painted name is placed in view space by assets/layouts/verdigris.json; its cap height per px of ink width in
 // Archivo X (measured: VERDIGRIS at weight 375, and 450 in portrait)
 const CAP = { land: 0.102, port: 0.105 };
@@ -101,7 +102,11 @@ export default function init(root, env) {
     const me = journey.sec("verdigris");
     if (!me) return;
     const p = clamp((journey.scrollY - me.top) / me.len);
-    for (const s of slips) shownIn(s, p, ...win[s.k]);
+    for (const s of slips) {
+      const [a, b] = win[s.k], h = s.on ? HYST : 0;
+      const on = p >= a - h && p < b + h;
+      if (on !== s.on) { s.on = on; s.el.classList.toggle("is-shown", on); }
+    }
     const r = swap && p >= RHYME;
     if (r !== rhyme) { rhyme = r; root.classList.toggle("is-rhyme", r); }
   };

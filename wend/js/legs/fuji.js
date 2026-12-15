@@ -50,10 +50,10 @@ export function pan(p) {
 // the sky: the seigaiha, mirrored where the strip runs on past its left edge. Not about the cut edge itself but about
 // the axis of a scallop just inside it (the pattern is symmetric there, so the mirror is nearly invisible); the few
 // columns left of that axis go over to their mirror image in the first moments of the move, while they are still at
-// the far left and barely moving (at rest: exactly as painted; a slower change shows as a ghosted band). uSky (declared
-// by the plane): how far the sky has moved right (frame widths); AXIS: 200 px of 2048, a scallop's axis.
+// the far left and barely moving (at rest: exactly as painted; a slower change shows as a ghosted band).
 const SEA = /* glsl */ `
-const float AXIS = 0.097656;
+uniform float uSky;     // how far the sky has moved right (frame widths)
+const float AXIS = 0.097656;   // 200 px of 2048: a scallop's axis
 vec4 shade(vec4 c, vec2 uv, vec2 f) {
   if (uSky <= 0.0) return c;
   float w = f.x - uSky, v = 1.0 - f.y;
@@ -70,14 +70,12 @@ vec4 shade(vec4 c, vec2 uv, vec2 f) {
 // neighbour and the two are mixed, the darker ink winning in the middle, so the seam wanders along the drawing
 // instead of standing as a straight cut. The last piece is the block's own natural end, turned to face the coast.
 // Past it: nothing (the seigaiha). At rest the painting is exactly as printed; its cut edge opens as the strip moves.
-// uShift: how far the strip has moved right (frame widths); uEdge: how far the chain runs on under the painting's cut
-// edge (L px; 0 at rest); both declared by the plane. uSeg[32] (declared here: its value is a Float32Array): the pieces,
-// right to left, (left end x, source column there, direction, row shift), L px. gx, gy: the source's uv gradients (one
-// for every piece: they only move or mirror it); lap: whether the pieces being read are in a join's overlap.
 const CHAIN = (F, gain) => /* glsl */ `
-uniform vec4 uSeg[32];
-vec2 gx, gy;
-bool lap;
+uniform float uShift;   // how far the strip has moved right (frame widths)
+uniform float uEdge;    // how far the chain runs on under the painting's cut edge (L px; 0 at rest)
+uniform vec4 uSeg[32];  // the pieces, right to left: (left end x, source column there, direction, row shift), L px
+vec2 gx, gy;            // the source's uv gradients (one for every piece: they only move or mirror it)
+bool lap;               // whether the pieces being read are in a join's overlap
 vec4 straight(vec4 c) { return c.a > 1e-4 ? vec4(c.rgb / c.a, c.a) : vec4(0.0); }
 float ink(vec4 q) { return (q.r + q.g + q.b) / 3.0 + 1.0 - q.a; }
 vec4 join(vec4 l, vec4 r, float t) {
@@ -100,9 +98,7 @@ void grads(vec2 f, float W, float H) {
   gy = vec2(dFdy(f.x) * 2048.0 / W, dFdy(f.y) * 1143.0 / H);
 }`;
 
-// the pines: z3 as painted, then the forest (cols 0–622 of z3, without the gnarled pine) carried on. A piece leaves out
-// the gnarled pine (its tuft and the tips of its lowest boughs), and, in a join's overlap, the tips of the big tree
-// that a valley join cuts (inside a piece that tree is whole).
+// the pines: z3 as painted, then the forest (cols 0–622 of z3, without the gnarled pine) carried on
 const PINES = /* glsl */ `
 ${CHAIN(24, 1.2)}
 const float W = 2048.0, H = 592.0, TOP = 551.0;
@@ -112,6 +108,8 @@ vec4 at(float col, float row) {
 vec4 piece(int i, float x, float row) {
   vec4 s = uSeg[i];
   float col = s.y + s.z * (x - s.x);
+  // not the gnarled pine (its tuft and the tips of its lowest boughs), nor, in a join's overlap, the tips of the big
+  // tree that a valley join cuts (inside a piece that tree is whole)
   bool off = s.z == 0.0 || col > 622.0 || (col >= 528.0 && row < 545.0) || (col >= 605.0 && row < 575.0)
     || (lap && col > 136.0 && col < 145.0 && row < 481.0);
   return off ? vec4(0.0) : at(col, row - s.w);
@@ -127,8 +125,7 @@ vec4 shade(vec4 c, vec2 uv, vec2 f) {
 
 // the land: Fuji and the low hills (z1), then the hills (cols 922–1464 of z1) carried on. z1's cut edge is lower
 // and softer than the hills further right, so the first piece is eased into its profile (ridge, snow line, foot)
-// over its last R px. foot(): the hills' foot (z1's own bottom edge, flat, which the painting hides behind the forest)
-// is never shown as a cut: out past the cut edge it sinks into the sea in a bokashi over its last rows.
+// over its last R px
 const LANDS = /* glsl */ `
 ${CHAIN(48, 1.0)}
 const float W = 1592.0, H = 425.0, TOP = 619.0, R = 240.0, FOOT = 409.0;
@@ -136,6 +133,8 @@ const vec3 S = vec3(263.0, 333.0, 408.0), D = vec3(260.0, 302.0, 407.0);
 vec4 at(float col, float row) {
   return textureGrad(map, vec2(col / W, 1.0 - row / H), gx, gy) * step(0.0, row) * step(row, H) * step(0.0, col) * step(col, W);
 }
+// the hills' foot (z1's own bottom edge, flat, which the painting hides behind the forest) is never shown as a cut:
+// out past the cut edge it sinks into the sea in a bokashi over its last rows
 float foot(float x, float r) { return 1.0 - smoothstep(FOOT - 36.0, FOOT, r) * smoothstep(0.0, -360.0, x); }
 vec4 piece(int i, float x, float row) {
   vec4 s = uSeg[i];

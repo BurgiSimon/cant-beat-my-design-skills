@@ -5,7 +5,9 @@
 export const placed = { y: 0, v: 0 };
 const subs = new Set();
 
-// (the rule itself is core's, shared with #stair's name)
-export { nameLift } from "./core.js";
+export function nameLift(capTop) {
+  const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header")) || 64;
+  return Math.max(0, Math.ceil(header + 16 - capTop));
+}
 export function place(y) { placed.y = y; placed.v++; for (const f of subs) f(placed); }
 export const onPlaced = (f) => { subs.add(f); return () => subs.delete(f); };

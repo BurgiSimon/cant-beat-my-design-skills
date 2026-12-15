@@ -112,10 +112,6 @@ void main() {
 // uCheap (phones, touch screens, lite): the focus blur is one tap at the level the pixel's own footprint picks (footLod,
 // set in main in uniform flow) plus lod: as soft as the four taps where the frame is magnified (a phone's crop of
 // it), a little firmer where it is minified. (Comments in the GLSL ship: keep them out of it.)
-// The holes test: uHoleEdge is the mask's frame-edge band in u and v, and how near the viewport edge (device px) it is
-// ignored; uFadeEdges the frame edges a hook dissolves (left, top, right, bottom: 1 = faded), whose band is ignored;
-// uView the render target, device px. The band along a frame edge the plane is cut by only counts once it has moved
-// in from the viewport's edge.
 function fragment(hook) {
   return /* glsl */ `
 precision highp float;
@@ -133,8 +129,9 @@ uniform vec3 uSmear;
 uniform vec4 uShadow;
 uniform vec2 uShadowK;
 uniform vec4 uLight, uLight2, uLightTint;
-uniform vec4 uHoleEdge, uFadeEdges;
-uniform vec2 uView;
+uniform vec4 uHoleEdge;   // (holes test) the mask's frame-edge band in u and v, and how near the viewport edge (device px) it is ignored
+uniform vec4 uFadeEdges;  // (holes test) the frame edges a hook dissolves (left, top, right, bottom: 1 = faded): their band is ignored
+uniform vec2 uView;       // the render target, device px
 in vec2 vUv;
 in vec2 vF;
 out vec4 outColor;
@@ -173,6 +170,7 @@ void main() {
     c /= n;
   } else c = samp(uv);
   if (uHolesOn > 0.5 && texture(holesMap, vec2(vF.x, 1.0 - vF.y)).r > 0.5) {
+    // the band along a frame edge the plane is cut by only counts once it has moved in from the viewport's edge
     bvec4 side = bvec4(vF.x < uHoleEdge.x, vF.y < uHoleEdge.y, vF.x > 1.0 - uHoleEdge.x, vF.y > 1.0 - uHoleEdge.y);
     bool band = any(side);
     bool faded = (side.x && uFadeEdges.x > 0.5) || (side.y && uFadeEdges.y > 0.5) || (side.z && uFadeEdges.z > 0.5) || (side.w && uFadeEdges.w > 0.5);

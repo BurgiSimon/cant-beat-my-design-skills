@@ -10,14 +10,16 @@
 // inline script hears them from the board's first paint, and keeps main aria-busy until the board has gone. A repeat
 // visit has no board: the valley fades up from indigo in 400 ms.
 // The poster book is boarded at once.
-import { on, emit, store, gsap, lenis, ease, wait, fmt } from "./core.js";
+import { on, emit, store, gsap, lenis, ease } from "./core.js";
 import { journey } from "./journey.js";
 import { nextDeparture } from "./route.js";
 import { schedulePost, postHead, POST } from "./departure-post.js";
 import { altitudeAt, dropOf } from "./legs/valley.js";
 
 const MIN = 1.2, MAX = 7, HOLD = 300, FLY = 900;
+const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const kB = (b) => `${Math.max(0, Math.round(b / 1024)).toLocaleString("en-GB")} kB`;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default function init(root, env) {
   const h = document.documentElement;
@@ -108,10 +110,9 @@ function morningPost(sky) {
 // foot; on the compact hero the head and the lede) fades as it nears the header, --exit 1 → 0 over the last `reach`
 // px, so it has gone before it gets there; once faint it is .is-past, out of the pointer's reach.
 function hero(root, sky) {
-  const $ = (s) => root.querySelector(s);
-  const text = $(".departure__text"), board = $(".departure__board");
-  const head = $(".departure__head"), foot = $(".departure__foot");
-  const slip = $(".departure__slip"), pane = text?.closest(".beat__in");
+  const text = root.querySelector(".departure__text"), board = root.querySelector(".departure__board");
+  const head = root.querySelector(".departure__head"), foot = root.querySelector(".departure__foot");
+  const slip = root.querySelector(".departure__slip"), pane = text?.closest(".beat__in");
   const sec = journey.sec("departure");
   if (!text || !board || !head || !foot || !slip || !pane || !sec) return;
   const compact = matchMedia("(max-aspect-ratio: 4/5), (max-height: 520px)");
@@ -169,8 +170,9 @@ function hero(root, sky) {
 
 // ── the board ─────────────────────────────────────────────────────────────────────────────────────────────────────
 function runBoard(board, sky, boarded, gone, fade) {
-  const $ = (s) => board.querySelector(s);
-  const panel = $(".gate__panel"), time = $(".gate__time"), status = $(".gate__status");
+  const panel = board.querySelector(".gate__panel");
+  const time = board.querySelector(".gate__time");
+  const status = board.querySelector(".gate__status");
   const punches = [...board.querySelectorAll(".gate__holes .punch")];
   const N = punches.length || 30;
   const start = performance.now();
@@ -230,7 +232,7 @@ function runBoard(board, sky, boarded, gone, fade) {
         punches[i].classList.add("is-on");
       }
       shown = m;
-      time.textContent = fmt.time(400 + m);
+      time.textContent = hhmm(400 + m);
     }
     // each hole opens in 120 ms: only the opening ones are touched
     let opening = false;
@@ -297,7 +299,7 @@ function paper(panel, n) {
 // it, so it never sits dark on the dark board.
 function flyAndLift(board, panel, time, boarded, done) {
   const target = document.getElementById("hdr-clock");
-  if (!target) throw new Error("no header clock");
+  if (!target || !gsap) throw new Error("no header clock");
   const a = time.getBoundingClientRect(), b = target.getBoundingClientRect();
   const fs0 = parseFloat(getComputedStyle(time).fontSize), tcs = getComputedStyle(target);
   const fs1 = parseFloat(tcs.fontSize);
@@ -367,8 +369,11 @@ function unlock() {
 
 // ── the hero's departure board: live from route.nextDeparture() (the visitor's clock), once a minute ──────────────
 function liveBoard(root) {
-  const cell = (k) => root.querySelector(`[data-board="${k}"]`);
-  const cells = { next: cell("next"), in: cell("in"), berths: cell("berths") };
+  const cells = {
+    next: root.querySelector('[data-board="next"]'),
+    in: root.querySelector('[data-board="in"]'),
+    berths: root.querySelector('[data-board="berths"]'),
+  };
   if (!cells.next) return;
   let first = true;
   const write = () => {

@@ -9,7 +9,7 @@
 //   shell.setSeatbelt(on)              stores wend:seatbelt and reloads in place (live ↔ poster is never switched live)
 //   shell.openTimetable()
 import * as core from "./core.js";
-import { on, emit, fmt, minutes, clamp, altWeight, leanOf, store, prefs, sound, holes, wait, focusHeading, _weightChanged } from "./core.js";
+import { on, emit, fmt, minutes, clamp, altWeight, leanOf, store, prefs, sound, holes, _setJumper, _weightChanged } from "./core.js";
 import { journey } from "./journey.js";
 import { frame } from "./frame.js";
 import { STOPS, whereIsShe, DEPART, LOOP } from "./route.js";
@@ -95,7 +95,7 @@ function initHeader() {
     hdr.line.appendChild(n);
     return n;
   });
-  ticketHoles = holes(hdr.ticket);
+  ticketHoles = holes(hdr.ticket, { open: false });
   punched = Math.min(parseInt(store.get("punched") ?? "-1", 10), STOPS.length - 1);
   for (let i = 0; i <= punched; i++) { ticketHoles.open(i, true, false); hdr.stops[i].classList.add("is-punched"); hdr.notches[i - 1]?.classList.add("is-punched"); }
   measureTicket();
@@ -264,7 +264,7 @@ function dockOf(lineEl) {
   const wide = v[0] || "top", narrow = v.length > 1 ? v[1] : v[0] || "bottom";
   return core.phone ? narrow : wide;
 }
-function say(key, extra = null) {
+export function say(key, extra = null) {
   if (env.mode !== "live" || env.calm || !announcements() || paCount >= PA_MAX) return false;
   let who, text, el = null;
   if (extra) ({ who, text } = extra);
@@ -305,8 +305,9 @@ function reset() {
   pa.key = null; pa.above = null;
   if (pa.bottom) { pa.bottom = ""; pa.el.style.bottom = ""; }
 }
+const hushPA = reset;
 // a section sends its own announcement away early (the usual 300 ms fade); with a key, only if that line is playing
-function hush(key = null) {
+export function hush(key = null) {
   if (key != null && key !== pa.key) return false;
   if (pa.show) { reset(); return true; }   // set to play on the next frame: it never shows
   if (!pa.el?.classList.contains("is-in") || pa.el.classList.contains("is-out")) return false;
@@ -371,7 +372,7 @@ function syncFast(st) {
 const switchState = { seatbelt: () => env.calm, announcements: announcements, sound: () => sound.on };
 const switches = new Set();
 function reflect() { for (const b of switches) b.setAttribute("aria-checked", String(!!switchState[b.dataset.switch]())); }
-function bindSwitch(btn, kind) {
+export function bindSwitch(btn, kind) {
   if (!btn) return;
   btn.dataset.switch = kind;
   btn.setAttribute("role", "switch");
@@ -385,7 +386,7 @@ function bindSwitch(btn, kind) {
   reflect();
 }
 // from: the switch that was used. After the reload main.js gives it focus again (see focusAfterReload in main.js)
-function setSeatbelt(onOff, from = null) {
+export function setSeatbelt(onOff, from = null) {
   prefs.set("seatbelt", onOff ? "on" : "off");
   store.set("restore", journey.state.id || null);
   store.set("focus", switchKey(from));
@@ -422,7 +423,7 @@ function initTimetable() {
     const which = i === 0 ? `, departs ${s.departs}` : i === STOPS.length - 1 ? `, back at ${s.arrives}` : "";
     if (which) tr.querySelector(".t-label").insertAdjacentHTML("afterend", `<span class="sr-only">${which}</span>`);
     const td = tr.querySelectorAll("td");
-    [s.arrives || "—", s.departs || "—", fmt.alt(s.alt) + (s.moored ? ", moored" : ""), s.rhymes || "—"].forEach((t, k) => (td[k].textContent = t));
+    td[0].textContent = s.arrives || "—"; td[1].textContent = s.departs || "—"; td[2].textContent = s.altText; td[3].textContent = s.rhymes || "—";
     tr.querySelector("button").addEventListener("click", () => {
       const t = s.arrives && i > 0 ? journey.locate(minutes(s.arrives), s.section) : null;
       closeTo(t ? `${t.id}:${t.p.toFixed(4)}` : `#${s.section}`);
@@ -441,7 +442,7 @@ function locateAt(clock) {
   const t = journey.locate(clock);
   return t && { id: t.id, p: t.p, alt: journey.altAt(t.id, t.p) };
 }
-function openTimetable() {
+export function openTimetable() {
   if (!dialog) return;
   const w = whereIsShe(new Date(), locateAt);
   $(".ttd__where", dialog).textContent = w.text;
@@ -459,6 +460,7 @@ function closeTo(target) {
 const cut = { el: null, time: null, name: null, busy: false };
 const GLYPHS = "ABCDEFGHJKLMNOPRSTUVWXYZ0123456789";
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 function flip(el, text, ms = 220) {
   return new Promise((done) => {
     const t0 = performance.now(), chars = [...text];
@@ -480,6 +482,12 @@ function nameOf(id) {
   const h = document.getElementById(`${id}-title`);
   return (h?.textContent || id).trim().toUpperCase();
 }
+function focusSection(id) {
+  const h = document.getElementById(`${id}-title`) || document.getElementById(id);
+  if (!h) return;
+  if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
+  h.focus({ preventScroll: true });
+}
 async function jump(target) {
   const r = journey.resolve(target);
   if (!r) {
@@ -497,7 +505,7 @@ async function jump(target) {
     cut.time.textContent = cut.name.textContent = "";
     cut.el.classList.add("is-on");
     await nextFrame(); await nextFrame();
-    reset();   // the old place's announcement does not follow the ship through the cut
+    hushPA();   // the old place's announcement does not follow the ship through the cut
     const t0 = performance.now();
     const flipping = Promise.all([flip(cut.time, fmt.time(journey.timeAt(r.id, r.p))), flip(cut.name, nameOf(r.id))]);
     journey.go(r.id, r.p, { snap: true });
@@ -510,7 +518,7 @@ async function jump(target) {
     cut.el.classList.remove("is-on");
     cut.busy = false;
   }
-  focusHeading(r.id);
+  focusSection(r.id);
   emit("jump", { to: r.id });
 }
 
@@ -521,6 +529,7 @@ export function startShell(e) {
   initPA();
   initTimetable();
   cut.el = $("#cut"); cut.time = $(".cut__time", cut.el); cut.name = $(".cut__name", cut.el);
+  _setJumper(jump);
   // data-jump links: the target is data-jump's value ("rome:f1215") or the href; without JS the href just works
   document.addEventListener("click", (ev) => {
     const a = ev.target.closest?.("a[data-jump]");
@@ -540,4 +549,4 @@ export function startShell(e) {
   console.log("WEND⬬  The long way round, on purpose. Daily at 07:10, except Tuesdays.");
 }
 
-export const shell = { say, hush, bindSwitch, setSeatbelt, openTimetable };
+export const shell = { say, hush, bindSwitch, setSeatbelt, openTimetable, jump, start: startShell };

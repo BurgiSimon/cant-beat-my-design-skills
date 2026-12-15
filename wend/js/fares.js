@@ -18,7 +18,7 @@
 // a pure function of those, made only when it changes.
 //
 // The booking (every mode with JS) is js/fares-book.js; the pass is js/fares-pass.js.
-import { on, span, ease, clamp, headerPx, widest } from "./core.js";
+import { on, span, ease, clamp } from "./core.js";
 import * as core from "./core.js";
 import { journey } from "./journey.js";
 import { frame as loop } from "./frame.js";
@@ -31,9 +31,8 @@ const RUN = 90;           // px: the leader's least run, palm to F
 const ASIDE = [16, 20];   // px: the aside's least and usual size (it shrinks so neither sentence breaks, down to 16)
 const TILT = 16;          // degrees: the leader's rise toward the F
 const SHEET = 380;        // px: the paperwork's least width (narrower, and it steps left, over his fingertips)
-// landscape screens, where the opening is held and the paperwork set beside his hand
-const wide = matchMedia("(min-width: 700px) and (min-aspect-ratio: 4/5)");
 const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 400 }) : setTimeout(fn, 60));
+const headerPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header")) || 64;
 
 export default function init(root, env) {
   booking(root, env);
@@ -44,10 +43,15 @@ export default function init(root, env) {
 }
 
 function opening(root, sky) {
-  const $ = (s) => root.querySelector(s);
-  const open = $(".fares__open"), gag = $(".fares__gag"), title = $(".fares__title");
+  const open = root.querySelector(".fares__open");
+  const gag = root.querySelector(".fares__gag");
+  const title = root.querySelector(".fares__title");
   const words = [...root.querySelectorAll(".fares__word")];
-  const guide = $(".fares__guide"), aside = $(".fares__aside"), form = $(".fares__grid"), sheet = $(".fares__fares");
+  const guide = root.querySelector(".fares__guide");
+  const aside = root.querySelector(".fares__aside");
+  const form = root.querySelector(".fares__grid");
+  const sheet = root.querySelector(".fares__fares");
+  const wide = matchMedia("(min-width: 700px) and (min-aspect-ratio: 4/5)");
   const data = sky.data("figure"), A = data?.anchors;
   if (!open || !gag || !form || !aside || !A) return;
   const box1 = data.planes.find((q) => q.z === 1).box;
@@ -99,10 +103,11 @@ function opening(root, sky) {
       title.style.fontStretch = `${s}%`;
       return Math.max(...words.map((w) => { range.selectNodeContents(w); return range.getBoundingClientRect().width; }));
     };
-    const s = widest(width, room, 62, 125, 7);
-    if (s === 125) return 125;
-    width(Math.floor(s));
-    return Math.floor(s);
+    if (width(125) <= room) return 125;
+    let lo = 62, hi = 125;
+    for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (width(m) > room) hi = m; else lo = m; }
+    width(Math.floor(lo));
+    return Math.floor(lo);
   }
 
   function measure() {
@@ -230,6 +235,7 @@ function states(root, env) {
   if (!sec) return;
   const open = root.querySelector(".fares__open");
   const top = (sel) => root.querySelector(sel)?.offsetTop || 0;
+  const wide = matchMedia("(min-width: 700px) and (min-aspect-ratio: 4/5)");
   const poster = env.mode !== "live";
   const measure = (s) => {
     const vh = journey.vh || innerHeight, hdr = headerPx();

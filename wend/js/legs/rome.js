@@ -29,22 +29,16 @@ const K = 1.6;   // focus blur (lod) per unit of depth away from the focus
 // stone in the colour of the picture's edge nearest it, falling off into the dark), split a little ragged at its sides
 // and far edge, sawn straight along its near edge, with its near face in shadow under that. Seen from the near edge, its far side is drawn narrower (the
 // keystone; the planes are drawn so by KEYED). The picture's own edge is soft, as thrown light is.
-// Its uniforms (the quad declares all but the planes' maps, which are null until the first frame):
-//   uWin     the picture's window (the table's picture, growing to full bleed): x, y, w, h in CSS px
-//   uRoom    the slab's stone round it (0 once ashore), the keystone (per px above the near edge), the near edge's y,
-//            the picture's soft edge (px)
-//   tZ0–tZ4  the picture's planes, back to front (premultiplied, with mips); uZBox[5] their boxes in the frame (uv, y
-//            down)
-//   uLit     1 once all five are in (until then the stone takes an even light)
-//   uMirror  the obscura's mirror line (picture v): below it the picture is thrown upside down (the seam turns what
-//            lies inside the table's picture; the stone outside it is lit so here); the window's inset from that
-//            picture (px)
-// In it: over() is the picture's colour about g (frame uv), averaged over about a 48th of its width: each plane read
-// at the mip of that size and laid over the one behind it. In shade(): inside the picture, past its soft edge, the
-// room is clear; lim is the stone showing, a full margin to the straight near edge, less at the split sides, least
-// beyond the far edge (foreshortened).
 const ROOM = /* glsl */ `
-uniform sampler2D tZ0, tZ1, tZ2, tZ3, tZ4;
+uniform vec4 uWin;    // the picture's window (the table's picture, growing to full bleed): x, y, w, h in CSS px
+uniform vec4 uRoom;   // the slab's stone round it (0 once ashore), the keystone (per px above the near edge), the near
+                      // edge's y, the picture's soft edge (px)
+uniform sampler2D tZ0, tZ1, tZ2, tZ3, tZ4;  // the picture's planes, back to front (premultiplied, with mips)
+uniform vec4 uZBox[5];    // their boxes in the frame (uv, y down)
+uniform float uLit;       // 1 once all five are in (until then the stone takes an even light)
+uniform vec2 uMirror;     // the obscura's mirror line (picture v): below it the picture is thrown upside down (the
+                          // seam turns what lies inside the table's picture; the stone outside it is lit so here);
+                          // the window's inset from that picture (px)
 const vec3 DARK = vec3(0.0863, 0.0745, 0.0588);
 const vec3 SLAB = vec3(0.773, 0.753, 0.561);
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -53,6 +47,8 @@ float vnoise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+// the picture's colour about g (frame uv), averaged over about a 48th of its width: each plane read at the mip of that
+// size and laid over the one behind it
 vec3 over(vec3 c, sampler2D t, vec4 b, vec2 g) {
   vec2 uv = (g - b.xy) / b.zw;
   if (any(lessThan(uv, vec2(-0.001))) || any(greaterThan(uv, vec2(1.001)))) return c;
@@ -73,10 +69,13 @@ vec4 shade(vec2 px, vec2 f) {
   float m = uRoom.x, cx = uWin.x + 0.5 * uWin.z;
   px.x = cx + (px.x - cx) / (1.0 - uRoom.y * (uRoom.z - px.y));
   vec2 d = min(px - uWin.xy, uWin.xy + uWin.zw - px);
+  // (inside the picture, past its soft edge, the room is clear)
   float a = 1.0 - smoothstep(0.0, uRoom.w + 0.001, min(d.x, d.y));
   if (a <= 0.0) return vec4(0.0);
   vec2 o = max(-d, 0.0);
   float away = length(o), near = step(uWin.y + uWin.w, px.y);
+  // the stone showing: a full margin to the straight near edge, less at the split sides, least beyond the far edge
+  // (foreshortened)
   float rag = 1.0 + 0.45 * vnoise(px * 0.035) + 0.2 * vnoise(px * 0.11) - 0.33;
   vec2 lim = max(m * vec2(0.82 * rag, near > 0.5 ? 1.0 : 0.55 * rag), 0.001);
   float past = near > 0.5 ? max(o.x - lim.x, o.y - lim.y) : (length(o / lim) - 1.0) * min(lim.x, lim.y);
@@ -94,10 +93,10 @@ vec4 shade(vec2 px, vec2 f) {
 // The keystone, on each plane: its paint taken from where the far side's narrowing puts it (with the plane's own focus
 // blur and soft copy); nothing outside the narrowed table. And in the afternoon, a plane gone thin to a haze is feathered
 // by its own mask taken very wide (the arch's blocky outline would otherwise show as a pale slab with straight sides).
-// Its uniforms (declared by the plane): uKey, in this plane's frame uv, the keystone per unit of v, the v it is
-// measured from (the slab's near edge), the texture's u per unit of frame u, on; uThin, how far the plane is feathered
-// (0: not at all).
 const KEYED = /* glsl */ `
+uniform vec4 uKey;    // in this plane's frame uv: the keystone per unit of v, the v it is measured from (the slab's near
+                      // edge), the texture's u per unit of frame u, on
+uniform float uThin;  // how far the plane is feathered (0: not at all)
 vec4 shade(vec4 c, vec2 uv, vec2 f) {
   if (uKey.w < 0.5) {
     if (uThin > 0.0) c.a *= mix(1.0, smoothstep(0.05, 0.6, textureLod(map, uv, 6.0).a) * smoothstep(0.3, 0.95, textureLod(map, uv, 7.0).a), uThin);

@@ -52,7 +52,6 @@ export default {
   id: "skein",
   from: "rome",
   to: "fuji",
-  // (the stage declares these for the shader)
   uniforms: {
     uFull: { value: 1 },
     uPoint: { value: [0, 0] },     // the V's point (CSS px, y down)
@@ -60,11 +59,12 @@ export default {
                                    // and how far back the arms reach (px)
     uSoft: { value: 24 },          // half the soft edge (px)
   },
-  // In the shader: SNOW is #F1EDE0; n is the distance across the edge (not along x), so the soft edge and the crest keep
-  // their width on the shallow arms; the crest is 6 px of snow riding the front of the tide, a little ahead of its
-  // middle.
   fragment: /* glsl */ `
-const vec3 SNOW = vec3(0.945, 0.929, 0.878);
+uniform float uFull;
+uniform vec2 uPoint;
+uniform vec3 uArm;
+uniform float uSoft;
+const vec3 SNOW = vec3(0.945, 0.929, 0.878);   // #F1EDE0
 const float STEEP = ${STEEP.toFixed(3)};
 const float SLOPE = ${SLOPE.toFixed(3)};
 
@@ -78,9 +78,11 @@ vec4 seam(vec2 uv) {
   float d = abs(px.y - uPoint.y);
   float t = tanh(d / uArm.y);
   float e = STEEP * d + (uArm.x - STEEP) * uArm.y * t;
+  // the distance across the edge (not along x), so the soft edge and the crest keep their width on the shallow arms
   float g = STEEP + (uArm.x - STEEP) * (1.0 - t * t);
   float n = (px.x - uPoint.x - e) / sqrt(1.0 + g * g);
   vec4 c = mix(from, to, smoothstep(-uSoft, uSoft, n));
+  // the crest: 6 px of snow riding the front of the tide, a little ahead of its middle
   float c0 = -0.45 * uSoft;
   float crest = smoothstep(c0 - 1.0, c0, n) * (1.0 - smoothstep(c0 + 5.0, c0 + 6.0, n));
   return vec4(mix(c.rgb, SNOW, 0.92 * crest), 1.0);

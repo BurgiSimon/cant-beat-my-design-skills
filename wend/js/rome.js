@@ -25,9 +25,9 @@ const afternoon = (p) => p >= 0.43 && p < 0.975;
 export default function init(root, env) {
   if (env.mode !== "live" || !env.sky) return;
   const sky = env.sky;
-  const $ = (s) => root.querySelector(s);
-  const notes = $(".rome__notes"), pane = $(".rome__afternoon .beat__in");
-  const prog = $(".rome__prog"), dockEl = $(".rome__dock");
+  const notes = root.querySelector(".rome__notes");
+  const pane = root.querySelector(".rome__afternoon .beat__in");
+  const prog = root.querySelector(".rome__prog"), dockEl = root.querySelector(".rome__dock");
   const items = [...root.querySelectorAll(".rome__stop")];
   const lines = items.map((li) => li.querySelector(".rome__line"));
 
@@ -41,13 +41,13 @@ export default function init(root, env) {
     b.addEventListener("click", () => journey.go("rome", STOPS[i].p, { smooth: true, duration: 1.4 }));
     return b;
   });
-  const punch = holes(prog);
+  const punch = holes(prog, { open: false });
   // the slip changes height as its current line changes (compact, docked): keep the hole on its printed place
   new ResizeObserver(() => punch.layout()).observe(prog);
 
   // ── layout reads: load, fonts and resize only ──
   const px = (k, v) => root.style.setProperty(k, `${v.toFixed(1)}px`);
-  const name = $(".rome__name");
+  const name = root.querySelector(".rome__name");
   const place = (w, h) => {
     const T = table(w, h), S = T.slab, g = grid(w);
     px("--tb-x", S.x); px("--tb-y", S.y); px("--tb-w", S.w); px("--tb-h", S.h);

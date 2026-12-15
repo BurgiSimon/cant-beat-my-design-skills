@@ -21,8 +21,9 @@ export function passDesk(root, env, first) {
   const said = root.querySelector(".fares__said");
   if (!pass || !said) return { print() {} };
   const stub = pass.querySelector(".fares__stub");
-  const $ = (s) => out.querySelector(s);
-  const then = $(".fares__then"), tearBtn = $(".fares__tear"), holdBtn = $(".fares__hold-btn");
+  const then = out.querySelector(".fares__then");
+  const tearBtn = out.querySelector(".fares__tear");
+  const holdBtn = out.querySelector(".fares__hold-btn");
   const still = () => calm || mode !== "live" || env.mode !== "live";
   let berth = "", feed = null, run = 0;
 

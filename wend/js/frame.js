@@ -3,7 +3,7 @@
 //
 //   frame.add(fn, order = 0) → off     fn(t, dt) every frame while awake; return true to keep the loop awake
 //   frame.wake(ms = 0)                 stay awake at least this long
-//   frame.lenis = l                    set by main.js (live, fine pointer): driven from here
+//   frame.lenis                        set by main.js (live, fine pointer): driven from here
 const subs = [];
 let raf = 0, last = 0, until = 0, lenis = null;
 
@@ -37,7 +37,9 @@ export const frame = {
     until = Math.max(until, performance.now() + ms);
     if (!raf) raf = requestAnimationFrame(tick);
   },
+  get awake() { return !!raf; },
   set lenis(l) { lenis = l; frame.wake(); },
+  get lenis() { return lenis; },
 };
 
 const wake = () => frame.wake(120);

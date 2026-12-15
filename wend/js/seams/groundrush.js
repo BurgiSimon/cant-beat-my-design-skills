@@ -32,8 +32,9 @@ const CRAFT = [1, 2, 3, 4];
 const DARK = [0.02, 0.06, 0.24, 0];   // the dusk the distant flight darkens toward (its amount set each frame)
 export const descendAt = (s) => 1 - (1 - clamp(s / 0.5)) ** 2;
 // the nearer copies lose their exhaust (the warm, bright inks at the back of the craft) as the sky's lines leave;
-// their teal and dark inks, and the light along their noses, stay (uGone, declared by the plane: how far)
+// their teal and dark inks, and the light along their noses, stay
 const INKLESS = /* glsl */ `
+uniform float uGone;
 vec4 shade(vec4 c, vec2 uv, vec2 f) {
   float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
   float warm = smoothstep(-0.04, 0.08, 0.5 * (c.r + c.g) - c.b + 0.06);
@@ -61,35 +62,26 @@ export default {
     tName: { value: null }, uNameR: { value: [0, 0, 1, 1] }, uNameO: { value: [0, 0] }, uNameP: { value: [0, 0, 0] },
     uNameT: { value: [1, 1, 1, 0] }, uName: { value: 0 },
   },
-  // In the shader (the maps, null until the first frame, are declared in it): rectUv() is a texture's uv (y up) at CSS
-  // point q (y down) in a rect drawn at r (x, y, w, h), and within() whether q is inside it; sky() is the Verdigris's
-  // sky alone (no craft, no name, no streaks): it never moves; nameCover() the name's coverage at q, back through its
-  // offset and its lean (a shear about its first baseline); flatPaint() the flat paint, the sky's own colour with its
-  // lines smoothed out, taps across the lines (and a little along them), the dark peaks left out; erased() how far the
-  // erase has come at q: each row's start is hashed, and eased into the next row's, so the front runs as one soft,
-  // slightly ragged edge (right to left, lower rows later) and never as steps.
-  // In seam(): q is in CSS px (y down), y from the top in screens; toTo brings the arch's sky through last, top first
-  // (long after the Verdigris's name has gone). In the full seam the craft leave the composite (the overlay draws each
-  // once, over whatever the sky has become) and the name goes as a whole, its ink taken back off the sky under it;
-  // then 1. the lines leave: every ink but the darkest (the peaks, a craft's trail) becomes the flat paint; 2. the flat
-  // paint turns ultramarine, a soft band running down the sky behind the erase; 3. the Stair's sky. The sun stays
-  // itself, white, until the hill has it (it is in the Verdigris's sky, at infinity); the green flash is a thin emerald
-  // rim on the top limb of the last white sliver.
   fragment: /* glsl */ `
 uniform sampler2D tSky, tName, tC1, tC2, tC3, tC4;
 const vec3 EMERALD = vec3(0.271, 0.878, 0.541), ULTRA = vec3(0.008, 0.180, 0.702);
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float hash1(float n) { return fract(sin(n * 12.9898 + 4.1414) * 43758.5453); }
+// a texture's uv (y up) at CSS point q (y down) in a rect drawn at r (x, y, w, h), and whether q is inside it
 vec2 rectUv(vec2 q, vec4 r) { vec2 t = (q - r.xy) / r.zw; return vec2(t.x, 1.0 - t.y); }
 float within(vec2 t) { return step(0.0, t.x) * step(t.x, 1.0) * step(0.0, t.y) * step(t.y, 1.0); }
 float cover(sampler2D t, vec4 r, vec2 q) { vec2 c = rectUv(q, r); return within(c) * textureLod(t, clamp(c, 0.0, 1.0), 0.0).a; }
+// the Verdigris's sky alone (no craft, no name, no streaks): it never moves
 vec3 sky(vec2 q) { return textureLod(tSky, clamp(rectUv(q, uSkyR), 0.0, 1.0), 0.0).rgb; }
+// the name's coverage at q: back through its offset and its lean (a shear about its first baseline)
 float nameCover(vec2 q) {
   vec2 r = q - uNameO;
   r.x -= uNameP.y * (r.y - uNameP.x);
   vec2 c = rectUv(r, uNameR);
   return within(c) * textureLod(tName, clamp(c, 0.0, 1.0), uNameP.z).a;
 }
+// the flat paint: the sky's own colour with its lines smoothed out, taps across the lines (and a little along them),
+// the dark peaks left out
 vec3 flatPaint(vec2 q) {
   vec3 sum = vec3(0.0);
   float n = 0.0;
@@ -101,6 +93,8 @@ vec3 flatPaint(vec2 q) {
   }
   return n > 0.05 ? sum / n : sky(q);
 }
+// how far the erase has come at q: each row's start is hashed, and eased into the next row's, so the front runs as
+// one soft, slightly ragged edge (right to left, lower rows later) and never as steps
 float erased(vec2 q) {
   float r = q.y / uRow - 0.5, i = floor(r);
   float h = mix(hash1(i), hash1(i + 1.0), smoothstep(0.0, 1.0, r - i));
@@ -110,26 +104,34 @@ float erased(vec2 q) {
 }
 vec4 seam(vec2 uv) {
   vec2 px = uv * uRes;
-  vec2 q = vec2(px.x, uRes.y - px.y);
-  float y = q.y / uRes.y;
+  vec2 q = vec2(px.x, uRes.y - px.y);                  // CSS px, y down
+  float y = q.y / uRes.y;                              // from the top, in screens
   vec3 a = texture(tFrom, uv).rgb;
   vec3 b = texture(tTo, uv).rgb;
+  // the arch's sky comes through last, top first (long after the Verdigris's name has gone)
   float toTo = smoothstep(0.30 + 0.12 * y, 0.42 + 0.12 * y, uS);
   vec3 c;
   if (uFull < 0.5) {
     c = mix(a * (1.0 - 0.45 * smoothstep(0.0, 0.7, uS)), b, toTo);
   } else {
     vec3 z0 = sky(q);
+    // the craft leave the composite (the overlay draws each once, over whatever the sky has become)
     float k = max(max(cover(tC1, uC1, q), cover(tC2, uC2, q)), max(cover(tC3, uC3, q), cover(tC4, uC4, q)));
     a = mix(a, z0, smoothstep(0.0, 0.1, k));
+    // the name goes as a whole: its ink taken back off the sky under it
     a = clamp(a + uName * uNameT.a * nameCover(q) * (z0 - uNameT.rgb), 0.0, 1.0);
+    // 1. the lines leave: every ink but the darkest (the peaks, a craft's trail) becomes the flat paint
     float e = erased(q) * smoothstep(0.16, 0.26, lum(a));
     c = e > 0.001 ? mix(a, flatPaint(q), e) : a;
+    // 2. the flat paint turns ultramarine, a soft band running down the sky behind the erase
     c = mix(c, ULTRA, smoothstep(0.14 + 0.22 * y, 0.26 + 0.22 * y, uS));
+    // 3. the Stair's sky
     c = mix(c, b, toTo);
   }
+  // the sun stays itself, white, until the hill has it (it is in the Verdigris's sky, at infinity)
   float r = uSun.z, ds = length(px - uSun.xy);
   c = mix(c, a, uKeep * (1.0 - smoothstep(r - 1.0, r + 1.5, ds)));
+  // the green flash: a thin emerald rim on the top limb of the last white sliver
   float up = smoothstep(0.0, 0.35, (px.y - uSun.y) / r);
   float rim = smoothstep(r - 3.2, r - 1.8, ds) * (1.0 - smoothstep(r - 0.4, r + 0.6, ds));
   c = mix(c, EMERALD, uFlash * up * rim);

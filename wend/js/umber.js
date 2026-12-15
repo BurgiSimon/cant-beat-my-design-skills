@@ -12,12 +12,13 @@
 // The line opens at the section's arrival (p 0.30, where "#umber" lands), so the lockup is up as the lamp comes in.
 // The blocks stay in the accessibility tree throughout (only their opacity changes).
 // Poster: the h2 is condensed to fit its column, like every display word.
-import { fitWidth, on, shownIn } from "./core.js";
+import { fitWidth, on } from "./core.js";
 import { journey } from "./journey.js";
 import { placed, onPlaced } from "./umber-name.js";
 
 // [from, to) in p: the line from the end of the dark (its pane is already held there), the night on board after it
 const WINDOWS = { line: [0.295, 0.6], night: [0.6, 0.95] };
+const HYST = 0.004;
 const GAP = 12;            // px between the copy and anything rising toward it
 // what counts as the next sections' text (read, never touched)
 const THEIRS = "h1, h2, h3, h4, p, li, dt, dd, table, details, figure, img, svg, .slip, .btn";
@@ -81,7 +82,10 @@ export default function init(root, env) {
     const p = journey.p("umber");
     let shown = null;
     for (const s of blocks) {
-      if (shownIn(s, p, s.a, Math.min(s.b, s.clear)) && !port && s.rect) shown = s;
+      const h = s.on ? HYST : 0;
+      const on = p >= s.a - h && p < Math.min(s.b, s.clear) + h;
+      if (on !== s.on) { s.on = on; s.el.classList.toggle("is-shown", on); }
+      if (on && !port && s.rect) shown = s;
     }
     // a soft scrim under the block that is down (landscape only: on portrait screens the slips are their own ground)
     const key = shown ? `${shown.k}|${shown.rect.x}|${shown.rect.y}|${shown.rect.w}|${shown.rect.h}` : "";

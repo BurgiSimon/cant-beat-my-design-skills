@@ -45,12 +45,14 @@ const travel = hermite([[0, 0, 0.4], [0.25, 0.15, 0.8], [0.625, 0.5, 1.5], [1, 1
 
 // the lamp, in screen space: inside the ellipse the painting, lit (a modest gain falling off from the centre, a touch
 // warm), outside it the ambient, mixed toward umber (the dark the nightfall left behind) rather than black. uCut
-// dissolves a plane above the frame's foot. Its uniforms (declared by the plane): uLampA, the lamp's centre x, y and
-// radii (CSS px); uLampB, cos and sin of its turn, edge softness, ambient; uLampC, warmth, this plane's offset x, y (CSS
-// px), on; uLampG, its gain at the centre (0: none); uScr, the render target's height in device px, device px per CSS
-// px; uCut, 0 or the band (frame v) over which this plane dissolves above its cut foot. g is light falling on
-// something: brightest at the centre, falling off to the rim; the darks gain most, the pale least.
+// dissolves a plane above the frame's foot.
 const HOOK = /* glsl */ `
+uniform vec4 uLampA;   // centre x, y and radii (CSS px)
+uniform vec4 uLampB;   // cos and sin of its turn, edge softness, ambient
+uniform vec4 uLampC;   // warmth, this plane's offset x, y (CSS px), on
+uniform float uLampG;  // its gain at the centre (0: none)
+uniform vec2 uScr;     // the render target's height in device px, device px per CSS px
+uniform float uCut;    // 0, or the band (frame v) over which this plane dissolves above its cut foot
 vec4 shade(vec4 c, vec2 uv, vec2 f) {
   if (uCut > 0.0) c.a *= 1.0 - smoothstep(1.0 - uCut, 1.0, f.y);
   if (uLampC.w < 0.5) return c;
@@ -58,6 +60,7 @@ vec4 shade(vec4 c, vec2 uv, vec2 f) {
   vec2 q = px - uLampA.xy - uLampC.yz;
   q = vec2(uLampB.x * q.x + uLampB.y * q.y, -uLampB.y * q.x + uLampB.x * q.y);
   float r = length(q / uLampA.zw), m = 1.0 - smoothstep(1.0 - uLampB.z, 1.0, r);
+  // light falling on something: brightest at the centre, falling off to the rim; the darks gain most, the pale least
   float g = uLampG * max(0.0, 1.0 - r * r) * m;
   vec3 lit = c.rgb * (1.0 + g) / (1.0 + g * c.rgb);
   lit = mix(lit, vec3(0.949, 0.851, 0.651), uLampC.x * m);
