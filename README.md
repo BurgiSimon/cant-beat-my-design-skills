@@ -19,11 +19,13 @@ Websites built from a single design, each its own project, behind one picker.
 | **Fieldnote**, a print quarterly's site for its issue on weather, built round a live hero: [Lifelike Heroes](https://burgisimon.github.io/lifelike-heroes/)' Meadow, a steel word standing in a WebGL field of grass, is the issue's cover | [`/fieldnote/`](https://burgisimon.github.io/cant-beat-my-design-skills/fieldnote/) |
 | **Loggia**, an online gallery built from a folder of layered wallpapers: five paintings already cut into their planes, hung in depth in raw WebGL2, a room each | [`/loggia/`](https://burgisimon.github.io/cant-beat-my-design-skills/loggia/) |
 | **Shortwave**, an illustrated radio with five original scores performed in the browser | [`/shortwave/`](https://burgisimon.github.io/cant-beat-my-design-skills/shortwave/) |
+| **Wend**, an airship line whose one route runs through seven layered paintings: the page is its timetable, and scrolling it is the flight | [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/) |
 
 ## The picker
 
 The front page ([`picker/`](picker/)) is a line of cards, one per site, each with a still of that site's hero.
-Vizen has no card: it is left out of the picker, and still published at [`/vizen/`](https://burgisimon.github.io/cant-beat-my-design-skills/vizen/).
+Vizen and Wend have no card: they are left out of the picker, and still published at [`/vizen/`](https://burgisimon.github.io/cant-beat-my-design-skills/vizen/)
+and [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/).
 
 - **Point at a card** and it lights up with a trace in its site's own manner: on Mist, wisps of mist drift
   across the foot and part around the pointer; on Nelson, a hole tears open in the clouds onto a night of
@@ -287,6 +289,24 @@ stations and catches the nearest one on release. The waveform beside the frequen
 audio output. The URL keeps the station, the clock keeps local time, and the heart saves a preset
 in the browser. See [the station guide and controls](shortwave/README.md).
 
+## Wend
+
+The fourteenth project, in [`wend/`](wend/), is the site of **Wend**, a (fictional) airship line with one route. Its
+ship, the *Unhurried*, leaves Pier 3 at Meander daily at 07:10, except Tuesdays, for a loop of 23 hours over seven
+painted countries and back in time for tea. The page is the timetable: scrolling it is the flight, and the header's
+clock, altimeter and airspeed follow the ship. Its paintings come from the same folder of layered wallpapers as
+Loggia's, plus two more, each already cut into its planes.
+
+| Part | What it is |
+| --- | --- |
+| The Sky | One fixed WebGL2 canvas (three.js) draws every painting with its planes in depth, and each frame is a function of the damped scroll. Seven shaders carry one painting into the next: a whiteout where the ship's elevation is drawn in ink, a camera obscura in Rome, a skein of cranes over the Snow Coast, a whip pan into Verdigris, a groundrush into the Stair, nightfall in the Umber and a linen blind at dawn |
+| The stops | A departure board that counts the page in; the climb; Clearline over the cloud sea; Rome's shore programme; a handscroll along the Snow Coast; Verdigris; the Stair, where the ship moors by the arch; the Umber; a booking counter that prints and tears a boarding pass (no details are collected); the gangway's questions and full timetable; and the arrival at dawn, which loops back to the departure board |
+| Quality | Reduced motion and no WebGL2 give a poster book, and the page reads without scripts; phones and landscape phones have their own layouts; keyboard throughout; one WebGL context, and the canvas idles when the page is still |
+
+Development has stopped: Wend has no card in the picker and is still published at [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/).
+No build step to publish: plain HTML, CSS and ES modules, copied into `dist/wend/` by `build.mjs`; its page is
+assembled from `wend/src/` by `wend/tools/assemble.mjs`. See [`wend/README.md`](wend/README.md).
+
 ## Develop
 
 Requires Node 20+. No dependencies to install.
@@ -332,6 +352,7 @@ meridian-impeccable/   Meridian after an Impeccable pass, published under /merid
 fieldnote/             separate project, published under /fieldnote/ (its README, src/ and tools/ stay behind)
 loggia/                separate project, published under /loggia/ (its README, src/ and tools/ stay behind)
 shortwave/             separate project, published under /shortwave/ (its README and tools/ stay behind)
+wend/                  separate project, published under /wend/ without a picker card (its README, src/ and tools/ stay behind)
 ```
 
 ## Deploy
@@ -397,6 +418,11 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
 - Shortwave's five fictional stations play original scores synthesized in Web Audio. The illustrations were
   generated for this site with OpenAI image generation. Inter Tight and DM Mono are under the SIL Open
   Font License (licences in `shortwave/assets/fonts/`).
+- Wend: its seven paintings come from folders of layered wallpapers, each already cut into its planes (their painters
+  are unknown; check the sources' licences before using them commercially); [Archivo](https://github.com/Omnibus-Type/Archivo),
+  [Brygada 1918](https://github.com/kosmynkab/Brygada-1918) and [Martian Mono](https://github.com/evilmartians/mono)
+  (SIL Open Font License, licences in `wend/assets/fonts/`); [three.js](https://threejs.org) (MIT), GSAP (its standard
+  no-charge licence) and Lenis (MIT), vendored in `wend/vendor/`.
 - Mist, its customers, people, quotes and numbers are fictional, and its footer says so. The hero's backers are
   two of the other fictional sites here, UnoRouter and AsterPay, linked to theirs. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are
@@ -404,4 +430,5 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   its numbers and its threats. Crestora, its people, customers, apps, prices and numbers are fictional, and so are Lansen, its people,
   its products and its numbers, Meridian, its crews, people, quotes, prices and numbers, Fieldnote, its
   people, issues and prices (the weather, the sky and the science in it are real), and Loggia, its curator, conservator
-  and edition (the planes, and the share of each never seen from the front, are measured from the files).
+  and edition (the planes, and the share of each never seen from the front, are measured from the files). Wend, its
+  ship, crew, timetable, fares and passengers are fictional too.
