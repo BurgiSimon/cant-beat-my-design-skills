@@ -72,7 +72,8 @@ import { gradePass, fullScreen, normGrade, mixGrade, IDENTITY } from "./grade.js
 import { CROSSFADE, SEAMS } from "./stubs.js";
 
 const ORDER = ["valley", "astronaut", "rome", "fuji", "verdigris", "arch", "figure", "dawn"];
-const CLEAR = new THREE.Color(0x14213d);
+// the page's indigo as the bytes the pipeline passes through (a hex would be linearised to rgb 2, 4, 12)
+const CLEAR = new THREE.Color().setRGB(20 / 255, 33 / 255, 61 / 255, THREE.LinearSRGBColorSpace);
 const MAGENTA = new THREE.Color(0xff00ff);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const once = new Set();

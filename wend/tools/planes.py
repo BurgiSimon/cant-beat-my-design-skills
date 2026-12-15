@@ -16,7 +16,8 @@ Outputs (paths relative to wend/assets/; every name is a leg id, never a raw nam
                                  The l and s files cover the same frame-uv box. Pinholes (PINHOLES: specks a front
                                  plane hides at rest but its parallax uncovers) are filled first.
   planes/rome-z<k>-soft.webp     k 0-4: the 960-wide frame, premultiplied Gaussian sigma 6 px, cropped like the plane
-  lines/rome-lines.webp          960 x 540 RGBA line maps (R z1, G z2, B z3, A z4), lossless; load as data
+  lines/rome-lines.webp          960 x 540 RGBA line maps (R z1, G z2, B z3, A z4), lossless; load as data. After a
+                                 change, re-bake stills/rome-ink.webp (the obscura seam's ink map) with tools/ink.py
   sprites/cranes-<l|s>.webp      atlas of fuji z2's crane blobs (fuji.atlas; rects, painted boxes and poses in
                                  fuji.sprites)
   holes/<leg>-z<k>.png           512 wide, frame-aligned: 255 = a hole (inside the plane's row-wise silhouette,

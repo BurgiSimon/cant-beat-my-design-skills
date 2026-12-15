@@ -1,17 +1,24 @@
 // Wend: the white (valley → astronaut, s over #climb's p 0–0.85, so p = 0.85 s). Climbing through the cloud base.
 //
-//   p 0    → 0.20  Into the cloud base. The valley drops away and tips (its altitude 0.5 → 1, tilt 0 → 1; the climb
-//                  leaves at the departure's own rate, so the hand-over has no hitch) and hazes as the cumulus
-//                  overhead closes and comes down to us: a deck of it, its leading edge sliding in from the top, in a
-//                  softened perspective (big lobes overhead, small and hazed toward the horizon, faded out before they
-//                  would alias; where it is dense it closes into one ceiling), then the cloud we climb into: a bank of
-//                  it coming down the screen, all its lobes ending on one flat, ragged base with a band of shade
-//                  above it. Gouache, not noise: round lobes of very different sizes, some cells left empty (a
-//                  second, smaller course along the edges, not on phones or in lite), joined as one height field (a
-//                  soft maximum of domes), so the light runs across them and the terminators curve with the lobes.
-//                  Four flat values of the valley's cloud (#FEFEF4 lit, #F3E7CD half-light, #CDEBF0 shade, #A9C2CC
-//                  deep), lit from the upper left; every edge and every value boundary dragged by a dry brush (short
-//                  slanted strokes). They take on the cream from p 0.13, all of it by 0.2.
+//   p 0    → 0.20  Into the cloud base: into the painting's own cumulus. The valley drops away and tips (its altitude
+//                  0.5 → 1, tilt 0 → 1; the climb leaves at the departure's own rate, so the hand-over has no hitch)
+//                  as the view pushes into the big cumulus of its sky: about a point inside it (CLOUD, creeping up it
+//                  as we climb), 1 → 3.4× there by p 0.2, faster at the top of the frame (overhead is nearer) and
+//                  slower at the bottom, so the valley sinks out under it rather than swelling. The sky is the valley
+//                  leg's own z0 texture, read through the stage (sharper than the composite, which it replaces only
+//                  where the two agree; the composite alone if the plane can't be had). The brushwork of the hero's
+//                  clouds fills the screen; the blue and the ground haze off. Where a texel grows past about 2 px,
+//                  and more as the white comes, the cloud is cut by its own light into the four values of the
+//                  valley's cumulus (#FEFEF4 lit, #F3E7CD half-light, #CDEBF0 shade, #A9C2CC deep), read from the
+//                  plane a level coarser (smooth shapes, never the texture's compression blocks) and cut crisply.
+//                  Its edge takes its value from the cloud, not from the cloud blended with the sky (lifted where
+//                  the pixel is less than all cloud), so a lit edge meets the sky lit, with no dark rim. The light
+//                  boundaries and the silhouette are dragged by a dry brush (short slanted strokes laid on the
+//                  painting): that is the fine detail where the texture is magnified; the deep boundary is not (a
+//                  dark field the brush would smear), and the silhouette's drag is held to about 1.5 texels where the
+//                  cloud fades out slowly. Rock is kept out of the cloud by a ridge line (RIDGE, the sky plane's
+//                  frame uv). It takes on the cream from overhead first (the top third from p 0.12, wholly cream by
+//                  0.165, as the page condenses over it), the foot from 0.13; all of it by 0.2.
 //   p 0.20 → 0.71  Whiteout. Cream (#F6EAD3) with a soft (±1.25%) mottle: the field the ink will draw (lobes about
 //                  240 CSS px tall and 1.6 times as wide, drifting down as we climb, faster as we come out of the
 //                  top). The page (js/climb.js) holds here, and has gone by 0.715.
@@ -35,10 +42,13 @@
 // over 0.715–0.85 (no contours, no banks; the cloud sea emerges as it clears). It plays if the cloud sea's texture
 // can't be had for the banks.
 import { span, ease } from "../core.js";
-import { EXIT_RATE } from "../legs/valley.js";
+import { EXIT_RATE, pose, TILT_PIVOT } from "../legs/valley.js";
 
 const SPAN = 0.85;                    // the seam's share of #climb
 const CUMULUS = 0.2;                  // p: the cloud has closed and flattened into cream
+const PUSH = 2.4;                     // the push into the cumulus: zoom − 1 at the point by CUMULUS
+const CLOUD = [0.6, 0.3];             // the point, in the valley's frame uv
+const TOP = 0.7;                      // how much faster it pushes at the top of the frame
 const SINK = 0.24;                    // the astronaut leg's emerge: its cloud sea sinks from 1 + SINK about its foot
 const LAND = 0.81;                    // p: the last bank is down
 const EMERGE = [0.775, 0.85];         // p: astronaut.emerge 0 → 1 (its sea is opaque from e 0.45, p 0.81)
@@ -60,16 +70,23 @@ const OFF = [0.2, -0.13, 0.08, -0.05];
 // a: alpha, the painting's own colour (0: drawn in ink on paper … 1), mirrored, distance (paler)
 // b: texture offset, how much of the box's lower part dissolves, the foot below the box (box heights; the quad is
 //    that much taller), unused
-const BANK = /* glsl */ `
-const vec3 INK = vec3(0.180, 0.227, 0.271);       // #2E3A45
-const vec3 PAPER = vec3(0.965, 0.918, 0.827);     // #F6EAD3
+// INK #2E3A45 on PAPER #F6EAD3. The box is v 0..1; the foot below it is v -b.z..0, the sea mirrored and dissolving.
+// The sea's texture is read through the clearline's quilt (js/legs/astronaut.js: QUILT_GLSL, quiltUniforms), so a
+// bank shows the same picture as the leg's own sea where the one gives way to the other, and no mirror axis; at a
+// level of detail from the unquilted uv, so the quilt's jumps don't take the sample to its smallest mip. Plain
+// texture() if the leg's module lacks it.
+const BANK = (quilt = "") => /* glsl */ `
+${quilt}
+const vec3 INK = vec3(0.180, 0.227, 0.271);
+const vec3 PAPER = vec3(0.965, 0.918, 0.827);
 const vec3 PAPER_D = vec3(0.914, 0.851, 0.741);
 vec4 shade(vec2 uv, vec4 a, vec4 b) {
   if (a.x <= 0.0) return vec4(0.0);
-  float v = uv.y * (1.0 + b.z) - b.z;               // the box is v 0..1; the foot below it is v -b.z..0
+  float v = uv.y * (1.0 + b.z) - b.z;
   float k = 1.0;
-  if (v < 0.0) { k = 1.0 - smoothstep(0.0, b.z, -v); v = -v; }   // the foot: the sea mirrored, dissolving
-  vec4 t = texture(map, vec2(mix(uv.x, 1.0 - uv.x, a.z) + b.x, v));
+  if (v < 0.0) { k = 1.0 - smoothstep(0.0, b.z, -v); v = -v; }
+  vec2 q = vec2(mix(uv.x, 1.0 - uv.x, a.z) + b.x, v);
+  vec4 t = ${quilt ? "textureLod(map, quilt(q), quiltLod(q, uTexel))" : "texture(map, q)"};
   if (t.a <= 0.001) return vec4(0.0);
   vec3 rgb = t.rgb / t.a;
   float lum = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
@@ -81,47 +98,56 @@ vec4 shade(vec2 uv, vec4 a, vec4 b) {
 
 const smooth = (a, b, x) => { const t = span(x, a, b); return t * t * (3 - 2 * t); };
 
-// The cumulus in the fragment (p < 0.2). lobes(): one course of lobes into a height field; M gathers w·(1, normal),
-// w = cover·e^(K·height), so the highest dome wins and the normals blend where they meet; cells with e.x < 0.18 stay
-// empty; lay = (depth jitter, how much the lower lobes stand in front per cell, how frontal the domes are); a fades a
-// course out. paint(): v = n·L (L: to the light, the upper left and toward us) + m (darker: the underside) + the dry
-// brush, cut into the four values; fl flattens the normals (the base's band of shade); going into the white (toCream)
-// the shadows fill first, then everything takes the cream. brush(): short strokes laid on at a slant, gone where a
-// pixel would span them. The deck: the nearer lobes (higher on the screen) in front; its warp calms toward the horizon,
-// where the perspective would wind it into swirls; where dense it stands on one ceiling (bd). The bank: y down in
-// cells, its base at 0 (yb, ragged); the lower lobes in front, all ending on the base.
-
+// The fragment. uFull: 1 the full seam, 0 the designed fallback. uHz: the cloud sea's top on screen (the astronaut's
+// horizon), from the top, 0..1. LIT, WARM, SHADE, DEEP: the valley's cumulus lit, in half-light, in shade and at its
+// darkest; HAZE: the ground and sky seen through the first of the cloud; CREAM_D: cream with 5% ink. gnoise: gradient
+// noise, about -0.7 … 0.7; fbm: about 0 … 1; brush: short strokes laid on at a slant, gone where a pixel would span
+// them; cloud(): how much a colour is cloud (pale and unsaturated); mottle(): the whiteout's cream, only computed
+// where it shows. In seam(): cy is 0 at the top of the screen; P the whiteout's field in CSS px (y up).
+// The push (p < 0.2): px is the pixel in CSS px (y down), sp where it comes from (uPush: the point, the zoom − 1 there
+// and how much faster at the top: Z = 1 + k(1 + top·(point − y)/height), so the vertical stays monotonic), f that in the
+// sky plane's frame uv (uZ0Xf: frame uv → CSS px, xy + f·zw). The composite and the plane are both read there; where
+// they agree (the sky plane is what shows) the plane's own texture is used. cut: whether any pixel is cut this frame
+// (the same for every pixel, so the brush, the coarse read b and its cloud cb cost nothing before it). cl: cloud,
+// above the ridge (only looked up where there is cloud near it); fl: how far it is cut into the four values (with p,
+// and where a texel spans more than ~2 px: uTx is CSS px per texel before the push); dr: the dry brush, on the
+// painting (bq); D: 1.5 texels in device px, the most the brush may drag the silhouette (by its gradient); v: the
+// value, lifted by a quarter of what the pixel lacks of cloud; w and m / fwidth: cut to about a pixel (w soft only
+// while the cut comes in, crisp from fl 0.8, so a broad shadow near a threshold is a shape, not a blur). h: 1 in the
+// top third, where the cream comes first.
+// The change of hands: lw is half of 1.2 CSS px in device px; the cloud drawn in ink (rows of tops), then falling
+// away from the top (g against T): to just above the sea (uHz), then, the last bank down, past it.
 export default {
   id: "white",
   from: "valley",
   to: "astronaut",
-  uniforms: { uOct: { value: 5 }, uFull: { value: 1 }, uHz: { value: 0.75 } },
+  uniforms: {
+    uFull: { value: 1 }, uHz: { value: 0.75 }, uZ0: { value: null, type: "sampler2D" }, uZ0Xf: { value: [0, 0, 1, 1] },
+    uPush: { value: [0, 0, 0, 0] }, uTx: { value: 1 },
+  },
   fragment: /* glsl */ `
-uniform float uOct;      // octaves for the cumulus
-uniform float uFull;     // 1 the full seam, 0 the designed fallback
-uniform float uHz;       // the cloud sea's top on screen (the astronaut's horizon), from the top, 0..1
-const vec3 LIT = vec3(0.996, 0.996, 0.957);       // #FEFEF4
-const vec3 WARM = vec3(0.953, 0.906, 0.804);      // #F3E7CD, the valley's cumulus in half-light
-const vec3 SHADE = vec3(0.804, 0.922, 0.941);     // #CDEBF0
-const vec3 DEEP = vec3(0.663, 0.761, 0.800);      // #A9C2CC, the valley's cumulus at its darkest
-const vec3 HAZE = vec3(0.900, 0.945, 0.945);      // the ground seen through the first of the cloud
-const vec3 CREAM = vec3(0.965, 0.918, 0.827);     // #F6EAD3
-const vec3 INK = vec3(0.180, 0.227, 0.271);       // #2E3A45
-const vec3 CREAM_D = vec3(0.926, 0.883, 0.799);   // cream with 5% ink
+const vec2 RIDGE[10] = vec2[10](vec2(0.0, 0.6), vec2(0.5, 0.6), vec2(0.62, 0.53), vec2(0.7, 0.5), vec2(0.75, 0.46),
+  vec2(0.79, 0.43), vec2(0.84, 0.48), vec2(0.9, 0.45), vec2(0.93, 0.42), vec2(1.01, 0.39));
+const vec3 LIT = vec3(0.996, 0.996, 0.957);
+const vec3 WARM = vec3(0.953, 0.906, 0.804);
+const vec3 SHADE = vec3(0.804, 0.922, 0.941);
+const vec3 DEEP = vec3(0.663, 0.761, 0.800);
+const vec3 HAZE = vec3(0.900, 0.945, 0.945);
+const vec3 CREAM = vec3(0.965, 0.918, 0.827);
+const vec3 INK = vec3(0.180, 0.227, 0.271);
+const vec3 CREAM_D = vec3(0.926, 0.883, 0.799);
 const vec3 CREAM_L = vec3(0.979, 0.937, 0.853);
 
 vec2 grad(vec2 i) {
   vec2 h = vec2(dot(i, vec2(127.1, 311.7)), dot(i, vec2(269.5, 183.3)));
   return -1.0 + 2.0 * fract(sin(h) * 43758.5453);
 }
-// gradient noise, about -0.7 … 0.7
 float gnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return mix(mix(dot(grad(i), f), dot(grad(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0)), u.x),
              mix(dot(grad(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0)), dot(grad(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0)), u.x), u.y);
 }
-// fbm, about 0 … 1
 float fbm(vec2 p, float oct) {
   float s = 0.0, a = 0.5;
   mat2 r = mat2(1.6, 1.2, -1.2, 1.6);
@@ -133,119 +159,73 @@ float fbm(vec2 p, float oct) {
   }
   return 0.5 + 0.8 * s;
 }
-
-float toCream;
-vec3 h3(vec2 p) {
-  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.103, 0.0973));
-  q += dot(q, q.yxz + 33.33);
-  return fract((q.xxy + q.yzz) * q.zyx);
-}
-float dens(vec2 c) {
-  float d = gnoise(c * 0.31 + vec2(7.1, 2.3));
-  return uOct > 4.0 ? d + 0.5 * gnoise(c * 0.73 + vec2(1.9, 8.4)) : d * 1.3;
-}
-
-const float K = 16.0;
-const vec3 L = vec3(-0.52, -0.62, 0.59);
-float lobes(inout vec4 M, float cov, vec2 q, float n, vec3 pr, vec3 lay, float dr, float aa, float a) {
-  vec2 off = vec2(0.37, 0.61) * step(1.5, n), qn = q * n + off, b = floor(qn);
-  float an = aa * n, big = step(n, 1.5);
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    vec2 id = b + vec2(i, j);
-    vec3 h = h3(id + 71.0 * n), e = h3(id.yx * 1.31 + 17.0 * n);
-    if (e.x < 0.18) continue;
-    vec2 cn = id + 0.5 + 0.8 * (h.xy - 0.5), c = (cn - off) / n;
-    float P = pr.x * dens(c) - pr.y * c.y + pr.z;
-    float g = clamp(4.0 * (big > 0.5 ? P : 0.22 - abs(P - 0.08)), 0.0, 1.0);
-    if (g <= 0.0) continue;
-    float r = mix(0.3, 0.93, h.z * h.z) * (0.55 + 0.45 * g);
-    vec2 rel = (qn - cn) / r;
-    float d2 = dot(rel, rel);
-    if (d2 > 1.35) continue;
-    float cv = smoothstep(-an, an, (1.0 - sqrt(d2)) * r + 0.03 * dr) * smoothstep(0.0, 0.3, g) * a;
-    float z = sqrt(max(0.0, 1.0 - d2));
-    float ht = lay.x * e.y + lay.y * (c.y - q.y) + 0.3 * (1.0 - big) + r * z / n;
-    M += cv * exp(clamp(K * ht, -60.0, 60.0)) * vec4(1.0, rel, lay.z * z);
-    cov = max(cov, cv);
-  }
-  return cov;
-}
-vec3 paint(vec4 M, float m, float dr, float w, float fl) {
-  vec3 nr = normalize(mix(M.x > 0.0 ? normalize(M.yzw) : vec3(0.0, 0.0, 1.0), vec3(0.0, 0.0, 1.0), fl));
-  float v = max(dot(nr, L) + m + 0.07 * dr, min(0.0, 1.8 * fl - 1.0));
-  float d0 = -0.15 - 2.0 * toCream, d1 = 0.28 - toCream;
-  vec3 col = mix(DEEP, SHADE, smoothstep(d0 - w, d0 + w, v));
-  col = mix(col, WARM, smoothstep(d1 - w, d1 + w, v));
-  return mix(mix(col, LIT, smoothstep(0.5 - w, 0.5 + w, v)), CREAM, toCream);
-}
-
-vec2 warp(vec2 q) { return 0.18 * vec2(gnoise(q * 1.3 + 3.1), gnoise(q * 1.3 + vec2(8.7, 1.9))); }
 float brush(vec2 q, float aa) {
   vec2 s = mat2(0.87, 0.5, -0.5, 0.87) * q;
   float b = gnoise(s * vec2(5.0, 17.0)) + 0.6 * gnoise(s * vec2(11.0, 37.0) + 3.3);
   return clamp(1.6 * b, -1.0, 1.0) * (1.0 - smoothstep(0.006, 0.02, aa));
 }
 
+float cloud(vec3 c) {
+  float mx = max(c.r, max(c.g, c.b));
+  return smoothstep(0.3, 0.12, (mx - min(c.r, min(c.g, c.b))) / max(mx, 1e-3)) * smoothstep(0.5, 0.68, dot(c, vec3(0.2126, 0.7152, 0.0722)));
+}
+vec3 mottle(vec2 P) {
+  return CREAM * (1.0 + 0.025 * (fbm(P / vec2(384.0, 240.0) + vec2(0.4, 0.0), 3.0) - 0.5));
+}
+
 vec4 seam(vec2 uv) {
   float p = uS * 0.85;
-  float cy = 1.0 - uv.y;                                   // 0 at the top of the screen
-  vec2 q0 = (uv - 0.5) * uRes / min(uRes.x, uRes.y);       // the short side is 1
-
-  // the whiteout's field, in CSS px (y up)
+  float cy = 1.0 - uv.y;
   vec2 P = (uv - 0.5) * uRes / uPr;
   P.y += 240.0 * (1.6 * p + 1.4 * smoothstep(0.72, 0.85, p));
-  vec2 qf = P / vec2(384.0, 240.0) + vec2(0.4, 0.0);
-  float f = fbm(qf, 3.0);
-  vec3 c = CREAM * (1.0 + 0.025 * (f - 0.5));
 
   if (uFull < 0.5) {
-    vec3 o = mix(texture(tFrom, uv).rgb, c, smoothstep(0.0, ${CUMULUS.toFixed(2)}, p));
+    vec3 o = mix(texture(tFrom, uv).rgb, mottle(P), smoothstep(0.0, ${CUMULUS.toFixed(2)}, p));
     return vec4(mix(o, texture(tTo, uv).rgb, smoothstep(${CROSS[0]}, ${CROSS[1]}, p)), 1.0);
   }
 
   if (p < ${CUMULUS.toFixed(2)}) {
-    float k = smoothstep(0.0, 0.14, p), sh = min(uRes.x, uRes.y);
-    toCream = smoothstep(0.13, 0.2, p);
-    vec3 o = mix(texture(tFrom, uv).rgb, HAZE, 0.85 * smoothstep(0.01, 0.12, p));
-    float t = mix(0.44, 0.6, k) - cy, thr = mix(0.1, -0.9, smoothstep(0.04, 0.14, p));
-    float D = 1.4 * mix(1.0, 0.16, k), tt = max(t, 0.004);
-    vec2 w = vec2((uv.x - 0.5) * uRes.x / uRes.y / tt, pow(tt, -0.65)) * D + vec2(0.3, 0.8 * p);
-    float aa = 0.75 * max(fwidth(w.x), fwidth(w.y)) + 1e-4;
-    float fade = smoothstep(0.004, 0.09, t) * (1.0 - smoothstep(0.025, 0.07, aa)) * smoothstep(0.0, 0.02, p);
-    if (fade > 0.0) {
-      vec3 pr = vec3(1.0, 0.6, 0.6 * mix(1.2, 14.0, smoothstep(0.0, 0.11, p)) - thr);
-      float dr = brush(w, aa);
-      w += warp(w) * (1.0 - smoothstep(0.004, 0.016, aa));
-      float bd = smoothstep(0.5, 1.5, pr.x * dens(w) - pr.y * w.y + pr.z);
-      vec4 M = vec4(1.0, 0.0, 0.0, 1.0) * bd * exp(K * (-0.3));
-      float cv = lobes(M, bd, w, 1.0, pr, vec3(0.25, -0.12, 2.2), dr, aa, 1.0);
-      if (uOct > 4.0 && aa < 0.012)
-        cv = lobes(M, cv, w, 2.3, pr, vec3(0.25, -0.12, 2.2), dr, aa, 1.0 - smoothstep(0.006, 0.012, aa));
-      vec3 col = mix(paint(M, -0.18, dr, 0.012 + 2.0 * aa, 0.0), HAZE, 0.75 * smoothstep(0.3, 0.03, t));
-      o = mix(o, col, cv * fade);
+    vec2 px = vec2(uv.x, cy) * uRes;
+    float Z = 1.0 + uPush.z * (1.0 + uPush.w * (uPush.y - px.y) / uRes.y);
+    vec2 sp = uPush.xy + (px - uPush.xy) / Z;
+    vec2 f = (sp - uZ0Xf.xy) / uZ0Xf.zw, q = vec2(f.x, 1.0 - f.y);
+    vec3 o = texture(tFrom, vec2(sp.x, uRes.y - sp.y) / uRes).rgb, z = texture(uZ0, q).rgb, e = abs(o - z);
+    o = mix(o, z, smoothstep(0.1, 0.04, max(e.r, max(e.g, e.b))));
+    bool cut = p > 0.0 && (p > 0.04 || uTx * (1.0 + uPush.z * (1.0 + uPush.w * uPush.y / uRes.y)) > 1.8);
+    vec3 b = o;
+    float cl = cloud(o), cb = cl;
+    if (cut) { b = textureLod(uZ0, q, 1.0).rgb; cb = cloud(b); }
+    if (max(cl, cb) > 0.0 && f.y > 0.38) {
+      float r = 0.6;
+      for (int i = 0; i < 9; i++) if (f.x >= RIDGE[i].x && f.x < RIDGE[i + 1].x)
+        r = mix(RIDGE[i].y, RIDGE[i + 1].y, (f.x - RIDGE[i].x) / (RIDGE[i + 1].x - RIDGE[i].x));
+      r = smoothstep(r + 0.008, r - 0.008, f.y);
+      cl *= r; cb *= r;
     }
-    if (p > 0.055) {
-      float cell = max(mix(0.22, 0.36, smoothstep(0.06, 0.16, p)), 100.0 / sh);
-      float base = mix(-0.3, 1.35, smoothstep(0.06, 0.155, p));
-      vec2 fq = vec2(q0.x + 0.37, -q0.y - (base - 0.5) * uRes.y / sh) / cell;
-      float fa = 0.75 / (cell * sh * uPr) + 1e-4, dr = brush(fq, fa);
-      float yb = 0.16 * gnoise(vec2(0.55 * fq.x, 3.7)) + 0.06 * dr;
-      float body = smoothstep(-fa, fa, yb - fq.y);
-      if (body > 0.0) {
-        vec2 wq = fq + warp(fq);
-        vec4 M = vec4(1.0, 0.0, 0.0, 1.0) * exp(K * (-0.2));
-        float cv = lobes(M, 0.0, wq, 1.0, vec3(0.45, 1.0, 0.45), vec3(0.25, 0.14, 1.35), dr, fa, 1.0);
-        if (uOct > 4.0) cv = lobes(M, cv, wq, 2.3, vec3(0.45, 1.0, 0.0), vec3(0.25, 0.14, 1.35), dr, fa, 1.0);
-        float m = -0.42 * smoothstep(-0.65, -0.05, fq.y) - 0.1 * smoothstep(-2.5, -0.5, fq.y);
-        o = mix(o, paint(M, m, dr, 0.012 + 2.0 * fa, smoothstep(-0.6, -0.1, fq.y + 0.15 * dr)), body);
-      }
+    vec3 g = o;
+    if (cut) {
+      vec2 bq = f * vec2(uZ0Xf.z / uZ0Xf.w, 1.0) * 24.0;
+      float dr = brush(bq, 0.75 * max(fwidth(bq.x), fwidth(bq.y)) + 1e-4);
+      float fl = max(smoothstep(0.04, 0.15, p), smoothstep(1.8, 3.2, uTx * Z)) * smoothstep(0.0, 0.03, p);
+      float D = max(3.0, 1.5 * uTx * Z * uPr);
+      float v = dot(b, vec3(0.2126, 0.7152, 0.0722)) + 0.25 * (1.0 - cb);
+      v += 0.04 * smoothstep(0.78, 0.84, v) * dr * fl;
+      float m = cb - 0.5 + min(0.3, D * fwidth(cb)) * dr;
+      cl = mix(cl, smoothstep(-1.0, 1.0, m / (0.6 * fwidth(m) + 0.01)), fl);
+      float w = mix(0.06, 0.6 * fwidth(v) + 0.001, smoothstep(0.0, 0.8, fl));
+      g = mix(DEEP, SHADE, smoothstep(0.76 - w, 0.76 + w, v));
+      g = mix(g, WARM, smoothstep(0.85 - w, 0.85 + w, v));
+      g = mix(o, mix(g, LIT, smoothstep(0.93 - w, 0.93 + w, v)), 0.85 * fl);
     }
-    return vec4(mix(o, c, smoothstep(0.16, ${CUMULUS.toFixed(2)}, p)), 1.0);
+    float h = 1.0 - smoothstep(0.3, 0.55, cy);
+    o = mix(mix(mix(o, HAZE, 0.9 * smoothstep(0.0, 0.13, p)), g, cl), CREAM, smoothstep(0.13 - 0.01 * h, 0.2 - 0.035 * h, p));
+    if (p > 0.16) o = mix(o, mottle(P), smoothstep(0.16, ${CUMULUS.toFixed(2)}, p));
+    return vec4(o, 1.0);
   }
+  vec3 c = mottle(P);
   if (p < 0.71) return vec4(c, 1.0);
 
-  // the change of hands: the cloud drawn in ink (rows of tops, the header says how)
-  float lw = 0.6 * uPr;                                    // half of 1.2 CSS px, in device px
+  float lw = 0.6 * uPr;
   float ink = smoothstep(0.71, 0.745, p);
   float f2 = fbm(P / vec2(384.0, 700.0) + vec2(0.4, 0.0), 3.0);
   float bl = abs(gnoise(P / vec2(120.0, 480.0) + vec2(5.0, 0.0)));
@@ -256,7 +236,6 @@ vec4 seam(vec2 uv) {
   c = mix(c, tone, ink);
   c = mix(c, INK, ink * (1.0 - smoothstep(lw - 0.5, lw + 0.5, dl)));
 
-  // the drawn cloud falls away from the top: to just above the sea (uHz), then, the last bank down, past it
   float g = cy + 0.32 * min(1.0, 1000.0 / uRes.y) * (f2 - 0.5);
   float T = p < 0.8 ? mix(-0.25, uHz - 0.12, smoothstep(0.725, 0.795, p))
                     : mix(uHz - 0.12, 1.3, smoothstep(0.8, 0.835, p));
@@ -270,7 +249,6 @@ vec4 seam(vec2 uv) {
 
   async build(ctx) {
     const lite = ctx.lite || ctx.phone;
-    this.uniforms.uOct.value = lite ? 3 : 5;
     this.plan = lite ? BANKS.lite : BANKS.full;
     this.banks = null;
     const len = (id) => parseFloat(document.getElementById(id)?.dataset[ctx.phone ? "lenPhone" : "len"]);
@@ -281,7 +259,9 @@ vec4 seam(vec2 uv) {
     try {
       const z2 = ctx.data("astronaut").planes.find((q) => q.z === 2);
       const map = await ctx.texture(z2.files[ctx.tier], { wrap: "mirror" });
-      this.banks = ctx.instances({ count: this.plan.k.length + 1, map, fragment: BANK, order: 1 });
+      const q = typeof leg?.quiltUniforms === "function" ? leg : null;
+      this.quilt ??= q ? q.quiltUniforms(ctx.THREE) : {};
+      this.banks = ctx.instances({ count: this.plan.k.length + 1, map, order: 1, fragment: BANK(q ? q.QUILT_GLSL : ""), uniforms: this.quilt });
     } catch {
       this.banks = null;                                   // the designed fallback
     }
@@ -290,8 +270,9 @@ vec4 seam(vec2 uv) {
 
   update(ctx, s, info) {
     const p = s * SPAN, a = span(p, 0, CUMULUS), m = this.rate ?? 0.275;
-    info.params.valley.altitude = 0.5 + 0.5 * (m * a * (1 - a) ** 2 + a * a * (3 - 2 * a));
-    info.params.valley.tilt = ease.trim(a);
+    const alt = (info.params.valley.altitude = 0.5 + 0.5 * (m * a * (1 - a) ** 2 + a * a * (3 - 2 * a)));
+    const tilt = (info.params.valley.tilt = ease.trim(a));
+    if (p < CUMULUS + 0.005) this.push(ctx, a, alt, tilt);
     info.params.astronaut.emerge = span(p, ...(this.banks ? EMERGE : CROSS));
     if (!this.banks) return;
     // the cloud sea's rest, and its top (the horizon) on screen
@@ -299,6 +280,23 @@ vec4 seam(vec2 uv) {
     const box = d.planes.find((q) => q.z === 2).box, hz = d.anchors?.horizon ?? 0.68;
     this.uniforms.uHz.value = (R.y + (R.h * (hz - box[1])) / box[3]) / ctx.h;
     this.place(ctx, p, R);
+  },
+
+  // the push: where the valley's sky plane is drawn this frame (the pose the valley's update makes from these
+  // params), or the composite where the plane can't be had; the point, the zoom and how much faster at the top
+  push(ctx, a, alt, tilt) {
+    const U = this.uniforms, X = U.uZ0Xf.value, Q = U.uPush.value;
+    const z0 = ctx.leg?.("valley")?.planes?.[0], R = z0?.rest, tex = R && z0.texture;
+    if (tex) {
+      const P = pose(1, alt, tilt)[0], s = P.s ?? 1, Px = R.x + TILT_PIVOT[0] * R.w, Py = R.y + TILT_PIVOT[1] * R.h;
+      X[0] = Px + P.dx * R.w + s * (R.x - Px); X[1] = Py + P.dy * R.h + s * (R.y - Py); X[2] = s * R.w; X[3] = s * R.h;
+      U.uTx.value = X[2] / (tex.image?.width || 1280);
+    } else {
+      X[0] = X[1] = 0; X[2] = ctx.w; X[3] = ctx.h;
+      U.uTx.value = 1 / ctx.dpr;
+    }
+    U.uZ0.value = tex || ctx.rt.from.texture;
+    Q[0] = X[0] + CLOUD[0] * X[2]; Q[1] = X[1] + (CLOUD[1] - 0.06 * a) * X[3]; Q[2] = PUSH * ease.trim(a); Q[3] = TOP;
   },
 
   // which legs this frame reads (a hint the stage may use to skip a leg's render target while it is unseen)

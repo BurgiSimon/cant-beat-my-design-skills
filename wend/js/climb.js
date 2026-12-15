@@ -1,6 +1,6 @@
 // Wend — #climb: the whiteout page. The Sky does the climbing (js/seams/white.js); this module keeps the paper in
 // step with it, as pure functions of the section's damped p (so scrolling back plays it all backwards):
-//   p 0.13  → 0.20   the page condenses out of the cloud (its opacity), and the name unfolds (.is-white)
+//   p 0.13  → 0.19   the page condenses out of the cloud (its opacity), and the name unfolds (.is-white)
 //   p 0.168 → 0.284  the ink elevation draws itself: each [data-draw] line is one dash (pathLength 1) slid along it,
 //                    each [data-show] mark (windows, arrowheads, labels, callouts, the facts) appears at its p
 //   p 0.285 → 0.69   the finished page holds (0.4 of the section: longer than a PageDown); on short panes, where it
@@ -16,7 +16,7 @@ import { journey } from "./journey.js";
 
 const VB_W = 138;                        // the elevation's viewBox width, in metres
 const TAIL = 131 / VB_W;                 // where the tail (x 131 m) falls across the sheet
-const CONDENSE = [0.13, 0.2];            // the page comes out of the white…
+const CONDENSE = [0.13, 0.19];           // the page comes out of the white (whole as the cream closes over it)…
 const DISSOLVE = [0.69, 0.715];          // …and goes back into it (the beat's data-to is 0.715)
 const WHITE = { on: [0.15, 0.8], off: [0.09, 0.86] };   // the name unfolds inside [on], folds again outside [off]
 const SHOW = 0.008;                      // how long (in p) a mark takes to appear

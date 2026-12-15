@@ -49,7 +49,7 @@ export default function init(root, env) {
   const office = $(".arrival__office"), print = $(".arrival__print");
   const sky = document.getElementById("sky");
   let W = innerWidth, H = innerHeight, cordX = W - 80, hdr = 64, dpr = devicePixelRatio || 1;
-  let deckY = 0, rise = RISE, stage = false, paged = false, pageAt = NaN, states = {}, offMeasure = null, kicked = "";
+  let deckY = 0, rise = RISE, stage = false, paged = false, pageAt = NaN, states = {}, offMeasure = null, kicked = "", kicks = 0, placing = null;
   // the clock's turnaround keyframe (06:15 at p 0.72) moves with the turnaround when the slips push it later
   const tk = sec.time.findIndex(([q]) => Math.abs(q - TURN) < 1e-6);
   const lost0 = sec.states.lost ?? 0.66;    // data-states' "lost" (moved only on a paged pane)
@@ -83,27 +83,27 @@ export default function init(root, env) {
 
   // the footer's length: a fine pointer's flow needs room for its turnaround after the slips, and slips long for the
   // screen need room for the picture's moment before them (the last section's length is what the page measures, so a
-  // min-height makes it; the journey reads it on its next layout). A fine pointer gets that layout at once (a resize
-  // the journey acts on); a touch screen only when one is still to come (the fonts'): else it keeps its length, and
-  // the slips rise as soon as the hem has passed (no stale length left to scroll past the end)
-  let kicking = false;
+  // min-height makes it). Until the journey has it, the footer is measured again at the start of the next frame
+  // (journey.relayout(), the reader kept where they are) and placed again by the new length. (Its first measure after
+  // a change of size can count the deck still standing past the footer's end, where the old size left it; placed by
+  // that length it can still stand a little past, so it may take a second: three at most for one size and length.)
   function lengthen(minLen, L0) {
-    // (a touch screen with no layout to come keeps what the journey last measured)
-    if (!fine && document.fonts?.status === "loaded") { if (root.style.minHeight) return; minLen = 0; }
     // (the journey reads the last section's length as the page's scroll range below its top: its height less innerHeight)
     const want = minLen > 0 ? `${Math.ceil(minLen + Math.max(journey.vh, innerHeight))}px` : "";
     if (root.style.minHeight !== want) root.style.minHeight = want;
-    const target = minLen > 0 ? Math.ceil(minLen) : L0, key = `${W}x${H}:${Math.round(target)}`;
-    if (fine && Math.abs(sec.len - target) > 2 && kicked !== key) {
-      kicked = key;
-      setTimeout(() => { kicking = true; dispatchEvent(new Event("resize")); kicking = false; }, 0);
+    // (a min-height under the section's own height changes nothing)
+    const target = Math.max(L0, Math.ceil(minLen)), key = `${W}x${H}:${Math.round(target)}`;
+    if (kicked !== key) { kicked = key; kicks = 0; }
+    if (Math.abs(sec.len - target) > 2 && !placing && kicks < 3) {
+      kicks++;
+      placing = journey.relayout().then(() => { placing = null; place(); });
     }
   }
   // a real change of size: the journey lays out again without the old extra length (placed again after it); the
   // touch screen's URL bar is no change (as in the journey)
   let vw = innerWidth, vh = innerHeight;
   addEventListener("resize", () => {
-    if (kicking || (!fine && innerWidth === vw && Math.abs(innerHeight - vh) < 120)) return;
+    if (!fine && innerWidth === vw && Math.abs(innerHeight - vh) < 120) return;
     vw = innerWidth; vh = innerHeight;
     if (root.style.minHeight) root.style.minHeight = "";
   });
@@ -146,8 +146,8 @@ export default function init(root, env) {
         if (!zone) turn = P;
       } else {
         // no turnaround (p ends at P): the head under the header as it rises, the foot inside the footer; where the
-        // slips are long for the screen (a landscape phone), the length that keeps the picture's moment (a layout
-        // picks it up: on a touch screen only the next one, see lengthen)
+        // slips are long for the screen (a landscape phone), the length that keeps the picture's moment (placed again
+        // once the journey has it, see lengthen)
         const need = (c + D - unit + 8) / (1 - RISE / P) + 4;
         lengthen(need > L0 + 2 ? need : 0, L0);
         const len = sec.len, end = len + unit;
@@ -321,15 +321,34 @@ export default function init(root, env) {
       else if (paged && (lost.contains(el) || print.contains(el))) a = Math.min(b, pageAt + PAGE_W + 0.002);
       return p >= a && p <= b ? null : clamp(Math.max(p, PIER), a, b);
     }
-    const r = el.getBoundingClientRect(), y = r.top + scrollY - sec.top;
-    const qTop = (P * (y - hdr - 16)) / len, qBot = (P * (y + r.height - (H - 24))) / len;
-    const q = clamp(clamp(p, qBot, Math.max(qBot, qTop)), lo, hi);
-    return Math.abs(q - p) > 1e-4 ? q : null;
+    // the flow: the control whole (and its ring) between 16 px under the header and 24 px above the foot of the
+    // screen, and 8 px clear of a PA on screen over its column (at the foot on a phone); its top first if it is taller
+    // than that. Measured where it stands in the footer once risen (less what is left of the rise's 14 px), from where
+    // the footer stands now. Where it still can't clear the PA (the last controls, at the very end), the PA goes.
+    const r = el.getBoundingClientRect(), up = el.closest("[data-up]"), t0 = root.getBoundingClientRect().top;
+    const y = r.top - (up ? parseFloat(getComputedStyle(up).translate.split(" ")[1]) || 0 : 0) - t0;
+    const pa = document.getElementById("pa");
+    const b = pa?.matches(".is-in:not(.is-out)") ? pa.firstElementChild.getBoundingClientRect() : null;
+    const over = b && r.left < b.right && r.right > b.left, high = over && pa.dataset.dock === "top";
+    const top = high ? Math.max(hdr + 16, b.bottom + 8) : hdr + 16, foot = over && !high ? Math.min(H - 24, b.top - 8) : H - 24;
+    const now = (P * -t0) / len;
+    const qTop = (P * (y - top)) / len, qBot = (P * (y + r.height - foot)) / len;
+    const q = clamp(Math.min(Math.max(now, qBot), qTop), lo, hi), at = y - (q / P) * len;
+    if (over && at < b.bottom + 4 && at + r.height > b.top - 4) shell.hush();
+    return Math.abs(q - now) > 1e-4 ? q : null;
   }
+  // (a length still being measured places the slips again, and a height above that the journey has still to measure
+  // (the page still settling) is measured first: the control is placed by the page as it is)
   deck.addEventListener("focusin", (e) => {
-    if (quiet || performance.now() - shared.loopAt < 1500) return;
-    const q = focusP(e.target);
-    if (q != null) journey.go("arrival", q, { snap: true });
+    if (quiet || (shared.loopAt && performance.now() - shared.loopAt < 1500)) return;
+    const bring = (again) => {
+      if (document.activeElement !== e.target) return;
+      if (placing) return placing.then(() => bring(again));
+      if (again && Math.abs(root.getBoundingClientRect().top + scrollY - sec.top) > 1) return journey.relayout().then(() => bring(false));
+      const q = focusP(e.target);
+      if (q != null) journey.go("arrival", q, { snap: true });
+    };
+    bring(true);
   });
 
   startLoop(root, env);

@@ -43,11 +43,12 @@
 // The paperwork (js/clearline.js) and the word: on a short screen in landscape (a phone on its side, at most 460 px)
 // there is neither clear sky above CLEARLINE nor cloud sea below it to lay the two cloud slips in, so they go over
 // it, and the word steps back (to a fifth) while either is up. This module and that one read the same rule and the
-// same beats, below.
+// same beats (SLIPS, crowded) from js/clearline-slips.js, and the same nudge for a squarish window.
 //
 // The leg object is also the stage's definition (its `planes` and `extras` are read again whenever the leg is rebuilt:
 // after an eviction, on the loop's next lap, after a lost context), so build() keeps what it makes in `this.z`.
 import { ease, clamp, smoothstep, span } from "../core.js";
+import { SLIPS, crowded, nudge } from "../clearline-slips.js";
 
 const HAZE = "#B8D2CD";       // the air at the horizon
 const PERIOD = 0.06;           // the flow's period, frame widths (a whole number of them in AHEAD and AFTER)
@@ -59,15 +60,6 @@ const PASS = 1.35;             // his largest scale as he passes
 const GROW = 0.1;              // the near clouds' travel after the stop over which he comes up to PASS
 const REF = 0.84;              // frame v of the row that carries him at rest: his rock's lower half
 const N = 48;                  // steps in the tables below
-
-// the cloud slips' beats in #clearline's p: the crew line is up from the start and out by 0.37; On board comes in at
-// the stop where it lies along the foot, else at the pass (in 0.62–0.66), and is out by 0.89
-export const SLIPS = { lineOut: [0.33, 0.37], boardIn: { foot: 0.41, sky: 0.62 }, fadeIn: 0.04, boardOut: [0.85, 0.89] };
-// a short screen in landscape (CSS px; a phone on its side): the slips are laid over the word
-export const crowded = (w, h) => w > 0.8 * h && h <= 460;
-// a squarish window crops the landscape frame hard and would leave him off the left of the screen: his rock (at rest,
-// rect R) is brought in by this many px, to 2% of the width w. Anywhere else it is 0 and he is exactly as painted
-export const nudge = (R, w) => Math.max(0, 0.02 * w - R.x);
 
 // position 0..1 through [a, b], whose speed ramps up over rin and down over rout (smoothstep ramps): a cruise that
 // leaves one hold and arrives at the next with no jolt
@@ -111,15 +103,18 @@ const QUILT = {
     "22002142122000022020122222244444444444300220000122231000030020022233222222200000000000000001" +
     "24444322222223231212122024001212222112210110001012221233242222232222222222222220001222222223",
 };
-// q: the sea's texture uv (y up), anywhere along the row → where in the painting to sample it. uSeam is the seam by
-// texture v (bottom first), in 255ths of uQuilt.y; sample with textureGrad and q's own derivatives (the jump at the
-// seam would otherwise pick the smallest mip along it)
+// quilt(q): the sea's texture uv (y up), anywhere along the row → where in the painting to sample it. uSeam is the
+// seam by texture v (bottom first), in 255ths of uQuilt.y; uQuilt is (the period, the seam's scale), texture widths.
+// Sample at a level of detail from the unquilted q: textureLod(map, quilt(q), quiltLod(q, uTexel)). Implicit
+// derivatives would see the jump at the seam and pick the smallest mip along it; textureGrad avoids that too, but costs
+// ~40% of a phone's frame on a software GPU, and the sea is drawn at one scale on both axes, so one level is exact
 export const QUILT_GLSL = /* glsl */ `
 uniform sampler2D uSeam;
-uniform vec2 uQuilt;     // the period, the seam's scale (texture widths)
+uniform vec2 uQuilt;
 float seamAt(float v) { return texture(uSeam, vec2(v, 0.5)).r * uQuilt.y; }
 vec2 quilt(vec2 q, float c) { return vec2(c + mod(q.x - c, uQuilt.x), q.y); }
-vec2 quilt(vec2 q) { return quilt(q, seamAt(q.y)); }`;
+vec2 quilt(vec2 q) { return quilt(q, seamAt(q.y)); }
+float quiltLod(vec2 q, vec2 texel) { vec2 x = dFdx(q) / texel, y = dFdy(q) / texel; return 0.5 * log2(max(max(dot(x, x), dot(y, y)), 1e-8)); }`;
 // its uniforms: a 461 × 1 texture of the seam (made once per call; dispose of it with the material that uses it)
 export function quiltUniforms(THREE) {
   const n = QUILT.steps.length + 1, d = new Uint8Array(n);
@@ -139,20 +134,16 @@ export function quiltUniforms(THREE) {
 
 // the cloud sea's hook: two copies along the rows (see the head of this file), each through the quilt; in lite one,
 // rigid. uv is the plane's texture uv (y up), f the frame uv (y down). The texture is premultiplied; the hook returns
-// straight colour.
+// straight colour. Its uniforms (declared for it by the plane, from this.u): uCruise, the near rows' offset (frame
+// widths); uPeriod; uDir, 1 or -1 where the layout mirrors the plane (so the clouds still pass right to left); uHz, the
+// horizon (frame v); uFlow, 1 where the far band flows, 0 (lite) for one rigid copy.
 const FLOW = /* glsl */ `
-uniform float uCruise;   // the near rows' offset, frame widths
-uniform float uPeriod;
-uniform float uDir;      // 1, or -1 where the layout mirrors the plane (so the clouds still pass right to left)
-uniform float uHz;       // the horizon, frame v
-uniform float uFlow;     // 1: the far band flows; 0 (lite): one rigid copy
 ${QUILT_GLSL}
 vec4 shade(vec4 c, vec2 uv, vec2 f) {
-  vec2 gx = dFdx(uv), gy = dFdy(uv);
-  float s = seamAt(uv.y);
+  float s = seamAt(uv.y), l = quiltLod(uv, uTexel);
   vec4 t;
   if (uFlow < 0.5) {
-    t = textureGrad(map, quilt(vec2(uv.x + uDir * uCruise, uv.y), s), gx, gy);
+    t = textureLod(map, quilt(vec2(uv.x + uDir * uCruise, uv.y), s), l);
   } else {
     float k = mix(0.3, 1.0, smoothstep(0.0, 0.25, (f.y - uHz) / (1.0 - uHz)));
     float ph = uCruise / uPeriod + 0.5;
@@ -160,7 +151,7 @@ vec4 shade(vec4 c, vec2 uv, vec2 f) {
     float wa = 1.0 - abs(2.0 * fa - 1.0);
     vec2 qa = vec2(uv.x + uDir * (uCruise + (k - 1.0) * (fa - 0.5) * uPeriod), uv.y);
     vec2 qb = vec2(uv.x + uDir * (uCruise + (k - 1.0) * (fb - 0.5) * uPeriod), uv.y);
-    t = textureGrad(map, quilt(qa, s), gx, gy) * wa + textureGrad(map, quilt(qb, s), gx, gy) * (1.0 - wa);
+    t = textureLod(map, quilt(qa, s), l) * wa + textureLod(map, quilt(qb, s), l) * (1.0 - wa);
   }
   return vec4(t.a > 0.0 ? t.rgb / t.a : vec3(0.0), t.a);
 }`;

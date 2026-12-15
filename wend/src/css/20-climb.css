@@ -166,8 +166,13 @@
 }
 /* phones too short for that band (under 720 px tall): the page takes the whole pane, and the toast, while it shows
    (6 s from p 0.1), covers the foot of the facts if they are already out (p 0.27). It stays at the foot: docked at the
-   top it would cover the heading and the drawing as they first come, always and for longer */
-@media (max-width: 699px) and (max-height: 719px) { .climb { --climb-dock: 0px; } }
+   top it would cover the heading and the drawing as they first come, always and for longer. The page is at least the
+   pane tall (centred in it), taller where it can't fit (320 × 568): it then runs on below the pane, never up under the
+   header, and climb.js lifts it by the overrun in the second beat */
+@media (max-width: 699px) and (max-height: 719px) {
+  .climb { --climb-dock: 0px; }
+  .js:not(.poster) .climb__page { height: auto; min-height: 100%; }
+}
 /* short phones: the figures close up so everything fits above the toast's band */
 @media (max-width: 699px) and (max-height: 799px) {
   .js:not(.poster) .climb__page { row-gap: var(--s3); padding-block: var(--s2) calc(var(--s2) + var(--climb-dock)); }

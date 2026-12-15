@@ -8,7 +8,8 @@
 //               go elsewhere (phones and portrait screens: the band of sky above the word; a short screen in
 //               landscape: over the word, which steps back under it) it waits for the pass, 0.62–0.66, so the stop is
 //               the painting, the Lookout and the PA. Out at 0.85–0.89, so the obscura (#rome) takes the picture with
-//               nothing laid over it. (The beats and the rule for a short screen are the leg's: SLIPS, crowded.)
+//               nothing laid over it. (The beats and the rule for a short screen are shared with the leg:
+//               js/clearline-slips.js, so this module never loads the leg.)
 //   data-line, data-board "off" when a slip is faded right out (CSS lets the pointer through it; its text stays in the
 //               reading order and the tab order, and focusing the link in it brings it into view: see focusin);
 //   and, on load and resize only, where things go: data-fit/data-head/data-list, --cl-c and --cl-band (see
@@ -16,7 +17,7 @@
 // The fades are pure functions of the scroll. In the poster book none of this runs.
 import { on, span } from "./core.js";
 import { journey } from "./journey.js";
-import { SLIPS, crowded, nudge } from "./legs/astronaut.js";
+import { SLIPS, crowded, nudge } from "./clearline-slips.js";
 
 const GAP = 12;                // px kept clear between a slip and the painted word or the Lookout's helmet
 const FOOT = 16;               // the board's grid padding at the foot of the screen (--s4)

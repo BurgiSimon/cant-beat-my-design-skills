@@ -132,13 +132,18 @@ function hero(root, sky) {
   measure();
   on("resize", measure);
   document.fonts?.ready.then(measure);
+  // where the pane lets go of the header, and a part's exit with the scroll at y
+  const y1 = () => sec.beats[0]?.y1 ?? sec.top + 0.45 * sec.len;
+  const exitAt = (o, y) => Math.round(1000 * Math.min(1, Math.max(0, (o.top - (y - y1())) / reach))) / 1000;
   // the keyboard reaches a link in a part that has gone (it still takes the focus): the ship glides back to where that
-  // part is whole again (on the compact hero, no earlier than the lede's turn)
+  // part is whole again (on the compact hero, no earlier than the lede's turn). Not a cue: a focus outside the Tab
+  // order (a jump or the loop putting it on the h1: they steer the ship themselves), or a part that is whole where the
+  // ship is going. That is read now, from the scroll (Lenis's target while it glides), never from the last frame's
+  // exit: in the frame after a jump (the loop, a data-jump, ?at, a resize) that is still the old place's.
   text.addEventListener("focusin", (e) => {
     const o = parts.find((part) => part.el.contains(e.target));
-    if (!o || o.exit >= 1) return;
-    const y1 = sec.beats[0]?.y1 ?? sec.top + 0.45 * sec.len;
-    const at = (y1 + o.top - reach - 8 - sec.top) / sec.len;
+    if (!o || e.target.tabIndex < 0 || exitAt(o, lenis?.targetScroll ?? journey.scrollY) >= 1) return;
+    const at = (y1() + o.top - reach - 8 - sec.top) / sec.len;
     journey.go("departure", Math.min(0.45, Math.max(compact.matches ? 0.12 : 0, at)), { smooth: true });
   });
   journey.onFrame(() => {
@@ -154,10 +159,8 @@ function hero(root, sky) {
     if (d !== drop) { drop = d; board.style.setProperty("--drop", d); }
     const w = p > 0.985;
     if (w !== away) { away = w; board.classList.toggle("is-away", w); }
-    // how far the pane has gone up since it let go of the header
-    const off = y - (sec.beats[0]?.y1 ?? sec.top + 0.45 * sec.len);
     for (const o of parts) {
-      const e = Math.round(1000 * Math.min(1, Math.max(0, (o.top - off) / reach))) / 1000;
+      const e = exitAt(o, y);
       if (e !== o.exit) { o.exit = e; if (e < 1) o.el.style.setProperty("--exit", e); else o.el.style.removeProperty("--exit"); }
       const past = e < 0.3;
       if (past !== o.past) { o.past = past; o.el.classList.toggle("is-past", past); }

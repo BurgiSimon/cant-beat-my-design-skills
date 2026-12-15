@@ -15,8 +15,12 @@
 //   journey.land(target)            journey.go(resolve(target)), and again after each layout, re-measure and measure
 //                     until the visitor moves (wheel, touch, pointer, key), another go() or 4 s (main.js: ?at, a #hash)
 //   journey.layout()  (the foundation calls it: load, fonts.ready, resize, mode)
-//   events: "resize" after every layout (not after a re-measure: use journey.measure); "settled" (state) each time
-//   the ship comes to rest (live mode)
+//   journey.relayout() → Promise    a module changed a section's height (the last one's min-height): every top and
+//                     length is measured again at the start of the next frame (calls coalesce; safe at rest or in a
+//                     frame), the reader keeps their place (same section and p) and the measurers run; resolves then
+//   sec.time and sec.alt are parsed once and read live: a module may move a keyframe's p (arrival's turnaround)
+//   events: "resize" after every layout (not after a re-measure or relayout: use journey.measure, or relayout's
+//   promise); "settled" (state) each time the ship comes to rest (live mode)
 import { mode, fine, clamp, damp, minutes, emit, jumpTo, _setPhone } from "./core.js";
 import * as core from "./core.js";
 import { frame } from "./frame.js";
@@ -245,7 +249,39 @@ export const journey = {
     reland();
     emit("resize");
   },
+
+  relayout() {
+    // (before the first layout, which measures everything anyway, and in the poster book, which reads the page live)
+    if (!started || mode === "poster") return Promise.resolve();
+    if (!relaying) { let r; relaying = new Promise((res) => (r = res)); relaying.done = r; }
+    frame.wake();
+    return relaying;
+  },
 };
+
+// journey.relayout(), at the start of a frame (before the scroll is read): the reader's place and the ship's (the
+// spring's) are taken in the old measure as a section and p and put back in the new one; the reader's own scroll since
+// the last frame rides along, unless a page that got shorter has already clamped it at the end
+let relaying = null;
+function relayoutNow() {
+  const done = relaying.done;
+  relaying = null;
+  const at = (yy) => { const a = activeAt(yy); return [a.id, progressAt(a, yy)]; };
+  const R = at(yT), S = at(y), s0 = scrollPos();
+  measure();
+  const to0 = journey.yFor(...R), d = to0 - yT;
+  if (Math.abs(d) > 0.5) {
+    const to = clamp(yT > maxY && s0 >= maxY - 1 ? to0 : s0 + d, 0, maxY);
+    if (core.lenis) core.lenis.scrollTo(to, { immediate: true, force: true });
+    scrollTo(0, to);
+  }
+  yT = yLast = to0;
+  y = journey.yFor(...S);
+  measureStates();
+  reland();
+  done();
+  return true;
+}
 
 function runMeasure(s, fn) {
   try {
@@ -444,7 +480,7 @@ export function startJourney() {
   started = true;
   parse(); parse.done = true;
   if (mode === "poster") { journey.layout(); startPoster(); return; }
-  frame.add((t, dt) => update(dt), 0);
+  frame.add((t, dt) => update(dt, !!relaying && !holding && relayoutNow()), 0);
   frame.add(() => dispatch(), 20);
   journey.layout();
   for (const s of secs) if (s.auto) autoObserver?.observe(s.el);

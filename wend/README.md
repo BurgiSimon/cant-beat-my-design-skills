@@ -20,7 +20,7 @@ This file is private (the build does not publish `README.md`, `tools/` or `src/`
 | `assets/holes/` | `<leg>-z<k>.png`, 512 wide, frame-aligned: 255 marks a plane's holes, 160 a 2 px band at a frame edge it is cut by |
 | `assets/lines/` | `rome-lines.webp`, the ink outlines of Rome's planes (data: load it unpremultiplied) |
 | `assets/sprites/` | `cranes-<l\|s>.webp`, the atlas of Fuji's crane blobs |
-| `assets/stills/` | `<leg>-<land\|port>-<l\|s>.webp`, the paintings at rest (poster mode and loading) |
+| `assets/stills/` | `<leg>-<land\|port>-<l\|s>.webp`, the paintings at rest (poster mode and loading); `rome-ink.webp`, the obscura seam's ink map (data, baked by `tools/ink.py`) |
 | `assets/fonts/` | Archivo, Brygada 1918 (roman and italic), Martian Mono, and the Archivo X instance, with their OFL licences |
 | `assets/img/` | `favicon.svg`, `og.jpg` |
 | `vendor/` | three r187, gsap 3.15.0 (ESM), Lenis 1.3.30, minified; versions and licences in `vendor/README.txt` |
@@ -55,11 +55,15 @@ Python is always run isolated (`python3 -I`); it needs PIL, numpy and fontTools 
   transparent and the text boxes written by `shoot.mjs --boxes`, and reports each box's WCAG ratio against the worst 5%
   of the background under it (the 95th luminance percentile for light text, the 5th for dark). Exit status 1 if any
   box is under 4.5 (or its own `min`).
+- **`tools/ink.py <rome-lines.webp> <rome-ink.webp>`**: bakes `assets/stills/rome-ink.webp`, the obscura seam's ink map,
+  from `assets/lines/rome-lines.webp` (each plane's strokes thinned, bridged and stored as nearness; lossless; the
+  procedure the seam once ran in the browser, byte for byte). Run it after `planes.py` changes the line maps.
 - **`tools/assemble.mjs`**, **`tools/shoot.mjs`**: the page assembler and the screenshot tool (see their headers).
 - The picker's Wend stills: `node picker/tools/stills.mjs wend` (the valley flattened from its four planes, without
   WEND, in the valley grade). It also re-renders `picker/assets/og.jpg`.
 
-Order after a change to the paintings: `planes.py`, then `stills.py --all` and `stills.py --og`, then the picker still.
+Order after a change to the paintings: `planes.py` (and `ink.py` if Rome's lines changed), then `stills.py --all` and
+`stills.py --og`, then the picker still.
 After a change to a layout: `stills.py --leg <id>` (valley also needs `--leg dawn` and `--og`).
 
 ## `assets/legs.json`
