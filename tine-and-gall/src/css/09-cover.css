@@ -1,0 +1,131 @@
+/* Cover · Pl. 0 Battal: a pasted title label on the stone, its contents ready to fly up to the drying line. */
+.sec--cover { position: relative; padding-top: var(--tray-y); }
+.cover__stage {
+  position: relative;
+  height: calc(var(--vh) - var(--tray-y) - var(--tray-b));
+  display: grid;
+  place-items: center;
+  /* the foot of the tray is kept for the hint and the cue */
+  padding: 24px calc(var(--rim) + 24px) 100px;
+}
+.label {
+  width: min(728px, 100%);
+  padding: 44px 60px 34px;
+  text-align: center;
+}
+.label__rule {
+  position: absolute;
+  inset: 12px;
+  border: 3px double rgba(34, 31, 26, 0.58);
+  pointer-events: none;
+}
+.label__kicker {
+  display: flex;
+  justify-content: center;
+  gap: 0.9em;
+  color: var(--ink-dim);
+  font-size: 10.5px;
+}
+.label__title {
+  margin-top: 20px;
+  font-size: min(18cqi, 132px);
+  line-height: 0.92;
+  font-weight: 410;
+  letter-spacing: -0.03em;
+  font-variation-settings: "opsz" 320;
+  white-space: nowrap;
+}
+.label__line { display: inline-block; }
+.label__title .amp {
+  font-size: 1.06em;
+  font-weight: 380;
+  margin: 0 -0.01em 0 0.01em;
+  font-variation-settings: "opsz" 320;
+}
+.label__sub {
+  margin-top: 16px;
+  font-size: 22px;
+  line-height: 28px;
+  font-variation-settings: "opsz" 28;
+}
+.label__sub em { display: inline-block; }
+.contents {
+  width: min(420px, 100%);
+  margin: 28px auto 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--hair-print);
+  text-align: left;
+}
+.contents__a {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 0;
+  font-size: 18px;
+  line-height: 27px;
+}
+.contents__name { white-space: nowrap; }
+.contents__lead {
+  flex: 1;
+  height: 2px;
+  min-width: 24px;
+  transform-origin: 0 50%;
+  background: radial-gradient(circle, var(--ink-dim) 0.75px, transparent 1.05px) 0 50% / 6px 2px repeat-x;
+}
+.contents__num {
+  display: inline-block;
+  min-width: 2.2em;
+  text-align: right;
+  font-style: italic;
+  color: var(--rubric);
+}
+.contents__a:hover .contents__name,
+.contents__a:focus-visible .contents__name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.label__foot {
+  margin-top: 26px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--ink-dim);
+  font-size: 10px;
+}
+
+/* the hint and the scroll cue, a single comb tine, in the foot of the tray */
+.cover__hint {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--vh) - var(--tray-b) - 92px);
+  transform: translateX(-50%);
+  padding: 7px 12px 6px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.cover__cue {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--vh) - var(--tray-b) - 56px);
+  width: 24px;
+  height: 46px;
+  margin-left: -12px;
+  display: grid;
+  place-items: center;
+  color: var(--chalk);
+  filter: drop-shadow(0 0 2px rgba(8, 10, 9, 0.7));
+}
+html.no-gl .cover__cue { top: calc(var(--vh) - var(--tray-b) - 76px); height: 64px; }
+.cover__tine { width: 12px; height: 100%; }
+.cover__tine-line { fill: none; stroke: currentColor; stroke-width: 1; }
+.cover__tine-tip { fill: none; stroke: currentColor; stroke-width: 1; }
+.contents__num.is-flown { visibility: hidden; }
+/* without the bath there is no water to touch */
+html.no-gl .cover__hint { display: none; }
+
+/* short screens: the label tightens so it never reaches the foot of the tray */
+@media (max-height: 820px) and (min-width: 721px) {
+  .label { padding: 34px 52px 26px; }
+  .label__title { margin-top: 14px; font-size: min(18cqi, 112px); }
+  .label__sub { margin-top: 10px; font-size: 20px; }
+  .contents { margin-top: 20px; padding-top: 12px; }
+  .contents__a { line-height: 24px; font-size: 17px; }
+  .label__foot { margin-top: 18px; }
+}

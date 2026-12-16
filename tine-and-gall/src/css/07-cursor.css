@@ -1,0 +1,80 @@
+/* The stylus: a needle over the water, a hairline ring over anything you can press, a loupe in the printed book. */
+.cursor {
+  position: fixed;
+  left: 0; top: 0;
+  width: 0; height: 0;
+  z-index: 60;
+  pointer-events: none;
+  color: var(--fg);
+  visibility: hidden;
+}
+html.has-cursor .cursor { visibility: visible; }
+html.has-cursor.cursor-on,
+html.has-cursor.cursor-on body,
+html.has-cursor.cursor-on a,
+html.has-cursor.cursor-on button,
+html.has-cursor.cursor-on label,
+html.has-cursor.cursor-on [role="button"] { cursor: none; }
+html.has-cursor.cursor-on input:not([type="radio"]):not([type="checkbox"]),
+html.has-cursor.cursor-on textarea,
+html.has-cursor.cursor-on select { cursor: auto; }
+html.cursor-gone .cursor { visibility: hidden; }
+
+.cursor > * { position: absolute; left: 0; top: 0; }
+.cursor__needle {
+  margin: -30px 0 0 -14px;
+  transform-origin: 14px 30px;
+  overflow: visible;
+}
+.cursor__needle line { stroke: currentColor; stroke-width: 1; stroke-linecap: round; }
+.cursor__needle circle { fill: none; stroke: currentColor; stroke-width: 1; }
+/* a dark under-stroke so the needle reads over a bone ground */
+.cursor__needle { filter: drop-shadow(0 0 1.2px rgba(8, 10, 9, 0.75)); }
+.cursor__ring {
+  width: 26px; height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  transform: scale(0);
+  box-shadow: 0 0 0 0.5px rgba(8, 10, 9, 0.35), inset 0 0 0 0.5px rgba(8, 10, 9, 0.35);
+}
+.cursor__dot {
+  width: 6px; height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--dot, var(--p04));
+  box-shadow: 0 0 0 1px rgba(236, 230, 214, 0.75);
+  transform: scale(0);
+}
+.cursor__charge { margin: -34px 0 0 -34px; transform: scale(0); }
+.cursor__charge-bg { fill: none; stroke: currentColor; stroke-opacity: 0.3; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.cursor__charge-arc { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); }
+.cursor__laying,
+.cursor__help,
+.cursor__say,
+.cursor__zoom {
+  font-size: 10px;
+  white-space: nowrap;
+  text-shadow: 0 0 6px rgba(8, 10, 9, 0.85), 0 0 2px rgba(8, 10, 9, 0.9);
+}
+html[data-skin="print"] .cursor__laying,
+html[data-skin="print"] .cursor__help,
+html[data-skin="print"] .cursor__say,
+html[data-skin="print"] .cursor__zoom { text-shadow: 0 0 6px rgba(246, 240, 225, 0.95), 0 0 2px rgba(246, 240, 225, 0.95); }
+.cursor__laying { margin: 22px 0 0 26px; visibility: hidden; }
+.cursor__laying b { font-weight: 400; display: inline-block; min-width: 2.2em; }
+.cursor__loupe {
+  width: 90px; height: 90px;
+  margin: -45px 0 0 -45px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  transform: scale(0);
+}
+.cursor__zoom { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); }
+.cursor__help { margin: 0; }
+.cursor__word { position: absolute; display: block; }
+.cursor__word[data-w="0"] { left: 22px; top: -26px; }
+.cursor__word[data-w="1"] { left: 30px; top: -6px; }
+.cursor__word[data-w="2"] { left: 22px; top: 14px; }
+.cursor__say { margin: 52px 0 0 -110px; width: 220px; text-align: center; color: var(--rubric); }
+@media (pointer: coarse) { .cursor { display: none; } }

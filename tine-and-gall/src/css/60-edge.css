@@ -1,0 +1,49 @@
+/* VI · The edge: the specimen index (each row a book block whose fore-edge dips into the bath) and who we make for. */
+.index__table { width: 100%; margin-top: 12px; }
+.index__table th,
+.index__table td {
+  padding: 9px 10px 22px 0;
+  text-align: left;
+  vertical-align: baseline;
+  border-bottom: 1px solid var(--hair-print);
+}
+.index__table thead th {
+  padding: 0 10px 7px 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: var(--mono-track);
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+.index__table .num { text-align: right; padding-right: 0; }
+.index__table tbody th { font-weight: 400; white-space: nowrap; }
+.index__table tbody th em { color: var(--rubric); font-size: 15px; }
+.index__table td { font-size: 14.5px; line-height: 20px; }
+.index__table td.t-mono { font-size: 10.5px; letter-spacing: 0.05em; white-space: nowrap; }
+.index__name { font-size: 18px; white-space: nowrap; }
+.index__row { cursor: default; }
+.index__row:last-child th,
+.index__row:last-child td { border-bottom: 0; }
+/* the fore-edge: page lines every 2 px, the strip the bath dips (painted in CSS until the bath takes over) */
+.index__row > * {
+  background-image: repeating-linear-gradient(to bottom, rgba(34, 31, 26, 0.09) 0 1px, transparent 1px 2px);
+  background-size: 100% 12px;
+  background-position: 0 calc(100% - 5px);
+  background-repeat: no-repeat;
+}
+html.gl-live .index__row > * { background-image: none; }
+.index__row:hover .index__name,
+.index__row.is-dipped .index__name { font-style: italic; }
+
+.whom__list { margin-top: 12px; }
+.whom__row {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: baseline;
+  padding: 8px 0 7px;
+  border-bottom: 1px solid var(--hair-print);
+}
+.whom__row dt { font-size: 18px; line-height: 24px; }
+.whom__row dd { font-style: italic; font-size: 15px; line-height: 21px; color: var(--ink-dim); }

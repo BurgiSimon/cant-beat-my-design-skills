@@ -1,0 +1,105 @@
+/* Type: Playfair 2 (roman + italic, variable opsz 5-1200 · wdth 87.5-112.5 · wght 300-900) and Fragment Mono. */
+@font-face {
+  font-family: "Playfair";
+  src: url("../assets/fonts/playfair-latin-standard-normal.woff2") format("woff2");
+  font-weight: 300 900;
+  font-stretch: 87.5% 112.5%;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Playfair";
+  src: url("../assets/fonts/playfair-latin-standard-italic.woff2") format("woff2");
+  font-weight: 300 900;
+  font-stretch: 87.5% 112.5%;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fragment Mono";
+  src: url("../assets/fonts/fragment-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* the swatch ring and the CTA glint ride these */
+@property --glint { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+:root {
+  /* wet skin: the bench */
+  --slate: #111513;
+  --slate-2: #1a201d;
+  --chalk: #ece6d6;
+  --chalk-dim: #9a978c;
+  --hair-wet: rgba(236, 230, 214, 0.22);
+  --size: #0c1411;
+  --caustic: #2e4a42;
+  --window: #f4f1e8;
+  /* print skin: the specimen book */
+  --paper: #efe7d4;
+  --card: #f6f0e1;
+  --ink: #221f1a;
+  --ink-dim: #5e574b;
+  --hair-print: rgba(34, 31, 26, 0.28);
+  --rubric: #a8322a;
+  /* house pigments, numbered like a colour card */
+  --p01: #eee6d2; --p02: #c24a5e; --p03: #a8322a; --p04: #263a66; --p05: #1e5272;
+  --p06: #4e8f7a; --p07: #c99a3e; --p08: #6e5238; --p09: #1d1c1a;
+
+  /* the skin in use (print swaps these) */
+  --bg: var(--slate);
+  --bg-2: var(--slate-2);
+  --fg: var(--chalk);
+  --fg-dim: var(--chalk-dim);
+  --hair: var(--hair-wet);
+  --focus: var(--chalk);
+  /* glassine: frosted bookbinding paper over the bath; smoked enough that even its dim labels keep 4.5:1 over a
+     bone ground (bone under 82 % slate + 5 % chalk ≈ #424441; chalk 8:1, glass-dim 4.7:1) */
+  --glass: rgba(17, 21, 19, 0.82);
+  --glass-tint: rgba(236, 230, 214, 0.05);
+  --glass-dim: #b4b0a3;
+  --glass-line: rgba(236, 230, 214, 0.26);
+
+  /* the bench: header, rim and readout strip around the tray */
+  --hdr: 56px;
+  --rim: 20px;
+  --strip: 28px;
+  --tray-x: var(--rim);
+  --tray-y: calc(var(--hdr) + var(--rim));
+  --tray-b: var(--strip);
+  /* the tray's grid: 12 columns, 24 px gutters, 64 px margins (wider on very wide screens so text keeps its measure) */
+  --gutter: 24px;
+  --margin: max(64px, calc((100vw - 2 * var(--rim) - 1792px) / 2));
+  /* the plate clock's viewport (js sets it in px and only changes it when the width changes) */
+  --vh: 100vh;
+  --stick-top: calc(var(--tray-y) + 36px);
+
+  /* type */
+  --serif: "Playfair", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --mono: "Fragment Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --mono-size: 11px;
+  --mono-track: 0.08em;
+  --body: 18px;
+  --body-lh: 27px;
+
+  /* motion: everything decelerates */
+  --expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --expo-io: cubic-bezier(0.87, 0, 0.13, 1);
+  --stair: cubic-bezier(0.72, 0.16, 0.19, 0.96);
+  --wake: 0;
+}
+
+html[data-skin="print"] {
+  --bg: var(--paper);
+  --bg-2: #e6dcc6;
+  --fg: var(--ink);
+  --fg-dim: var(--ink-dim);
+  --hair: var(--hair-print);
+  --focus: var(--rubric);
+  --glass: rgba(239, 231, 212, 0.88);
+  /* the print's glassine lets 12 % of a Lamp black region through (≈ #cac3b3): ink-dim would fall to 4.0:1 there */
+  --glass-dim: #4a443a;
+  --glass-tint: rgba(34, 31, 26, 0.06);
+  --glass-line: rgba(34, 31, 26, 0.3);
+}

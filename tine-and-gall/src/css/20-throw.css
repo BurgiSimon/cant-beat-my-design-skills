@@ -1,0 +1,51 @@
+/* II · Throwing colour: the throw counter and the order of throwing. */
+.throw__try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-top: 16px;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--hair-print);
+}
+.throw__cta { font-style: italic; font-size: 17px; color: var(--rubric); }
+.throw__count { color: var(--ink-dim); font-size: 10.5px; }
+.throw__count b { color: var(--ink); font-weight: 400; display: inline-block; }
+
+.throworder__list { margin-top: 14px; position: relative; }
+/* the hairline that strings the throws together, first to last */
+.throworder__list::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 22px;
+  bottom: 22px;
+  width: 1px;
+  background: var(--hair-print);
+}
+.throworder__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px 30px minmax(0, 1fr) auto;
+  grid-template-areas: "disc no name n" "disc no becomes becomes";
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 9px 0 8px;
+  border-bottom: 1px solid var(--hair-print);
+}
+.throworder__row:last-child { border-bottom: 0; }
+.throworder__disc {
+  grid-area: disc;
+  align-self: center;
+  justify-self: center;
+  width: calc(var(--r) * 30px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  background: var(--card);
+}
+.throworder__no { grid-area: no; color: var(--ink-dim); font-size: 10.5px; }
+.throworder__name { grid-area: name; font-size: 18px; line-height: 24px; }
+.throworder__n { grid-area: n; color: var(--ink-dim); font-size: 10px; }
+.throworder__becomes { grid-area: becomes; font-style: italic; font-size: 15px; line-height: 21px; color: var(--ink-dim); }
