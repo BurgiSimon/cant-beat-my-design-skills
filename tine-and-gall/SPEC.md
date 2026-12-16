@@ -147,7 +147,10 @@ clear size (no pigment: the water shows).
 ### The frame (the viewport is the bench)
 - Header 56 px (48 on phones), over the slate rim: left the wordmark + `MARBLERS · SINCE 1931` (mono); centre the
   **drying line** (a hairline catenary ~44vw between two hooks, 7 pins: I-VI and YOURS; a riding % counter); right
-  `SOUND`, `PULL` (shown on touch and on keyboard focus only) and a glassine **Order a bath** button.
+  `SOUND`, `PULL` (shown on touch and on keyboard focus only) and a glassine **Order a bath** button. On phones 400 px
+  wide and under the wordmark gives way to its italic `&` and PULL moves into the tray's bottom-right corner (the
+  "Pull a sheet" key, shown there as `PULL` / `RE-WET`), so the drying line runs 200+ px and each pin's tap slot is
+  24+ px wide (the slots tile the line, none overlapping).
 - The **tray**: everything below the header inside a slate rim of 20 px (10 px on phones) and above a 28 px readout
   strip (desktop only). The canvas covers the whole viewport and draws the rim itself; the tray rect is published to
   the engine. Top and left rulers on the rim (1 cm ticks of a 70 x 50 cm tray, long every 5 cm, labels every 10 cm in
@@ -268,6 +271,7 @@ Each op: `t0 = (type, tStart, tDur, clock)`, `t1`, `t2`, `t3` as below. `clock` 
 | WAVE | 5 | `ox, oy, amp, freq` | `phi, phase, -, -` | | `P' = P + M A sin(ω (P-O)·N + phase)`; `A·a` |
 | VORTEX | 6 | `cx, cy, theta, sigma` | | | rotate about C by `θ·a·exp(-|v|²/σ²)` |
 | STROKE | 7 | `ax, ay, bx, by` | `alpha, lambda, -, -` | | finite needle pull from A to B (capsule distance `d` to segment), `M = normalize(B-A)`, moving tip along the segment with `a`: `P' = P + M α λ/(d+λ) · behindTip` |
+| SPRINKLE | 8 | `cell, fill, seed, spread` | `slot0..3` | `cum1..3, round` | a whole colour thrown at once (the whisk): one drop per cell of a jittered grid (integer hash, identical on CPU and GPU, slot 14 = no drop), each landing at its own moment within the op (`spread`) and growing to `fill` of its Voronoi cell (corners rounded by `round`·cell), pressing what was there into the shell between its stone and the cell edge (identity at the edge, so the map stays continuous). Inverted exactly per cell |
 
 Inverses in the walk (newest to oldest): DROP/CLEAR/TINE/WAVE/VORTEX invert exactly (`d`, `|v|`, `P·N` are invariant
 under their own displacement). COMB-with-tip and STROKE: 2 fixed-point iterations `P ← P' - D(P)`. Clamp α so the
@@ -400,16 +404,22 @@ verso with 12 % show-through (a leaf turning).
 ### 5.9 Recipes (`plates.js`)
 Seeded (`mulberry32`), Poisson-disc (Bridson) per colour with spacing ≥ 1.6r, generated for the aspect. See
 `tools/CONCEPT.md` (sections) for each plate's recipe. Palettes:
-- 0 Battal (cover): ground Bone; Ochre 34 drops (r .045-.07), Indigo 30 (.05-.08), Turkey red 26 (.03-.05), Bone
-  spirit 20 (.012-.02). Clock: the intro's wall clock (3.2 s → T 0 ... 4.9 s → T 1.7), then frozen.
+- 0 Battal (cover): ground clear size; three SPRINKLEs (cell ≈ 72 px of tray height, .055-.13): Indigo (T 0-.5), Bone
+  on 30 % of cells (.3-.7), then Ochre 45 % / Turkey red 43 % / Indigo 12 % (.62-1.42) pressing the earlier throws
+  into veins; four slow and short waves settle it; 12 Bone spirit eyes (1.36-1.5). Clock: the intro's wall clock
+  (3.2 s → T 0 ... 4.9 s → T 1.7), then frozen.
 - 1 Suminagashi: ground clear size; three centres × 14 alternating Indigo / clear / Lamp black / clear (r .022 steps),
   T 0-1.0; two long gentle STROKEs (α .06... keep α < λ) and one WAVE (A .02) at T 1.1-1.6.
-- 2 Stone: ground Bone; Prussian 36 (T 0-.4), Rose 30 (.4-.8), Ochre 28 largest (.8-1.2), 18 Bone spirit (1.2-1.4).
+- 2 Stone: ground Bone; SPRINKLEs: Prussian (T -.36 to -.04, open under the lifting sheet), Rose (0-.5), Ochre the
+  largest on 66 % of cells (.55-1.05); settling waves; 16 Bone spirit eyes (1.12-1.26).
 - 3 Gelgit → Nonpareil: a stone at T < 0 (Indigo ground, Bone, Turkey red, Ochre); alternating COMB horizontal
   (pitch .06, α .10, λ .025, tip) T .1-.7; fine COMB vertical (pitch .011, α .035, λ .004... respect α < λ) T .8-1.4.
 - 4 Hatip + Lale: Bone ground, fine Verdigris stone at T < 0; three hatip sites (nested Rose .06, Bone .045, Turkey red
-  .03, Bone .012) T .1-.5; two tulips (5 nested drops, then STROKE pulls: down through the centre, two short upward side
-  pulls, a Verdigris stem and a leaf) T .6-1.5.
+  .03, Bone .012) T .1-.5; two tulips T .46-1.08: the stem first (a Verdigris drop pressed into a slim line between two Bone
+  drops) with two Verdigris leaves swept out of it, then the cup thrown onto the stem's head (3 nested drops) drawn up
+  by one wide STROKE and pointed by three needles (sides from the shoulders, the middle longest). In a landscape tray
+  every motif off the centre line has a twin at its mirror place, so the mirrored print shows flowers clear of the
+  cards too.
 - 5 Spanish wave: Prussian ground, Ochre/Bone stone, WAVE (A .035, ω 2π·6) and a fine horizontal comb.
 - 6 Peacock: Lamp black ground; Verdigris/Ochre/Rose/Bone stone; gelgit H T 0-.3, gelgit V .3-.6, fine comb .6-.9, WAVE
   tuned to the comb pitch .9-1.2.
@@ -446,11 +456,18 @@ bath.setSkin(wet)                  0..1 master value: 1 bath, 0 print (also used
 bath.setLoupe({x, y, r, on})
 bath.setIsolate({pigment, x, y, progress}) / bath.setOutline({pigment, pulse})
 bath.setNight(v)
-bath.setPalette(plateId, [pigments...], lerpSec)   / bath.setFinale({base, pigments, scale})  (finale recipe)
+bath.setPalette(plateId, [pigments...], lerpSec)   / bath.setFinale({base, pigments, scale, safe, recompose})
+                                   (finale recipe; safe: the CSS px band between the order's cards; recompose: true
+                                   re-lays the same bath into a new band on a resize instead of throwing it again)
 bath.setIntro({outline, pour, clock})              intro drivers
 bath.resetUser()                   clears user ops (row 8) and the stylus field
 bath.freezeYours()                 copies user ops + stylus field into YOURS (row 9 + a saved field target)
-bath.capture(opts)                 → Promise<HTMLCanvasElement>
+bath.capture(opts)                 → Promise<HTMLCanvasElement>; opts.region {x,y,w,h} (CSS px): a 1:1 crop of the
+                                   tray at the screen's pixel ratio (2 at most), for thumbnails
+bath.hand('lale', {x, y, side, heart, delay}) → {ids, steps, end, R} | null   the egg: the founder finishes the
+                                   visitor's drops into a tulip (user ops); steps is the ghost needle's script
+bath.undo(ids, {duration})         → Promise: user ops run backwards to nothing, exactly, and are forgotten
+                                   (runFront('rewet', {wet: true}) re-blooms a bath that is still wet: the egg's gall)
 bath.pigmentAt(x, y)               CPU evaluation (ops.js mirror of the walk) → pigment index under a CSS point
 bath.stats                         {fps, tier, drops, ops}
 bath.dispose()
@@ -555,8 +572,9 @@ TOTAL (integer counter), PULL DAY (the first Thursday ≥ 10 days ahead, "Thursd
 line generated from the recipe ("04 Indigo will read as hairline veins under 07 Ochre stones"). Lines re-scramble when
 a value changes. No-paint: the stylus and drops are disabled under the form sheet and the docket.
 Submit "Pull the proof": native constraints + mono rubric messages under each field, focus to the first error. Success:
-a Pull from the button's position, the proof (960×720 capture) hangs mid-viewport on the drying line held by a red pin,
-a gall drop clears dark size behind the docket, a `PULLED` stamp (SVG, feTurbulence-roughened edge, scale 1.4 → 1,
+a Pull from the button's position, the proof (960×720 capture) hangs mid-viewport on the drying line held by a red pin
+(no gall after it: the bath is a dry print by then, and a clearing would shove the flowers out of the gap between the
+cards; the bath is re-laid into the gap as the cards stand after the docket grows, before the pull), a `PULLED` stamp (SVG, feTurbulence-roughened edge, scale 1.4 → 1,
 rotate -6°, 0.35 s expo.out), the copy "Pulled. Bath No. 1217 is booked for Thursday 7 January 2027. Your proof is a
 mirror image, as every print is; the run will look like its siblings, not its twin.", buttons "Download the proof"
 (2048×1536 PNG) and "Start another bath". aria-live announces it. Saved in localStorage (`tg:order`); on a later
@@ -567,10 +585,22 @@ visit the header shows `BATH 1217 BOOKED`. Without JS the form posts `mailto:bat
 plates visibly un-marble in fast reverse (transitions use simplified fronts, captures skipped during the glide).
 
 ### 6.10 Audio (`js/core/audio.js`, stretch)
-Off by default; `SOUND` toggle (sessionStorage). Master gain 0.5 → one DynamicsCompressor. Drop plip (sine 900 → 280 Hz
+Off by default; `SOUND` toggle, remembered (localStorage `tg:sound`; never restored under reduced motion), and the
+context starts only after a user gesture and sleeps while the tab is hidden. All synthesised (WebAudio, no files),
+averaging under -18 dBFS. Master gain 0.5 → one DynamicsCompressor. Drop plip (sine 900 → 280 Hz
 70 ms + a 2 kHz noise click, ±3 semitones, ≤ 24/s), stylus (noise → 520 Hz bandpass, gain ∝ speed), pour (pink noise,
 lowpass 300 → 1400 Hz over 1 s), lay (a 250 ms thump + a 120 ms shhh), peel (Poisson crackle 600 ms), gall (sine
 1200 → 300 Hz with 9 Hz tremolo), pins (a 30 ms wooden tock). Print skin swaps water for paper sounds.
+
+### 6.11 The egg (`js/ui/egg.js`, stretch)
+Three drops in one place (a triple click or tap through `createGesture({onTriple})`, or Enter three times on the
+focused tray) call the founder's hand: a ghost needle signed `I.V. 1931` comes in from the nearest tray edge and draws
+a tulip into the visitor's own drops with `bath.hand('lale')` (user ops, so it stirs and prints like anything else).
+The cycle (sessionStorage `tg:egg`): a tulip, a mirrored tulip with a Rose heart, then the gall
+(`runFront('gall')` past the far corner, a 1.5 s rest, `runFront('rewet', {wet: true})`). A caption chip scrambles in
+beside the flower, on open water. Escape takes the last flower or the gall back exactly (`bath.undo`). The needle and
+caption take no pointer and keep to the water; a page turn, a Pull or losing the bath sends the hand away. Off without
+the bath and over a print (the dry-sheet line instead); under reduced motion the flower is complete at once, no needle.
 
 ## 7. Fallbacks
 - **Reduced motion** (`html.calm`): section 4's still version; Lenis off; no intro animation (0.4 s crossfade from

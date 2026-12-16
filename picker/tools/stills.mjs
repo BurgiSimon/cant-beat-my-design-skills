@@ -20,7 +20,7 @@
  * opens all three versions of the page); Fieldnote's is its cover's meadow without the steel word, the poster its
  * cover shows until the WebGL field is drawn; Loggia's is its first work, The Threshold, flattened from its planes.
  * Shortwave’s is Desert Drift, the broadcast tower against the setting sun.
- * Tine & Gall’s is its cover plate, Battal stone, wet in the bath, drawn by the site’s own engine without the label,
+ * Tine & Gall's is its cover plate, Battal stone, wet in the bath, drawn by the site's own engine without the label,
  * the frame or the type.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */

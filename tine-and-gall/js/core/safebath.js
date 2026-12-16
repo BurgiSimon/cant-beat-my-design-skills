@@ -25,6 +25,8 @@ const METHODS = {
   capture: "null-promise",
   pigmentAt: -1,
   dispose: undefined,
+  hand: null,
+  undo: "promise",
 };
 
 const fallback = (kind) => (kind === "promise" ? Promise.resolve() : kind === "null-promise" ? Promise.resolve(null) : kind);
@@ -39,6 +41,9 @@ export function nullBath() {
 export function safeBath() {
   let impl = nullBath();
   const warned = new Set();
+  // promises handed out by the real engine: a detached engine never settles its own, so detach settles them
+  const pending = new Set();
+  let frameFails = 0;
   const warn = (name, e) => {
     if (warned.has(name)) return;
     warned.add(name);
@@ -52,11 +57,29 @@ export function safeBath() {
     }
     try {
       const r = f.apply(impl, args);
-      // async methods must never reject into the page
-      if (r && typeof r.then === "function") return r.catch((e) => (warn(name, e), fallback(METHODS[name]) ?? null));
+      if (name === "frame") frameFails = 0;
+      // async methods must never reject into the page, nor hang it if the engine goes away before they settle
+      if (r && typeof r.then === "function" && !impl.isNull) {
+        return new Promise((res) => {
+          const settle = (v) => {
+            pending.delete(settle);
+            res(v);
+          };
+          settle.fallback = () => settle(fallback(METHODS[name]) ?? null);
+          pending.add(settle);
+          // a rejection because the bath has just been lost is not news: the loss is reported once, by main.js
+          const was = impl;
+          r.then(settle, (e) => {
+            settle.fallback();
+            setTimeout(() => impl === was && warn(name, e), 0);
+          });
+        });
+      }
       return r;
     } catch (e) {
       warn(name, e);
+      // three failed frames in a row: the bath is frozen, and the page is told so it can fall back
+      if (name === "frame" && ++frameFails === 3) api.onFail?.();
       return fallback(METHODS[name]);
     }
   };
@@ -73,8 +96,11 @@ export function safeBath() {
     detach() {
       const old = impl;
       impl = nullBath();
+      frameFails = 0;
+      [...pending].forEach((settle) => settle.fallback());
       return old;
     },
+    onFail: null,
     has(name) { return typeof impl[name] === "function"; },
   };
   for (const name of Object.keys(METHODS)) api[name] = (...args) => call(name, args);

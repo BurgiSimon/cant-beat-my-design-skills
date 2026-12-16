@@ -14,13 +14,16 @@
 //   WAVE   t1 = (ox, oy, amp, freq)       t2 = (phi, phase, cos, sin)
 //   VORTEX t1 = (cx, cy, theta, sigma)
 //   STROKE t1 = (ax, ay, bx, by)          t2 = (alpha, lambda, stretch, len)   t3 = (Mx, My, 0, 0)
+//   SPRINKLE t1 = (cell, fill, seed, spread)  t2 = (slot0..3)   t3 = (cum1, cum2, cum3, round)
 // cos/sin and the stroke direction are precomputed into spare slots so the shader never calls trig per op.
 //
 // Pigment slots: 0-7 index the row's palette (setPalette lerps them), 15 is clear size, 16-24 a house pigment
 // directly (16 + index), for ops that must keep their colour whatever the palette (the egg's tulip, the gall).
 
-export const OP = { DROP: 1, CLEAR: 2, TINE: 3, COMB: 4, WAVE: 5, VORTEX: 6, STROKE: 7 };
-export const OP_NAME = ["", "drop", "clear", "tine", "comb", "wave", "vortex", "stroke"];
+export const OP = { DROP: 1, CLEAR: 2, TINE: 3, COMB: 4, WAVE: 5, VORTEX: 6, STROKE: 7, SPRINKLE: 8 };
+export const OP_NAME = ["", "drop", "clear", "tine", "comb", "wave", "vortex", "stroke", "sprinkle"];
+// a SPRINKLE slot that throws nothing: its cells keep what lay there
+export const NONE = 14;
 export const ROW = { FINALE: 7, USER: 8, YOURS: 9, SCRATCH: 10 };
 export const ROWS = 11;
 export const MAX_OPS = 128;
@@ -72,14 +75,35 @@ export const stroke = (ax, ay, bx, by, alpha, lambda, t0, dur, clock = 0) => ({
   stretch: Math.max(1, alpha / (0.6 * lambda)), t0, dur, clock,
 });
 
+// A whole colour thrown at once from the whisk, as a stone: one drop per cell of a jittered grid (cell: its size in
+// tray units), each landing at its own moment within the op (spread: 0 all together, 0.9 a long shower) and opening
+// into the Voronoi cell around it until it fills `fill` of it, its corners rounded (round, a fraction of a cell).
+// Everything that lay in the cell is pressed into the shell between the stone and the cell's edge (the cell's edge
+// stays put, so neighbouring cells never tear apart): the veins. slots: up to four, with weights (NONE: no drop).
+export function sprinkle(cell, fill, seed, spread, slots, weights, t0, dur, o = {}) {
+  const sl = slots.slice(0, 4), w = (weights || sl.map(() => 1)).slice(0, sl.length);
+  const tot = w.reduce((a, v) => a + v, 0) || 1;
+  const cum = [];
+  let acc = 0;
+  for (let i = 0; i < 3; i++) { acc += (w[i] || 0) / tot; cum.push(i < sl.length - 1 ? acc : 2); }
+  while (sl.length < 4) sl.push(sl[sl.length - 1]);
+  return { type: OP.SPRINKLE, cell, fill, seed: seed >>> 0 & 0xffff, spread, slots: sl, cum, round: o.round ?? 0.05, t0, dur, clock: o.clock || 0 };
+}
+
+// A negative duration runs an op backwards: a = (t0 - now) / |dur| falls from 1 to 0 and the op is gone at t0. That is
+// how a user op is taken back exactly (engine.js undo), the way scrolling back un-throws a plate.
+const span = (op) => (op.dur < 0 ? Math.min(op.dur, -1e-4) : Math.max(op.dur, 1e-4));
+
 // ── packing ────────────────────────────────────────────────────────────────────────────────────────────────────
 export function packOp(op, out, o) {
   out.fill(0, o, o + 16);
-  out[o] = op.type; out[o + 1] = op.t0; out[o + 2] = Math.max(op.dur, 1e-4); out[o + 3] = op.clock || 0;
+  out[o] = op.type; out[o + 1] = op.t0; out[o + 2] = span(op); out[o + 3] = op.clock || 0;
   switch (op.type) {
     case OP.DROP:
     case OP.CLEAR:
-      out.set(op.type === OP.DROP ? [op.x, op.y, op.r, op.slot] : [op.x, op.y, op.r, 0, op.fibre || 0], o + 4);
+      // t2.x: a drop's veil (how much of what it landed on shows through it), a clear's fibre
+      // a spirit drop (veil > 0) is flagged by slot + 64: the walk draws the soft halo its gall leaves round it
+      out.set(op.type === OP.DROP ? [op.x, op.y, op.r, op.slot + (op.veil > 0 ? 64 : 0), op.veil || 0] : [op.x, op.y, op.r, 0, op.fibre || 0], o + 4);
       // a user drop's frame (inverse Jacobian of the stirring at its throw, minus I, column-major): flagged in clock
       if (op.m) { out.set(op.m, o + 12); out[o + 3] = (op.clock || 0) + 2; }
       break;
@@ -96,6 +120,8 @@ export function packOp(op, out, o) {
       const dx = op.bx - op.ax, dy = op.by - op.ay, L = Math.hypot(dx, dy) || 1e-6;
       out.set([op.ax, op.ay, op.bx, op.by, op.alpha, op.lambda, op.stretch, L, dx / L, dy / L], o + 4); break;
     }
+    case OP.SPRINKLE:
+      out.set([op.cell, op.fill, op.seed, op.spread, ...op.slots, ...op.cum, op.round], o + 4); break;
   }
 }
 
@@ -119,9 +145,9 @@ export function createOpStore() {
 }
 
 // ── activation ─────────────────────────────────────────────────────────────────────────────────────────────────
-export const activation = (op, T, clock) => clamp01(((op.clock ? clock : T) - op.t0) / Math.max(op.dur, 1e-4));
+export const activation = (op, T, clock) => clamp01(((op.clock ? clock : T) - op.t0) / span(op));
 // how recently a drop finished growing: full while it grows, gone by 1.8 x its growth time
-export const freshness = (op, T, clock) => 1 - smooth(0.6, 1.8, ((op.clock ? clock : T) - op.t0) / Math.max(op.dur, 1e-4));
+export const freshness = (op, T, clock) => 1 - smooth(0.6, 1.8, ((op.clock ? clock : T) - op.t0) / span(op));
 
 // ── displacement fields (forward map P' = P + D(P)) and their inverses ────────────────────────────────────────
 // Every map here moves points along one direction M while the coordinate across it (n) stays put, except the drop
@@ -259,6 +285,70 @@ export function inverse(op, a, x, y) {
   return [x, y];
 }
 
+// ── the sprinkle's cells (mirrored exactly in glsl/evaluate.js: integer hashes, so CPU and GPU agree) ──────────
+const SP_J = 0.86, SP_OFF = 4096;
+export function hashU(cx, cy, s) {
+  let h = (Math.imul((cx + SP_OFF) >>> 0, 0x8da6b343) ^ Math.imul((cy + SP_OFF) >>> 0, 0xd8163841) ^ Math.imul(s >>> 0, 0xcb1ab31f)) >>> 0;
+  h ^= h >>> 16; h = Math.imul(h, 0x7feb352d) >>> 0;
+  h ^= h >>> 15; h = Math.imul(h, 0x846ca68b) >>> 0;
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+const hashF = (cx, cy, s) => (hashU(cx, cy, s) >>> 8) / 16777216;
+// a site: jittered in its cell, then the lattice itself is drawn out of true by a slow swell (up to a quarter cell),
+// so the stones run larger in places and smaller in others, as a whisk throws them
+export function sprinkleSite(op, cx, cy) {
+  const sd = op.seed * 4, cs = op.cell, ph = op.seed * 0.618;
+  const x = cx + 0.5 + SP_J * (hashF(cx, cy, sd) - 0.5), y = cy + 0.5 + SP_J * (hashF(cx, cy, sd + 1) - 0.5);
+  return [(x + 0.25 * Math.sin(0.83 * y + 0.31 * x + ph)) * cs, (y + 0.25 * Math.sin(0.97 * x - 0.27 * y + ph * 1.7)) * cs];
+}
+export function sprinkleSlot(op, cx, cy) {
+  const h = hashF(cx, cy, op.seed * 4 + 2);
+  return h < op.cum[0] ? op.slots[0] : h < op.cum[1] ? op.slots[1] : h < op.cum[2] ? op.slots[2] : op.slots[3];
+}
+// when a cell's drop lands, as a fraction of the sprinkle's spread
+export const sprinkleLand = (op, cx, cy) => hashF(cx, cy, op.seed * 4 + 3);
+// the sprinkle's inverse map at age (unclamped, in its own durations): a hit, or the point it came from
+function sprinkleAt(op, age, x, y) {
+  const cs = op.cell, sd = op.seed * 4;
+  const gx = Math.floor(x / cs), gy = Math.floor(y / cs);
+  const S = [];
+  let best = Infinity, bi = 0;
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+    const cx = gx + i, cy = gy + j, s = sprinkleSite(op, cx, cy);
+    const dd = (x - s[0]) ** 2 + (y - s[1]) ** 2;
+    if (dd < best) { best = dd; bi = S.length; }
+    S.push([s[0], s[1], cx, cy]);
+  }
+  const [c0x, c0y, ox, oy] = S[bi];
+  const slot = sprinkleSlot(op, ox, oy);
+  if (slot === NONE) return null;
+  const hc = hashF(ox, oy, sd + 3), sp = op.spread, cellAge = (age - sp * hc) / Math.max(1 - sp, 1e-3);
+  if (cellAge <= 0) return null;
+  const rho = Math.sqrt(best);
+  const ux = rho > 1e-9 ? (x - c0x) / rho : 1, uy = rho > 1e-9 ? (y - c0y) / rho : 0;
+  let tmin = 1e9, bin = 1e9;
+  const ts = [];
+  for (let k = 0; k < S.length; k++) {
+    if (k === bi) continue;
+    const dx = S[k][0] - c0x, dy = S[k][1] - c0y, dd = dx * dx + dy * dy;
+    bin = Math.min(bin, Math.sqrt(dd) * 0.5);
+    const den = ux * dx + uy * dy;
+    if (den > 1e-9) { const t = (0.5 * dd) / den; ts.push(t); tmin = Math.min(tmin, t); }
+  }
+  const kk = op.round * cs;
+  let sum = 0;
+  for (const t of ts) sum += Math.exp(-(t - tmin) / kk);
+  const bs = tmin - kk * Math.log(Math.max(sum, 1));
+  const a = Math.min(cellAge, 1), gr = 1 - (1 - a) ** 3;
+  // the later a drop lands, the less room it finds: its stone fills a little less of its cell
+  const Sr = gr * op.fill * (1 - Math.min(0.03, (1 - op.fill) * 0.8) * hc) * (bin + (bs - bin) * gr);
+  if (rho < Sr) return { hit: true, slot, rho: Sr - rho, fresh: 1 - smooth(0.6, 1.8, cellAge) };
+  const bh = tmin;
+  const r0 = rho >= bh ? rho : bh * Math.sqrt(Math.max(0, (rho * rho - Sr * Sr) / Math.max(bh * bh - Sr * Sr, 1e-12)));
+  return { hit: false, x: c0x + ux * r0, y: c0y + uy * r0, near: rho - Sr };
+}
+
 // ── the walk (CPU mirror of glsl/evaluate.js) ──────────────────────────────────────────────────────────────────
 // rows: [{ ops, T, clock }] newest row first (user ops, then the plate). Returns { slot, rho, fresh, op } where op
 // is the index of the hit op in its row (-1 for the ground).
@@ -278,6 +368,11 @@ export function walk(x, y, rows, ground) {
         }
         const k = Math.sqrt(1 - (r * r) / L2);
         x = op.x + vx * k; y = op.y + vy * k;
+      } else if (op.type === OP.SPRINKLE) {
+        const age = ((op.clock ? clock : T) - op.t0) / span(op);
+        const r = sprinkleAt(op, age, x, y);
+        if (r && r.hit) return { slot: r.slot, rho: r.rho, fresh: r.fresh, op: i };
+        if (r) { x = r.x; y = r.y; }
       } else {
         [x, y] = inverse(op, a, x, y);
       }

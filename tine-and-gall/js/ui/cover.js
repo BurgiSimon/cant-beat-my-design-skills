@@ -18,6 +18,8 @@ export function initCover({ dryline }) {
   let flown = false;
   let busy = null;
   let live = false;
+  let revealed = false; // the contents cascade has been started (by the intro): never popped into place after
+  let cued = false;
 
   // tag the pins without flight (reduced motion, deep links, phones where the line is dots)
   function tagAll(v) {
@@ -31,6 +33,8 @@ export function initCover({ dryline }) {
     qsa(".stair-num").forEach((c) => c.remove());
     if (st.calm || !html.classList.contains("is-live")) {
       nums.forEach((n) => n.classList.toggle("is-flown", dir));
+      // a leader with no numeral at its end points at nothing: it goes with the numeral
+      gsap.set(leads, { scaleX: dir ? 0 : 1, transformOrigin: "0 50%" });
       tagAll(dir);
       return;
     }
@@ -39,6 +43,9 @@ export function initCover({ dryline }) {
     order.forEach((n, i) => {
       const pin = pinFor(n);
       if (!pin) return;
+      // the dotted leader is drawn back from its right end as its numeral leaves, and out again as it returns
+      const lead = leads[nums.indexOf(n)];
+      if (lead) tl.to(lead, { scaleX: dir ? 0 : 1, transformOrigin: "0 50%", duration: dir ? 0.45 : 0.6, ease: dir ? "expo.in" : "expo.out" }, i * 0.02 + (dir ? 0 : 0.25));
       const target = pin.el.querySelector(".pin__num");
       const a = n.getBoundingClientRect();
       const b = target.getBoundingClientRect();
@@ -79,6 +86,18 @@ export function initCover({ dryline }) {
     else if (flown && s < 0.02 * st.vh && !st.jump) fly(false);
   });
 
+  // a window too short for the label and the hint both: the label takes the whole tray and the hint and cue stand
+  // down (the cursor's helper words still say what the water does), rather than sitting on the label's foot
+  const sec = qs("#cover");
+  const stage = qs(".cover__stage");
+  const label = qs(".label", stage);
+  const fit = () => {
+    const room = stage.clientHeight - 24 - 100;
+    sec.classList.toggle("is-tight", label.offsetHeight > room + 1);
+  };
+  fit();
+  store.on("measure", fit);
+
   // the hint and cue leave once the water has been touched or the page has moved
   let hintGone = false;
   function dropHint() {
@@ -100,6 +119,8 @@ export function initCover({ dryline }) {
     },
     // the contents cascade (75 ms stagger); dotted leaders draw to the numerals
     reveal(delay = 0, instant = false) {
+      if (revealed) return;
+      revealed = true;
       if (st.calm || instant) {
         gsap.set([...names, ...leads, ...nums], { clearProps: "transform,clipPath,visibility" });
         return;
@@ -113,7 +134,8 @@ export function initCover({ dryline }) {
     },
     cue() {
       live = true;
-      if (st.calm) return;
+      if (st.calm || cued) return;
+      cued = true;
       const line = qs(".cover__tine-line", cue);
       gsap.fromTo(line, { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.2, ease: "expo.inOut" });
       // a slow breath down the tine, so the cue reads as "scroll" without bouncing

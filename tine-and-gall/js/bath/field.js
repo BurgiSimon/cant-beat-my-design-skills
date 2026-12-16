@@ -1,7 +1,8 @@
 // The two surface simulations under the bath, driven by engine.js:
-//   the STYLUS field (SPEC 5.5): half the tray's CSS resolution, RG = D (permanent, pressed drags), BA = E (elastic,
-//     hover, half-life 0.8 s, relaxing towards a very slow curl drift); fixed 1/120 s sub-steps (<= 4 a frame) with
-//     the pointer's path since the last frame split evenly over them;
+//   the STYLUS field (SPEC 5.5): half the tray's CSS resolution, RG = D (permanent, pressed drags: the plate pass walks
+//     it), BA = E (elastic, hover, half-life 0.8 s: the display warps the finished plate by it, so a hover never
+//     re-walks); fixed 1/120 s sub-steps (<= 4 a frame), run only while something moves or relaxes, with the
+//     pointer's path since the last frame split evenly over them;
 //   RIPPLES (SPEC 5.6): a quarter-resolution damped wave equation fed by the stylus wake, landing drops and pulses.
 // Plus the YOURS copy of D (frozen at the Pull) and an async probe that reads D and its Jacobian under a thrown drop.
 import * as THREE from "three";
@@ -12,7 +13,6 @@ const STEP = 1 / 120;
 const HALF_LIFE = 0.8;
 const HOVER = { lambda: 0.010, R: 0.09, depth: 0.55 };
 const PRESS = { lambda: 0.016, R: 0.14, depth: 1.0 };
-const DRIFT = 0.0006;                 // tray units: the breathing of idle water
 const E_TINY = 0.00025;               // below this the elastic layer counts as relaxed (about 0.2 px)
 const RIPPLE_LIFE = 5;                // seconds after the last source until the ripples are cleared and parked
 
@@ -50,7 +50,8 @@ export function createField({ renderer, pass, material, noise, calm, tier }) {
     last: null,               // the last point the sim consumed
     eMag: 0,                  // an upper bound on |E| above the drift (for the dirty flag)
     dirty: true,              // the field changed this frame (the plate must re-walk)
-    drift: calm || tier === "low" ? 0 : DRIFT,
+    // the idle breathing is off: at ~0.5 px it could not be seen, yet it kept every frame busy (and resampled the plate)
+    drift: 0,
     rippleUntil: -1, rippleLive: false,
     wake: null, rings: [], pulses: [],
     charge: 0, clearD: false, clearE: false, clearRipples: false,
@@ -123,7 +124,7 @@ void main() { o = vec4(texture(uSrc, gl_FragCoord.xy / uSize).rg, 0.0, 0.0); }`,
 
   // one frame of both sims. dt in seconds; returns what changed (the engine decides what to re-render)
   function step(time, dt, { wet = true } = {}) {
-    if (st.lost || !st.field[0]) return { moved: false, relaxing: false, drifting: false };
+    if (st.lost || !st.field[0]) return { moved: false, pressed: false, relaxing: false, drifting: false };
     const n = Math.max(1, Math.min(4, Math.round(dt / STEP)));
     const sub = Math.max(dt, STEP) / n;
     const decay = Math.exp(-sub * Math.LN2 / HALF_LIFE);
@@ -158,6 +159,7 @@ void main() { o = vec4(texture(uSrc, gl_FragCoord.xy / uSize).rg, 0.0, 0.0); }`,
       }
     }
     const moved = pushes.some(Boolean);
+    const pressed = pushes.some((p) => p && p.mode === 2);
     const idle = !moved && st.eMag < E_TINY && !st.drift && !st.clearD && !st.clearE;
 
     if (!idle) {
@@ -228,7 +230,7 @@ void main() { o = vec4(texture(uSrc, gl_FragCoord.xy / uSize).rg, 0.0, 0.0); }`,
       }
     }
     const relaxing = st.eMag > E_TINY;
-    return { moved, relaxing, drifting: st.drift > 0 && !calm };
+    return { moved, pressed, relaxing, drifting: st.drift > 0 && !calm };
   }
 
   // sources in viewport CSS px
@@ -311,6 +313,8 @@ void main() { o = vec4(texture(uSrc, gl_FragCoord.xy / uSize).rg, 0.0, 0.0); }`,
 
   return {
     setTray, pointer, step, ring, pulse, clear, probe, saveYours, restore, dispose,
+    // every material and the kind of target it draws into, for the engine's compile at boot
+    get materials() { return [[stylusMat, "half"], [rippleMat, "half"], [copyMat, "half"], [probeMat, "float"]]; },
     set charge(v) { st.charge = Math.max(0, Math.min(1, v)); },
     set lost(v) { st.lost = v; },
     get texture() { return st.field[st.cur]?.texture || null; },

@@ -38,6 +38,11 @@ export function initCursor({ bath }) {
   let seen = false;
   let chargeAt = null;
 
+  const zoneOf = (t, inside) => (!t ? "water" : t.closest(TEXTY) ? "text" : t.closest(PRESSABLE) ? "ui" : t.closest(SHEET) ? "paper" : inside ? "water" : "paper");
+  const setZone = (z) => {
+    zone = z;
+    html.classList.toggle("cursor-gone", zone === "text");
+  };
   addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
     pos.tx = e.clientX;
@@ -48,13 +53,29 @@ export function initCursor({ bath }) {
       pos.y = pos.ty;
       html.classList.add("cursor-on");
     }
-    const t = e.target instanceof Element ? e.target : null;
-    const next = !t ? "water" : t.closest(TEXTY) ? "text" : t.closest(PRESSABLE) ? "ui" : t.closest(SHEET) ? "paper" : st.pointer.inside ? "water" : "paper";
-    zone = next;
-    html.classList.toggle("cursor-gone", zone === "text");
+    setZone(zoneOf(e.target instanceof Element ? e.target : null, st.pointer.inside));
     lastMove = performance.now();
     if (helping) hideHelp();
   }, { passive: true });
+  // the page can move under a still pointer (the wheel, a glide, the intro's end): ask again what is under it, at
+  // most a few times a second while the page moves, so the needle never hovers over a card it thinks is water
+  let zonedAt = { s: -1, t: 0 };
+  function rezone(force = false) {
+    if (!seen) return;
+    const now = performance.now();
+    if (!force && (Math.abs(st.scroll - zonedAt.s) < 2 || now - zonedAt.t < 120)) return;
+    zonedAt = { s: st.scroll, t: now };
+    const t = document.elementFromPoint(pos.tx, pos.ty);
+    const tr = st.tray;
+    const inTray = pos.tx >= tr.x && pos.tx <= tr.x + tr.w && pos.ty >= tr.y && pos.ty <= tr.y + tr.h;
+    const z = zoneOf(t, inTray);
+    st.pointer.inside = z === "water" && inTray && !(t && t.closest(".proof, .hdr, .readouts"));
+    if (z !== zone) {
+      setZone(z);
+      if (helping && z !== "water") hideHelp();
+    }
+  }
+  store.on("section", () => rezone(true));
   addEventListener("pointerdown", () => (down = true), { passive: true });
   addEventListener("pointerup", () => (down = false), { passive: true });
   document.addEventListener("pointerleave", () => html.classList.add("cursor-gone"));
@@ -90,15 +111,18 @@ export function initCursor({ bath }) {
     pos.ang += (pos.tAng - pos.ang) * (st.calm ? 1 : k(0.15, dt));
 
     const water = zone === "water" && !print;
+    // the bath draws the lens only over open print, and not while a leaf is turning: the cursor agrees, so the power
+    // chip never floats over a card with no lens under it
+    const turning = st.P > 0.02 && st.P < 0.98;
+    const lens = print && st.pointer.inTray && zone === "water" && !turning && !charging;
     const target = {
       needle: water && !charging ? 1 : 0,
-      ring: (zone === "ui" || (zone === "paper" && !print)) && !charging ? 1 : 0,
+      ring: (zone === "ui" || zone === "paper") && !charging ? 1 : 0,
       dot: water && !charging ? 1 : 0,
-      // the loupe reads the print only: not over the slate rim around it
-      loupe: print && st.pointer.inTray && (zone === "water" || zone === "paper") && !charging ? 1 : 0,
+      loupe: lens ? 1 : 0,
       charge: charging ? 1 : 0,
     };
-    if (print && (zone === "ui" || (!st.pointer.inTray && !charging))) target.ring = 1;
+    if (print && !lens && !charging) target.ring = 1;
     const ke = st.calm ? 1 : k(0.22, dt);
     for (const key in vis) vis[key] += (target[key] - vis[key]) * ke;
 
@@ -108,7 +132,10 @@ export function initCursor({ bath }) {
     dot.style.transform = `${tr} scale(${(vis.dot * 1).toFixed(3)})`;
     loupe.style.transform = `${tr} scale(${vis.loupe.toFixed(3)})`;
     help.style.transform = tr;
-    say.style.transform = tr;
+    // the say line is 220 px wide under the loupe: kept whole inside the viewport
+    const sx = Math.min(Math.max(pos.x, 118), innerWidth - 118);
+    const sy = Math.min(pos.y, innerHeight - 76);
+    say.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
     // charging: the ring closes from 64 px to 10 px around the press, LAYING counts up
     const cx = chargeAt?.x ?? pos.x;
     const cy = chargeAt?.y ?? pos.y;
@@ -126,17 +153,22 @@ export function initCursor({ bath }) {
     // the loupe, in the printed book
     bath.setLoupe({ x: pos.x, y: pos.y, r: 45, on: vis.loupe > 0.5 });
 
+    rezone();
     // the idle helper
     if (!helping && api.armed && !api.retired && !st.calm && !print && zone === "water" && seen && performance.now() - lastMove > 1400) showHelp();
   });
 
   function showHelp() {
     helping = true;
+    // without the bath the water does not answer: no helper words at all (STIR and DROP would be promises)
+    if (html.classList.contains("no-gl") || bath.isNull) { helping = false; return; }
     const W = ["Stir", "Drop", "Hold"];
     words.forEach((w, i) => {
       gsap.killTweensOf(w);
       w.textContent = "";
-      gsap.set(w, { clipPath: "inset(-20% -10% -20% -10%)" });
+      w.hidden = i >= W.length;
+      if (w.hidden) return;
+      gsap.set(w, { clipPath: "inset(-30% -10% -30% -10%)" });
       scramble(w, W[i].toUpperCase(), { duration: 0.7, delay: i * 0.22, speed: [0.6, 0.4, 0.5][i] });
     });
   }
@@ -145,9 +177,12 @@ export function initCursor({ bath }) {
     words.forEach((w) => {
       gsap.killTweensOf(w);
       // never faded: the words are wiped away to the right
-      gsap.to(w, { clipPath: "inset(-20% -10% -20% 110%)", duration: 0.2, ease: "power2.in", onComplete: () => (w.textContent = "") });
+      gsap.to(w, { clipPath: "inset(-30% -10% -30% 110%)", duration: 0.2, ease: "power2.in", onComplete: () => (w.textContent = "") });
     });
   }
-  api.arm = () => (api.armed = true);
+  api.arm = () => {
+    api.armed = true;
+    rezone(true);
+  };
   return api;
 }

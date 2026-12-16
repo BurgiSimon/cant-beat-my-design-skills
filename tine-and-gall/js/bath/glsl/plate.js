@@ -1,11 +1,12 @@
 // The plate pass (SPEC 5.4): one plate into an MRT target at bath resolution.
-//   o0 = (albedo.rgb linear, rho)      o1 = (house idx / 15, fresh, edge, clear coverage)
-// Per pixel: the loupe (print only) magnifies about its centre exactly (the walk is simply asked about nearer
-// points, so the magnified veins stay crisp); the stylus field moves the point (E first, the elastic wake, then D
-// where E has carried it); then the walk: the user row, then (YOURS only) the saved field, then the plate row.
+//   o0 = (albedo.rgb linear, rho)      o1 = (house idx / 15, fresh, near (CSS px, <= 64; + 128 on a stone), clear coverage)
+// Per pixel: the loupe (print only) magnifies about its centre (the walk is simply asked about nearer points, so the
+// magnified veins stay crisp; a slight barrel at its edge, as a real lens has); the permanent stirring D moves the
+// point (the elastic hover wake E is applied later, by the display, so hovering never re-walks a plate); then the
+// walk: the user row, then (YOURS only) the saved field, then the plate row.
 // Edge AA: after the walk (uniform control flow) a pixel whose quad straddles two pigments, or which sits within a
 // pixel of its own disc's rim, takes 3 more rotated-grid samples; albedo averages the pigment samples, the clear
-// share goes to o1.w. Colour is never resampled later, so veins stay crisp at any DPR.
+// share goes to o1.w. Colour is resampled later only under the hover wake's warp.
 // Plate B (incoming, during a lift) is walked only where the lift front has reached (or its mirror, when dry), and
 // counter-zoomed 1.03 -> 1 about the edge the sheet leaves from.
 //
@@ -61,13 +62,23 @@ vec2 field2(vec2 q) {
 }
 // newest first: the live user row, then (behind the saved stirring) YOURS's drops, then the plate
 Hit walkAll(vec2 q, int ucount, int u2count, int count) {
-  Hit h = Hit(uGround, 1.0, 0.0);
+  Hit h = hit0(uGround);
   if (uField2On.x > 0.5 && uField2On.x < 1.5) q += field2(q);
   if (ucount > 0 && walkRow(q, uURow, ucount, uT, uClock, h)) return h;
   if (uField2On.x > 1.5) q += field2(q);
   if (u2count > 0 && walkRow(q, uU2Row, u2count, uT, uClock, h)) return h;
   if (walkRow(q, uRow, count, uT, uClock, h)) return h;
-  return Hit(uGround, 1.0, 0.0);
+  return groundHit(h, uGround);
+}
+// a hit's colour; a translucent eye lets a little of what it landed on show through
+vec3 hitColour(Hit h) {
+  vec3 c = slotColour(h.idx);
+  if (h.veil > 0.0 && h.under >= 0 && h.under != 15) c = mix(c, slotColour(h.under), h.veil);
+  if (h.idx == 15) return c;
+  // the ring a spirit drop's gall shoves out round its eye: the colour it opened in, pressed denser (no pale glow)
+  c *= 1.0 - 0.42 * h.halo;
+  // every drop's film is its own: a stone a shade lighter or darker than its neighbours (+-4 %), mottled inside
+  return c * (1.0 + (h.stone > 0.5 ? 0.1 : 0.05) * (h.tone - 0.5));
 }
 
 void main() {
@@ -82,18 +93,20 @@ void main() {
     if (uMask.z > 0.5) e = max(e, uMask.x * (1.0 + 2.0 * PLATE_W) - PLATE_W - plateTheta(vec2(1.0 - uv.x, uv.y), uMask.y));
     if (e < -0.02) { count = 0; ucount = 0; u2count = 0; }
   }
-  // the loupe: an exact x2.5 about its centre
+  // nothing outside the tray is ever read (the slate rim covers it): no walk there
+  vec2 io = min(p - uTray.xy, uTray.xy + uTray.zw - p);
+  if (min(io.x, io.y) < -3.0) { count = 0; ucount = 0; u2count = 0; }
+  // the loupe: x2.5 about its centre, easing a little towards its rim (a slight barrel)
   float zoom = 1.0;
   if (uLoupe.w > 1.0) {
     vec2 d = p - uLoupe.xy;
-    if (dot(d, d) < uLoupe.z * uLoupe.z) { p = uLoupe.xy + d / uLoupe.w; zoom = uLoupe.w; }
+    float rr = dot(d, d) / (uLoupe.z * uLoupe.z);
+    if (rr < 1.0) { float b = 1.0 + 0.08 * rr; p = uLoupe.xy + d * b / uLoupe.w; zoom = uLoupe.w / b; }
   }
   vec2 q = trayQ(p);
   q = uZoom.xy + (q - uZoom.xy) / uZoom.z;
-  if (uStylusOn > 0.5) {
-    q += texture(uStylus, trayUV(p)).ba;
-    q += texture(uStylus, q / vec2(trayAspect(), 1.0)).rg;
-  }
+  // the permanent stirring (D) is walked; the elastic hover wake (E) is a warp the display applies to this target
+  if (uStylusOn > 0.5) q += texture(uStylus, q / vec2(trayAspect(), 1.0)).rg;
 
   Hit h = walkAll(q, ucount, u2count, count);
 
@@ -101,19 +114,21 @@ void main() {
   float fi = float(h.idx);
   float fw = fwidth(fi);
   float rhoPx = h.rho / max(fwidth(h.rho), 1e-7);
+  // the pressed ring outside the newest drop that pushed this colour, in CSS px (the gradient is bounded, so a
+  // neighbour across a boundary never fakes a ring)
+  float u1 = 1.0 / (uScale * uTray.w * zoom * uZoom.z);
+  float gN = clamp(length(vec2(dFdx(h.near), dFdy(h.near))), 0.3 * u1, 4.0 * u1);
+  float nearPx = h.near >= 0.99 ? 64.0 : min(h.near / gN / uScale, 64.0);
 
   bool clr = h.idx == 15;
-  vec3 acc = clr ? vec3(0.0) : slotColour(h.idx);
+  vec3 acc = clr ? vec3(0.0) : hitColour(h);
   float nClear = clr ? 1.0 : 0.0;
   float n = 1.0;
-  float edge = 0.0;
   if (uAA > 0.5 && (fw > 0.0 || rhoPx < 1.25)) {
-    edge = 1.0;
-    float u = 1.0 / (uScale * uTray.w * zoom * uZoom.z);   // one target px in recipe units
     vec2 offs[3] = vec2[3](vec2(0.375, 0.25), vec2(-0.25, 0.375), vec2(-0.125, -0.375));
     for (int k = 0; k < 3; k++) {
-      Hit hk = walkAll(q + offs[k] * u, ucount, u2count, count);
-      if (hk.idx == 15) nClear += 1.0; else acc += slotColour(hk.idx);
+      Hit hk = walkAll(q + offs[k] * u1, ucount, u2count, count);
+      if (hk.idx == 15) nClear += 1.0; else acc += hitColour(hk);
     }
     n = 4.0;
   }
@@ -123,7 +138,10 @@ void main() {
   // rim be wider than it would be on still water (rho measured in screen px), or a stirred drop's edge reads as a blur
   float rhoScreen = min(rhoPx / (uScale * uTray.w), 1.0);
   o0 = vec4(min(albedo, vec3(0.98)), max(h.rho * zoom, rhoScreen));
-  o1 = vec4(houseIdx(h.idx) / 15.0, h.fresh, edge, nClear / n);
+  // a stone (a sprinkle's) is flagged by +128 on near (the display pools its rims less). A bone spirit eye over a
+  // colour is a pale film of that colour, not bare size: it is reported (so printed and isolated) as its host
+  int oi = h.veil > 0.0 && h.under >= 0 && h.under != 15 && houseIdx(h.idx) < 0.5 ? h.under : h.idx;
+  o1 = vec4(houseIdx(oi) / 15.0, h.fresh, nearPx + 128.0 * h.stone, nClear / n);
 }
 `;
 
@@ -165,12 +183,14 @@ void main() {
   float nClear = 0.0;
   for (int j = 0; j < 4; j++) {
     vec2 qj = q + offs[j] * u * vec2(1.0, 3.0);
-    Hit h = Hit(ground, 1.0, 0.0);
+    Hit h = hit0(ground);
     bool hit = false;
     if (B.w > 0.5) qj += texture(uField2, qj / vec2(uField2On.y, 1.0)).rg;
     if (ucount > 0) hit = walkRow(qj, uURowY, ucount, B.x, 1e6, h);
-    if (!hit && !walkRow(qj, row, count, B.x, 1e6, h)) h = Hit(ground, 1.0, 0.0);
-    if (h.idx == 15) nClear += 1.0; else acc += slotCol(h.idx, prow);
+    if (!hit && !walkRow(qj, row, count, B.x, 1e6, h)) h = groundHit(h, ground);
+    vec3 c = slotCol(h.idx, prow);
+    if (h.veil > 0.0 && h.under >= 0 && h.under != 15) c = mix(c, slotCol(h.under, prow), h.veil);
+    if (h.idx == 15) nClear += 1.0; else acc += c;
   }
   o = vec4(acc / max(4.0 - nClear, 1.0), nClear / 4.0);
 }

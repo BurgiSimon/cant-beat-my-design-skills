@@ -11,23 +11,29 @@
     --body-lh: 25px;
     --stick-top: calc(var(--tray-y) + 16px);
   }
-  .hdr { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; padding: 0 12px; }
-  .mark { font-size: 20px; }
-  .hdr__right { gap: 10px; }
+  /* tight gutters so the drying line gets every spare pixel: six pins need room for six thumb-sized slots */
+  .hdr { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; padding: 0 10px; }
+  .mark { font-size: 19px; }
+  .hdr__right { gap: 8px; }
+  .hdr__pull { padding: 6px 9px; }
   .hdr__sound,
   .hdr__booked { display: none; }
-  .cta { height: 30px; padding: 0 11px; font-size: 10px; }
+  .cta { min-height: 30px; padding: 0 11px; font-size: 10px; }
   .cta__more { display: none; }
-  .dryline { width: auto; min-width: 0; justify-self: stretch; }
+  .dryline { width: auto; min-width: 0; max-width: none; justify-self: stretch; }
   /* the compact drying line: seven dots that fill when a plate is passed */
-  .pin__a { left: -8px; width: 16px; top: -4px; height: 30px; }
-  .pin__sheet { width: 7px; height: 7px; margin-left: -3.5px; top: 12px; border-radius: 50%; border: 1px solid var(--fg-dim); }
+  /* the dot stays small; its tap target is the whole slot between its neighbours (the slots tile the line, none
+     overlapping) by 40 px */
+  .pin__a { --w: var(--pin-gap, 20px); left: calc(var(--w) / -2); width: var(--w); top: -8px; height: 40px; }
+  .pin__sheet { width: 7px; height: 7px; margin-left: -3.5px; top: 16px; border-radius: 50%; border: 1px solid var(--fg-dim); }
   .pin__num,
-  .pin__thumb { display: none; }
-  .pin__peg { height: 6px; }
+  .pin__paper { display: none; }
+  .pin__peg { height: 6px; top: 6px; }
   .pin.is-hung .pin__sheet { background: var(--fg); border-color: var(--fg); box-shadow: none; }
   .pin--yours.is-hung .pin__sheet { background: var(--rubric); border-color: var(--rubric); }
   .dryline__tip { display: none; }
+  /* no readout strip here: the pull key sits in the tray's bottom-right corner instead */
+  .pull-key { bottom: calc(var(--rim) + 10px); height: 28px; line-height: 28px; }
 
   .ruler--left,
   .readouts { display: none; }
@@ -51,7 +57,15 @@
   .stick { height: auto; }
   .stick > .sheet { position: relative; top: auto; }
   .sheet { padding: 22px 20px 20px; }
-  .sheet--slip { margin-top: 18px; }
+  /* plate windows: runs of open water between a chapter's cards where the bath is the picture. The plate blooms in
+     the first window (the store runs a phone's plate clock over its first 0.75 vh), rests whole in the next, and is
+     seen whole again before the next sheet is laid. Slips stand off one side, so the water shows beside them. */
+  .sec--chapter { padding-bottom: calc(var(--vh) * 0.62); }
+  .sec--chapter > .sheet--slip { margin-top: calc(var(--vh) * 0.7); }
+  .sec--chapter > .sheet--slip + .sheet--slip { margin-top: calc(var(--vh) * 0.45); }
+  .sec--chapter > .sheet--slip:not(.sheet--wide) { width: calc(100% - 40px); }
+  .sec--recto > .sheet--slip { margin-left: auto; }
+  .sec--verso > .sheet--slip { margin-right: auto; }
   .sheet__title { font-size: min(64px, 17cqi); margin-top: 16px; }
   .sheet__pattern { font-size: 22px; }
   .sheet__lead { font-size: 19px; line-height: 26px; }
@@ -88,9 +102,59 @@
   .proof { width: min(80vw, 420px); }
 }
 
+/* the narrowest phones (400 px and under): the wordmark gives way to its ampersand, and PULL leaves the header for the
+   tray's bottom-right corner (the key that is otherwise only for the keyboard; it stands down where a card covers that
+   corner), so the drying line runs 200 px or more and every pin's slot is at least 24 px wide */
+@media (max-width: 400px) {
+  .mark__word { font-size: 0; letter-spacing: 0; }
+  .mark__amp { font-size: 30px; margin: 0 4px 0 2px; }
+  .hdr__pull { display: none; }
+  .pull-key { clip-path: none; padding: 0 11px; }
+  .pull-key__more { display: none; }
+  /* the specimen index's pigment numbers and names may wrap, or the table runs past its card at 320 */
+  .index__table td.t-mono,
+  .index__name { white-space: normal; }
+}
+
+/* short windows (a landscape phone, or a desktop window 520 px tall or less): the label is set smaller so it fits the
+   tray, its contents run in two columns, and the hint and cue stand down (there is no room under the label for them) */
+@media (max-height: 520px) {
+  .cover__stage { padding-top: 12px; padding-bottom: 14px; }
+  .label { padding: 16px 28px 14px; width: min(640px, 100%); }
+  .label__rule { inset: 6px; }
+  .label__title { margin-top: 8px; font-size: clamp(40px, 14vh, 64px); }
+  .label__sub { margin-top: 4px; font-size: 16px; line-height: 21px; }
+  .contents { margin-top: 10px; padding-top: 8px; width: min(520px, 100%); }
+  .contents__list { columns: 2; column-gap: 28px; }
+  .contents__item { break-inside: avoid; }
+  .contents__a { font-size: 14.5px; line-height: 21px; padding: 0; }
+  .label__foot { display: none; }
+  .cover__hint,
+  .cover__cue { display: none; }
+}
+
 /* landscape phones: the label is taller than the tray, so the stage grows with it and the hint and cue stand down */
 @media (pointer: coarse) and (max-height: 520px) {
   .cover__stage { height: auto; min-height: calc(var(--vh) - var(--tray-y) - var(--tray-b)); padding-bottom: 32px; }
   .cover__hint,
   .cover__cue { display: none; }
+}
+
+/* tablets and narrow desktops: the order form and the docket stack (the chips get the full width), and the specimen
+   index gives up its least needed columns so it never runs past its card */
+@media (min-width: 721px) and (max-width: 1100px) {
+  .order { display: block; max-width: 760px; }
+  .docket { position: relative; top: auto; margin-top: 22px; max-width: 520px; }
+  .sec--recto > .sheet--wide { grid-column: 5 / span 8; }
+  .sec--verso > .sheet--wide { grid-column: 1 / span 8; }
+  .index__table thead th:nth-child(5),
+  .index__table td:nth-child(5) { display: none; }
+  .index__table td.t-mono,
+  .index__name { white-space: normal; }
+}
+@media (min-width: 721px) and (max-width: 900px) {
+  .sec--recto > .sheet--wide,
+  .sec--verso > .sheet--wide { grid-column: 1 / -1; }
+  .index__table thead th:nth-child(4),
+  .index__table td:nth-child(4) { display: none; }
 }

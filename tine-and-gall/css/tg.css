@@ -156,11 +156,13 @@ table { border-collapse: collapse; border-spacing: 0; }
 [hidden] { display: none !important; }
 
 /* the bath: one fixed canvas behind the page */
+/* sized to the large viewport, so a phone's URL bar sliding over it never changes the tray (or re-sizes the bath) */
 .bath {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto 0;
   width: 100%;
   height: 100%;
+  height: 100lvh;
   z-index: -1;
   background: var(--slate);
   touch-action: pan-y;
@@ -228,20 +230,31 @@ html.no-js .js-only { display: none !important; }
   z-index: auto;
   pointer-events: none;
 }
-.tray-focus:focus-visible { z-index: 5; outline-offset: -6px; }
+/* a ruled two-tone frame (slate, chalk, slate), so focus shows over bone as well as over indigo. It stays out of a
+   stacking layer even when focused (z-index 5 here composited a black band across the tray foot in software GL); the
+   cards still sit over it, the frame shows along the open water. */
+.tray-focus:focus-visible {
+  outline: 2px solid var(--chalk);
+  outline-offset: -6px;
+  box-shadow: inset 0 0 0 4px rgba(17, 21, 19, 0.85), inset 0 0 0 8px rgba(17, 21, 19, 0.85);
+}
+/* a key on the rim, at the strip's right end (over the plate readout while it shows): clear of the cards, the
+   caption, and the cover's hint and cue, all of which live on the water */
 .pull-key {
   position: fixed;
-  left: 50%;
-  bottom: calc(var(--tray-b) + 20px);
+  right: calc(var(--rim) + 12px);
+  bottom: calc((var(--strip) - 20px) / 2);
   z-index: 26;
-  padding: 10px 16px;
+  height: 20px;
+  padding: 0 12px;
+  line-height: 20px;
+  border: 1px solid var(--glass-line);
   font-family: var(--mono);
   font-size: var(--mono-size);
   letter-spacing: var(--mono-track);
   text-transform: uppercase;
   background: var(--card);
   color: var(--ink);
-  transform: translate(-50%, 0);
   clip-path: inset(50%);
   white-space: nowrap;
 }
@@ -249,6 +262,7 @@ html.no-js .js-only { display: none !important; }
 .tray-focus:focus-visible ~ .pull-key { clip-path: none; }
 html.no-gl .pull-key,
 html.no-js .pull-key { display: none; }
+.pull-key.is-covered:not(:focus) { display: none; }
 
 /* every element that turns over in the Pull's wake */
 .wake {
@@ -456,6 +470,16 @@ html.gl-live .sheet::after { display: none; }
 .fig__no { font-style: normal; font-size: 10px; color: var(--ink); margin-right: 0.35em; }
 .fig--cover { position: absolute; left: 0; top: 0; }
 html.js .fig--cover { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+/* without JS there is no tray to caption over: the cover caption sits in the flow, under the fixed header, read as a note */
+html.no-js .fig--cover {
+  position: relative;
+  max-width: 36em;
+  margin: 16px auto 0;
+  padding: 12px 24px 14px;
+  border-top: 0;
+  background: var(--card); /* a slip of its own: the still of the bath runs behind it */
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
 
 /* slips: the loose cards that follow each chapter's main sheet */
 .slip__text {
@@ -483,7 +507,9 @@ html.tg-measuring [data-sheet] { clip-path: none; }
    The canvas draws the same slate underneath; these rims keep the page's paper out of the rim as it scrolls. */
 .frame {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto 0;
+  height: 100%;
+  height: 100lvh; /* the large viewport, like the canvas: the tray keeps its height as a phone's URL bar slides */
   z-index: 20;
   pointer-events: none;
   contain: strict;
@@ -534,6 +560,9 @@ html.tg-measuring [data-sheet] { clip-path: none; }
 /* the tray's outline: a hairline at rest, the progress bar during the intro */
 .frame__outline { position: absolute; left: var(--tray-x); top: var(--tray-y); width: calc(100% - var(--tray-x) - var(--rim)); height: calc(100% - var(--tray-y) - var(--tray-b)); }
 .frame__rect { fill: none; stroke: var(--fg); stroke-opacity: 0.22; stroke-width: 1; shape-rendering: crispEdges; }
+/* the print has its own deckle at the tray's edge (drawn by the bath): a ruled hairline over it would read as a frame */
+html[data-skin="print"] .frame__rect { stroke-opacity: 0; }
+.frame__rect.wake { transition: stroke 0.7s var(--expo) calc(var(--wake) * 0.7s), stroke-opacity 0.7s var(--expo) calc(var(--wake) * 0.7s); }
 
 /* the readout strip on the bottom rim */
 .readouts {
@@ -557,7 +586,7 @@ html.tg-measuring [data-sheet] { clip-path: none; }
 .ro--age i { font-style: normal; }
 .ro--age i.is-off { opacity: 0.25; }
 .ro b, .ro i { display: inline-block; }
-@media (max-width: 1100px) { .ro--size, .ro--bath { display: none; } }
+@media (max-width: 1100px) { .ro--size, .ro--bath { display: none; } .ro.ro--age::before { content: none; } }
 
 /* the plate caption: a glassine label at the tray's bottom-left */
 .caption {
@@ -574,6 +603,19 @@ html.tg-measuring [data-sheet] { clip-path: none; }
   pointer-events: none;
 }
 .caption.is-right { left: auto; right: calc(var(--rim) + 16px); }
+.caption { transition: background-color 0.6s var(--expo), border-color 0.6s var(--expo); }
+/* a bone-ground plate (Pl. II, Pl. IV, the order): milky glassine and ink, the paper language of the cards, not a
+   smoked tooltip. Dark plates keep the smoked glassine: chalk type on a milky film would wash out over a bone drop. */
+html:not([data-skin="print"]) .caption.is-milky {
+  --glass: rgba(246, 240, 225, 0.8);
+  --glass-tint: rgba(34, 31, 26, 0.03);
+  --glass-line: rgba(34, 31, 26, 0.22);
+  --glass-dim: #4a443a;
+  --fg: var(--ink);
+  -webkit-backdrop-filter: blur(10px) saturate(0.7);
+  backdrop-filter: blur(10px) saturate(0.7);
+  color: var(--ink);
+}
 .caption__line { display: block; white-space: nowrap; overflow: clip; }
 .caption__line--a { color: var(--fg); }
 .caption__line--b,
@@ -652,7 +694,7 @@ html.no-js .hdr__sound { display: none; }
   position: relative;
   display: inline-grid;
   place-items: center;
-  height: 34px;
+  min-height: 34px;
   padding: 0 16px;
   font-family: var(--mono);
   font-size: 11px;
@@ -704,6 +746,11 @@ html.no-js .hdr__sound { display: none; }
   height: var(--hdr);
   justify-self: center;
 }
+/* tablets (after the base rule, so it wins): the drying line takes only the room the two clusters leave (never running under SOUND or the CTA) */
+@media (max-width: 1024px) {
+  .hdr { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 28px; }
+  .dryline { width: 100%; max-width: 44vw; min-width: 0; justify-self: center; }
+}
 .dryline__svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .dryline__line { fill: none; stroke: var(--fg); stroke-opacity: 0.5; stroke-width: 1; }
 .dryline__hook { fill: none; stroke: var(--fg); stroke-opacity: 0.8; stroke-width: 1.25; stroke-linecap: round; }
@@ -735,13 +782,12 @@ html.no-js .hdr__sound { display: none; }
   position: absolute;
   left: 50%;
   top: 8px;
-  width: 34px;
-  height: 26px;
-  margin-left: -17px;
+  width: 30px;
+  height: 22px;
+  margin-left: -15px;
   display: grid;
   place-items: center;
   transform-origin: 50% 0;
-  overflow: hidden;
 }
 .pin__num {
   font-family: var(--mono);
@@ -750,15 +796,31 @@ html.no-js .hdr__sound { display: none; }
   text-transform: uppercase;
   line-height: 1;
 }
-.pin__thumb { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* a passed plate: its proof hangs on the pin (cream with its numeral until a capture arrives) */
-.pin.is-hung .pin__sheet {
-  background: var(--card);
-  color: var(--rubric);
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+/* a passed plate: its proof hangs on the pin, a leaf off true on its clip with a torn edge and a soft shadow
+   (cream with its numeral until a capture arrives; then the proof, with the numeral under it) */
+.pin__paper {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% 0;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
 }
-.pin.is-hung .pin__num { font-family: var(--serif); font-style: italic; font-size: 12px; letter-spacing: 0; text-transform: none; }
-.pin.has-thumb .pin__num { opacity: 0; }
+.pin__leaf { position: absolute; inset: 0; background: var(--card); }
+.pin__thumb { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pin.has-thumb .pin__leaf { display: none; }
+.pin.is-hung .pin__sheet { color: var(--rubric); }
+.pin.is-hung .pin__num { position: relative; font-family: var(--serif); font-style: italic; font-size: 12px; letter-spacing: 0; text-transform: none; }
+.pin.has-thumb .pin__num {
+  position: absolute;
+  left: -12px; right: -12px;
+  top: calc(100% + 3px);
+  text-align: center;
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--fg-dim);
+}
 .pin__a:hover,
 .pin__a:focus-visible { color: var(--fg); }
 .pin__a:focus-visible { outline-offset: 0; }
@@ -771,6 +833,7 @@ html.no-js .hdr__sound { display: none; }
   white-space: nowrap;
   transform: translate(-50%, -100%);
   pointer-events: none;
+  transition: opacity 0.25s var(--expo);
 }
 .dryline__tip {
   position: absolute;
@@ -830,15 +893,17 @@ html.cursor-gone .cursor { visibility: hidden; }
 }
 .cursor__needle line { stroke: currentColor; stroke-width: 1; stroke-linecap: round; }
 .cursor__needle circle { fill: none; stroke: currentColor; stroke-width: 1; }
-/* a dark under-stroke so the needle reads over a bone ground */
-.cursor__needle { filter: drop-shadow(0 0 1.2px rgba(8, 10, 9, 0.75)); }
+/* two-tone: a 3 px under-stroke in the other skin's colour, so the hairline reads over bone and over indigo alike */
+.cursor__needle .u { stroke: var(--cursor-under); stroke-width: 3; }
+.cursor { --cursor-under: rgba(10, 12, 11, 0.62); }
+html[data-skin="print"] .cursor { --cursor-under: rgba(246, 240, 225, 0.85); }
 .cursor__ring {
   width: 26px; height: 26px;
   margin: -13px 0 0 -13px;
   border: 1px solid currentColor;
   border-radius: 50%;
   transform: scale(0);
-  box-shadow: 0 0 0 0.5px rgba(8, 10, 9, 0.35), inset 0 0 0 0.5px rgba(8, 10, 9, 0.35);
+  box-shadow: 0 0 0 1px var(--cursor-under), inset 0 0 0 1px var(--cursor-under);
 }
 .cursor__dot {
   width: 6px; height: 6px;
@@ -860,25 +925,63 @@ html.cursor-gone .cursor { visibility: hidden; }
   text-shadow: 0 0 6px rgba(8, 10, 9, 0.85), 0 0 2px rgba(8, 10, 9, 0.9);
 }
 html[data-skin="print"] .cursor__laying,
-html[data-skin="print"] .cursor__help,
-html[data-skin="print"] .cursor__say,
-html[data-skin="print"] .cursor__zoom { text-shadow: 0 0 6px rgba(246, 240, 225, 0.95), 0 0 2px rgba(246, 240, 225, 0.95); }
+html[data-skin="print"] .cursor__help { text-shadow: 0 0 6px rgba(246, 240, 225, 0.95), 0 0 2px rgba(246, 240, 225, 0.95); }
 .cursor__laying { margin: 22px 0 0 26px; visibility: hidden; }
 .cursor__laying b { font-weight: 400; display: inline-block; min-width: 2.2em; }
+/* the lens and its brass rim are drawn by the bath: the DOM only carries the power, on a chip of milky glassine just
+   outside the rim (ink on cream reads over the print, a dark plate and the closed book at night alike) */
 .cursor__loupe {
   width: 90px; height: 90px;
   margin: -45px 0 0 -45px;
   border-radius: 50%;
-  border: 1px solid currentColor;
   transform: scale(0);
 }
-.cursor__zoom { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); }
-.cursor__help { margin: 0; }
-.cursor__word { position: absolute; display: block; }
-.cursor__word[data-w="0"] { left: 22px; top: -26px; }
-.cursor__word[data-w="1"] { left: 30px; top: -6px; }
-.cursor__word[data-w="2"] { left: 22px; top: 14px; }
-.cursor__say { margin: 52px 0 0 -110px; width: 220px; text-align: center; color: var(--rubric); }
+.cursor__zoom {
+  position: absolute;
+  left: calc(50% + 35px);
+  top: calc(50% + 35px);
+  padding: 3px 6px 2px;
+  line-height: 12px;
+  color: var(--ink);
+  background: rgba(238, 230, 210, 0.82);
+  -webkit-backdrop-filter: blur(6px) saturate(0.6);
+  backdrop-filter: blur(6px) saturate(0.6);
+  box-shadow: 0 0 0 1px rgba(34, 31, 26, 0.14);
+  text-shadow: none;
+}
+.cursor__help { margin: 0; text-shadow: none; }
+/* the helper words sit on small chips of milky glassine: ink on cream reads over any pigment (SPEC 8) */
+.cursor__word {
+  position: absolute;
+  display: block;
+  padding: 3px 6px 2px;
+  color: var(--ink);
+  background: rgba(238, 230, 210, 0.8);
+  -webkit-backdrop-filter: blur(6px) saturate(0.6);
+  backdrop-filter: blur(6px) saturate(0.6);
+  box-shadow: 0 0 0 1px rgba(34, 31, 26, 0.12);
+  line-height: 12px;
+}
+.cursor__word:empty { visibility: hidden; }
+.cursor__word[data-w="0"] { left: 20px; top: -30px; }
+.cursor__word[data-w="1"] { left: 28px; top: -9px; }
+.cursor__word[data-w="2"] { left: 20px; top: 12px; }
+/* what the bench says back ("You can't draw on a dry sheet.") sits on the same milky chip, under the loupe's power:
+   rubric over a red print would otherwise vanish */
+.cursor__say {
+  margin: 60px 0 0;
+  width: max-content;
+  translate: -50% 0;
+  padding: 3px 6px 2px;
+  line-height: 12px;
+  color: var(--rubric);
+  background: rgba(238, 230, 210, 0.84);
+  -webkit-backdrop-filter: blur(6px) saturate(0.6);
+  backdrop-filter: blur(6px) saturate(0.6);
+  box-shadow: 0 0 0 1px rgba(34, 31, 26, 0.14);
+  text-shadow: none;
+}
+.cursor__say:empty { visibility: hidden; }
 @media (pointer: coarse) { .cursor { display: none; } }
 
 /* ── 08-loader.css ── */
@@ -893,6 +996,8 @@ html[data-skin="print"] .cursor__zoom { text-shadow: 0 0 6px rgba(246, 240, 225,
 }
 html.board .loader,
 html.intro .loader { display: block; }
+/* the status sits on a chip of milky glassine (ink on cream), so it reads over the dry zinc, the poured size and the
+   bone and indigo of the bursting stone alike (SPEC 8: no text on open water without a sheet or glassine) */
 .loader__label {
   position: absolute;
   left: 50%;
@@ -902,7 +1007,12 @@ html.intro .loader { display: block; }
   letter-spacing: 0.14em;
   white-space: nowrap;
   overflow: clip;
-  padding: 2px 0;
+  padding: 7px 14px 6px;
+  color: var(--ink);
+  background: rgba(238, 230, 210, 0.84);
+  -webkit-backdrop-filter: blur(10px) saturate(0.6);
+  backdrop-filter: blur(10px) saturate(0.6);
+  box-shadow: 0 0 0 1px rgba(34, 31, 26, 0.14);
 }
 .loader__text { display: block; }
 .loader__count {
@@ -912,6 +1022,11 @@ html.intro .loader { display: block; }
   font-size: 10px;
   white-space: nowrap;
   transform: translate(8px, -130%);
+  padding: 3px 6px 2px;
+  color: var(--ink);
+  background: rgba(238, 230, 210, 0.84);
+  -webkit-backdrop-filter: blur(8px) saturate(0.6);
+  backdrop-filter: blur(8px) saturate(0.6);
 }
 
 /* until the intro takes over, the parts it reveals stay put away (a script that never runs: the safety timer) */
@@ -961,7 +1076,8 @@ html.board .cover__cue { visibility: hidden; }
   font-weight: 410;
   letter-spacing: -0.03em;
   font-variation-settings: "opsz" 320;
-  white-space: nowrap;
+  /* one line at normal spacing; under a user's text-spacing it may break between its words, never clip */
+  overflow-wrap: anywhere;
 }
 .label__line { display: inline-block; }
 .label__title .amp {
@@ -1045,6 +1161,10 @@ html.no-gl .cover__cue { top: calc(var(--vh) - var(--tray-b) - 76px); height: 64
 .cover__tine-line { fill: none; stroke: currentColor; stroke-width: 1; }
 .cover__tine-tip { fill: none; stroke: currentColor; stroke-width: 1; }
 .contents__num.is-flown { visibility: hidden; }
+/* too short for both: the label has the whole tray, the hint and cue stand down (cover.js sets is-tight) */
+.sec--cover.is-tight .cover__stage { padding-bottom: 24px; }
+.sec--cover.is-tight .cover__hint,
+.sec--cover.is-tight .cover__cue { display: none; }
 /* without the bath there is no water to touch */
 html.no-gl .cover__hint { display: none; }
 
@@ -1056,6 +1176,19 @@ html.no-gl .cover__hint { display: none; }
   .contents { margin-top: 20px; padding-top: 12px; }
   .contents__a { line-height: 24px; font-size: 17px; }
   .label__foot { margin-top: 18px; }
+}
+
+/* wide benches (2000 px and up): the label grows with the tray, so it never sits small in the middle of a 2560 stone */
+@media (min-width: 2000px) and (min-height: 1000px) {
+  .label { width: min(944px, 100%); padding: 58px 78px 44px; }
+  .label__rule { inset: 15px; border-width: 4px; }
+  .label__kicker,
+  .label__foot { font-size: 12px; }
+  .label__title { margin-top: 26px; font-size: min(18cqi, 172px); }
+  .label__sub { margin-top: 20px; font-size: 28px; line-height: 36px; }
+  .contents { width: min(548px, 100%); margin-top: 36px; padding-top: 20px; }
+  .contents__a { gap: 13px; font-size: 23px; line-height: 35px; }
+  .label__foot { margin-top: 34px; }
 }
 
 /* ── 10-bath.css ── */
@@ -1093,7 +1226,19 @@ html.no-gl .cover__hint { display: none; }
 .swatch__name { font-size: 16.5px; line-height: 22px; }
 .swatch__spec { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); white-space: nowrap; }
 .swatch[aria-pressed="true"] .swatch__name { font-style: italic; color: var(--rubric); }
+/* narrow cards: the spec goes on a second line under the name, so a name never wraps into it or under it */
+@media (max-width: 480px) {
+  .swatch { grid-template-columns: 24px 26px minmax(max-content, 1fr); grid-template-areas: "chip no name" ". . spec"; row-gap: 0; }
+  .swatch__chip { grid-area: chip; }
+  .swatch__no { grid-area: no; }
+  .swatch__name { grid-area: name; white-space: nowrap; }
+  .swatch__spec { grid-area: spec; line-height: 16px; }
+}
 .swatch[aria-pressed="true"] .swatch__chip { --ring: 1; }
+@media (forced-colors: active) {
+  .swatch__chip { forced-color-adjust: none; }
+  .swatch[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: 2px; }
+}
 
 /* ── 20-throw.css ── */
 /* II · Throwing colour: the throw counter and the order of throwing. */
@@ -1149,7 +1294,7 @@ html.no-gl .cover__hint { display: none; }
 .throworder__becomes { grid-area: becomes; font-style: italic; font-size: 15px; line-height: 21px; color: var(--ink-dim); }
 
 /* ── 30-comb.css ── */
-/* III · The comb: a hairline rake rides the comb's tip; the rakes' spec table. */
+/* III · The comb: a rake (beech bar, brass pins) rides the comb's tip; the rakes' spec table. */
 .rake {
   position: fixed;
   left: 0; top: 0;
@@ -1161,11 +1306,15 @@ html.no-gl .cover__hint { display: none; }
   visibility: hidden;
 }
 .rake.is-on { visibility: visible; }
-.rake__bar line,
-.rake__bar path { stroke: currentColor; stroke-width: 1; fill: none; shape-rendering: geometricPrecision; }
-.rake__bar .rake__spine { stroke-width: 2; }
-.rake__bar { filter: drop-shadow(0 0 1.5px rgba(8, 10, 9, 0.7)); }
-.rake__guides line { stroke: currentColor; stroke-width: 1; stroke-dasharray: 2 6; opacity: var(--guide, 0.15); }
+.rake__bar path { fill: none; shape-rendering: geometricPrecision; }
+.rake__shadow { fill: rgba(6, 8, 7, 0.42); }
+/* brass: a warm 1 px line, lit enough to read over indigo and over bone */
+.rake__pins-u { stroke: rgba(28, 19, 10, 0.6); stroke-width: 2.6; }
+.rake__pins { stroke: #dcb862; stroke-width: 1.1; }
+.rake__wakes { stroke: rgba(12, 10, 8, 0.6); stroke-width: 3.2; stroke-linecap: round; }
+.rake__grain { stroke: rgba(92, 62, 36, 0.28); stroke-width: 0.75; stroke-dasharray: 40 7 90 5 26 11; }
+.rake__lit { stroke: rgba(255, 238, 205, 0.55); stroke-width: 1; }
+.rake__guides path { stroke: currentColor; stroke-width: 1; stroke-dasharray: 2 6; fill: none; opacity: var(--guide, 0.12); }
 html[data-skin="print"] .rake { color: var(--ink); }
 
 .spec { width: 100%; margin-top: 14px; }
@@ -1226,6 +1375,67 @@ html[data-skin="print"] .rake { color: var(--ink); }
 }
 .quote__text p { text-indent: -0.4em; }
 .quote__by { color: var(--ink-dim); padding-top: 10px; border-top: 1px solid var(--hair-print); }
+
+/* ── 45-egg.css ── */
+/* The master's hand (the egg): the founder's ghost needle and the flower's caption, clipped to the open water by
+   js/ui/egg.js. Hidden (not merely transparent) at rest: an empty fixed layer can composite as black in software GL. */
+.egg {
+  position: fixed;
+  left: 0; top: 0;
+  width: 100%;
+  height: 100%;
+  height: 100lvh;
+  z-index: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+.egg__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.egg.is-on .egg__svg,
+.egg__cap { visibility: visible; }
+/* 60 % chalk, with an ink under-stroke so the needle holds over Bone and over Indigo alike */
+.egg__needle { color: var(--chalk); opacity: 0.6; }
+.egg__needle line { stroke: currentColor; stroke-width: 1; stroke-linecap: round; }
+.egg__needle circle { fill: none; stroke: currentColor; stroke-width: 1; }
+.egg__needle .u { stroke: rgba(17, 21, 19, 0.7); stroke-width: 2.6; }
+.egg__tag {
+  fill: currentColor;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  paint-order: stroke;
+  stroke: rgba(17, 21, 19, 0.6);
+  stroke-width: 2.4px;
+}
+.egg__shadow { fill: rgba(6, 8, 7, 0.55); }
+
+/* the caption: a chip of milky glassine, ink on cream (it reads over any pigment, as the cursor's words do) */
+.egg__cap {
+  position: absolute;
+  left: 0; top: 0;
+  margin: 0;
+  padding: 5px 8px 4px;
+  font-size: 10px;
+  line-height: 13px;
+  white-space: nowrap;
+  color: var(--ink);
+  background: rgba(238, 230, 210, 0.84);
+  -webkit-backdrop-filter: blur(6px) saturate(0.6);
+  backdrop-filter: blur(6px) saturate(0.6);
+  box-shadow: 0 0 0 1px rgba(34, 31, 26, 0.14);
+}
+.egg__name { display: block; }
+.egg__esc { display: block; color: #5c574d; }
+/* no Escape key to offer on touch */
+@media (pointer: coarse) { .egg__esc { display: none; } }
+
+html.no-gl .egg,
+html.no-js .egg { display: none; }
 
 /* ── 50-pull.css ── */
 /* V · The pull: from bath to binder, in five steps. */
@@ -1357,16 +1567,26 @@ html.gl-live .index__row > * { background-image: none; }
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 3;
-  overflow: hidden;
   background: var(--thumb, #ddd3bd);
   box-shadow: inset 0 0 0 1px rgba(34, 31, 26, 0.18);
 }
 .pcard__thumb canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pcard__num { position: relative; font-style: italic; font-size: 22px; color: var(--card); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
 .pcard__thumb.has-proof .pcard__num { visibility: hidden; }
-.pcard__frame { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); pointer-events: none; }
-.pcard__frame rect { fill: none; stroke: var(--rubric); stroke-width: 1; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.5s var(--expo); }
-.pcard__in:checked ~ .pcard__thumb .pcard__frame rect { stroke-dashoffset: 0; }
+/* the chosen plate: a rubric frame drawn round its proof from the top-left corner (a ruled line, not a glow) */
+.pcard__frame {
+  position: absolute;
+  inset: -5px;
+  border: 1.5px solid var(--rubric);
+  pointer-events: none;
+  clip-path: inset(0 100% 100% 0);
+  transition: clip-path 0.6s var(--expo);
+}
+.pcard__in:checked ~ .pcard__thumb .pcard__frame { clip-path: inset(0 0 0 0); }
+@media (forced-colors: active) {
+  .pcard__in:checked ~ .pcard__thumb { outline: 3px solid Highlight; outline-offset: 4px; }
+  .pcard__frame { display: none; }
+}
 html.no-js .pcard__in:checked ~ .pcard__thumb { outline: 1px solid var(--rubric); outline-offset: 3px; }
 .pcard__in:focus-visible ~ .pcard__thumb { outline: 2px solid var(--rubric); outline-offset: 5px; }
 .pcard__txt { font-size: 14.5px; line-height: 18px; }
@@ -1400,7 +1620,7 @@ html.no-js .pcard__in:checked ~ .pcard__thumb { outline: 1px solid var(--rubric)
 }
 .chip__c { flex: none; width: 13px; height: 13px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(34, 31, 26, 0.28); }
 .chip__no { color: var(--ink-dim); font-size: 10px; }
-.chip__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip__name { min-width: 0; overflow-wrap: anywhere; }   /* wraps under a user's text spacing, never ellipsised */
 .chip__in:checked + .chip__c { box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--ink); }
 .chip:has(.chip__in:checked) { border-color: var(--ink); background-color: rgba(34, 31, 26, 0.04); }
 .chip:has(.chip__in:focus-visible) { outline: 2px solid var(--rubric); outline-offset: 3px; }
@@ -1553,7 +1773,7 @@ html.no-js .pcard__in:checked ~ .pcard__thumb { outline: 1px solid var(--rubric)
 .order__go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding-top: 22px; border-top: 1px solid var(--hair-print); }
 .pullbtn {
   position: relative;
-  height: 50px;
+  min-height: 50px;
   padding: 0 28px;
   overflow: hidden;
   isolation: isolate;
@@ -1565,7 +1785,6 @@ html.no-js .pcard__in:checked ~ .pcard__thumb { outline: 1px solid var(--rubric)
   text-transform: uppercase;
 }
 .pullbtn__dip { position: absolute; inset: 0; z-index: -1; background: var(--p04); transform: translateY(var(--dip, 101%)); }
-.pullbtn:disabled { cursor: progress; }
 .order__small { color: var(--ink-dim); font-size: 10px; }
 
 /* the docket: a perforated slip, re-scrambling as you choose */
@@ -1591,11 +1810,14 @@ html.gl-live .docket__paper { background: transparent; box-shadow: none; }
 .dk--day dd { text-wrap: balance; }
 .docket__predict { margin-top: 14px; font-style: italic; font-size: 15px; line-height: 21px; text-wrap: pretty; }
 .docket__note { margin-top: 10px; font-size: 13px; line-height: 19px; color: var(--ink-dim); }
+/* booked: the stamp gets the docket's foot to itself, clear of every value (the note's thought is in the copy now) */
+.docket.is-booked .docket__note { display: none; }
+.docket.is-booked .docket__paper { padding-bottom: 96px; }
 .stamp {
   position: absolute;
-  right: 14px;
-  top: 52px;
-  width: 168px;
+  right: 22px;
+  bottom: 22px;
+  width: 150px;
   color: var(--rubric);
   pointer-events: none;
   visibility: hidden;
@@ -1605,11 +1827,24 @@ html.gl-live .docket__paper { background: transparent; box-shadow: none; }
 .stamp rect + rect { stroke-width: 1.2; }
 .stamp text { fill: currentColor; font-family: var(--mono); font-size: 36px; letter-spacing: 0.18em; }
 .docket.is-pulled .stamp { visibility: visible; }
-.done { margin-top: 14px; padding: 18px 20px 20px; background: var(--card); }
-html.gl-live .done { background: transparent; }
-.done__copy { font-size: 17px; line-height: 25px; text-wrap: pretty; }
+/* the confirmation leads the docket: the booking first, then what was booked */
+.done { margin: 16px 0 4px; padding: 0 0 20px; border-bottom: 1px dashed var(--hair-print); }
+.done__copy { font-size: 21px; line-height: 28px; letter-spacing: -0.005em; text-wrap: balance; font-variation-settings: "opsz" 30; }
 .done__copy b { font-style: italic; font-weight: 400; }
+.done__more { margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--ink-dim); text-wrap: pretty; }
+.done__mail { color: var(--ink); font-style: italic; overflow-wrap: anywhere; }
 .done__btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+/* stacked layouts lay the proof in the confirmation, pinned and a little off true */
+.done__proof { position: relative; width: min(100%, 340px); margin: 6px auto 18px; filter: drop-shadow(0 6px 10px rgba(5, 8, 7, 0.28)); transform-origin: 50% 0; }
+.done__sheet { aspect-ratio: 4 / 3; background: var(--paper); }
+.done__sheet canvas { display: block; width: 100%; height: 100%; }
+.done__pin { position: absolute; left: 50%; top: -5px; width: 4px; height: 11px; margin-left: -2px; background: var(--rubric); border-radius: 1px; z-index: 2; }
+
+/* the booked form stays legible but is no longer the thing to look at */
+.order__form > * { transition: opacity 0.6s var(--expo); }
+.order__form.is-booked > :not(.order__go),
+.order__form.is-booked .order__small { opacity: 0.42; }
+.pullbtn:disabled { cursor: default; }
 .btn {
   height: 40px;
   padding: 0 16px;
@@ -1625,7 +1860,7 @@ html.gl-live .done { background: transparent; }
 .btn--ink { background: var(--ink); color: var(--card); }
 .btn--ink:hover { background: var(--p04); border-color: var(--p04); }
 
-/* the proof hangs mid-viewport on the drying line, held by a red pin */
+/* the proof hangs from the drying line by a red pin, over the booked form (order.js places it clear of the docket) */
 .proof {
   position: fixed;
   left: 50%;
@@ -1635,13 +1870,30 @@ html.gl-live .done { background: transparent; }
   transform: translateX(-50%);
   pointer-events: none;
   transform-origin: 50% 0;
+  /* the shadow follows the deckled edge (a box-shadow would be clipped away with it) */
+  filter: drop-shadow(0 12px 16px rgba(5, 8, 7, 0.38)) drop-shadow(0 2px 3px rgba(5, 8, 7, 0.25));
 }
-.proof__string { position: absolute; left: 50%; top: -60px; width: 1px; height: 64px; background: var(--hair); }
+.proof__string { position: absolute; left: 50%; top: calc(-1 * var(--string, 60px)); width: 1px; height: calc(var(--string, 60px) + 4px); background: var(--fg-dim); opacity: 0.7; }
 .proof__pin { position: absolute; left: 50%; top: -6px; width: 4px; height: 12px; margin-left: -2px; background: var(--rubric); border-radius: 1px; z-index: 2; }
-.proof__sheet { aspect-ratio: 4 / 3; background: var(--paper); box-shadow: 0 14px 30px rgba(5, 8, 7, 0.45); overflow: hidden; }
-.proof__sheet canvas { width: 100%; height: 100%; }
+.proof__sheet { aspect-ratio: 4 / 3; background: var(--paper); }
+.proof__sheet canvas { display: block; width: 100%; height: 100%; }
 .throw-item__name { min-width: 0; }
 .throw-item__no { font-size: 10px; color: var(--ink-dim); margin-right: 4px; }
+
+/* forced colours: the system repaints every colour, so selections are drawn with system outlines and the pigment
+   samples keep their own colour (they are the information) */
+@media (forced-colors: active) {
+  .chip:has(.chip__in:checked),
+  .opt:has(.opt__in:checked) { outline: 3px solid Highlight; outline-offset: -3px; }
+  .scale__in:checked ~ .scale__name { outline: 2px solid Highlight; outline-offset: 3px; }
+  .switch__in:checked + .switch__track,
+  .check__in:checked + .check__box { background: Highlight; }
+  .chip__c,
+  .throw-item__c,
+  .scale__drop::before,
+  .pcard__thumb { forced-color-adjust: none; }
+  .stamp { color: CanvasText; }
+}
 
 /* ── 90-night.css ── */
 /* The bath at night: the colophon on glassine over a sinking bath. */
@@ -1677,6 +1929,7 @@ html.gl-live .done { background: transparent; }
 }
 .night__h { color: var(--fg-dim); font-size: 10px; font-weight: 400; margin-bottom: 6px; }
 .night__p { font-size: 15.5px; line-height: 23px; }
+.night__credit { margin-top: 10px; color: var(--fg-dim); font-size: 10px; line-height: 15px; }
 .night__foot {
   display: flex;
   justify-content: space-between;
@@ -1767,6 +2020,9 @@ html.no-gl .slip__hint,
 html.no-gl .rake,
 html.no-gl .ghost { display: none; }
 
+/* no bath, no print to preview: the switch would toggle nothing */
+html.no-gl .switch--preview { display: none; }
+
 /* ── 97-nojs.css ── */
 /* No JavaScript: the printed specimen book, readable top to bottom; anchors reach every chapter, the form posts by mail. */
 html.no-js {
@@ -1832,23 +2088,29 @@ html.no-js .sheet::after { box-shadow: 0 4px 12px rgba(34, 31, 26, 0.18), 0 1px 
     --body-lh: 25px;
     --stick-top: calc(var(--tray-y) + 16px);
   }
-  .hdr { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; padding: 0 12px; }
-  .mark { font-size: 20px; }
-  .hdr__right { gap: 10px; }
+  /* tight gutters so the drying line gets every spare pixel: six pins need room for six thumb-sized slots */
+  .hdr { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; padding: 0 10px; }
+  .mark { font-size: 19px; }
+  .hdr__right { gap: 8px; }
+  .hdr__pull { padding: 6px 9px; }
   .hdr__sound,
   .hdr__booked { display: none; }
-  .cta { height: 30px; padding: 0 11px; font-size: 10px; }
+  .cta { min-height: 30px; padding: 0 11px; font-size: 10px; }
   .cta__more { display: none; }
-  .dryline { width: auto; min-width: 0; justify-self: stretch; }
+  .dryline { width: auto; min-width: 0; max-width: none; justify-self: stretch; }
   /* the compact drying line: seven dots that fill when a plate is passed */
-  .pin__a { left: -8px; width: 16px; top: -4px; height: 30px; }
-  .pin__sheet { width: 7px; height: 7px; margin-left: -3.5px; top: 12px; border-radius: 50%; border: 1px solid var(--fg-dim); }
+  /* the dot stays small; its tap target is the whole slot between its neighbours (the slots tile the line, none
+     overlapping) by 40 px */
+  .pin__a { --w: var(--pin-gap, 20px); left: calc(var(--w) / -2); width: var(--w); top: -8px; height: 40px; }
+  .pin__sheet { width: 7px; height: 7px; margin-left: -3.5px; top: 16px; border-radius: 50%; border: 1px solid var(--fg-dim); }
   .pin__num,
-  .pin__thumb { display: none; }
-  .pin__peg { height: 6px; }
+  .pin__paper { display: none; }
+  .pin__peg { height: 6px; top: 6px; }
   .pin.is-hung .pin__sheet { background: var(--fg); border-color: var(--fg); box-shadow: none; }
   .pin--yours.is-hung .pin__sheet { background: var(--rubric); border-color: var(--rubric); }
   .dryline__tip { display: none; }
+  /* no readout strip here: the pull key sits in the tray's bottom-right corner instead */
+  .pull-key { bottom: calc(var(--rim) + 10px); height: 28px; line-height: 28px; }
 
   .ruler--left,
   .readouts { display: none; }
@@ -1872,7 +2134,15 @@ html.no-js .sheet::after { box-shadow: 0 4px 12px rgba(34, 31, 26, 0.18), 0 1px 
   .stick { height: auto; }
   .stick > .sheet { position: relative; top: auto; }
   .sheet { padding: 22px 20px 20px; }
-  .sheet--slip { margin-top: 18px; }
+  /* plate windows: runs of open water between a chapter's cards where the bath is the picture. The plate blooms in
+     the first window (the store runs a phone's plate clock over its first 0.75 vh), rests whole in the next, and is
+     seen whole again before the next sheet is laid. Slips stand off one side, so the water shows beside them. */
+  .sec--chapter { padding-bottom: calc(var(--vh) * 0.62); }
+  .sec--chapter > .sheet--slip { margin-top: calc(var(--vh) * 0.7); }
+  .sec--chapter > .sheet--slip + .sheet--slip { margin-top: calc(var(--vh) * 0.45); }
+  .sec--chapter > .sheet--slip:not(.sheet--wide) { width: calc(100% - 40px); }
+  .sec--recto > .sheet--slip { margin-left: auto; }
+  .sec--verso > .sheet--slip { margin-right: auto; }
   .sheet__title { font-size: min(64px, 17cqi); margin-top: 16px; }
   .sheet__pattern { font-size: 22px; }
   .sheet__lead { font-size: 19px; line-height: 26px; }
@@ -1909,9 +2179,59 @@ html.no-js .sheet::after { box-shadow: 0 4px 12px rgba(34, 31, 26, 0.18), 0 1px 
   .proof { width: min(80vw, 420px); }
 }
 
+/* the narrowest phones (400 px and under): the wordmark gives way to its ampersand, and PULL leaves the header for the
+   tray's bottom-right corner (the key that is otherwise only for the keyboard; it stands down where a card covers that
+   corner), so the drying line runs 200 px or more and every pin's slot is at least 24 px wide */
+@media (max-width: 400px) {
+  .mark__word { font-size: 0; letter-spacing: 0; }
+  .mark__amp { font-size: 30px; margin: 0 4px 0 2px; }
+  .hdr__pull { display: none; }
+  .pull-key { clip-path: none; padding: 0 11px; }
+  .pull-key__more { display: none; }
+  /* the specimen index's pigment numbers and names may wrap, or the table runs past its card at 320 */
+  .index__table td.t-mono,
+  .index__name { white-space: normal; }
+}
+
+/* short windows (a landscape phone, or a desktop window 520 px tall or less): the label is set smaller so it fits the
+   tray, its contents run in two columns, and the hint and cue stand down (there is no room under the label for them) */
+@media (max-height: 520px) {
+  .cover__stage { padding-top: 12px; padding-bottom: 14px; }
+  .label { padding: 16px 28px 14px; width: min(640px, 100%); }
+  .label__rule { inset: 6px; }
+  .label__title { margin-top: 8px; font-size: clamp(40px, 14vh, 64px); }
+  .label__sub { margin-top: 4px; font-size: 16px; line-height: 21px; }
+  .contents { margin-top: 10px; padding-top: 8px; width: min(520px, 100%); }
+  .contents__list { columns: 2; column-gap: 28px; }
+  .contents__item { break-inside: avoid; }
+  .contents__a { font-size: 14.5px; line-height: 21px; padding: 0; }
+  .label__foot { display: none; }
+  .cover__hint,
+  .cover__cue { display: none; }
+}
+
 /* landscape phones: the label is taller than the tray, so the stage grows with it and the hint and cue stand down */
 @media (pointer: coarse) and (max-height: 520px) {
   .cover__stage { height: auto; min-height: calc(var(--vh) - var(--tray-y) - var(--tray-b)); padding-bottom: 32px; }
   .cover__hint,
   .cover__cue { display: none; }
+}
+
+/* tablets and narrow desktops: the order form and the docket stack (the chips get the full width), and the specimen
+   index gives up its least needed columns so it never runs past its card */
+@media (min-width: 721px) and (max-width: 1100px) {
+  .order { display: block; max-width: 760px; }
+  .docket { position: relative; top: auto; margin-top: 22px; max-width: 520px; }
+  .sec--recto > .sheet--wide { grid-column: 5 / span 8; }
+  .sec--verso > .sheet--wide { grid-column: 1 / span 8; }
+  .index__table thead th:nth-child(5),
+  .index__table td:nth-child(5) { display: none; }
+  .index__table td.t-mono,
+  .index__name { white-space: normal; }
+}
+@media (min-width: 721px) and (max-width: 900px) {
+  .sec--recto > .sheet--wide,
+  .sec--verso > .sheet--wide { grid-column: 1 / -1; }
+  .index__table thead th:nth-child(4),
+  .index__table td:nth-child(4) { display: none; }
 }

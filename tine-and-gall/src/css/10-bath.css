@@ -32,4 +32,16 @@
 .swatch__name { font-size: 16.5px; line-height: 22px; }
 .swatch__spec { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); white-space: nowrap; }
 .swatch[aria-pressed="true"] .swatch__name { font-style: italic; color: var(--rubric); }
+/* narrow cards: the spec goes on a second line under the name, so a name never wraps into it or under it */
+@media (max-width: 480px) {
+  .swatch { grid-template-columns: 24px 26px minmax(max-content, 1fr); grid-template-areas: "chip no name" ". . spec"; row-gap: 0; }
+  .swatch__chip { grid-area: chip; }
+  .swatch__no { grid-area: no; }
+  .swatch__name { grid-area: name; white-space: nowrap; }
+  .swatch__spec { grid-area: spec; line-height: 16px; }
+}
 .swatch[aria-pressed="true"] .swatch__chip { --ring: 1; }
+@media (forced-colors: active) {
+  .swatch__chip { forced-color-adjust: none; }
+  .swatch[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: 2px; }
+}

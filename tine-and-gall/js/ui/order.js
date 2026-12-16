@@ -1,20 +1,23 @@
 // The finale: "Order a bath". The form configures a recipe that the bath behind it throws live (plate → skim and
 // re-throw in 2.4 s, pigments → recolour in 0.4 s, scale → re-throw); the docket re-scrambles each line that changes.
-// "Pull the proof" validates (native constraints, our own words), then pulls: the proof hangs mid-viewport, gall clears
-// the size behind the docket and the docket is stamped. Without the bath the same success is set in type.
+// "Pull the proof" validates (native constraints, our own words), then pulls: the proof hangs mid-viewport and the
+// docket is stamped. Without the bath the same success is set in type.
 import { gsap } from "gsap";
 import { Flip } from "gsap/Flip.js";
 import { store } from "../core/store.js";
 import { scramble, countTo, hoverTl } from "../core/motion.js";
-import { PIGMENTS, PLATES, ROMAN, hash4, longDate, pullDay, qs, qsa, store_, wait, clamp } from "../core/util.js";
+import { PIGMENTS, PLATES, ROMAN, hash4, longDate, pullDay, qs, qsa, store_, wait, clamp, scheduledDrops, cropInto, deckle } from "../core/util.js";
 import { proofs } from "./dryline.js";
+import { finaleRoles } from "./recipes.js";
 
 gsap.registerPlugin(Flip);
 
+// prices agree with the specimen index: each plate's price "from" is a sheet of laid paper, heavier papers add to it
+const PLATE_PRICE = { 0: 18, 1: 22, 2: 18, 3: 24, 4: 34, 5: 26, 6: 28, yours: 30 };
 const PAPER = {
-  laid: { name: "Laid 90 g/m²", price: 18 },
-  wove: { name: "Wove 120 g/m²", price: 22 },
-  cotton: { name: "Cotton 180 g/m²", price: 29 },
+  laid: { name: "Laid 90 g/m²", add: 0 },
+  wove: { name: "Wove 120 g/m²", add: 4 },
+  cotton: { name: "Cotton 180 g/m²", add: 11 },
 };
 const USE = { endpapers: "Endpapers", covers: "Covers", edges: "Book edges", wrapping: "Wrapping", framing: "Framing" };
 const SCALE = { fine: { name: "Fine", k: 0.75 }, medium: { name: "Medium", k: 1 }, bold: { name: "Bold", k: 1.35 } };
@@ -62,6 +65,7 @@ export function initOrder({ bath, pull, dryline }) {
   let thrown = false;
   let pulled = false;
   let previewOn = false;
+  let bookedNo = null; // the booked bath's one identity: docket, header, store and the download's file name
 
   const val = (name) => qs(`input[name="${name}"]:checked`, form)?.value;
   const choice = () => {
@@ -74,15 +78,69 @@ export function initOrder({ bath, pull, dryline }) {
   };
   const pig = (no) => PIGMENTS[+no - 1];
   const plateName = (p) => (p === "yours" ? "Yours" : `Pl. ${ROMAN[+p]} ${PLATES[+p].short || PLATES[+p].name}`);
-  const total = (c) => (Number.isFinite(c.qty) ? clamp(c.qty, 0, 500) : 0) * (c.use === "edges" ? EDGE_PRICE : PAPER[c.paper].price);
+  const unit = (c) => (c.use === "edges" ? EDGE_PRICE : (PLATE_PRICE[c.plate] ?? 18) + PAPER[c.paper].add);
+  const total = (c) => (Number.isFinite(c.qty) ? clamp(c.qty, 0, 500) : 0) * unit(c);
   const bathNo = (c) => hash4(JSON.stringify([c.plate, c.pigs, c.scale, c.paper, c.use, c.qty, bath.userOps.length, new Date().toDateString()]));
 
-  // the prediction, from the recipe: the first colour thrown survives as veins, the last makes the largest stones
+  // what each colour becomes, by the base plate (the bath throws the first colour as the ground and the rest in
+  // turn): the throwing list and the docket's prediction read from the same table, so they never disagree
+  const KIND = { 0: "stone", 1: "rings", 2: "stone", 3: "comb", 4: "hand", 5: "wave", 6: "peacock", yours: "yours" };
+  // Which chosen pigments each layer of the print takes: the engine's own rule (plates.js finaleRoles, loaded with the
+  // page's recipes), so the docket says what the proof shows. Until it is in (or without it), the first colour is the
+  // ground, the last the last layer and the ones between take the middle layers in turn.
+  let roles = (n, m) => Array.from({ length: m }, (_, L) => [L === 0 ? 0 : L === m - 1 ? n - 1 : Math.min(n - 1, L)]);
+  finaleRoles().then((f) => {
+    if (!f) return;
+    roles = f;
+    docketUpdate();
+  });
+  // Pl. IV's layers in the order they are first thrown: the ground, a sprinkle, a second sprinkle pulled into the
+  // stems and leaves, the outer rings of the hatips and tulips, and their hearts (their middle ring is the ground's)
+  const HAND = ["the ground", "the sprinkle", "the stems", "the petals", "the hearts"];
+  const handLayers = (n) => roles(n, HAND.length);
+  function roleFor(i, n, plate = choice().plate, no = order[i]) {
+    const kind = KIND[plate] || "stone";
+    if (kind === "hand") {
+      const names = handLayers(n).flatMap((g, L) => (g.includes(i) ? [HAND[L]] : []));
+      return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] || "the sprinkle";
+    }
+    if (kind === "stone") {
+      if (i === 0) return "the veins";
+      if (i === n - 1) return "the largest stones";
+      // bone thrown in the middle opens small pale eyes (Plate II's own spirit drops)
+      return no === "01" ? "small pale eyes" : "the middle stones";
+    }
+    if (i === 0) return "the ground";
+    if (kind === "rings") return i === 1 ? "the second ring" : "a ring between";
+    if (kind === "comb") return "combed threads";
+    if (kind === "wave") return "a band of the wave";
+    if (kind === "peacock") return i === n - 1 ? "the eyes" : "combed threads";
+    return "your drops";
+  }
+  const named = (no) => `${pig(no).no} ${pig(no).short}`;
+  const list = (nos) => (nos.length < 2 ? nos.map(named).join("") : `${nos.slice(0, -1).map(named).join(", ")} and ${named(nos[nos.length - 1])}`);
   function predict(c) {
     if (c.pigs.length < 2) return "Choose three to five colours and the docket will say how they will read.";
-    const a = pig(c.pigs[0]);
-    const z = pig(c.pigs[c.pigs.length - 1]);
-    let s = `${a.no} ${a.short} will read as hairline veins under ${z.no} ${z.short} stones`;
+    const [first, ...rest] = c.pigs;
+    const last = c.pigs[c.pigs.length - 1];
+    const kind = KIND[c.plate] || "stone";
+    let s;
+    if (kind === "stone") s = `${named(first)} will read as hairline veins under ${named(last)} stones`;
+    else if (kind === "rings") s = `${named(first)} and ${named(rest[0])} float as rings, breathed into wood grain by the stylus`;
+    else if (kind === "comb") s = `${named(first)} becomes the ground; the comb draws ${list(rest)} into fine nonpareil threads`;
+    else if (kind === "hand") {
+      const g = handLayers(c.pigs.length).map((ix) => [...new Set(ix)].map((k) => c.pigs[k]));
+      const spr = [...new Set([...g[1], ...g[2]])].filter((no) => no !== first);
+      const one = spr.length === 1;
+      s = `${named(first)} becomes the ground; `;
+      if (spr.length) s += `${list(spr)} ${one ? "sprinkles it and draws" : "sprinkle it and draw"} the stems; `;
+      // with few colours the petals and the hearts share one: say so once, not "07 Ochre around hearts of 07 Ochre"
+      const same = g[3].length === g[4].length && g[3].every((no) => g[4].includes(no));
+      s += same ? `the hatips and tulips open in solid ${list(g[3])}` : `the hatips and tulips open in ${list(g[3])} around hearts of ${list(g[4])}`;
+    }
+    else if (kind === "wave") s = `${named(first)} becomes the ground; ${list(rest)} fold into the long shot-silk bands of a Spanish wave`;
+    else if (kind === "peacock") s = `${named(first)} becomes the ground; raked both ways, ${list(rest.slice(0, -1))} curl into eyes with ${named(last)} at their hearts`;
+    else s = `your own sheet is thrown again in ${c.pigs.join(" · ")}, your drops last`;
     if (c.use === "edges") s += "; squeezed into a fore-edge, the stones become a scatter of seed";
     else if (c.scale === "fine") s += "; at this scale the stones stay small enough for a pocket book";
     else if (c.scale === "bold") s += "; at this scale a single stone can fill a hand";
@@ -99,6 +157,8 @@ export function initOrder({ bath, pull, dryline }) {
   }
   let lastTotal = null;
   function docketUpdate() {
+    // a booked bath is fixed: its number, total and file name stay what the stamp says until "Start another bath"
+    if (bookedNo) return;
     const c = choice();
     line("no", String(bathNo(c)));
     line("plate", plateName(c.plate));
@@ -117,16 +177,16 @@ export function initOrder({ bath, pull, dryline }) {
     hiddenOrder.value = c.pigs.join(" ");
     // the plate readout on the water follows the docket
     const pigs = c.pigs.map(Number);
-    if (String(pigs) !== String(st.finalePigs)) {
+    if (String(pigs) !== String(st.finalePigs) || c.plate !== st.finaleBase) {
       st.finalePigs = pigs;
-      store.emit("finale", { pigs });
+      st.finaleBase = c.plate;
+      store.emit("finale", { pigs, base: c.plate });
     }
     qsa(".qty__preset", form).forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.qty === c.qty)));
     qs("#qty-unit").textContent = c.use === "edges" ? "book blocks" : "sheets";
   }
 
   // ── the throwing order: numbered, with up/down buttons; reordering is a Flip ──
-  const roleFor = (i, n) => (i === 0 ? "the veins" : i === n - 1 ? "the largest stones" : "the middle stones");
   function renderList(flip = false) {
     const state = flip && !st.calm ? Flip.getState(qsa(".throw-item", listEl)) : null;
     const byNo = new Map(qsa(".throw-item", listEl).map((li) => [li.dataset.no, li]));
@@ -139,11 +199,13 @@ export function initOrder({ bath, pull, dryline }) {
         li.className = "throw-item";
         li.dataset.no = no;
         li.dataset.flipId = no;
-        li.innerHTML = `<span class="throw-item__i"></span><span class="throw-item__c" style="--c:${p.hex}" aria-hidden="true"></span><span class="throw-item__name"><span class="t-mono throw-item__no">${p.no}</span> ${p.name} <span class="throw-item__role"></span></span><span class="throw-item__btns"><button class="throw-item__btn" type="button" data-move="-1" aria-label="Throw ${p.name} earlier">↑</button><button class="throw-item__btn" type="button" data-move="1" aria-label="Throw ${p.name} later">↓</button></span>`;
+        // the throw's place is read as "Throw 2:", so it never runs into the pigment's own number
+        li.innerHTML = `<span class="throw-item__i" aria-hidden="true"></span><span class="sr-only throw-item__sr"></span><span class="throw-item__c" style="--c:${p.hex}" aria-hidden="true"></span><span class="throw-item__name"><span class="t-mono throw-item__no">${p.no}</span> ${p.name} <span class="throw-item__role"></span></span><span class="throw-item__btns"><button class="throw-item__btn" type="button" data-move="-1" aria-label="Throw ${p.name} earlier">↑</button><button class="throw-item__btn" type="button" data-move="1" aria-label="Throw ${p.name} later">↓</button></span>`;
       }
       byNo.delete(no);
       li.querySelector(".throw-item__i").textContent = String(i + 1).padStart(2, "0");
-      li.querySelector(".throw-item__role").textContent = `becomes ${roleFor(i, n)}`;
+      li.querySelector(".throw-item__sr").textContent = `Throw ${i + 1}:`;
+      li.querySelector(".throw-item__role").textContent = `becomes ${roleFor(i, n, undefined, no)}`;
       li.querySelector('[data-move="-1"]').disabled = i === 0;
       li.querySelector('[data-move="1"]').disabled = i === n - 1;
       listEl.append(li);
@@ -183,17 +245,29 @@ export function initOrder({ bath, pull, dryline }) {
 
   // ── the bath behind the form ──
   const housePigs = (c) => c.pigs.map((no) => +no - 1);
+  // the open water between the form and the docket (CSS px), where the base plate composes its motifs; none when the
+  // two are stacked (phones, tablets), where the engine keeps its own portrait layout
+  function safeBand() {
+    const f = form.getBoundingClientRect();
+    const d = docket.getBoundingClientRect();
+    const t = st.tray;
+    const w = d.left - f.right;
+    if (!f.width || !d.width || w < 48 || d.left < f.right) return null;
+    return { x: Math.round(f.right), y: t.y, w: Math.round(w), h: t.h };
+  }
+  function finaleArgs(c = choice()) {
+    return { base: c.plate === "yours" ? 9 : +c.plate, pigments: housePigs(c), scale: SCALE[c.scale].k, safe: safeBand() };
+  }
   function throwBath(reason) {
     if (bath.isNull) return;
     const c = choice();
     const base = c.plate === "yours" ? 9 : +c.plate;
-    const scale = SCALE[c.scale].k;
     if (reason === "pigments" && thrown) {
       bath.setPalette(7, housePigs(c), 0.4);
       return;
     }
     const go = () => {
-      bath.setFinale({ base, pigments: housePigs(c), scale });
+      bath.setFinale(finaleArgs(c));
       bath.setPalette(7, housePigs(c), 0);
     };
     // a new plate skims the bath first; the first throw needs no skim
@@ -225,6 +299,7 @@ export function initOrder({ bath, pull, dryline }) {
       return changed("pigments");
     }
     if (t.name === "preview") return preview(t.checked);
+    if (t.name === "plate") renderList(false); // the roles follow the base plate
     if (["plate", "scale", "paper", "use"].includes(t.name)) return changed(t.name);
     if (t.name === "consent") clearErr("consent");
   });
@@ -272,9 +347,7 @@ export function initOrder({ bath, pull, dryline }) {
     const dpr = Math.min(2, devicePixelRatio || 1);
     c.width = Math.max(1, Math.round((r.width || 96) * dpr));
     c.height = Math.max(1, Math.round((r.height || 72) * dpr));
-    const g = c.getContext("2d");
-    g.imageSmoothingQuality = "high";
-    g.drawImage(canvas, 0, 0, c.width, c.height);
+    cropInto(canvas, c, 0.56);
     box.classList.add("has-proof");
   }
   store.on("proof", ({ plate, canvas }) => drawThumb(plate, canvas));
@@ -298,7 +371,8 @@ export function initOrder({ bath, pull, dryline }) {
       const c = await bath.capture({ plate: p, T: PLATES[p].tEnd, dry: true, mirrored: true, width: 320, height: 240, withUser: false });
       if (!c) break; // the engine cannot capture yet: the CSS thumbnails stay
       if (p === 0) drawThumb(0, c);
-      else dryline.setProof(p, c, { drops: 0 });
+      // a proof made for the form, not pulled on the way down: its tooltip gives the plate's own drop count
+      else dryline.setProof(p, c, { drops: scheduledDrops(p, PLATES[p].tEnd), live: false });
       await wait(60);
     }
     filling = false;
@@ -334,11 +408,40 @@ export function initOrder({ bath, pull, dryline }) {
     if (!consent.checked) bad.push(["consent", MSG.consent, consent]);
     ["pigments", "qty", "name", "email", "consent"].forEach(clearErr);
     bad.forEach(([n, m]) => err(n, m));
-    if (bad.length) bad[0][2]?.focus();
+    if (bad.length) {
+      // one polite summary; each message is tied to its field and read when the field takes focus
+      const words = ["", "One thing", "Two things", "Three things", "Four things", "Five things"];
+      say(`${words[bad.length] || `${bad.length} things`} to fix before the proof can be pulled.`);
+      bad[0][2]?.focus();
+    }
     return !bad.length;
   }
 
   // ── success ──
+  const fieldsets = qsa("fieldset", form);
+  const btnLabel = qs(".pullbtn__label", btn);
+  const small = qs(".order__small", form);
+  const SMALL = small?.textContent || "";
+  const doneSheet = qs(".done__sheet", doneEl);
+  const doneProof = qs(".done__proof", doneEl);
+  let proofHung = false;
+  // a booked form stays legible (dimmed) but is no longer editable, so nothing can change under the stamp
+  function lock(on) {
+    fieldsets.forEach((f) => (f.disabled = on));
+    form.classList.toggle("is-booked", on);
+    docket.classList.toggle("is-booked", on);
+    if (btnLabel) btnLabel.textContent = on ? "Pulled" : "Pull the proof";
+    if (small) small.textContent = on ? "Booked · start another bath to change it" : SMALL;
+  }
+  // a front, a capture: whichever comes first of its answer, the bath going away, or a patient timeout
+  const settle = (p, ms) => {
+    let off = null;
+    return Promise.race([p, new Promise((r) => (off = store.on("nogl", () => r(null)))), wait(ms).then(() => null)]).finally(() => off?.());
+  };
+  const isLive = () => !bath.isNull && !html.classList.contains("no-gl");
+  // the docket and the form sit side by side (desktop) or one under the other (phones, tablets)
+  const stacked = () => docket.getBoundingClientRect().left < form.getBoundingClientRect().right - 10;
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (pulled || !validate()) return;
@@ -347,60 +450,147 @@ export function initOrder({ bath, pull, dryline }) {
     const c = choice();
     const no = bathNo(c);
     const day = longDate(pullDay());
-    const live = !bath.isNull && !html.classList.contains("no-gl");
+    bookedNo = no;
     qsa('[data-d="no"]', doneEl).forEach((el) => (el.textContent = String(no)));
     qsa('[data-d="day"]', doneEl).forEach((el) => (el.textContent = day));
+    qsa('[data-d="email"]', doneEl).forEach((el) => (el.textContent = qs("#o-email").value.trim()));
     D.no.textContent = String(no);
-    store_.set("localStorage", "tg:order", JSON.stringify({ no, day, plate: c.plate, pigments: c.pigs, at: Date.now() }));
-    // the done copy (still clipped shut) makes the docket taller: at the foot of the form the sticky docket would grow
-    // upwards past the rim and take the stamp with it, so the page first eases up to keep the docket's head in view
+    lock(true);
+    let live = isLive();
+    // the confirmation leads the docket (still clipped shut); the stamp gets its own corner at the foot
     qs('[data-act="download"]', doneEl).hidden = !live;
+    doneProof.hidden = true;
     doneEl.hidden = false;
     if (!st.calm) gsap.set(doneEl, { clipPath: "inset(0 0 100% 0)" });
     store.measure(); // the docket's paper on the water grows with it
+    // at the foot of the form the sticky docket could ride up past the rim: ease up to keep its head in view
     const over = st.tray.y + 24 - docket.getBoundingClientRect().top;
-    if (over > 1) await store.nudge(-over);
+    if (over > 1 && !stacked()) await store.nudge(-over);
+    // the cards as they stand now (the docket has grown) set the gap the print composes its flowers in: re-lay the
+    // same bath into it before the pull (a no-op when the gap has not moved)
+    if (thrown && isLive()) bath.setFinale({ ...finaleArgs(), recompose: true });
 
     if (live) {
       // a Pull from the button: the page turns to the print in its wake (or, already dry, a proof is laid)
       const r = btn.getBoundingClientRect();
       const at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       if (st.skin > 0.5) {
+        store.emit("pull", { at, proof: true });
         pull.turn("print", pull.peel(at), st.calm ? 0 : 0.55);
-        await bath.runFront("pull", at);
-        bath.setSkin(0);
-        st.skin = 0;
-        store.emit("skin", 0);
-      } else await bath.runFront("proof", at);
-      const proof = await bath.capture({ plate: 7, dry: true, mirrored: true, width: 960, height: 720, withUser: false });
-      if (proof) hangProof(proof);
-      const d = docket.getBoundingClientRect();
-      const t = st.tray;
-      const cx = d.left + d.width / 2;
-      // the print is the bath mirrored: the gall goes where its clearing will show, behind the docket
-      bath.runFront("gall", { x: st.skin < 0.5 ? 2 * t.x + t.w - cx : cx, y: d.top + d.height / 2 });
+        await settle(bath.runFront("pull", at), 2600);
+        if (isLive()) {
+          bath.setSkin(0);
+          st.skin = 0;
+          store.emit("skin", 0);
+        }
+      } else await settle(bath.runFront("proof", at), 2600);
+      live = isLive();
+      const proof = live ? await settle(bath.capture({ plate: 7, dry: true, mirrored: true, width: 960, height: 720, withUser: false }), 5000) : null;
+      live = isLive();
+      if (proof && live) hangProof(proof);
+      // no gall after the pull: the bath is now a dry print, and a clearing would shove the flowers composed for
+      // the gap between the cards out of it (and open a blank moon behind the docket)
     }
+    // the bath may have gone away mid-pull: the success is then set in type alone
+    qs('[data-act="download"]', doneEl).hidden = !live;
     // the stamp, the copy and the booked label
     docket.classList.add("is-pulled");
     if (!st.calm) gsap.fromTo(stamp, { scale: 1.4, rotation: -6, transformOrigin: "50% 50%" }, { scale: 1, rotation: -6, duration: 0.35, ease: "expo.out" });
     else gsap.set(stamp, { rotation: -6 });
     if (!st.calm) gsap.fromTo(doneEl, { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.8, ease: "expo.out" });
-    if (announce) announce.textContent = `Pulled. Bath number ${no} is booked for ${day}.`;
+    else gsap.set(doneEl, { clearProps: "clipPath" });
+    store.measure();
+    // written only now that the success is on the page, so a later visit never reports a bath that was not shown
+    store_.set("localStorage", "tg:order", JSON.stringify({ no, day, plate: c.plate, pigments: c.pigs, at: Date.now() }));
+    say(`Pulled. Bath number ${no} is booked for ${day}. The proof goes to ${qs("#o-email").value.trim()}.`);
     store.emit("booked", { no, day });
+    // every viewport: the confirmation is brought into view before focus goes to it
+    await revealDone();
     qs('[data-act="again"]', doneEl).focus({ preventScroll: true });
   });
 
+  function say(text) {
+    if (announce) announce.textContent = text;
+  }
+
+  // phones and tablets: the docket follows the form, so the page glides until the confirmation sits under the rim
+  async function revealDone() {
+    const r = doneEl.getBoundingClientRect();
+    const top = st.tray.y + 12;
+    const bottom = st.tray.y + st.tray.h - 12;
+    if (r.top >= top && r.top + Math.min(r.height, 220) <= bottom) return;
+    await store.nudge(r.top - (st.tray.y + 20), { duration: st.calm ? 0 : 0.9 });
+  }
+
+  // desktop: the proof hangs from the drying line over the (booked, dimmed) form, never over the docket
+  function placeProof() {
+    const f = form.getBoundingClientRect();
+    const d = docket.getBoundingClientRect();
+    const lr = dryline.root.getBoundingClientRect();
+    const g = dryline.geo;
+    const t = st.tray;
+    const w = Math.round(Math.max(240, Math.min(480, innerWidth * 0.36, d.left - 56 - (t.x + 24))));
+    let cx = f.left + f.width / 2;
+    cx = clamp(cx, lr.left + g.x0 + 40, lr.left + g.x1 - 40); // it hangs from the line, so it sits under it
+    cx = Math.min(cx, d.left - 28 - w / 2);
+    cx = Math.max(cx, t.x + 20 + w / 2);
+    const top = t.y + 26;
+    const lineY = lr.top + dryline.yAt(cx - lr.left);
+    proofEl.style.left = `${Math.round(cx)}px`;
+    proofEl.style.width = `${w}px`;
+    proofEl.style.setProperty("--string", `${Math.max(12, Math.round(top - lineY))}px`);
+  }
+
   function hangProof(canvas) {
+    proofHung = true;
+    if (stacked()) {
+      // stacked: the proof is laid inside the confirmation, above the copy, rather than over anything
+      doneSheet.replaceChildren(canvas);
+      deckle(doneSheet, 11);
+      doneProof.hidden = false;
+      store.measure();
+      if (!st.calm) gsap.fromTo(doneProof, { yPercent: -18, rotation: 0 }, { yPercent: 0, keyframes: { rotation: [0, 2.6, -1.6, 1.4] }, duration: 1.2, ease: "expo.out" });
+      else gsap.set(doneProof, { rotation: 1.4 });
+      return;
+    }
     const sheet = qs(".proof__sheet", proofEl);
     sheet.replaceChildren(canvas);
+    deckle(sheet, 7);
+    placeProof();
     proofEl.hidden = false;
-    if (st.calm) return;
+    gsap.set(proofEl, { xPercent: -50 });
+    // it swings on its pin and comes to rest a little off true (1.4°), as a sheet hung by one corner of the clip does
+    if (st.calm) return gsap.set(proofEl, { rotation: 1.4 });
     gsap.fromTo(proofEl, { yPercent: -120 }, { yPercent: 0, duration: 0.9, ease: "expo.out" });
-    gsap.fromTo(proofEl, { rotation: 0 }, { keyframes: { rotation: [0, 4, -2.4, 1.2, 0] }, duration: 1.6, ease: "none", delay: 0.2 });
+    gsap.fromTo(proofEl, { rotation: 0 }, { keyframes: { rotation: [0, 4, -2.4, 2, 1.4] }, duration: 1.6, ease: "none", delay: 0.2 });
   }
-  // the proof leaves the line once the visitor scrolls away from the finale
-  store.on("section", ({ plate }) => {
-    if (plate !== 7 && !proofEl.hidden) proofEl.hidden = true;
+  function liftProof() {
+    if (proofEl.hidden) return;
+    if (st.calm) return void (proofEl.hidden = true);
+    gsap.to(proofEl, { yPercent: -130, duration: 0.6, ease: "expo.in", onComplete: () => (proofEl.hidden = true) });
+  }
+  // the proof belongs to the finale: it leaves the line once the visitor is elsewhere (the night shares plate 7, so
+  // this goes by the section, not the plate) and comes back with them
+  store.on("section", () => {
+    const here = st.sectionId === "order" && proofHung && !stacked();
+    if (!here && !proofEl.hidden) proofEl.hidden = true;
+    else if (here && proofEl.hidden) {
+      placeProof();
+      gsap.set(proofEl, { yPercent: 0 });
+      proofEl.hidden = false;
+    }
+  });
+  store.on("resize", () => {
+    if (!proofEl.hidden) placeProof();
+    // a new layout moves the gap between the cards: the same bath is recomposed in place (the engine keeps its clock)
+    if (thrown && !bath.isNull) bath.setFinale({ ...finaleArgs(), recompose: true });
+  });
+  // Escape takes the proof off the line (the docket keeps the booking)
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !proofEl.hidden) {
+      proofHung = false;
+      liftProof();
+    }
   });
 
   doneEl.addEventListener("click", async (e) => {
@@ -408,28 +598,32 @@ export function initOrder({ bath, pull, dryline }) {
     if (!b) return;
     if (b.dataset.act === "download") {
       b.disabled = true;
-      const big = await bath.capture({ plate: 7, dry: true, mirrored: true, width: 2048, height: 1536, withUser: false });
+      const big = await settle(bath.capture({ plate: 7, dry: true, mirrored: true, width: 2048, height: 1536, withUser: false }), 8000);
       b.disabled = false;
       if (!big) return;
       big.toBlob((blob) => {
         if (!blob) return;
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `tine-and-gall-bath-${D.no.textContent}.png`;
+        a.download = `tine-and-gall-bath-${bookedNo ?? D.no.textContent}.png`;
         document.body.append(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       }, "image/png");
     } else if (b.dataset.act === "again") {
-      // a fresh bath: the docket is unstamped, the print re-wet, the form back at the top
+      // a fresh bath: the docket is unstamped, the print re-wet, the form unlocked and back at the top
       pulled = false;
+      bookedNo = null;
+      proofHung = false;
+      lock(false);
       btn.disabled = false;
       doneEl.hidden = true;
+      doneProof.hidden = true;
       proofEl.hidden = true;
-      store.measure();
       docket.classList.remove("is-pulled");
-      if (st.skin < 0.5 && !bath.isNull) {
+      store.measure();
+      if (st.skin < 0.5 && isLive()) {
         const r = b.getBoundingClientRect();
         pull.commit({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
       }
@@ -439,6 +633,15 @@ export function initOrder({ bath, pull, dryline }) {
       store.goto("order", 0, { glide: true });
       qs(".pcard__in:checked", form)?.focus({ preventScroll: true });
     }
+  });
+
+  // the selected plate is framed in rubric (drawn round the thumbnail), not only named in italic
+  qsa(".pcard__thumb", form).forEach((t) => {
+    if (qs(".pcard__frame", t)) return;
+    const f = document.createElement("span");
+    f.className = "pcard__frame";
+    f.setAttribute("aria-hidden", "true");
+    t.append(f);
   });
 
   renderList(false);

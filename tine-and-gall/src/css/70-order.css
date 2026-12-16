@@ -60,16 +60,26 @@
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 3;
-  overflow: hidden;
   background: var(--thumb, #ddd3bd);
   box-shadow: inset 0 0 0 1px rgba(34, 31, 26, 0.18);
 }
 .pcard__thumb canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pcard__num { position: relative; font-style: italic; font-size: 22px; color: var(--card); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
 .pcard__thumb.has-proof .pcard__num { visibility: hidden; }
-.pcard__frame { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); pointer-events: none; }
-.pcard__frame rect { fill: none; stroke: var(--rubric); stroke-width: 1; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.5s var(--expo); }
-.pcard__in:checked ~ .pcard__thumb .pcard__frame rect { stroke-dashoffset: 0; }
+/* the chosen plate: a rubric frame drawn round its proof from the top-left corner (a ruled line, not a glow) */
+.pcard__frame {
+  position: absolute;
+  inset: -5px;
+  border: 1.5px solid var(--rubric);
+  pointer-events: none;
+  clip-path: inset(0 100% 100% 0);
+  transition: clip-path 0.6s var(--expo);
+}
+.pcard__in:checked ~ .pcard__thumb .pcard__frame { clip-path: inset(0 0 0 0); }
+@media (forced-colors: active) {
+  .pcard__in:checked ~ .pcard__thumb { outline: 3px solid Highlight; outline-offset: 4px; }
+  .pcard__frame { display: none; }
+}
 html.no-js .pcard__in:checked ~ .pcard__thumb { outline: 1px solid var(--rubric); outline-offset: 3px; }
 .pcard__in:focus-visible ~ .pcard__thumb { outline: 2px solid var(--rubric); outline-offset: 5px; }
 .pcard__txt { font-size: 14.5px; line-height: 18px; }
@@ -103,7 +113,7 @@ html.no-js .pcard__in:checked ~ .pcard__thumb { outline: 1px solid var(--rubric)
 }
 .chip__c { flex: none; width: 13px; height: 13px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(34, 31, 26, 0.28); }
 .chip__no { color: var(--ink-dim); font-size: 10px; }
-.chip__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip__name { min-width: 0; overflow-wrap: anywhere; }   /* wraps under a user's text spacing, never ellipsised */
 .chip__in:checked + .chip__c { box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--ink); }
 .chip:has(.chip__in:checked) { border-color: var(--ink); background-color: rgba(34, 31, 26, 0.04); }
 .chip:has(.chip__in:focus-visible) { outline: 2px solid var(--rubric); outline-offset: 3px; }
@@ -256,7 +266,7 @@ html.no-js .pcard__in:checked ~ .pcard__thumb { outline: 1px solid var(--rubric)
 .order__go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding-top: 22px; border-top: 1px solid var(--hair-print); }
 .pullbtn {
   position: relative;
-  height: 50px;
+  min-height: 50px;
   padding: 0 28px;
   overflow: hidden;
   isolation: isolate;
@@ -268,7 +278,6 @@ html.no-js .pcard__in:checked ~ .pcard__thumb { outline: 1px solid var(--rubric)
   text-transform: uppercase;
 }
 .pullbtn__dip { position: absolute; inset: 0; z-index: -1; background: var(--p04); transform: translateY(var(--dip, 101%)); }
-.pullbtn:disabled { cursor: progress; }
 .order__small { color: var(--ink-dim); font-size: 10px; }
 
 /* the docket: a perforated slip, re-scrambling as you choose */
@@ -294,11 +303,14 @@ html.gl-live .docket__paper { background: transparent; box-shadow: none; }
 .dk--day dd { text-wrap: balance; }
 .docket__predict { margin-top: 14px; font-style: italic; font-size: 15px; line-height: 21px; text-wrap: pretty; }
 .docket__note { margin-top: 10px; font-size: 13px; line-height: 19px; color: var(--ink-dim); }
+/* booked: the stamp gets the docket's foot to itself, clear of every value (the note's thought is in the copy now) */
+.docket.is-booked .docket__note { display: none; }
+.docket.is-booked .docket__paper { padding-bottom: 96px; }
 .stamp {
   position: absolute;
-  right: 14px;
-  top: 52px;
-  width: 168px;
+  right: 22px;
+  bottom: 22px;
+  width: 150px;
   color: var(--rubric);
   pointer-events: none;
   visibility: hidden;
@@ -308,11 +320,24 @@ html.gl-live .docket__paper { background: transparent; box-shadow: none; }
 .stamp rect + rect { stroke-width: 1.2; }
 .stamp text { fill: currentColor; font-family: var(--mono); font-size: 36px; letter-spacing: 0.18em; }
 .docket.is-pulled .stamp { visibility: visible; }
-.done { margin-top: 14px; padding: 18px 20px 20px; background: var(--card); }
-html.gl-live .done { background: transparent; }
-.done__copy { font-size: 17px; line-height: 25px; text-wrap: pretty; }
+/* the confirmation leads the docket: the booking first, then what was booked */
+.done { margin: 16px 0 4px; padding: 0 0 20px; border-bottom: 1px dashed var(--hair-print); }
+.done__copy { font-size: 21px; line-height: 28px; letter-spacing: -0.005em; text-wrap: balance; font-variation-settings: "opsz" 30; }
 .done__copy b { font-style: italic; font-weight: 400; }
+.done__more { margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--ink-dim); text-wrap: pretty; }
+.done__mail { color: var(--ink); font-style: italic; overflow-wrap: anywhere; }
 .done__btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+/* stacked layouts lay the proof in the confirmation, pinned and a little off true */
+.done__proof { position: relative; width: min(100%, 340px); margin: 6px auto 18px; filter: drop-shadow(0 6px 10px rgba(5, 8, 7, 0.28)); transform-origin: 50% 0; }
+.done__sheet { aspect-ratio: 4 / 3; background: var(--paper); }
+.done__sheet canvas { display: block; width: 100%; height: 100%; }
+.done__pin { position: absolute; left: 50%; top: -5px; width: 4px; height: 11px; margin-left: -2px; background: var(--rubric); border-radius: 1px; z-index: 2; }
+
+/* the booked form stays legible but is no longer the thing to look at */
+.order__form > * { transition: opacity 0.6s var(--expo); }
+.order__form.is-booked > :not(.order__go),
+.order__form.is-booked .order__small { opacity: 0.42; }
+.pullbtn:disabled { cursor: default; }
 .btn {
   height: 40px;
   padding: 0 16px;
@@ -328,7 +353,7 @@ html.gl-live .done { background: transparent; }
 .btn--ink { background: var(--ink); color: var(--card); }
 .btn--ink:hover { background: var(--p04); border-color: var(--p04); }
 
-/* the proof hangs mid-viewport on the drying line, held by a red pin */
+/* the proof hangs from the drying line by a red pin, over the booked form (order.js places it clear of the docket) */
 .proof {
   position: fixed;
   left: 50%;
@@ -338,10 +363,27 @@ html.gl-live .done { background: transparent; }
   transform: translateX(-50%);
   pointer-events: none;
   transform-origin: 50% 0;
+  /* the shadow follows the deckled edge (a box-shadow would be clipped away with it) */
+  filter: drop-shadow(0 12px 16px rgba(5, 8, 7, 0.38)) drop-shadow(0 2px 3px rgba(5, 8, 7, 0.25));
 }
-.proof__string { position: absolute; left: 50%; top: -60px; width: 1px; height: 64px; background: var(--hair); }
+.proof__string { position: absolute; left: 50%; top: calc(-1 * var(--string, 60px)); width: 1px; height: calc(var(--string, 60px) + 4px); background: var(--fg-dim); opacity: 0.7; }
 .proof__pin { position: absolute; left: 50%; top: -6px; width: 4px; height: 12px; margin-left: -2px; background: var(--rubric); border-radius: 1px; z-index: 2; }
-.proof__sheet { aspect-ratio: 4 / 3; background: var(--paper); box-shadow: 0 14px 30px rgba(5, 8, 7, 0.45); overflow: hidden; }
-.proof__sheet canvas { width: 100%; height: 100%; }
+.proof__sheet { aspect-ratio: 4 / 3; background: var(--paper); }
+.proof__sheet canvas { display: block; width: 100%; height: 100%; }
 .throw-item__name { min-width: 0; }
 .throw-item__no { font-size: 10px; color: var(--ink-dim); margin-right: 4px; }
+
+/* forced colours: the system repaints every colour, so selections are drawn with system outlines and the pigment
+   samples keep their own colour (they are the information) */
+@media (forced-colors: active) {
+  .chip:has(.chip__in:checked),
+  .opt:has(.opt__in:checked) { outline: 3px solid Highlight; outline-offset: -3px; }
+  .scale__in:checked ~ .scale__name { outline: 2px solid Highlight; outline-offset: 3px; }
+  .switch__in:checked + .switch__track,
+  .check__in:checked + .check__box { background: Highlight; }
+  .chip__c,
+  .throw-item__c,
+  .scale__drop::before,
+  .pcard__thumb { forced-color-adjust: none; }
+  .stamp { color: CanvasText; }
+}

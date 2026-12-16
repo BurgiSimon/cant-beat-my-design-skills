@@ -6,6 +6,18 @@ import { store } from "../core/store.js";
 import { scramble, clipRise, sheetReveal } from "../core/motion.js";
 import { PLATES, qs, qsa, store_, wait } from "../core/util.js";
 
+// the place a reload or back/forward should return to (written on pagehide by main.js, read by the inline script)
+function restorePoint() {
+  const v = document.documentElement.dataset.restore;
+  if (!v) return null;
+  try {
+    const r = JSON.parse(v);
+    return r && typeof r.id === "string" && document.getElementById(r.id) && Number.isFinite(r.p) ? r : null;
+  } catch {
+    return null;
+  }
+}
+
 export function runIntro({ bath, scroll, gesture, cursor, dryline, cover, engineReady, chrome }) {
   const html = document.documentElement;
   const st = store.state;
@@ -61,13 +73,15 @@ export function runIntro({ bath, scroll, gesture, cursor, dryline, cover, engine
       el.loader.style.cssText = "display:block;background:var(--bg)";
       gsap.to(el.loader, { opacity: 0, duration: 0.4, ease: "none", onComplete: () => (el.loader.style.cssText = "") });
     }
-    // a deep link lands on its plate with the drying line populated up to it
+    // a reload or a step back to this page lands where the reader was (section and progress, so a new width
+    // still finds the same place); a deep link lands on its plate. Either way the drying line is populated up to it.
+    const back = restorePoint();
     const hash = location.hash.slice(1);
-    const sec = hash && document.getElementById(hash)?.closest(".sec");
-    if (sec && sec.id !== "cover") {
+    const sec = back ? document.getElementById(back.id) : hash && document.getElementById(hash)?.closest(".sec");
+    if (sec && (sec.id !== "cover" || back)) {
       requestAnimationFrame(() => {
         store.measure();
-        store.goto(sec.id, 0, { glide: false });
+        store.goto(sec.id, back ? back.p : 0, { glide: false });
         dryline.populateTo(+sec.dataset.plate || 0);
       });
     }
@@ -91,6 +105,9 @@ export function runIntro({ bath, scroll, gesture, cursor, dryline, cover, engine
   gsap.set(rlabels, { visibility: "hidden" });
   gsap.set(el.mark, { yPercent: 110, clipPath: "inset(-50% -5% 150% -5%)" });
   gsap.set(el.cta, { scaleX: 0 });
+  // a booked bath's label waits for the rest of the header, rather than standing alone in it
+  const bookedText = el.booked && !el.booked.hidden ? el.booked.textContent : "";
+  if (bookedText) el.booked.textContent = " ";
   gsap.set(qs(".cta__label"), { visibility: "hidden" });
   gsap.set(el.dryLine, { strokeDasharray: 1, strokeDashoffset: 1 });
   gsap.set(el.hooks, { scaleY: 0, transformOrigin: "50% 0%" });
@@ -200,7 +217,10 @@ export function runIntro({ bath, scroll, gesture, cursor, dryline, cover, engine
   }, R.type);
   // the header and the chrome
   rest.to(el.mark, { yPercent: 0, clipPath: "inset(-50% -5% 0% -5%)", duration: repeat ? 1.0 : 1.4, ease: "expo.out" }, R.chrome);
-  rest.add(() => scrTexts.forEach(([n, t], i) => scramble(n, t, { delay: i * 0.08 })), R.chrome + 0.1);
+  rest.add(() => {
+    scrTexts.forEach(([n, t], i) => scramble(n, t, { delay: i * 0.08 }));
+    if (bookedText) scramble(el.booked, bookedText, { delay: 0.3 });
+  }, R.chrome + 0.1);
   rest.to(el.cta, { scaleX: 1, duration: 1.0, ease: "expo.inOut" }, R.chrome);
   rest.add(() => gsap.set(qs(".cta__label"), { visibility: "visible" }), R.chrome + 0.55);
   rest.add(() => {
@@ -256,6 +276,13 @@ export function runIntro({ bath, scroll, gesture, cursor, dryline, cover, engine
     gsap.set(el.rect, { attr: { "stroke-opacity": null } });
     gsap.set([el.rect], { clearProps: "strokeDasharray,strokeDashoffset" });
     gsap.set([...el.crops, ...ticks, el.mark, el.cta, el.dryLine, ...el.hooks, ...el.pins, el.text], { clearProps: "all" });
+    // the pins' places on the line are inline transforms: clearing the intro's scale wiped them, so lay them out again
+    dryline.layout();
+    if (bookedText) {
+      gsap.killTweensOf(el.booked);
+      el.booked.textContent = bookedText;
+    }
+    unSkip();
     gsap.set([...rlabels, el.dryCount, el.readouts, el.caption, el.labelSheet, qs(".cta__label"), qs(".cover__hint"), qs(".cover__cue")], { visibility: "visible" });
     qsa(".ro", el.readouts).forEach((r) => gsap.set(r, { clearProps: "clipPath" }));
     scrTexts.forEach(([n, t]) => {
@@ -270,6 +297,7 @@ export function runIntro({ bath, scroll, gesture, cursor, dryline, cover, engine
       c.locked = false;
     }
     sheetReveal(el.labelSheet).play(0);
+    // the cascade and the cue may already be under way: let them finish rather than pop them into place
     cover.reveal(0, true);
     cover.cue();
     el.count.style.visibility = "hidden";
@@ -280,10 +308,27 @@ export function runIntro({ bath, scroll, gesture, cursor, dryline, cover, engine
     resolve();
   }
 
+  // a visitor who wants in: any wheel, key or press runs the rest of the intro at six times speed (it still reads as
+  // the same choreography, over in under a second) and no longer waits for a slow engine
+  let hurried = null;
+  const hurry = new Promise((r) => (hurried = r));
+  const onSkip = (e) => {
+    if (e.type === "keydown" && /^(Shift|Control|Alt|Meta|Tab)$/.test(e.key)) return;
+    tl.timeScale(6);
+    rest.timeScale(6);
+    hurried();
+    unSkip();
+  };
+  const SKIP = ["wheel", "keydown", "pointerdown", "touchstart"];
+  SKIP.forEach((t) => addEventListener(t, onSkip, { passive: true }));
+  function unSkip() {
+    SKIP.forEach((t) => removeEventListener(t, onSkip));
+  }
+
   // run: the outline to 80 %, hold until ready, then the rest
   (async () => {
     await new Promise((r) => tl.eventCallback("onComplete", r).play());
-    await ready;
+    await Promise.race([ready, hurry]);
     if (!finished) rest.play();
   })();
 

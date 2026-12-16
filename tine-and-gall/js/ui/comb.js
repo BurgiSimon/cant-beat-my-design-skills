@@ -1,5 +1,6 @@
-// Pl. III: a hairline rake rides the comb's tip across the tray as the scroll draws it, with the tracks of its pins
-// drawn as construction lines behind it. Positions follow the recipe exactly (the engine's moving-tip rule), so the
+// Pl. III: a rake rides the comb's tip across the tray as the scroll draws it: a beech bar with a highlight, brass
+// pins at the plate's pitch running forward into the water, a dark wake where each enters, and the bar's soft shadow
+// on the water (a bare cream line read as an image-comparison slider). Positions follow the recipe exactly (the engine's moving-tip rule), so the
 // bar sits on the line where the colour is being dragged. The rake's travel is added to the STYLUS readout.
 import { store } from "../core/store.js";
 import { clamp, qs, waterClip } from "../core/util.js";
@@ -13,12 +14,27 @@ export function initComb() {
   if (!svg) return {};
   const guides = qs(".rake__guides", svg);
   const bar = qs(".rake__bar", svg);
-  const spine = document.createElementNS(NS, "path");
-  spine.setAttribute("class", "rake__spine");
-  const pins = document.createElementNS(NS, "path");
-  pins.setAttribute("class", "rake__pins");
+  const el = (tag, attrs = {}, parent = bar) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    parent.append(n);
+    return n;
+  };
+  // beech across the strip: a darker heart, a warm face, a lit edge (the gradient turns with the bar)
+  const defs = el("defs", {}, svg);
+  const wood = el("linearGradient", { id: "rake-wood", x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
+  [["0", "#7f5d3d"], ["0.18", "#a98259"], ["0.5", "#b8916a"], ["0.82", "#c6a27a"], ["1", "#8a6646"]].forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, wood));
+  const blur = el("filter", { id: "rake-shadow", x: "-50%", y: "-50%", width: "200%", height: "200%" }, defs);
+  el("feGaussianBlur", { stdDeviation: 4 }, blur);
+  const shadow = el("rect", { class: "rake__shadow", filter: "url(#rake-shadow)" });
+  // each pin is a brass line on a dark under-stroke, so it reads over indigo and over bone alike
+  const pinsU = el("path", { class: "rake__pins-u" });
+  const pins = el("path", { class: "rake__pins" });
+  const wakes = el("path", { class: "rake__wakes" });
+  const strip = el("rect", { class: "rake__wood", fill: "url(#rake-wood)", rx: 1.5 });
+  const grain = el("path", { class: "rake__grain" });
+  const lit = el("path", { class: "rake__lit" });
   const track = document.createElementNS(NS, "path");
-  bar.append(spine, pins);
   guides.append(track);
   st.rakeM = 0;
   let passes = [];
@@ -87,29 +103,55 @@ export function initComb() {
     const toX = (u) => t.x + u * h;
     const toY = (v) => t.y + v * h;
     const A = t.w / h;
-    let d = "";
     let pd = "";
+    let wd = "";
     let gd = "";
-    const pinLen = 7;
+    // the pins' tips are on the drag line (where the colour moves); the bar trails behind them over combed water
+    const pinLen = 24;
+    const W = 12;
+    const f = (n) => n.toFixed(1);
+    let bx, by, bw, bh, gr, li;
     if (across) {
       const X = toX(p.x + tp);
-      d = `M${X.toFixed(1)} ${t.y} V${t.y + t.h}`;
       for (let v = p.y; v <= 1.0001; v += p.pitch) {
-        const Y = toY(v).toFixed(1);
-        pd += `M${(X - pinLen).toFixed(1)} ${Y}H${X.toFixed(1)}`;
-        gd += `M${t.x} ${Y}H${(X - pinLen).toFixed(1)}`;
+        const Y = f(toY(v));
+        pd += `M${f(X - pinLen)} ${Y}H${f(X)}`;
+        wd += `M${f(X)} ${Y}h0`;
+        gd += `M${t.x} ${Y}H${f(X - pinLen)}`;
       }
+      [bx, by, bw, bh] = [X - pinLen - W, t.y - 4, W, t.h + 8];
+      gr = `M${f(bx + 3.5)} ${by}V${by + bh}M${f(bx + 7.5)} ${by}V${by + bh}`;
+      li = `M${f(bx + W - 0.5)} ${by}V${by + bh}`;
+      wood.setAttribute("x2", 1);
+      wood.setAttribute("y2", 0);
     } else {
       const Y = toY(p.y + tp);
-      d = `M${t.x} ${Y.toFixed(1)} H${t.x + t.w}`;
       for (let u = p.x; u <= A + 0.0001; u += p.pitch) {
-        const X = toX(u).toFixed(1);
-        pd += `M${X} ${(Y - pinLen).toFixed(1)}V${Y.toFixed(1)}`;
-        if (p.pitch * h >= 6) gd += `M${X} ${t.y}V${(Y - pinLen).toFixed(1)}`;
+        const X = f(toX(u));
+        pd += `M${X} ${f(Y - pinLen)}V${f(Y)}`;
+        wd += `M${X} ${f(Y)}h0`;
+        if (p.pitch * h >= 6) gd += `M${X} ${t.y}V${f(Y - pinLen)}`;
       }
+      [bx, by, bw, bh] = [t.x - 4, Y - pinLen - W, t.w + 8, W];
+      gr = `M${bx} ${f(by + 3.5)}H${bx + bw}M${bx} ${f(by + 7.5)}H${bx + bw}`;
+      li = `M${bx} ${f(by + W - 0.5)}H${bx + bw}`;
+      wood.setAttribute("x2", 0);
+      wood.setAttribute("y2", 1);
     }
-    spine.setAttribute("d", d);
+    const box = (n, x, y, w, hh) => {
+      n.setAttribute("x", f(x));
+      n.setAttribute("y", f(y));
+      n.setAttribute("width", f(w));
+      n.setAttribute("height", f(hh));
+    };
+    box(strip, bx, by, bw, bh);
+    // light from the upper left: the shadow falls a little down and to the right of the bar
+    box(shadow, bx + 4, by + 6, bw, bh);
+    grain.setAttribute("d", gr);
+    lit.setAttribute("d", li);
     pins.setAttribute("d", pd);
+    pinsU.setAttribute("d", pd);
+    wakes.setAttribute("d", wd);
     track.setAttribute("d", gd);
   });
   return {};

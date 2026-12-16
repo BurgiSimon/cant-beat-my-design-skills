@@ -6,10 +6,18 @@
 //   the API is SPEC 5.11. Extensions (also listed there): setScroll({ snap: true }) changes plate without the lift
 //   (deep links, __tg.goto); runFront('gall', { r }) takes a radius in CSS px; stats.pending says a plate re-render
 //   or a front is still in flight (for __tg.settled). Pl. V's own pull is scrubbed from its T here (demoPull).
+//   setFinale({ ..., safe, recompose }): safe is the open band between the order's cards (CSS px); recompose: true
+//   re-lays the same bath into a new band on its own clock (a resize) instead of throwing it again.
+//   runFront('rewet', { wet: true, duration }): the plate re-blooms behind a radial front over water that is still
+//   wet (the egg's rest after the gall), not over a print.
+//   hand('lale', { x, y, side, heart }) -> { ids, steps, end, ... } | null: the master's hand finishes the visitor's
+//   drops at (x, y) into a tulip (user ops on the wall clock); steps is the ghost needle's script.
+//   undo(ids, { duration }) -> Promise: user ops run backwards to nothing (exact) and are forgotten.
+//   capture({ region: { x, y, w, h } }): a 1:1 crop of the tray (CSS px) at the screen's pixel ratio, for thumbnails.
 import * as THREE from "three";
 import { gsap } from "gsap";
-import { createOpStore, ROW, ROWS, MAX_OPS, TEXELS, HOUSE_LINEAR, CLEAR, HOUSE_SLOT, walk, activation, OP, drop, clear as clearOp } from "./ops.js";
-import { buildPlate, buildFinale, budgetFor, PLATES } from "./plates.js";
+import { createOpStore, ROW, ROWS, MAX_OPS, TEXELS, HOUSE_LINEAR, CLEAR, NONE, HOUSE_SLOT, walk, activation, OP, drop, stroke, forward, clear as clearOp, sprinkleSite, sprinkleSlot, sprinkleLand } from "./ops.js";
+import { buildPlate, buildFinale, budgetFor, finalePalette, PLATES } from "./plates.js";
 import { createField } from "./field.js";
 import { createCapturer } from "./capture.js";
 import { VERT } from "./glsl/common.js";
@@ -21,13 +29,15 @@ import { NOISE_FRAG, FIBRE_FRAG, BLUE_FRAG } from "./glsl/support.js";
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const SCALE = { high: 1.5, medium: 1.0, low: 0.75 };
+// never under one CSS px a plate pixel: lower, a phone's plates (and a sheet lifting off them) read soft and stair-step
+const SCALE = { high: 1.5, medium: 1.0, low: 1.0 };
 const BLOOM_GAIN = 0.42;
 const PLATE_COUNT = 8;
 const USER_MAX = 40;                   // user ops per plate (SPEC 5.3); the oldest is forgotten past it
 const YOURS = 9;                       // the YOURS plate id (row 9, the palette texture's row 9)
 const STRIP_CSS = 14;                  // the fore-edge strip's height (CSS px)
 const FAR = 1e5;                       // a wall clock beyond every op: captures show plates complete
+const PIXEL_BUDGET = 2.6e6;            // device px the bath draws at most (before the FPS ladder)
 
 export function createBath(canvas, { tier = "high", calm = false, monitor = true } = {}) {
   // ── renderer ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -41,6 +51,9 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     const log = (s) => gl.getShaderInfoLog(s);
     console.warn("tine-and-gall: bath shader failed\n", log(vs), log(fs), gl.getProgramInfoLog(program));
   };
+  // every bath target is half float: without a renderable float colour buffer nothing would draw (a black page)
+  const floatColour = renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float");
+  let targetsFailed = !floatColour;
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -149,10 +162,12 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
       for (const t of [...bloomDown, ...bloomUp]) t.dispose();
     }
     for (const p of plateTargets) p.key = "";
+    // linear: the display reads them exactly (texelFetch) except where it must resample (the hover wake, the curl,
+    // the sheet's soft read of what it lies on)
     for (const p of plateTargets) {
       p.rt = new THREE.WebGLRenderTarget(st.tw, st.th, {
         count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false,
-        minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false,
+        minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false,
       });
     }
     hdrRT = halfTarget(st.tw, st.th);
@@ -161,6 +176,15 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     for (let i = 0; i < 5; i++) { w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); bloomDown.push(halfTarget(w, h)); }
     for (let i = 0; i < 4; i++) bloomUp.push(halfTarget(bloomDown[i].width, bloomDown[i].height));
     stripKey = "";
+    // a driver may still refuse the two-attachment half-float target: check once, so ready rejects and the page
+    // falls back instead of showing a black tray
+    if (!st.fbChecked && floatColour) {
+      st.fbChecked = true;
+      const gl = renderer.getContext();
+      renderer.setRenderTarget(plateTargets[0].rt);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) targetsFailed = true;
+      renderer.setRenderTarget(null);
+    }
   }
 
   // ── materials ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -197,7 +221,7 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     uRewet: { value: new THREE.Vector4() }, uSkim: { value: new THREE.Vector2() },
     uLabel: { value: new THREE.Vector4() }, uLabelLay: { value: new THREE.Vector2() },
     uFlash: { value: new THREE.Vector4() }, uZoomA: { value: new THREE.Vector3(0, 0, 1) },
-    uRipple: { value: zeroTex }, uRippleOn: { value: 0 },
+    uRipple: { value: zeroTex }, uRippleOn: { value: 0 }, uStylus: { value: zeroTex }, uStylusOn: { value: 0 },
     uCharge: { value: new THREE.Vector4() },
     uSheets: { value: vec4s(8) }, uSheetB: { value: vec4s(8) }, uSheetN: { value: 0 }, uWickTex: { value: wickTex },
     uRows: { value: vec4s(8) }, uRowDip: { value: vec4s(8) }, uRowN: { value: 0 }, uStripTex: { value: zeroTex }, uStripH: { value: 14 },
@@ -216,12 +240,25 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
   // the stylus field and ripples
   const field = createField({ renderer, pass, material, noise: noiseRT.texture, calm, tier });
 
+  // every program is built at boot, behind the loader: one draw of each into a 1 px target of its kind. Left to its
+  // first use, a compile lands mid-visit (the first bloom, Pl. VI's strips, the first stroke) as a visible hitch
+  function precompile() {
+    const px = (o = {}) => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.HalfFloatType, format: THREE.RGBAFormat, ...o });
+    const mrt = px({ count: 2 }), half = px(), flt = px({ type: field.floatType ? THREE.FloatType : THREE.HalfFloatType });
+    const list = [[plateMat, mrt], [stripMat, half], [displayMat, half], [prefilterMat, half], [downMat, half], [upMat, half],
+      [compositeMat, half], ...field.materials.map(([m, kind]) => [m, kind === "float" ? flt : half])];
+    for (const [m, t] of list) pass(m, t);
+    renderer.setRenderTarget(null);
+    for (const t of [mrt, half, flt]) t.dispose();
+  }
+  precompile();
+
   // ── recipes ────────────────────────────────────────────────────────────────────────────────────────────────
   const budget = () => budgetFor(tier);
   function buildRecipes() {
     const aspect = st.tray.w / st.tray.h;
     for (let id = 0; id < 7; id++) {
-      const r = buildPlate(id, aspect, { budget: budget() });
+      const r = buildPlate(id, aspect, { budget: budget(), tier, px: st.tray.h });
       st.recipes[id] = r;
       store.setRow(id, r.ops);
     }
@@ -239,24 +276,32 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     return Math.round(clamp(T, r.tMin - 0.001, r.tEnd) * 1e5) / 1e5;
   }
   function rowHasClock(row) {
-    for (const op of store.lists[row]) if (op.clock && st.time < op.t0 + op.dur * 1.8) return true;
+    for (const op of store.lists[row]) if (op.clock && st.time < op.t0 + Math.abs(op.dur) * 1.8) return true;
     return false;
   }
   const recipeRow = (id) => (id === YOURS ? (st.yours ? st.yours.plate : 0) : id);
 
   // ── sizing ─────────────────────────────────────────────────────────────────────────────────────────────────
   function resize() {
-    const W = Math.max(1, window.innerWidth), H = Math.max(1, window.innerHeight);
+    // the canvas's own CSS box, so the drawing buffer matches what is shown (a page may keep the canvas at the large
+    // viewport while a phone's URL bar slides); the window's size before the canvas is laid out
+    const W = Math.max(1, canvas.clientWidth || window.innerWidth), H = Math.max(1, canvas.clientHeight || window.innerHeight);
     const dpr = window.devicePixelRatio || 1;
     const base = tier === "high" ? Math.min(dpr, 1.5) : SCALE[tier] ?? 1;
-    const scale = base * (st.level >= 1 ? 0.7 : 1);              // the FPS ladder's first step
+    // a pixel budget: past ~2.6 M device px (a 1440 x 900 screen at 1.4x) the scale comes down, never below CSS px
+    const capped = Math.max(Math.min(base, Math.sqrt(PIXEL_BUDGET / (W * H))), Math.min(base, 1));
+    const scale = capped * (st.level >= 3 ? 0.7 : 1);             // the FPS ladder's last step
     st.W = W; st.H = H; st.scale = scale;
+    // a phone (the page's own test, env.phone): its chapters are short, so a plate change runs in a narrower window
+    st.phone = W <= 720 || (!!window.matchMedia?.("(pointer: coarse)").matches && H <= 520);
     renderer.setPixelRatio(scale);
     renderer.setSize(W, H, false);
     const v = new THREE.Vector2();
     renderer.getDrawingBufferSize(v);
+    // the same buffer as before (a resize event that changed nothing here): keep the targets and their plates
+    const same = v.x === st.tw && v.y === st.th && !!plateTargets[0].rt;
     st.tw = v.x; st.th = v.y;
-    allocTargets();
+    if (!same) allocTargets();
     st.dirty = true;
   }
 
@@ -319,7 +364,15 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     const lerping = pal.dur > 0 && st.time < pal.t0 + pal.dur;
     const uKey = live ? `u${st.userVersion}.${st.fieldVersion}` : "-";
     const lKey = loupe ? `${loupe.x.toFixed(1)},${loupe.y.toFixed(1)},${loupe.r}` : "-";
-    const key = `${id}|${Te}|${mask < 0 ? "-" : mask.toFixed(4)}|${maskMirror}|${zoom.toFixed(4)}|${st.platesVersion}|${st.aa ? 1 : 0}|${st.tw}x${st.th}|${uKey}|${lKey}`;
+    // while the plate is being scrubbed (it changed last frame too) or a drop is still growing, the edge AA's extra
+    // walks are skipped; the frame after it settles draws it once more with AA (st.aaDebt keeps stats.pending up)
+    const head = `${id}|${Te}|${mask < 0 ? "-" : mask.toFixed(4)}|${maskMirror}|${zoom.toFixed(4)}|${st.platesVersion}`;
+    const tail = `${st.tw}x${st.th}|${uKey}|${lKey}`;
+    const changed = `${head}|${tail}` !== tgt.base;
+    const scrub = changed && st.time - (tgt.changedAt ?? -1) < 0.25;
+    if (changed) { tgt.base = `${head}|${tail}`; tgt.changedAt = st.time; }
+    const aa = st.aa && (calm || !(scrub || clockLive));
+    const key = `${head}|${aa ? 1 : 0}|${tail}`;
     if (tgt.key === key && !clockLive && !lerping && !(mask >= 0 && mask < 1 && !calm)) return false;
     const u = plateMat.uniforms;
     setCommon(u);
@@ -330,7 +383,8 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     u.uClock.value = st.time;
     u.uGround.value = st.recipes[id]?.ground ?? 0;
     for (let k = 0; k < 8; k++) { u.uPal.value[k].set(...pal.cur[k]); u.uPalIdx.value[k] = pal.idx[k]; }
-    u.uAA.value = st.aa ? 1 : 0;
+    u.uAA.value = aa ? 1 : 0;
+    st.aaDebt = st.aa && !aa;
     u.uMask.value.set(mask, st.time * (calm ? 0 : 1), maskMirror, 0);
     u.uZoom.value.set(0, 0.5, zoom);                       // about the left edge, where the sheet leaves from
     // the loupe is drawn where the print reads it: at the mirror image of the cursor
@@ -377,6 +431,8 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
   }
 
   function runFront(kind, opts = {}) {
+    // a lost bath draws no frames, so a front started now would never finish: nothing the page awaits may hang
+    if (st.lost) return Promise.resolve();
     const t = st.tray;
     const cx = opts.x ?? t.x + t.w / 2, cy = opts.y ?? t.y + t.h / 2;
     switch (kind) {
@@ -416,11 +472,15 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
           });
       }
       case "rewet": {
+        // wet: true re-blooms a bath that is still wet (the egg's rest after the gall): the water ahead of the front
+        // stays wet instead of reading as a print
         if (calm) return fadeSkin(1, 0.3).then(() => resetUser());
-        st.rewet = { x: cx, y: cy, p: 0, bloom: -0.4 };
+        const wetA = !!opts.wet && st.wet > 0.5;
+        const dur = Math.max(0.6, opts.duration ?? 0.9);
+        st.rewet = { x: cx, y: cy, p: 0, bloom: -0.4, wet: wetA };
         field.pulse(cx, cy, 16, 0.2);
         const bloom = ease("expo.out");
-        return startFront("rewet", opts, 0.9, "none", (e, k) => {
+        return startFront("rewet", opts, dur, "none", (e, k) => {
           st.rewet.p = ease(opts.ease ?? "expo.out")(clamp(k / (0.55 / 0.9), 0, 1));
           st.rewet.bloom = -0.4 * (1 - bloom(k));
         }, () => { st.rewet = null; st.wet = 1; resetUser(); st.dirty = true; });
@@ -499,8 +559,11 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
       st.jump = { from: st.shown, fromT: st.shownT ?? Tnow, t0: st.time, dur: calm ? 0.4 : 0.6 };
     }
     s.snap = false;
+    // the sheet's window in P: laid over 0.08-0.46, lifted over 0.54-0.92. On a phone a change would cover most of a
+    // short chapter that way (the plates read through a veil), so the sheet goes down later and comes up sooner.
+    const [l0, l1, k0, k1] = st.phone ? [0.24, 0.47, 0.53, 0.76] : [0.08, 0.46, 0.54, 0.92];
     // the plate the bath shows once this frame's fronts settle (behind a lift past half, the incoming one)
-    const liftNow = inTrans && !s.cut ? smooth(0.54, 0.92, s.P) : 0;
+    const liftNow = inTrans && !s.cut ? smooth(k0, k1, s.P) : 0;
     st.shown = liftNow >= 0.5 ? s.b : plateNow;
     st.shownT = liftNow >= 0.5 ? Tb : Tnow;
 
@@ -511,7 +574,7 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
       else return { mode: "trans", a: st.jump.from, Ta: st.jump.fromT, b: plateNow, Tb: Tnow, lay: 1, lift: ease("power2.inOut")(k), jump: true };
     }
     if (inTrans && !s.cut) {
-      const lay = smooth(0.08, 0.46, s.P), lift = smooth(0.54, 0.92, s.P);
+      const lay = smooth(l0, l1, s.P), lift = smooth(k0, k1, s.P);
       if (lay <= 0) return { mode: "one", a: s.a, Ta };
       if (lift >= 1) return { mode: "one", a: s.b, Ta: Tb };
       return { mode: "trans", a: s.a, Ta, b: s.b, Tb, lay, lift };
@@ -537,8 +600,21 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     if (Te > R.T || st.time > R.clock) {
       const landed = [];
       for (const op of r.ops) {
-        if (op.type !== OP.DROP) continue;
         const prev = op.clock ? R.clock : R.T, now = op.clock ? st.time : Te;
+        if (op.type === OP.SPRINKLE) {
+          // a sprinkle's cells, each at its own moment (a few of them ring: the shower, not every drop)
+          if (op.t0 + op.dur * op.spread < prev || op.t0 > now) continue;
+          const A = st.tray.w / st.tray.h, nx = Math.ceil(A / op.cell), ny = Math.ceil(1 / op.cell);
+          for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+            const tl = op.t0 + op.dur * op.spread * sprinkleLand(op, i, j);
+            if (tl > prev && tl <= now && (i * 7 + j * 3) % 4 === 0 && sprinkleSlot(op, i, j) !== NONE) {
+              const [x, y] = sprinkleSite(op, i, j);
+              landed.push({ x, y, r: op.cell * 0.45 });
+            }
+          }
+          continue;
+        }
+        if (op.type !== OP.DROP) continue;
         if (op.t0 > prev && op.t0 <= now) landed.push(op);
       }
       landed.sort((a, b) => b.r - a.r);
@@ -589,15 +665,8 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     st.sheets.forEach((s, i) => {
       let w = wick.get(s);
       if (!w) { w = { bins: new Float32Array(64), target: new Float32Array(64), slot: -1 }; wick.set(s, w); }
-      if (s.hover && s.w > 0) {
-        // where the cursor rests, the bottom edge drinks deeper (a gaussian of about 46 px along it)
-        const hx = (s.hover[0] - s.x) / s.w;
-        const sig = 46 / s.w;
-        for (let b = 0; b < 64; b++) {
-          const u = (b + 0.5) / 64;
-          w.target[b] = Math.max(w.target[b], Math.exp(-((u - hx) ** 2) / (2 * sig * sig)) * (0.35 + 0.65 * (s.wick ?? 1)));
-        }
-      }
+      // (the stain no longer drinks deeper under the cursor: a card's wick is a fixed 2-4 px hairline, the
+      // display's; the per-sheet profile stays at zero)
       let moved = w.slot !== i;
       for (let b = 0; b < 64; b++) {
         const d = w.target[b] - w.bins[b];
@@ -640,8 +709,8 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
 
     // the surface: the stylus field and ripples (nothing moves on a print)
     const fs = field.step(t, Math.max(dt, 0), { wet: st.wet > 0.5 && !(st.pull && st.pull.peel > 0) && !(st.demo && st.demo.lay > 0) });
-    if (fs.moved || fs.relaxing) st.fieldVersion++;
-    else if (fs.drifting && st.level < 2 && t - st.lastDrift > 0.2) { st.fieldVersion++; st.lastDrift = t; }  // breathing: 5 Hz is plenty
+    // only the permanent stirring (a pressed drag) re-walks the plate; the hover wake is warped in the display
+    if (fs.pressed) st.fieldVersion++;
 
     const pl = plan();
     st.demo = demoPull(pl);
@@ -657,21 +726,31 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     if (st.skim && st.skim.hold && st.skim.hold !== holdKey()) st.skim = null;
     const wickMoved = updateWick(dt);
     const animating = st.fronts.length > 0 || !!st.jump || !!st.flash;
+    // what a frame shows, as plain values (the page's row and sheet objects carry tween state)
+    const planKey = JSON.stringify(pl);
+    const dipOf = (d) => (d ? [d.x0, d.rise, d.spread, d.settled] : 0);
+    const inputs = JSON.stringify([st.sheets.map((s) => [s.x, s.y, s.w, s.h, s.lay, s.wick]), st.rows.map((r) => [r.x, r.y, r.w, r.plate, dipOf(r.dip)]),
+      st.isolate, st.outline, st.night, st.loupe, st.charge, st.wet, st.userVersion, st.intro.pour, st.intro.outline]);
+    const still = !st.dirty && !animating && !wickMoved && !palMoved && planKey === lastPlan && inputs === lastInputs;
+    lastPlan = planKey; lastInputs = inputs;
     if (calm) {
-      // render on demand: a calm frame is drawn only when something it shows has changed (plain values only: the
-      // page's row and sheet objects carry tween state)
-      const planKey = JSON.stringify(pl);
-      const dipOf = (d) => (d ? [d.x0, d.rise, d.spread, d.settled] : 0);
-      const inputs = JSON.stringify([st.sheets.map((s) => [s.x, s.y, s.w, s.h, s.lay]), st.rows.map((r) => [r.x, r.y, r.w, r.plate, dipOf(r.dip)]),
-        st.isolate, st.outline, st.night, st.loupe, st.charge, st.wet, st.userVersion]);
-      if (!st.dirty && !animating && !wickMoved && planKey === lastPlan && inputs === lastInputs) { st.pending = false; return; }
-      lastPlan = planKey; lastInputs = inputs;
+      // render on demand: a calm frame is drawn only when something it shows has changed
+      if (still) { st.pending = false; return; }
+    } else {
+      // idle water (nothing moved for 2 s but the slow swell) is drawn at half rate: the swell cannot tell, the GPU can
+      const settled = Math.abs(st.windowTo[0] - st.window[0]) + Math.abs(st.windowTo[1] - st.window[1]) < 1e-4;
+      const quiet = still && settled && !fs.moved && !fs.relaxing && !field.rippleLive && !st.charge
+        && !rowHasClock(pl.a) && !rowHasClock(ROW.USER) && !st.aaDebt;
+      st.quietSince = quiet ? st.quietSince ?? t : null;
+      if (quiet && t - st.quietSince > 2 && (st.skipFrame = !st.skipFrame)) { st.pending = false; return; }
     }
     const rendered0 = st.rendered;
 
     // plates
     const dryAnywhere = st.wet < 0.999 || !!st.pull || !!st.rewet;
-    const loupe = st.loupe.on && st.wet < 0.5 && !st.pull && !st.rewet && pl.mode === "one" ? st.loupe : null;
+    // the loupe reads the paper, never a card laid over it
+    const overCard = st.sheets.some((r) => (r.lay ?? 1) > 0.5 && st.loupe.x > r.x && st.loupe.x < r.x + r.w && st.loupe.y > r.y && st.loupe.y < r.y + r.h);
+    const loupe = st.loupe.on && !overCard && st.wet < 0.5 && !st.pull && !st.rewet && pl.mode === "one" ? st.loupe : null;
     const findA = (id, T) => plateTargets.findIndex((p) => p.key.startsWith(`${id}|${effT(id, T)}|-|`));
     let slotA = 0, slotB = 1;
     if (pl.mode === "trans" || pl.mode === "cut") {
@@ -721,7 +800,7 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
       u.uPeel.value.set(pull.dir[0], pull.dir[1], pull.start, pull.len);
       u.uPullDry.value = pull.dry ? 1 : 0;
     } else { u.uPullOn.value = 0; u.uPullDry.value = 0; }
-    if (st.rewet) u.uRewet.value.set(st.rewet.x, st.rewet.y, st.rewet.p, 1); else u.uRewet.value.w = 0;
+    if (st.rewet) u.uRewet.value.set(st.rewet.x, st.rewet.y, st.rewet.p, st.rewet.wet ? 2 : 1); else u.uRewet.value.w = 0;
     u.uSkim.value.set(st.skim ? st.skim.p : 0, st.skim ? 1 : 0);
     const lr = st.label ? (st.label.rect || st.sheets[st.label.index]) : null;
     if (lr) { u.uLabel.value.set(lr.x, lr.y, lr.w, lr.h); u.uLabelLay.value.set(st.label.lay, 1); } else u.uLabelLay.value.set(0, 0);
@@ -737,6 +816,8 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     const ripTex = field.rippleTexture;
     u.uRipple.value = ripTex || zeroTex;
     u.uRippleOn.value = !calm && ripTex && field.rippleLive ? 1 : 0;
+    u.uStylus.value = field.texture || zeroTex;
+    u.uStylusOn.value = !calm && field.texture && (fs.relaxing || fs.moved) ? 1 : 0;
     // the charge: the shadow contracts to the hand (the last point the pointer touched the water, else the centre)
     const hand = st.hand || { x: st.tray.x + st.tray.w / 2, y: st.tray.y + st.tray.h / 2 };
     u.uCharge.value.set(hand.x, hand.y, 0, calm ? 0 : st.charge);
@@ -770,8 +851,8 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     } else u.uGall.value.w = 0;
     pass(displayMat, hdrRT);
 
-    // bloom (never on a print, nor under calm)
-    const bloomOn = st.bloom && !calm && (st.wet > 0.01 || !!st.pull || !!st.rewet);
+    // bloom: only the leaving bead exceeds 1.0 (glsl/display.js), so the bloom runs only while it shines
+    const bloomOn = st.bloom && !calm && u.uFlash.value.w > 0.5;
     if (bloomOn) {
       let src = hdrRT;
       prefilterMat.uniforms.uSrc.value = src.texture;
@@ -803,9 +884,10 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     pass(compositeMat, null);
     st.dirty = false;
     // pending: a plate is still being re-walked for something other than the idle breathing, or a front runs
-    st.pending = animating || (st.rendered > rendered0 && (fs.moved || fs.relaxing || rowHasClock(pl.a) || rowHasClock(ROW.USER)));
+    st.pending = animating || fs.relaxing || !!st.aaDebt || (st.rendered > rendered0 && (fs.pressed || rowHasClock(pl.a) || rowHasClock(ROW.USER)));
 
     if (!st.ready) {
+      if (targetsFailed) { st.lost = true; readyReject(new Error("tine-and-gall: float render targets are not supported")); return; }
       if (shaderFailed || renderer.getContext().isContextLost()) { st.lost = true; readyReject(new Error("tine-and-gall: bath shaders failed")); return; }
       st.ready = true;
       readyResolve();
@@ -814,33 +896,48 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
 
   // where the north window sits in reflection space (centre, half size): over the upper left of the tray at rest,
   // about a fifth of the tray across (narrower on portrait trays)
+  // the north window's reflection: a narrow pane near the tray's top-left corner (its half size in reflection space,
+  // about 0.76 x tray units: some 30 x 45 CSS px on a desktop tray)
   function windowCentre(aspect) {
     const portrait = aspect < 1;
-    const sx = ((portrait ? 0.34 : 0.24) - 0.5) * aspect, sy = (portrait ? 0.14 : 0.2) - 0.5;
+    const sx = ((portrait ? 0.16 : 0.075) - 0.5) * aspect, sy = (portrait ? 0.07 : 0.11) - 0.5;
     const l = Math.hypot(sx * 0.95, sy * 0.95, 1);
     const k = 0.95 * 1.6 / (1 + 1 / l) / l;
-    return [sx * k, sy * k, 0.17 * Math.min(1, aspect / 1.3) + 0.03, 0.12];
+    return [sx * k, sy * k, 0.022, 0.034];
   }
 
-  // FPS ladder (SPEC 5.1): EMA alpha 0.02, checked after 3 s; under 45 fps step down once per level:
-  // render scale, then bloom off (and the idle breathing), then edge AA off.
+  // FPS ladder (SPEC 5.1): EMA alpha 0.02, checked after 3 s. Under 45 fps it steps down once per level, cheapest
+  // loss first: edge AA off, then bloom off, then the render scale (x0.7). After 5 s back at 57 fps or more it steps
+  // up again. A steady 33.3 ms is a display or browser capped at 30 Hz, not a slow GPU, and frames within a second of
+  // something that hitches on purpose (a shader compile, a resize, a Pull, the tab coming back) are not counted.
+  function holdFps(sec = 1) { st.fpsHold = Math.max(st.fpsHold || 0, st.time + sec); st.fpsAge = 0; st.fpsEMA = 60; }
+  function applyLevel(prev) {
+    st.aa = st.level < 1;
+    st.bloom = st.level < 2;
+    if ((prev >= 3) !== (st.level >= 3)) resize();
+    stripKey = "";
+    holdFps();
+  }
   function monitorFps(dt) {
     if (!monitor || calm) return;
+    if (st.holdNext) { st.holdNext = false; holdFps(); }
+    if (st.time < (st.fpsHold || 0)) return;
     st.fpsEMA += (1 / dt - st.fpsEMA) * 0.02;
+    st.dtJitter = (st.dtJitter ?? 0.01) + (Math.abs(dt - (st.dtLast ?? dt)) - (st.dtJitter ?? 0.01)) * 0.05;
+    st.dtLast = dt;
     st.fpsAge += dt;
-    if (st.fpsAge < 3 || st.fpsEMA >= 45 || st.level >= 3) return;
-    st.level++;
-    st.fpsAge = 0; st.fpsEMA = 60;
-    if (st.level === 1) resize();
-    else if (st.level === 2) st.bloom = false;
-    else if (st.level === 3) { st.aa = false; for (const p of plateTargets) p.key = ""; stripKey = ""; }
+    if (st.fpsAge < 3) return;
+    const capped30 = Math.abs(st.fpsEMA - 30) < 1.5 && st.dtJitter < 0.002;
+    if (st.fpsEMA < 45 && !capped30 && st.level < 3) { const prev = st.level++; applyLevel(prev); }
+    else if (st.fpsEMA >= 57 && st.level > 0 && st.fpsAge >= 5) { const prev = st.level--; applyLevel(prev); }
   }
+  document.addEventListener("visibilitychange", () => { st.holdNext = true; });
 
   // ── the user's water ───────────────────────────────────────────────────────────────────────────────────────
   // add an op to the live plate's user row at a viewport point. Its centre moves to the recipe point under it
   // (c + D(c)) and its disc takes the stirring's local frame there (so it lands round on screen and deforms only with
   // stirring that comes after), as soon as the asynchronous read of the field lands, while the drop is still tiny
-  function addUserOp(op, x, y) {
+  function addUserOp(op, x, y, { probe = true } = {}) {
     if (st.lost) return null;
     if (st.user.length >= USER_MAX) st.user.shift();          // the water forgets the first drop
     op.id = ++st.opId;
@@ -851,7 +948,7 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     st.userVersion++;
     st.dirty = true;
     const qx = op.x, qy = op.y;
-    if (!calm) {
+    if (!calm && probe) {
       field.probe(x, y, clamp(op.r * st.tray.h, 6, 40)).then((pr) => {
         if (!pr || !st.user.includes(op)) return;
         const [dx, dy] = pr.d, J = pr.J;
@@ -897,6 +994,121 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     st.fieldVersion++;
     st.dirty = true;
   }
+  // ── the master's hand (the egg, SPEC 1 stretch): authored user ops on the wall clock ─────────────────────────
+  // hand('lale', { x, y, side, heart }) finishes the visitor's last drops at (x, y) (CSS px) into a tulip, with Pl. IV's
+  // proportions: two more drops in the cup (Bone, then the heart: a house pigment index), one wide pull drawing the
+  // cup up to a point, two notches parting its crown, a Verdigris stem pulled from a drop beneath it and a leaf
+  // beside it. They are ordinary user ops (exact, stirred, printed and lifted like anything else on the water).
+  // Returns the needle's script (CSS px; seconds from now) and the op ids, or null where nothing can be drawn.
+  function hand(kind, opts = {}) {
+    const t = st.tray;
+    if (st.lost || kind !== "lale" || st.wet < 0.5 || st.pull || st.rewet || (st.demo && st.demo.lay > 0.05)) return null;
+    const cx = opts.x ?? t.x + t.w / 2, cy = opts.y ?? t.y + t.h / 2;
+    const x = (cx - t.x) / t.h, y = (cy - t.y) / t.h;
+    // the cup the visitor threw: their drops within reach of the centre, as one disc of the same area
+    let r2 = 0;
+    for (const op of st.user) if (op.type === OP.DROP && Math.hypot(op.x - x, op.y - y) < 0.09) r2 += op.r * op.r;
+    const cup = Math.sqrt(r2) || 0.045;
+    // a master's tulip, not a blip: its cup about a tenth of the tray's height across, whatever the visitor threw
+    const R = clamp(1.9 * cup, 0.085, 0.15);
+    const side = opts.side === 1 ? 1 : -1;
+    const H = (p) => HOUSE_SLOT + clamp(p | 0, 0, 8);
+    const heart = opts.heart ?? 2, BONE = 0, VERD = 5;
+    // the cup's colour: the visitor's own (their nearest drop's pigment), Turkey red if they threw none here
+    let outer = 2, best = 1e9;
+    for (const op of st.user) {
+      if (op.type !== OP.DROP || op.pigment == null) continue;
+      const d = Math.hypot(op.x - x, op.y - y);
+      if (d < best) { best = d; outer = op.pigment; }
+    }
+    // the stem first, a Verdigris drop drawn down from under where the cup will land, and a leaf at its foot swept
+    // out and up from it; then the cup thrown onto the stem's head (so they stay joined), drawn up by one wide pull
+    // into a tall cup and pointed by three needles: the side petals from the shoulders, the middle one longest
+    const gy = y + R * 0.35, gr = R * 0.14;
+    const stem = stroke(x, gy - gr, x + side * R * 0.15, y + R * 2.2, 0.9 * R, 0.07 * R, 0, 0, 1);
+    const [fx, fy] = forward(stem, 1, x, gy + gr * 0.6);
+    const lr = 0.17 * R, lx = fx, ly = fy - 0.05 * R;
+    // [seconds after the first step, growth or pull time, op]; calm: complete at once, with no hand
+    const plan = [
+      [0.0, 0.2, drop(x, gy, gr, H(VERD), 0, 0, 1)],
+      [0.16, 0.36, stem],
+      [0.56, 0.18, drop(lx, ly, lr, H(VERD), 0, 0, 1)],
+      [0.7, 0.3, stroke(lx - side * lr * 0.3, ly, lx - side * 0.9 * R, ly - 0.75 * R, 0.62 * R, 0.4 * lr, 0, 0, 1)],
+      [1.04, 0.3, drop(x, y, R * 0.5, H(outer), 0, 0, 1)],
+      [1.3, 0.26, drop(x, y, R * 0.34, H(BONE), 0, 0, 1)],
+      [1.52, 0.24, drop(x, y, R * 0.18, H(heart), 0, 0, 1)],
+      [1.8, 0.4, stroke(x, y + R * 0.7, x, y - R * 1.1, 0.6 * R, 0.32 * R, 0, 0, 1)],
+      [2.24, 0.22, stroke(x - R * 0.34, y - R * 0.1, x - R * 0.44, y - R * 1.2, 0.36 * R, 0.06 * R, 0, 0, 1)],
+      [2.5, 0.22, stroke(x + R * 0.34, y - R * 0.1, x + R * 0.44, y - R * 1.2, 0.36 * R, 0.06 * R, 0, 0, 1)],
+      [2.76, 0.3, stroke(x, y + R * 0.1, x, y - R * 1.6, 0.55 * R, 0.07 * R, 0, 0, 1)],
+    ];
+    const t0 = st.time + (calm ? -20 : Math.max(0, opts.delay ?? 0));
+    const added = [];
+    for (const [at, dur, op] of plan) {
+      op.t0 = t0 + at;
+      op.dur = dur;
+      if (op.type === OP.DROP) op.pigment = op.slot - HOUSE_SLOT;
+      const o = addUserOp(op, cx, cy, { probe: false });
+      if (o) added.push(o);
+    }
+    if (!added.length) return null;
+    // one probe for the whole flower: it sits on the recipe point under the visitor's drops (c + D(c))
+    if (!calm) {
+      field.probe(cx, cy, 24).then((pr) => {
+        if (!pr || (pr.d[0] === 0 && pr.d[1] === 0)) return;
+        const [dx, dy] = pr.d;
+        for (const op of added) {
+          if (!st.user.includes(op)) continue;
+          if (op.type === OP.STROKE) { op.ax += dx; op.ay += dy; op.bx += dx; op.by += dy; } else { op.x += dx; op.y += dy; }
+        }
+        store.setRow(ROW.USER, st.user);
+        opsTex.needsUpdate = true;
+        st.userVersion++;
+      });
+    }
+    const px = (u, v) => [t.x + u * t.h, t.y + v * t.h];
+    const steps = added.map((op) => (op.type === OP.STROKE
+      ? { kind: "stroke", at: op.t0 - st.time, dur: op.dur, a: px(op.ax, op.ay), b: px(op.bx, op.by) }
+      : { kind: "drop", at: op.t0 - st.time, dur: op.dur, a: px(op.x, op.y), r: op.r * t.h, pigment: op.pigment }));
+    const last = steps[steps.length - 1];
+    return { ids: added.map((o) => o.id), x: cx, y: cy, R: R * t.h, side, steps, end: Math.max(0, last.at + last.dur) };
+  }
+  // take user ops back exactly: each runs backwards (a falls to 0: un-marbled, the way scrolling back un-throws a
+  // plate), the newest first, and is forgotten once it is gone. A gall being taken back takes its ring with it.
+  function undo(ids, { duration = 0.5, stagger = 0.09 } = {}) {
+    if (st.lost) return Promise.resolve();
+    const want = new Set(ids);
+    const ops = st.user.filter((op) => want.has(op.id)).sort((a, b) => b.t0 - a.t0 || b.id - a.id);
+    if (!ops.length) return Promise.resolve();
+    if (st.gall && ops.some((op) => op.type === OP.CLEAR && op.t0 === st.gall.t0)) {
+      st.gall = null;
+      st.fronts = st.fronts.filter((f) => (f.kind === "gall" ? (f.resolve(), false) : true));
+    }
+    let end = st.time, j = 0;
+    for (const op of ops) {
+      const a = activation(op, 0, st.time);
+      if (calm || a <= 0) { op.t0 = st.time; op.dur = -1e-4; continue; }
+      // a pull still being drawn goes back at once; finished ones follow, newest first
+      const t1 = st.time + (a < 1 ? 0 : stagger * j++);
+      const D = Math.max(0.12, duration * a);
+      op.t0 = t1 + D;
+      op.dur = -D / a;
+      end = Math.max(end, op.t0);
+    }
+    store.setRow(ROW.USER, st.user);
+    opsTex.needsUpdate = true;
+    st.userVersion++;
+    st.dirty = true;
+    const forget = () => {
+      st.user = st.user.filter((op) => !want.has(op.id));
+      store.setRow(ROW.USER, st.user);
+      opsTex.needsUpdate = true;
+      st.userVersion++;
+      st.dirty = true;
+    };
+    if (end <= st.time) { forget(); return Promise.resolve(); }
+    return startFront(`undo-${ops[0].id}`, {}, end - st.time + 0.02, "none", () => {}, forget);
+  }
   function freezeYours() {
     const plate = st.userPlate;
     const pal = palFor(plate);
@@ -913,12 +1125,11 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
   }
 
   // ── the finale (row 7): the configured recipe, thrown on the wall clock in 2.4 s ────────────────────────────
-  // slots follow buildFinale: the first pigment is the ground (the veins), the rest fill the thrown colours in turn
-  function finaleSlots(base, pigs) {
-    const n = (PLATES[base]?.palette || [0, 1, 2, 3]).length;
-    const out = [];
-    for (let i = 0; i < 8; i++) out.push(i === 0 ? pigs[0] : pigs[1 + ((i - 1) % Math.max(1, pigs.length - 1))] ?? pigs[0]);
-    return out.slice(0, Math.max(n, 1)).concat(out.slice(Math.max(n, 1)));
+  // the finale's band between the order's cards (CSS px rect from setFinale) as tray units [x0, x1], or null
+  function finaleBand() {
+    const sf = st.finale.safe;
+    if (!sf || !(sf.w > 0)) return null;
+    return [(sf.x - st.tray.x) / st.tray.h, (sf.x + sf.w - st.tray.x) / st.tray.h];
   }
   function rebuildFinale(t0 = null) {
     const f = st.finale;
@@ -927,7 +1138,7 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     const base = yours ? st.yours.plate : f.base;
     const start = t0 ?? f.t0 ?? st.time;
     f.t0 = start;
-    const r = buildFinale({ base, pigments: f.pigments, scale: yours ? 1 : f.scale }, st.tray.w / st.tray.h, { budget: budget(), t0: start });
+    const r = buildFinale({ base, pigments: f.pigments, scale: yours ? 1 : f.scale, safe: finaleBand() }, st.tray.w / st.tray.h, { budget: budget(), t0: start, tier, px: st.tray.h });
     // YOURS: the plate it was pulled from, then the user's own drops thrown last (the scratch row, walked as a second
     // user row), with the saved stirring coming in behind them (uField2)
     const extra = yours ? store.lists[ROW.YOURS].map((op, i) => ({ ...op, clock: 1, t0: start + 2.4 + i * 0.04, dur: 0.3 })) : [];
@@ -938,15 +1149,26 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     opsTex.needsUpdate = true;
     st.finaleVersion = (st.finaleVersion || 0) + 1;
     const pal = st.palettes[7];
-    const slots = finaleSlots(base, f.pigments);
+    const slots = finalePalette(f.pigments);
     for (let k = 0; k < 8; k++) { pal.idx[k] = slots[k]; pal.cur[k] = HOUSE_LINEAR[slots[k]].slice(); pal.from[k] = pal.cur[k].slice(); pal.to[k] = pal.cur[k].slice(); }
     pal.dur = 0;
     writePalTex();
     st.dirty = true;
   }
-  function setFinale({ base = 2, pigments, scale = 1 } = {}) {
+  // safe (optional): the free rect between the order's cards, CSS px { x, y, w, h }; the base plate's motifs keep to it
+  // recompose: true (the page re-measured its cards after a resize): the same bath is recomposed in place on its own
+  // clock, so it is not thrown again; anything else in the configuration still re-throws
+  function setFinale({ base = 2, pigments, scale = 1, safe = null, recompose = false } = {}) {
     const pigs = (Array.isArray(pigments) && pigments.length ? pigments : PLATES[base === YOURS ? 0 : base]?.palette || [0, 3, 6, 2]).map((n) => clamp(n | 0, 0, 8));
-    st.finale = { base: base === YOURS ? 0 : clamp(base | 0, 0, 6), pigments: pigs, scale: clamp(+scale || 1, 0.5, 2), yours: base === YOURS && !!st.yours };
+    const next = { base: base === YOURS ? 0 : clamp(base | 0, 0, 6), pigments: pigs, scale: clamp(+scale || 1, 0.5, 2), yours: base === YOURS && !!st.yours, safe: safe && safe.w > 0 ? { ...safe } : null };
+    const f = st.finale;
+    const same = f.pigments && f.t0 != null && f.base === next.base && f.scale === next.scale && f.yours === next.yours && f.pigments.join() === pigs.join();
+    st.finale = { ...next, t0: f.t0 };
+    if (recompose && same) {
+      const band = (s) => (s ? `${Math.round(s.x)},${Math.round(s.w)}` : "-");
+      if (band(f.safe) !== band(next.safe)) rebuildFinale(f.t0);
+      return;
+    }
     rebuildFinale(calm ? st.time - 10 : st.time);
   }
 
@@ -954,7 +1176,18 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
   // a virtual tray, cover-fitted and centred in the capture, so the mirror is exact and the field maps across
   function virtualTray(w, h) {
     const A = st.tray.w / st.tray.h, a = w / h;
-    return A >= a ? { x: -(A * h - w) / 2, y: 0, w: A * h, h } : { x: 0, y: -(w / A - h) / 2, w, h: w / A };
+    return A >= a ? { x: -(A * h - w) / 2, y: 0, w: A * h, h, scale: 1 } : { x: 0, y: -(w / A - h) / 2, w, h: w / A, scale: 1 };
+  }
+  // the tray as a capture's passes see it: the whole tray fitted into w x h, or with o.region the tray in CSS px about
+  // that rect at w / region.w device px per CSS px (as the screen draws it). A print is the bath mirrored about the
+  // tray's centre, so its plate pass draws the mirror rect, and the display's mirror axis is the capture's own centre.
+  function captureTray(o, w, h, pass) {
+    const R = o.region;
+    if (!R) return virtualTray(w, h);
+    const t = st.tray, k = w / R.w;
+    const flip = o.dry !== false && o.mirrored !== false;
+    const x = !flip ? t.x - R.x : pass === "plate" ? R.x + R.w - t.x - t.w : (R.w - t.w) / 2;
+    return { x, y: t.y - R.y, w: t.w, h: t.h, scale: k };
   }
   const capturer = createCapturer({
     renderer,
@@ -964,9 +1197,9 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
       if (id === YOURS) id = recipeRow(YOURS);
       id = clamp(id | 0, 0, 7);
       const T = o.T ?? (wantYours ? st.yours.T : id === st.shown ? st.shownT : st.recipes[id]?.tEnd ?? 0);
-      const vt = virtualTray(w, h);
+      const vt = captureTray(o, w, h, "plate");
       const u = plateMat.uniforms;
-      u.uRes.value.set(w, h); u.uScale.value = 1; u.uTray.value.set(vt.x, vt.y, vt.w, vt.h); u.uTime.value = st.time;
+      u.uRes.value.set(w, h); u.uScale.value = vt.scale; u.uTray.value.set(vt.x, vt.y, vt.w, vt.h); u.uTime.value = st.time;
       u.uRow.value = id; u.uCount.value = store.counts[id];
       setUserUniforms(u, wantYours ? "yours" : o.withUser && id === st.userPlate ? "live" : "none", id, true);
       u.uT.value = effT(id, T); u.uClock.value = st.time + FAR; u.uGround.value = st.recipes[id]?.ground ?? 0;
@@ -977,16 +1210,16 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
       for (const p of plateTargets) if (p.rt === target) p.key = "";
     },
     drawDisplay(target, plate, o, w, h) {
-      const vt = virtualTray(w, h);
+      const vt = captureTray(o, w, h, "display");
       const u = displayMat.uniforms;
-      u.uRes.value.set(w, h); u.uScale.value = 1; u.uTray.value.set(vt.x, vt.y, vt.w, vt.h); u.uTime.value = 12;
+      u.uRes.value.set(w, h); u.uScale.value = vt.scale; u.uTray.value.set(vt.x, vt.y, vt.w, vt.h); u.uTime.value = 12;
       u.uA0.value = plate.textures[0]; u.uA1.value = plate.textures[1]; u.uB0.value = plate.textures[0]; u.uB1.value = plate.textures[1];
       u.uWet.value = o.dry === false ? 1 : 0; u.uMirrorOn.value = o.mirrored === false ? 0 : 1; u.uCapture.value = 1;
       u.uSwell.value = 0; u.uBloomOn.value = 0; u.uCm.value = (st.tray.w / st.tray.h) / 70;
       u.uTrans.value.set(0, 0, 0, 0); u.uCut.value.set(0, 0); u.uPour.value.set(1, 1, 0, 0); u.uPullOn.value = 0; u.uPullDry.value = 0;
       u.uRewet.value.w = 0; u.uSkim.value.set(0, 0); u.uLabelLay.value.set(0, 0); u.uFlash.value.w = 0; u.uRippleOn.value = 0;
       u.uCharge.value.w = 0; u.uSheetN.value = 0; u.uRowN.value = 0; u.uIsolate.value.x = -1; u.uOutline.value.x = -1;
-      u.uNight.value = 0; u.uLoupeD.value.w = 0; u.uGall.value.w = 0; u.uWindow.value.set(0, 0);
+      u.uNight.value = 0; u.uLoupeD.value.w = 0; u.uGall.value.w = 0; u.uWindow.value.set(0, 0); u.uStylusOn.value = 0;
       pass(displayMat, target);
       st.dirty = true;                                  // the next frame sets every display uniform again
     },
@@ -996,10 +1229,18 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
       pass(compositeMat, target);
     },
   });
+  // region (optional): a rect of the tray in CSS px { x, y, w, h }, captured 1:1 as the tray shows it, at the screen's
+  // pixel ratio (2 at most) unless width says otherwise; height follows the rect's shape
   function capture(opts = {}) {
     if (st.lost) return Promise.reject(new Error("tine-and-gall: the bath is lost; nothing to capture"));
     // asked for before the first frame (the drying line fills early): wait for the bath rather than fail
     if (!st.ready) return ready.then(() => capture(opts));
+    const R = opts.region;
+    if (R) {
+      if (!(R.w > 0 && R.h > 0)) return Promise.reject(new Error("tine-and-gall: capture region needs a size"));
+      const k = Math.min(opts.width ? opts.width / R.w : Math.min(2, window.devicePixelRatio || 1), 4096 / Math.max(R.w, R.h));
+      opts = { ...opts, region: { x: +R.x || 0, y: +R.y || 0, w: +R.w, h: +R.h }, width: Math.round(R.w * k), height: Math.round(R.h * k) };
+    }
     return capturer.capture(opts);
   }
 
@@ -1023,9 +1264,14 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
   function setPalette(plateId, pigments = [], lerpSec = 0.4) {
     const pal = st.palettes[plateId];
     if (!pal) return;
-    // the finale fills every slot the way its recipe was recoloured (buildFinale)
-    const pigs = plateId === 7 && pigments.length ? finaleSlots(st.finale.yours && st.yours ? st.yours.plate : st.finale.base, pigments) : pigments;
-    if (plateId === 7 && pigments.length) st.finale.pigments = pigments.slice();
+    // the finale fills its slots by role (plates.js finalePalette); a different number of pigments re-deals the roles,
+    // so its recipe is rebuilt in place (same clock: nothing is thrown again) and the colours still lerp
+    const pigs = plateId === 7 && pigments.length ? finalePalette(pigments) : pigments;
+    if (plateId === 7 && pigments.length) {
+      const f = st.finale, recount = !!f.pigments && f.pigments.length !== pigments.length;
+      f.pigments = pigments.slice();
+      if (recount) { const keep = pal.cur.map((c) => c.slice()); rebuildFinale(f.t0); for (let k = 0; k < 8; k++) pal.cur[k] = keep[k]; }
+    }
     pal.from = pal.cur.map((c) => c.slice());
     for (let k = 0; k < 8; k++) {
       const h = pigs[k] ?? pal.idx[k];
@@ -1091,8 +1337,15 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     if (hit.slot >= HOUSE_SLOT) return hit.slot - HOUSE_SLOT;
     return palFor(id).idx[hit.slot] ?? 0;
   }
+  // every running front settles at once (its promise resolves as if cut), so nothing the page awaits hangs
+  function settleFronts() {
+    const fronts = st.fronts;
+    st.fronts = [];
+    for (const f of fronts) { try { f.onDone?.(true); } catch { /* the page's own callback */ } f.resolve(); }
+  }
   function dispose() {
     clearTimeout(st.regenTimer);
+    settleFronts();
     for (const p of plateTargets) p.rt?.dispose();
     hdrRT?.dispose(); stripRT?.dispose();
     for (const t of [...bloomDown, ...bloomUp, noiseRT, fibreRT, blueRT]) t.dispose();
@@ -1111,6 +1364,8 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     e.preventDefault();
     st.lost = true;
     field.lost = true;
+    settleFronts();
+    capturer.abort();
     document.documentElement.classList.remove("gl-live");
     window.dispatchEvent(new CustomEvent("bathlost"));
     if (!st.ready) readyReject(new Error("tine-and-gall: the WebGL context was lost"));
@@ -1140,14 +1395,19 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     ready,
     frame, resize, setTray, setScroll, setSkin, runFront, setIntro, setPalette, pigmentAt, dispose, pointer,
     throwDrop, charge, setSheets, setRows, setLoupe, setIsolate, setOutline, setNight, setFinale,
-    resetUser, freezeYours, capture,
+    resetUser, freezeYours, capture, hand, undo,
     get userOps() {
       return st.user.map((op) => ({ id: op.id, type: op.type, x: op.x, y: op.y, r: op.r, pigment: op.type === OP.CLEAR ? CLEAR : op.pigment ?? op.slot - HOUSE_SLOT, t0: op.t0, plate: op.plate }));
     },
     get stats() {
       const id = st.shown, r = st.recipes[id];
       let drops = 0;
-      if (r) for (const op of r.ops) if ((op.type === OP.DROP || op.type === OP.CLEAR) && activation(op, effT(id, st.shownT ?? 0), st.time) > 0) drops++;
+      if (r) for (const op of r.ops) {
+        const a = activation(op, effT(id, st.shownT ?? 0), st.time);
+        if ((op.type === OP.DROP || op.type === OP.CLEAR) && a > 0) drops++;
+        // a sprinkle's cells land through the first `spread` of its time
+        else if (op.type === OP.SPRINKLE && a > 0) drops += Math.round((op.count || 0) * clamp(a / Math.max(op.spread, 1e-3), 0, 1));
+      }
       if (id === st.userPlate) drops += st.user.filter((op) => op.type === OP.DROP).length;
       return { fps: Math.round(st.fpsEMA), tier, drops, ops: r ? r.ops.length : 0, level: st.level, pending: st.pending };
     },

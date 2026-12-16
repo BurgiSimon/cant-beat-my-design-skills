@@ -33,7 +33,8 @@
   font-weight: 410;
   letter-spacing: -0.03em;
   font-variation-settings: "opsz" 320;
-  white-space: nowrap;
+  /* one line at normal spacing; under a user's text-spacing it may break between its words, never clip */
+  overflow-wrap: anywhere;
 }
 .label__line { display: inline-block; }
 .label__title .amp {
@@ -117,6 +118,10 @@ html.no-gl .cover__cue { top: calc(var(--vh) - var(--tray-b) - 76px); height: 64
 .cover__tine-line { fill: none; stroke: currentColor; stroke-width: 1; }
 .cover__tine-tip { fill: none; stroke: currentColor; stroke-width: 1; }
 .contents__num.is-flown { visibility: hidden; }
+/* too short for both: the label has the whole tray, the hint and cue stand down (cover.js sets is-tight) */
+.sec--cover.is-tight .cover__stage { padding-bottom: 24px; }
+.sec--cover.is-tight .cover__hint,
+.sec--cover.is-tight .cover__cue { display: none; }
 /* without the bath there is no water to touch */
 html.no-gl .cover__hint { display: none; }
 
@@ -128,4 +133,17 @@ html.no-gl .cover__hint { display: none; }
   .contents { margin-top: 20px; padding-top: 12px; }
   .contents__a { line-height: 24px; font-size: 17px; }
   .label__foot { margin-top: 18px; }
+}
+
+/* wide benches (2000 px and up): the label grows with the tray, so it never sits small in the middle of a 2560 stone */
+@media (min-width: 2000px) and (min-height: 1000px) {
+  .label { width: min(944px, 100%); padding: 58px 78px 44px; }
+  .label__rule { inset: 15px; border-width: 4px; }
+  .label__kicker,
+  .label__foot { font-size: 12px; }
+  .label__title { margin-top: 26px; font-size: min(18cqi, 172px); }
+  .label__sub { margin-top: 20px; font-size: 28px; line-height: 36px; }
+  .contents { width: min(548px, 100%); margin-top: 36px; padding-top: 20px; }
+  .contents__a { gap: 13px; font-size: 23px; line-height: 35px; }
+  .label__foot { margin-top: 34px; }
 }

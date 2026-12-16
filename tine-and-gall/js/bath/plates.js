@@ -1,7 +1,8 @@
 // Tine & Gall: the seven plates and the finale, as seeded recipes of marbling ops (SPEC 5.9).
 //
-//   buildPlate(id, aspect, { budget })  -> { id, ops, ground, palette, tEnd, tMin, H, stats }
-//   buildFinale({ base, pigments, scale }, aspect, { budget, t0 })  -> the same, on the wall clock (2.4 s)
+//   buildPlate(id, aspect, { budget, tier, px, safe })  -> { id, ops, ground, palette, tEnd, tMin, H, stats }
+//   buildFinale({ base, pigments, scale, safe }, aspect, { budget, t0, tier, px })  -> the same, on the wall clock
+//   finalePalette(pigments)  -> the finale's 8 slots (house pigment indices)
 //   PLATES[id]  -> { id, key, name, pattern, palette, ground, H }
 //
 // Every recipe is generated for the tray's aspect (x 0..aspect, y 0..1) from a fixed seed per plate (mulberry32),
@@ -10,7 +11,7 @@
 // stone does. Each recipe finishes by T = H - 1.1, so the outgoing plate is complete (and frozen) before its sheet is
 // laid; ops at T < 0 bloom while the sheet lifts.
 // Slots index the plate's palette (setPalette can recolour them); 15 is clear size.
-import { drop, clear, tine, comb, wave, stroke, CLEAR, OP, fold, HOUSE } from "./ops.js";
+import { drop, clear, tine, comb, wave, stroke, sprinkle, sprinkleSlot, walk, forward, CLEAR, NONE, OP, fold, HOUSE, HOUSE_LINEAR, MAX_OPS } from "./ops.js";
 
 // house pigment indices, by name
 const BONE = 0, ROSE = 1, RED = 2, INDIGO = 3, PRUSSIAN = 4, VERDIGRIS = 5, OCHRE = 6, UMBER = 7, BLACK = 8;
@@ -90,7 +91,19 @@ function burst(ctx, o) {
   // Bridson fills about 0.62 points per d^2; aim a little sparse, then thin the closest pairs down to n, so the
   // drops are spread evenly (a random subset would leave holes the size of a stone)
   const d = Math.max(1e-3, Math.sqrt((0.56 * area) / n0));
-  const pts = poisson(rng, reg[0], reg[1], reg[2], reg[3], d);
+  // o.avoid: earlier ops; this burst keeps clear of the hearts of their stones as they lie now (walked through every
+  // later throw), so a drop never lands deep inside an earlier stone and nests in it like a fried egg: it lands in a
+  // vein or near a stone's rim and presses its neighbours into crescents and polygons, as a stone should
+  const prev = o.avoid || [];
+  const keepOut = (deep) => (x, y) => {
+    const h = walk(x, y, [{ ops: prev, T: 99, clock: 0 }], CLEAR);
+    const op = h.op >= 0 ? prev[h.op] : null;
+    return !!(op && op.stone && h.rho > op.r * deep);
+  };
+  let pts = poisson(rng, reg[0], reg[1], reg[2], reg[3], d, 30, prev.length ? keepOut(o.deep ?? 0) : null);
+  // too crowded to keep out of every stone: let the drops land a little way in (crescents), never in a heart
+  if (prev.length && pts.length < n0 * 0.7) pts = poisson(rng, reg[0], reg[1], reg[2], reg[3], d, 30, keepOut(0.35));
+  if (pts.length < n0 * 0.5) pts = poisson(rng, reg[0], reg[1], reg[2], reg[3], d);
   while (pts.length > n0) {
     let bi = 0, bd = Infinity;
     for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
@@ -107,11 +120,72 @@ function burst(ctx, o) {
   const norm = Math.sqrt(n / rs.reduce((a, r) => a + r * r, 0));
   const dur = o.dur ?? 0.1;
   const span = Math.max(0, o.t[1] - o.t[0] - dur);
-  return pts.map(([x, y], i) => {
+  // o.slots: two or more colours thrown together (a mosaic of stones), alternating unless the stones pick
+  const slots = o.slots || [o.slot];
+  const out = pts.map(([x, y], i) => {
     const u = pts.length > 1 ? i / (pts.length - 1) : 0;
     const t0 = o.t[0] + span * Math.min(1, Math.max(0, u + ((rng() - 0.5) * 0.6) / pts.length));
-    return { ...drop(x, y, rm * rs[i] * norm, o.slot, t0, dur), burst: 1 };
+    const op = { ...drop(x, y, rm * rs[i] * norm, slots[i % slots.length], t0, dur), burst: 1 };
+    if (o.stone) op.stone = 1;
+    // a spirit (gall-heavy) drop: it opens a pale eye that lets a little of what it landed on show through
+    if (o.eye) { op.eye = 1; op.veil = o.veil ?? 0.3; }
+    return op;
   }).sort((a, b) => a.t0 - b.t0);
+  if (o.stone) settle(rng, out, prev, slots, d, o.deep ?? 0.25);
+  return out;
+}
+
+// Stones, thrown one by one onto the water as it lies by then (every earlier drop walked through every later one):
+// a drop that would land deep in an earlier stone's heart (it would nest there, a fried egg) is moved, within a
+// little of where it fell, to the vein or the rim nearest; and of the colours this round throws it takes the one its
+// neighbours show least, so two stones of one colour seldom meet and merge into one large shape.
+function settle(rng, ops, prev, slots, d, deep) {
+  const placed = prev.slice();
+  for (const op of ops) {
+    const rows = [{ ops: placed, T: 99, clock: 0 }];
+    const at = (x, y) => { const h = walk(x, y, rows, CLEAR); return h.op >= 0 ? { h, q: placed[h.op] } : { h, q: null }; };
+    const depth = (x, y) => { const { h, q } = at(x, y); return q && q.stone ? h.rho / q.r : 0; };
+    let bx = op.x, by = op.y, bd = depth(bx, by);
+    for (let k = 0; k < 16 && bd > deep; k++) {
+      const a = rng() * Math.PI * 2, rr = d * 0.65 * Math.sqrt(rng());
+      const x = op.x + Math.cos(a) * rr, y = op.y + Math.sin(a) * rr, v = depth(x, y);
+      if (v < bd) { bd = v; bx = x; by = y; }
+    }
+    op.x = bx; op.y = by;
+    if (slots.length > 1) {
+      const score = slots.map(() => rng() * 0.6);
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2, rr = op.r * 1.12;
+        const { q } = at(op.x + Math.cos(a) * rr, op.y + Math.sin(a) * rr);
+        const j = q && q.stone ? slots.indexOf(q.slot) : -1;
+        if (j >= 0) score[j] += 1;
+      }
+      let best = 0;
+      for (let k = 1; k < slots.length; k++) if (score[k] < score[best]) best = k;
+      op.slot = slots[best];
+    }
+    placed.push(op);
+  }
+}
+
+// After a stone is thrown the water settles: two slow swells draw it out of true and two short ones, a little over
+// two stones long, bow every stone's sides (gentle: never more than a few px, so nothing smears)
+function settleWaves(A, c, t0) {
+  const k = (Math.PI * 2) / (c * 2.3);
+  return [
+    wave(0, 0, 0.35, 0.011, (Math.PI * 2 * 1.3) / Math.max(A, 1), 0.7, t0, 0.12),
+    wave(0, 0, 2.2, 0.009, Math.PI * 2 * 1.9, 2.1, t0 + 0.02, 0.12),
+    wave(0, 0, 1.1, c * 0.07, k, 0.3, t0 + 0.03, 0.12),
+    wave(0, 0, 2.75, c * 0.06, k * 1.17, 1.9, t0 + 0.04, 0.12),
+  ];
+}
+
+// how many of a sprinkle's cells throw a drop on the tray (its count of drops, for the readouts)
+export function sprinkleCount(op, A) {
+  let n = 0;
+  const x1 = Math.ceil(A / op.cell), y1 = Math.ceil(1 / op.cell);
+  for (let j = 0; j < y1; j++) for (let i = 0; i < x1; i++) if (sprinkleSlot(op, i, j) !== NONE) n++;
+  return n;
 }
 
 // nested drops at one centre (a hatip or a flower's cup): radii are the visible ring widths, outermost first thrown
@@ -131,10 +205,13 @@ function finish(id, ctx, ops, meta) {
   }
   let tMin = Infinity, tEnd = -Infinity, drops = 0;
   for (const op of ops) {
+    if (op.type === OP.SPRINKLE) { op.count = sprinkleCount(op, ctx.A); drops += op.count; }
     if (op.clock) continue;
     tMin = Math.min(tMin, op.t0);
-    // a drop is done when its fresh glint has gone (1.8 x its growth), a stroke or comb when it stops moving
-    tEnd = Math.max(tEnd, op.t0 + op.dur * (op.type === OP.DROP || op.type === OP.CLEAR ? 1.8 : 1));
+    // a drop is done when its fresh glint has gone (1.8 x its growth), a stroke or comb when it stops moving; a
+    // sprinkle when its last cell's glint has gone
+    const k = op.type === OP.DROP || op.type === OP.CLEAR ? 1.8 : op.type === OP.SPRINKLE ? op.spread + 1.8 * (1 - op.spread) : 1;
+    tEnd = Math.max(tEnd, op.t0 + op.dur * k);
     if (op.type === OP.DROP || op.type === OP.CLEAR) drops++;
     const f = fold(op);
     if (f >= 0.95) console.warn(`tine-and-gall: plate ${id} op folds the map (fold ${f.toFixed(2)})`, op);
@@ -143,26 +220,124 @@ function finish(id, ctx, ops, meta) {
   return { id, ops, ground: meta.ground ?? P.ground, palette: (meta.palette || P.palette).slice(), tMin, tEnd, H: P.H, stats: { ops: ops.length, drops } };
 }
 
+// Pl. IV's composition (BUILD[4] corrects its hatips' places and calls it again): shift[k] moves the k-th hatip.
+// Returns the ops and, per hatip, where it was thrown, its radius, its first moment and its own ops.
+function lale4(ctx, shift) {
+  const { A, portrait, rng } = ctx;
+  const s = portrait ? 0.8 : 1.0;
+  // the ground: Bone pressed into a pale polygonal stone (only its pooled rims show), sprinkled with Umber and
+  // Verdigris
+  const ops = [
+    ...burst(ctx, { slot: 0, s: 1.3, n: 24, t: [-0.36, -0.3], dur: 0.03, jitter: 0.35 }),
+    ...burst(ctx, { slot: 4, s: 0.006, n: 14, t: [-0.3, -0.27], dur: 0.03, jitter: 0.45 }),
+    ...burst(ctx, { slot: 1, s: 0.02, n: 28, t: [-0.28, -0.24], dur: 0.03, jitter: 0.45 }),
+  ];
+  const hats = [];
+  const hatip = ([x0, y0], R, t0) => {
+    const [dx, dy] = shift[hats.length] || [0, 0];
+    const x = x0 + dx, y = y0 + dy, n0 = ops.length;
+    ops.push(...nested([x, y], [[3, R], [0, R * 0.72], [2, R * 0.48]], t0, t0 + 0.1, 0.04));
+    const a0 = rng() * Math.PI * 2;
+    for (let i = 0; i < 5; i++) {
+      const a = a0 + (i * Math.PI * 2) / 5, ux = Math.cos(a), uy = Math.sin(a);
+      ops.push(stroke(x + ux * R * 1.4, y + uy * R * 1.4, x + ux * R * 0.5, y + uy * R * 0.5, 0.34 * R, 0.08 * R, t0 + 0.12 + i * 0.012, 0.04));
+    }
+    ops.push(drop(x + R * 0.12, y - R * 0.1, R * 0.2, 4, t0 + 0.2, 0.03));
+    hats.push({ x, y, R, t0, own: new Set(ops.slice(n0)) });
+  };
+  // a tulip, the stem and leaves first: a Verdigris drop pressed into one slim line between two Bone drops thrown
+  // either side (on the Bone ground only their pooled rims show), two Verdigris drops against it swept from their
+  // roots out and up into curved blades; then the cup thrown onto the stem's head (so they stay joined): three
+  // rings drawn up by one wide pull into a tall cup, pointed by three needles (the side petals' from the
+  // shoulders, the middle one's longest)
+  const lale = ([x, y], R, t, side) => {
+    const sx = x, sy = y + 0.9 * R, rg = 0.19 * R, Rb = (portrait ? 0.6 : 0.8) * R;      // (narrow on a phone: the hatips are close)
+    ops.push(drop(sx, sy, rg, 1, t, 0.02));
+    ops.push(drop(sx - Rb - 0.3 * rg, sy + 0.08 * R, Rb, 0, t + 0.02, 0.03));
+    ops.push(drop(sx + Rb + 0.3 * rg, sy - 0.08 * R, Rb, 0, t + 0.04, 0.03));
+    for (const [k, sd, f] of [[1.6, side, 1], [1.3, -side, 0.85]]) {
+      const r = 0.14 * R * f, ly = y + k * R, lx = sx + sd * r * 0.9;
+      ops.push(drop(lx, ly, r, 1, t + 0.08, 0.02));
+      ops.push(stroke(lx + sd * r * 0.3, ly, lx + sd * 0.9 * R * f, ly - 0.7 * R * f, 0.62 * R * f, 0.4 * r, t + 0.1, 0.04));
+    }
+    const tc = t + 0.16;
+    ops.push(...nested([x, y], [[3, R * 0.5], [0, R * 0.34], [2, R * 0.18]], tc, tc + 0.06, 0.03));
+    ops.push(stroke(x, y + R * 0.7, x, y - R * 1.1, 0.6 * R, 0.32 * R, tc + 0.08, 0.05));
+    ops.push(stroke(x - R * 0.34, y - R * 0.1, x - R * 0.44, y - R * 1.2, 0.36 * R, 0.06 * R, tc + 0.12, 0.04));
+    ops.push(stroke(x + R * 0.34, y - R * 0.1, x + R * 0.44, y - R * 1.2, 0.36 * R, 0.06 * R, tc + 0.13, 0.04));
+    ops.push(stroke(x, y + R * 0.1, x, y - R * 1.6, 0.55 * R, 0.07 * R, tc + 0.15, 0.04));
+  };
+  // The print is the bath mirrored about the tray's centre line: a motif kept clear of the cards on the water
+  // lands under them on the print. So in a landscape tray every motif off the centre line gets a twin at its
+  // mirror place (under the cards on the water, clear of them on the print), a different flower, not a copy.
+  const twin = (x) => (portrait || Math.abs(x - A / 2) < 0.12 ? null : A - x);
+  if (ctx.safe && !portrait) {
+    // the finale: the order's cards leave one band clear, so everything is composed inside it: a hatip at its
+    // head and foot and one tulip between them (and their twins in the band's mirror image, for the print). The
+    // tulip keeps 1.2 R clear of both cards (its leaves reach about R from the stem)
+    const [b0, b1] = ctx.safe, bw = b1 - b0, bc = (b0 + b1) / 2;
+    const Rh = Math.min(0.075 * s, bw * 0.24), Rl = Math.min(0.12 * s, bw / 2.4);
+    for (const [x, k] of [[bc, 1], [twin(bc), -1]]) {
+      if (x == null) continue;
+      hatip([x, 0.23], Rh, -0.22);
+      hatip([x - k * bw * 0.02, 0.81], Rh, -0.06);
+      lale([x, 0.48], Rl, 0.46, -k);
+    }
+    return { ops, hats };
+  }
+  const hat = portrait
+    ? [[A * 0.24, 0.1], [A * 0.8, 0.5], [A * 0.26, 0.92]]
+    : [[A * 0.1, 0.24], [A * 0.3, 0.2], [A * 0.25, 0.8]];
+  // the first hatip opens under the lifting sheet (T < 0), so the lift uncovers a flower, not an empty ground
+  hat.forEach(([x, y], i) => {
+    hatip([x, y], 0.075 * s, -0.22 + i * 0.16);
+    const tx = twin(x);
+    if (tx != null) hatip([tx, 1 - y], 0.075 * s, -0.22 + i * 0.16);
+  });
+  if (portrait) {
+    const R = Math.min(0.13 * s, A * 0.42);
+    [[A * 0.5, 0.32, 1], [A * 0.48, 0.7, -1]].forEach(([x, y, side], i) => lale([x, y], R, 0.46 + i * 0.27, side));
+    return { ops, hats };
+  }
+  // landscape: the chapter's card is five columns of twelve on one side, so its inner edge is a twelfth of the
+  // viewport's width from the centre line (a little more than A / 12 of the tray). The two tulips stand one above
+  // the other near that line, each 1.2 R clear of the card on the water and on the print, the larger leaf of each
+  // swept in towards the line
+  const off = A / 12, dx = 0.014;
+  const R = Math.min(0.13 * s, (off - dx) / 1.2);
+  [[A / 2 - dx, 0.33, 1], [A / 2 + dx, 0.73, -1]].forEach(([x, y, side], i) => lale([x, y], R, 0.46 + i * 0.27, side));
+  return { ops, hats };
+}
+
 // ── the plates ─────────────────────────────────────────────────────────────────────────────────────────────────
 // Coverage is the lever: the last colour's stones overlap and press each other into polygons (every rim still pools,
 // so a stone stays a stone beside its own colour) while the earlier colours are squeezed into veins and crescents.
 const BUILD = {
   // Pl. 0 Battal, the cover stone, thrown by the intro's clock (T 0 -> 1.7 = 3.2 s -> 4.9 s). The ground is clear
-  // size: the first burst is the Bone ground itself (large drops that fill the fresh water), so the pour shows clean
-  // water; what clear survives runs as dark veins. Everything, glints included, is done by T 1.7.
+  // size. Indigo is showered over all of it (nothing clear is left between its drops), Bone into about a third of the
+  // cells; then the middle stones, Red with a few of Indigo, into every cell, and Ochre last and largest, into a
+  // little under half of its own (larger) cells: each throw presses all that lay where it lands into hairline veins
+  // and crescents, so the earlier a colour, the finer its threads. A few spirit drops open pale eyes. Everything,
+  // glints included, is done by T 1.7.
   0(ctx) {
+    const { A } = ctx;
+    const c = ctx.cell;
     return [
-      ...burst(ctx, { slot: 0, s: 2.8, n: 12, t: [0.0, 0.42], dur: 0.24, jitter: 0.2 }),
-      ...burst(ctx, { slot: 1, s: 0.7, n: 18, t: [0.42, 0.8], dur: 0.14 }),
-      ...burst(ctx, { slot: 2, s: 0.85, n: 30, t: [0.8, 1.18], dur: 0.13 }),
-      ...burst(ctx, { slot: 3, s: 0.5, n: 24, t: [1.16, 1.46], dur: 0.12 }),
-      ...burst(ctx, { slot: 0, s: 0.025, n: 8, t: [1.3, 1.52], dur: 0.09, jitter: 0.45 }),
+      sprinkle(c * 0.9, 1, 101, 0.85, [1], null, 0.0, 0.42, { round: 0.001 }),
+      sprinkle(c * 1.05, 0.5, 102, 0.85, [0, NONE], [0.28, 0.72], 0.26, 0.36),
+      sprinkle(c * 0.88, 0.978, 103, 0.8, [3, 1], [0.82, 0.18], 0.5, 0.46, { round: 0.08 }),
+      sprinkle(c * 1.42, 0.978, 104, 0.8, [2, NONE], [0.52, 0.48], 0.9, 0.44, { round: 0.1 }),
+      // the water settles a little: the stones are drawn out of true, their sides bowed
+      ...settleWaves(A, c, 1.32),
+      // spirit drops: small pale eyes, a ring of the stone they open in shoved out round each
+      ...burst(ctx, { slot: 0, s: 0.0035, n: 12, t: [1.36, 1.5], dur: 0.08, jitter: 0.4, eye: true, veil: 0.6 }),
     ];
   },
 
   // Pl. I Suminagashi: rings round three centres (ink, clear, ink, clear...), then two long gentle pulls and a wave
   // bend them into wood grain. Each centre's drops are sized from the ring widths wanted at the end (the first drop
-  // thrown ends outermost), a little off-centre so the rings swell and thin like brushed ink. Finishes by T 1.04.
+  // thrown ends outermost), a little off-centre so the rings swell and thin like brushed ink. The first rings are
+  // thrown while the cover's sheet lifts (T < 0), so the lift uncovers ink already spreading. Finishes by T 1.04.
   1(ctx) {
     const { rng, A, portrait } = ctx;
     const cs = portrait
@@ -185,7 +360,7 @@ const BUILD = {
         R = Rn;
         const slot = seq[k % 4];
         const jx = (rng() - 0.5) * 0.014, jy = (rng() - 0.5) * 0.014;
-        const t0 = ((k + j / 3) / N) * 0.56;
+        const t0 = -0.34 + ((k + j / 3) / N) * 0.84;
         ops.push(slot === CLEAR ? clear(cx + jx, cy + jy, r, t0, 0.05) : drop(cx + jx, cy + jy, r, slot, t0, 0.05));
       }
     });
@@ -198,66 +373,73 @@ const BUILD = {
     return ops;
   },
 
-  // Pl. II Turkish stone: Prussian, Rose, then the largest Ochre stones, then high-gall Bone spirit drops that open
-  // pale eyes. Finishes by T 1.3.
+  // Pl. II Turkish stone: Prussian (thrown while the sheet lifts, so the lift uncovers it), Rose, then Ochre, the
+  // largest stones, last; then high-gall spirit drops that open pale eyes, a little of the colour they landed in still
+  // showing and a ring of it shoved out round them (not white stickers). Finishes by T 1.3.
   2(ctx) {
+    const { A } = ctx;
+    const c = ctx.cell;
     return [
-      ...burst(ctx, { slot: 1, s: 1.4, n: 8, t: [0.0, 0.36], dur: 0.07, jitter: 0.2 }),
-      ...burst(ctx, { slot: 2, s: 0.9, n: 22, t: [0.38, 0.74], dur: 0.07 }),
-      ...burst(ctx, { slot: 3, s: 1.0, n: 40, t: [0.76, 1.1], dur: 0.07, jitter: 0.35 }),
-      ...burst(ctx, { slot: 0, s: 0.06, n: 22, t: [1.12, 1.25], dur: 0.025, jitter: 0.4 }),
+      // Prussian, thrown while the sheet lifts (the lift uncovers it), over all the Bone: pressed by all that follows
+      // into the veins
+      sprinkle(c * 0.95, 1, 201, 0.85, [1], null, -0.36, 0.32, { round: 0.001 }),
+      // Rose madder, the middle stones, into most of the cells
+      sprinkle(c * 0.9, 0.978, 202, 0.85, [2, NONE], [0.86, 0.14], 0.0, 0.5),
+      // Yellow ochre last and largest, into about half its cells: the Rose stones it lands on are pressed into
+      // crescents against it, the ones it misses keep their shape
+      sprinkle(c * 1.45, 0.978, 203, 0.85, [3, NONE], [0.56, 0.44], 0.55, 0.5, { round: 0.1 }),
+      ...settleWaves(A, c, 1.04),
+      // high-gall spirit drops open small pale eyes, a ring of the stone they opened in shoved out round each
+      ...burst(ctx, { slot: 0, s: 0.004, n: 16, t: [1.12, 1.26], dur: 0.025, jitter: 0.45, eye: true, veil: 0.6 }),
     ];
   },
 
-  // Pl. III Gelgit then nonpareil: a stone already thrown (it blooms as the sheet lifts) over the Indigo ground, an
-  // alternating rake across (gelgit) that draws it into zigzag streaks, then a fine comb down (nonpareil) that turns
-  // each streak into rows of small arches. Finishes by T 1.4.
+  // Pl. III Gelgit then nonpareil: a fine stone already thrown (it blooms as the sheet lifts) over the Indigo ground,
+  // a gentle alternating rake across (gelgit) that draws it into short zigzag streaks, then a fine comb down
+  // (nonpareil) that turns each streak into rows of small arches. On the low tier the comb is coarser, so its arches
+  // stay wider than the pixels that draw them. Finishes by T 1.4.
   3(ctx) {
     const { A } = ctx;
+    const pk = ctx.low ? 1.4 : 1;
     return [
-      ...burst(ctx, { slot: 1, s: 1.0, n: 22, t: [-0.34, -0.22], dur: 0.04 }),
-      ...burst(ctx, { slot: 2, s: 0.41, n: 20, t: [-0.22, -0.11], dur: 0.04 }),
-      ...burst(ctx, { slot: 3, s: 0.29, n: 18, t: [-0.11, -0.01], dur: 0.04 }),
-      comb(-0.05, 0.013, 0, 0.9, 0.03, 0.06, { alternate: true, tip: true, len: A + 0.1 }, 0.1, 0.6),
-      comb(0.004, -0.05, Math.PI / 2, 0.035, 0.0045, 0.011, { alternate: false, tip: true, len: 1.1 }, 0.8, 0.6),
+      ...burst(ctx, { slot: 1, s: 1.0, n: 30, t: [-0.34, -0.22], dur: 0.04 }),
+      ...burst(ctx, { slot: 2, s: 0.41, n: 28, t: [-0.22, -0.11], dur: 0.04 }),
+      ...burst(ctx, { slot: 3, s: 0.29, n: 24, t: [-0.11, -0.01], dur: 0.04 }),
+      comb(-0.05, 0.013, 0, 0.3, 0.025, 0.05, { alternate: true, tip: true, len: A + 0.1 }, 0.1, 0.6),
+      comb(0.004, -0.05, Math.PI / 2, 0.035, 0.0045 * pk, 0.011 * pk, { alternate: false, tip: true, len: 1.1 }, 0.8, 0.6),
     ];
   },
 
-  // Pl. IV Hatip and lale: a fine sprinkle of Verdigris and Umber on Bone, three hatips (drop in drop), then two
-  // tulips pulled by a needle.
-  // Finishes by T 1.08.
+  // Pl. IV Hatip and lale: a pale fine stone for the ground (Umber and Verdigris pressed into veins by Bone, thrown
+  // while the sheet lifts), then three hatips, the first while the sheet still lifts (drop in drop, opened into five
+  // petals by needle strokes drawn in from outside, a small heart off-centre), and two tall tulips: the middle petal
+  // drawn up to a point, the side petals drawn up at the shoulders, a curved stem pulled down from the cup and a leaf
+  // from a drop beside it. The tulips keep to the tray's middle band, clear of the chapter's card on the water and on
+  // the mirrored print alike (or to the band ctx.safe names, for the finale). Finishes by T 1.08.
   4(ctx) {
-    const { A, portrait } = ctx;
-    const s = portrait ? 0.8 : 1.3;
-    const ops = [
-      ...burst(ctx, { slot: 4, s: 0.004, n: 14, t: [-0.34, -0.2], dur: 0.04, jitter: 0.4 }),
-      ...burst(ctx, { slot: 1, s: 0.014, n: 40, t: [-0.26, -0.02], dur: 0.04, jitter: 0.45 }),
-    ];
-    // landscape: the chapter's card is recto (the right ~42 % of the tray), so the master's work stays left of it
-    const hat = portrait
-      ? [[A * 0.26, 0.11], [A * 0.76, 0.5], [A * 0.3, 0.9]]
-      : [[A * 0.09, 0.2], [A * 0.31, 0.86], [A * 0.5, 0.18]];
-    hat.forEach((c, i) => {
-      const t0 = 0.08 + i * 0.1;
-      ops.push(...nested(c, [[2, 0.06 * s], [0, 0.045 * s], [3, 0.03 * s], [0, 0.012 * s]], t0, t0 + 0.16, 0.05));
-    });
-    const tul = portrait ? [[A * 0.46, 0.25], [A * 0.5, 0.6]] : [[A * 0.24, 0.38], [A * 0.44, 0.54]];
-    tul.forEach((c, i) => {
-      const t = 0.46 + i * 0.27;
-      const R = 0.085 * s;
-      ops.push(...nested(c, [[3, 0.05 * s], [0, 0.038 * s], [2, 0.03 * s], [0, 0.022 * s], [3, 0.014 * s]], t, t + 0.08, 0.03));
-      const [x, y] = c;
-      // down through the centre: the cup's point; then two short upward pulls at its shoulders: the petal tips
-      ops.push(stroke(x, y - R * 1.1, x, y + R * 0.95, 0.07 * s, 0.009 * s, t + 0.08, 0.07));
-      ops.push(stroke(x - R * 0.52, y - R * 0.05, x - R * 0.62, y - R * 0.9, 0.035 * s, 0.006 * s, t + 0.15, 0.04));
-      ops.push(stroke(x + R * 0.52, y - R * 0.05, x + R * 0.62, y - R * 0.9, 0.035 * s, 0.006 * s, t + 0.18, 0.04));
-      // the stem: a Verdigris drop below, pulled down; a leaf pulled out diagonally from another
-      ops.push(drop(x, y + R * 1.35, 0.016 * s, 1, t + 0.19, 0.02));
-      ops.push(stroke(x, y + R * 1.2, x + R * 0.12, y + R * 3.1, 0.06 * s, 0.006 * s, t + 0.2, 0.04));
-      ops.push(drop(x + R * 0.42, y + R * 2.0, 0.02 * s, 1, t + 0.21, 0.02));
-      ops.push(stroke(x + R * 0.3, y + R * 2.2, x + R * 1.25, y + R * 1.35, 0.05 * s, 0.008 * s, t + 0.22, 0.04));
-    });
-    return ops;
+    const seed = ctx.rng();
+    // every drop thrown after a hatip presses it outward; one that ends near the rim is cut by it. The recipe is
+    // composed, each hatip's centre carried through everything thrown after it, and any that ends closer than
+    // 1.4 R to a rim is thrown that much further in; then composed again (the same seed, so only those move)
+    let shift = [];
+    let out = null;
+    for (let pass = 0; pass < 4; pass++) {
+      ctx.rng = mulberry32((seed * 4294967296) >>> 0);
+      out = lale4(ctx, shift);
+      const late = out.ops.slice().sort((a, b) => a.t0 - b.t0);
+      let moved = false;
+      shift = out.hats.map((h, k) => {
+        const [sx, sy] = shift[k] || [0, 0];
+        let [x, y] = [h.x, h.y];
+        for (const op of late) if (op.t0 > h.t0 && !h.own.has(op)) [x, y] = forward(op, 1, x, y);
+        const m = 1.4 * h.R;
+        const dx = Math.max(0, m - x) - Math.max(0, x - (ctx.A - m)), dy = Math.max(0, m - y) - Math.max(0, y - (1 - m));
+        if (Math.abs(dx) + Math.abs(dy) > 1e-3) moved = true;
+        return [sx + dx * 1.1, sy + dy * 1.1];
+      });
+      if (!moved) break;
+    }
+    return out.ops;
   },
 
   // Pl. V Spanish wave: Indigo, Ochre and Bone thrown on Prussian, combed fine across, then waved. Finishes by T 0.9.
@@ -272,63 +454,130 @@ const BUILD = {
     ];
   },
 
-  // Pl. VI Peacock: a stone on Lamp black, gelgit across, gelgit down, a fine comb (nonpareil), then the peacock
-  // pass: a wider comb drawn along a serpentine path, which the walk gets exactly as a wave, a straight comb, and the
-  // wave undone (all three in step, so the plate never sways). Finishes by T 1.2.
+  // Pl. VI Peacock: a stone on Lamp black, gelgit across, gelgit down, a fine straight comb (nonpareil), then the
+  // peacock: a wide comb drawn along a serpentine path, down and then back up half a pitch over with the serpentine
+  // reversed, so each pair of passes closes the arches into eyes. The walk gets each pass exactly as a wave, a
+  // straight comb and the wave undone (all three in step, so the plate never sways). Finishes by T 1.2.
   6(ctx) {
     const { A } = ctx;
-    const k = (Math.PI * 2) / 0.1, amp = 0.018;
+    const k = (Math.PI * 2) / 0.12, amp = 0.02;
+    const pk = ctx.low ? 1.3 : 1;
     return [
-      ...burst(ctx, { slot: 1, s: 0.8, n: 18, t: [-0.34, -0.26], dur: 0.03 }),
-      ...burst(ctx, { slot: 2, s: 0.4, n: 16, t: [-0.26, -0.18], dur: 0.03 }),
-      ...burst(ctx, { slot: 3, s: 0.35, n: 16, t: [-0.18, -0.1], dur: 0.03 }),
-      ...burst(ctx, { slot: 4, s: 0.25, n: 14, t: [-0.1, -0.02], dur: 0.03 }),
-      comb(-0.05, 0.02, 0, 0.3, 0.02, 0.05, { alternate: true, tip: true, len: A + 0.1 }, 0.0, 0.3),
-      comb(0.02, -0.05, Math.PI / 2, 0.1, 0.02, 0.05, { alternate: true, tip: true, len: 1.1 }, 0.3, 0.3),
-      comb(0.008, -0.05, Math.PI / 2, 0.03, 0.005, 0.016, { alternate: false, tip: true, len: 1.1 }, 0.6, 0.3),
-      wave(0, 0, 0, amp, k, 0, 0.9, 0.3),
-      comb(0.025, -0.05, Math.PI / 2, 0.06, 0.02, 0.05, { alternate: false, tip: true, len: 1.1 }, 0.9, 0.3),
-      wave(0, 0, 0, -amp, k, 0, 0.9, 0.3),
+      ...burst(ctx, { slot: 1, s: 0.8, n: 22, t: [-0.34, -0.26], dur: 0.03 }),
+      ...burst(ctx, { slot: 2, s: 0.4, n: 20, t: [-0.26, -0.18], dur: 0.03 }),
+      ...burst(ctx, { slot: 3, s: 0.35, n: 18, t: [-0.18, -0.1], dur: 0.03 }),
+      ...burst(ctx, { slot: 4, s: 0.25, n: 16, t: [-0.1, -0.02], dur: 0.03 }),
+      comb(-0.05, 0.02, 0, 0.3, 0.02, 0.05, { alternate: true, tip: true, len: A + 0.1 }, 0.0, 0.25),
+      comb(0.02, -0.05, Math.PI / 2, 0.1, 0.016, 0.036, { alternate: true, tip: true, len: 1.1 }, 0.25, 0.25),
+      comb(0.006, -0.05, Math.PI / 2, 0.03, 0.004 * pk, 0.012 * pk, { alternate: false, tip: true, len: 1.1 }, 0.5, 0.22),
+      wave(0, 0, 0, amp, k, 0, 0.74, 0.22),
+      comb(0.03, -0.05, Math.PI / 2, 0.05, 0.018, 0.06, { alternate: false, tip: true, len: 1.1 }, 0.74, 0.22),
+      wave(0, 0, 0, -amp, k, 0, 0.74, 0.22),
+      wave(0, 0, 0, -amp, k, 0, 0.98, 0.22),
+      comb(0.06, 1.05, -Math.PI / 2, 0.05, 0.018, 0.06, { alternate: false, tip: true, len: 1.1 }, 0.98, 0.22),
+      wave(0, 0, 0, amp, k, 0, 0.98, 0.22),
     ];
   },
 };
 
 // ── public ─────────────────────────────────────────────────────────────────────────────────────────────────────
-export function budgetFor(tier) { return tier === "low" ? 56 : 96; }
+export function budgetFor(tier) { return tier === "low" ? 64 : 120; }
 
-export function buildPlate(id, aspect, { budget = 96 } = {}) {
+// opts: budget (ops), tier, px (the tray's height in CSS px: a bigger tray is a bigger sheet, with more stones of the
+// same size rather than giant ones), safe (a band [x0, x1] in recipe units the motifs keep to)
+export function buildPlate(id, aspect, { budget = 120, tier = "high", px = 0, safe = null } = {}) {
   const A = Math.max(0.3, aspect);
+  const big = Math.min(2, Math.max(1, ((px || 820) / 820) ** 2));
+  budget = Math.min(MAX_OPS, Math.round(budget * big));
   const make = (nScale) => {
-    const ctx = { rng: mulberry32(0x7a11 + id * 7919), A, budget, portrait: A < 1, nScale };
+    // a stone's cell: about 72 CSS px on any tray (a bigger tray is a bigger sheet, with more stones, not larger)
+    const cell = Math.min(0.13, Math.max(0.055, 72 / (px || 820)));
+    const ctx = { rng: mulberry32(0x7a11 + id * 7919), A, budget, portrait: A < 1, nScale, low: tier === "low", safe, cell };
     return { ctx, ops: BUILD[id](ctx) };
   };
-  // stones keep their size relative to the tray's short side (portrait trays are A wide, 1 tall)
-  const areaScale = A < 1 ? 1 / (A * 1.75) : A / 1.75;
-  let b = make(Math.min(1, areaScale));
+  // stones keep their size relative to the tray's short side; a phone's narrow tray gets more, smaller ones
+  const areaScale = A < 1 ? Math.min(1.35, 1 / (A * 1.75)) : Math.min(1, A / 1.75);
+  let b = make(areaScale * big);
   // over budget: thin every burst alike (fewer, larger drops: the same coverage and colour balance)
   const nb = b.ops.filter((op) => op.burst).length, fixed = b.ops.length - nb;
   if (b.ops.length > budget && nb > 0) b = make(b.ctx.nScale * Math.max(0.2, (budget - fixed) / nb) * 0.98);
   return finish(id, b.ctx, b.ops, {});
 }
 
-// The finale: the base plate's recipe recoloured (first pigment = the ground, which reads as the veins; the rest
-// fill the thrown colours in order), drop radii and comb pitch scaled, and re-timed onto the wall clock: thrown in
-// 2.4 s from t0 (seconds of the engine clock).
-export function buildFinale({ base = 2, pigments = [BONE, INDIGO, OCHRE, RED], scale = 1 } = {}, aspect, { budget = 96, t0 = 0 } = {}) {
-  const src = buildPlate(base, aspect / scale, { budget });
+// The finale's palette (8 house pigments): slot i is the i-th chosen pigment; slot 7 is the spirit drops' eyes,
+// Bone if it was chosen, else the lightest chosen pigment.
+export function finalePalette(pigments) {
+  const pig = (Array.isArray(pigments) && pigments.length ? pigments : [BONE]).slice(0, 7);
+  const out = [];
+  for (let i = 0; i < 7; i++) out.push(pig[i] ?? pig[0]);
+  const lum = (h) => { const c = HOUSE_LINEAR[h] || [0, 0, 0]; return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  out.push(pig.includes(BONE) ? BONE : pig.reduce((a, h) => (lum(h) > lum(a) ? h : a), pig[0]));
+  return out;
+}
+
+// Which chosen pigments each layer of a recipe takes (layers: the ground, then the colours in the order they are
+// first thrown). Roles, not slots: the first pigment is the ground and the veins, the last the largest stones, the
+// ones between spread over the middle layers in order; a layer given more than one alternates them drop by drop.
+// Exported as finaleRoles: the order's docket reads the same rule, so it says what the proof will show.
+export function finaleRoles(n, m) {
+  const g = Array.from({ length: m }, () => []);
+  if (n <= 1 || m <= 1) { for (const l of g) for (let i = 0; i < Math.max(1, m <= 1 ? n : 1); i++) l.push(i); return g; }
+  g[0].push(0); g[m - 1].push(n - 1);
+  const mid = n - 2, mm = m - 2;
+  if (mm > 0 && mid >= mm) for (let i = 1; i <= mid; i++) g[1 + Math.floor(((i - 1) * mm) / mid)].push(i);
+  else if (mm > 0 && mid > 0) for (let j = 1; j <= mm; j++) g[j].push(1 + Math.floor(((j - 1) * mid) / mm));
+  else if (mm > 0) for (let j = 1; j <= mm; j++) g[j].push(j - 1 < mm / 2 ? 0 : n - 1);
+  else for (let i = 1; i <= mid; i++) g[i <= mid / 2 ? 0 : m - 1].push(i);
+  return g;
+}
+
+// The finale: the base plate's recipe recoloured by role (finaleRoles; spirit eyes in slot 7), drop radii and comb
+// pitch scaled, and re-timed onto the wall clock: thrown in 2.4 s from t0 (seconds of the engine clock). safe: the
+// band [x0, x1] (tray units) between the order's cards that the motifs keep to; by default the landscape tray's
+// middle band.
+export function buildFinale({ base = 2, pigments = [BONE, INDIGO, OCHRE, RED], scale = 1, safe = null } = {}, aspect, { budget = 120, t0 = 0, tier = "high", px = 0 } = {}) {
+  const band = safe || (aspect >= 1 ? [aspect * 0.49, aspect * 0.66] : null);
+  const src = buildPlate(base, aspect / scale, { budget, tier, px, safe: band && [band[0] / scale, band[1] / scale] });
   const P = PLATES[base];
-  const palette = P.palette.slice();
-  const pig = pigments.length ? pigments : [BONE];
-  palette[0] = pig[0];
-  for (let i = 1; i < palette.length; i++) palette[i] = pig[1 + ((i - 1) % Math.max(1, pig.length - 1))] ?? pig[0];
+  const pig = (pigments.length ? pigments : [BONE]).slice(0, 7);
+  const layers = [];
+  if (src.ground !== CLEAR) layers.push(src.ground);
+  for (const op of src.ops) {
+    if (op.type === OP.DROP && !op.eye && !layers.includes(op.slot)) layers.push(op.slot);
+    if (op.type === OP.SPRINKLE) for (const sl of op.slots) if (sl !== NONE && !layers.includes(sl)) layers.push(sl);
+  }
+  // on a stone, Bone thrown between the first and the last colour opens the spirit eyes only (slot 7), never a layer
+  // of stones: the order form's docket promises "small pale eyes" for it
+  const stone = P.key === "cover" || P.key === "throw";
+  const roleIx = pig.map((_, i) => i).filter((i) => !(stone && pig[i] === BONE && i > 0 && i < pig.length - 1));
+  const groups = finaleRoles(roleIx.length, Math.max(1, layers.length)).map((g) => g.map((j) => roleIx[j]));
+  const thrown = new Array(groups.length).fill(0);
   const t0s = src.tMin, span = Math.max(1e-3, src.tEnd - src.tMin);
   const k = 2.4 / span;
   const ops = src.ops.map((op) => {
     const o = { ...op, clock: 1, t0: t0 + (op.t0 - t0s) * k, dur: op.dur * k };
+    if (op.type === OP.DROP) {
+      if (op.eye) o.slot = 7;
+      else { const L = Math.max(0, layers.indexOf(op.slot)), gr = groups[L]; o.slot = gr[thrown[L]++ % gr.length]; }
+    }
+    if (op.type === OP.SPRINKLE) {
+      // a layer given several pigments shares its cells among them (the weights split alike)
+      const sl = [], w = [];
+      const c = [0, ...op.cum.map((v) => Math.min(1, v)), 1];
+      const prevW = [0, 1, 2, 3].map((i) => c[i + 1] - c[i]);
+      op.slots.forEach((s0, i) => {
+        if (prevW[i] <= 0) return;
+        if (s0 === NONE) { sl.push(NONE); w.push(prevW[i]); return; }
+        const L = Math.max(0, layers.indexOf(s0)), gr = groups[L];
+        for (const g of gr) { sl.push(g); w.push(prevW[i] / gr.length); }
+      });
+      const fin = sprinkle(op.cell, op.fill, op.seed, op.spread, sl.slice(0, 4), w.slice(0, 4), 0, 1, { round: op.round });
+      o.slots = fin.slots; o.cum = fin.cum;
+    }
     // scale about the tray's origin: the recipe was built for aspect / scale, so it covers the tray at scale
-    for (const key of ["x", "y", "ax", "ay", "bx", "by", "r", "pitch", "lambda", "alpha", "amp", "sigma", "len", "tipW"]) if (key in o) o[key] *= scale;
+    for (const key of ["x", "y", "ax", "ay", "bx", "by", "r", "pitch", "lambda", "alpha", "amp", "sigma", "len", "tipW", "cell"]) if (key in o) o[key] *= scale;
     if ("freq" in o) o.freq /= scale;
     return o;
   });
-  return { id: 7, ops, ground: P.ground, palette, tMin: t0, tEnd: t0 + 2.4 * 1.1, H: 1, stats: { ops: ops.length, drops: src.stats.drops } };
+  return { id: 7, ops, ground: src.ground === CLEAR ? CLEAR : groups[0][0], palette: finalePalette(pig), tMin: t0, tEnd: t0 + 2.4 * 1.1, H: 1, stats: { ops: ops.length, drops: src.stats.drops } };
 }

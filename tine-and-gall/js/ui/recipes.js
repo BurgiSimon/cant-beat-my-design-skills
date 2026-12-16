@@ -63,3 +63,9 @@ export async function recipeOps(id, aspect, type) {
   return cache.get(key).filter((o) => o.type === type && !o.clock);
 }
 export const OP = { COMB: OP_COMB, STROKE: OP_STROKE };
+
+// the finale's colour roles (plates.js finaleRoles) once the plates module is in, or null without it
+export async function finaleRoles() {
+  const m = await load();
+  return typeof m?.finaleRoles === "function" ? m.finaleRoles : null;
+}

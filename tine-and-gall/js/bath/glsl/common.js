@@ -56,22 +56,26 @@ export const FRONT = /* glsl */ `
 vec3 front(float theta, float p, float w) {
   float e = p * (1.0 + 2.0 * w) - w - theta;
   float aa = max(fwidth(e) * 1.5, 1e-5);
-  return vec3(ss(-aa, aa, e), exp(-pow(e / (w * 0.18), 2.0)), e);
+  float k = e / (w * 0.18);                          // x * x, never pow(): pow of a negative base is undefined
+  return vec3(ss(-aa, aa, e), exp(-k * k), e);
 }
 // the default plate-change theta: laid from the tray's left edge, crawling slowly even when scroll is parked.
-// The fibre term only frays the edge by a few px: the fibre texture is pixel-fine, so a larger share of theta
-// would comb the front into hairs.
-float plateTheta(vec2 uv, float t) {
-  float a = trayAspect();
-  vec2 iso = vec2(uv.x * a, uv.y);
+// A sheet's edge is a soft deckle, not a tear: the large sweep comes from a slow noise, the wobble along it stays a
+// few px (fine noise at a larger share combs the front into jagged hairs that read as a glitch).
+// The peel line where the sheet leaves the water is a fold, not an edge: it follows the smooth sweep alone.
+float plateThetaSmooth(vec2 uv, float t) {
+  vec2 iso = vec2(uv.x * trayAspect(), uv.y);
   return dot(uv, normalize(vec2(0.88, 0.12))) * 0.86 + 0.06 * (uv.y - 0.5) * (uv.y - 0.5)
-       + 0.16 * (fbm(iso * 0.42 + t * 0.03) - 0.5) + 0.025 * (fbm(iso * 2.1 + 3.7) - 0.5)
-       + 0.005 * (fibre(iso * 0.9) - 0.5);
+       + 0.16 * (fbm(iso * 0.42 + t * 0.03) - 0.5);
+}
+float plateTheta(vec2 uv, float t) {
+  vec2 iso = vec2(uv.x * trayAspect(), uv.y);
+  return plateThetaSmooth(uv, t) + 0.012 * (fbm(iso * 1.6 + 3.7) - 0.5) + 0.0016 * (fibre(iso * 0.35) - 0.5);
 }
 const float PLATE_W = 0.12;
 `;
 
 export const COLOR = /* glsl */ `
-vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+vec3 toLinear(vec3 c) { c = max(c, 0.0); return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 vec3 toSRGB(vec3 c) { c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 `;
