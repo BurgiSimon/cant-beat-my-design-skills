@@ -1,0 +1,102 @@
+/* The bench: a slate rim around the tray, rulers on the rim, crop marks at the corners, readouts on the bottom rim.
+   The canvas draws the same slate underneath; these rims keep the page's paper out of the rim as it scrolls. */
+.frame {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  contain: strict;
+}
+.rim { position: absolute; background: var(--bg); }
+.rim--top { left: 0; right: 0; top: 0; height: var(--tray-y); }
+.rim--left { left: 0; top: var(--tray-y); bottom: var(--tray-b); width: var(--tray-x); }
+.rim--right { right: 0; top: var(--tray-y); bottom: var(--tray-b); width: var(--rim); }
+.rim--bottom { left: 0; right: 0; bottom: 0; height: var(--tray-b); }
+/* the invisible tray box js measures */
+.frame__tray { position: absolute; left: var(--tray-x); top: var(--tray-y); right: var(--rim); bottom: var(--tray-b); }
+
+/* rulers: 1 cm ticks of a 70 cm tray, a long tick every 5 cm, labels every 10 cm */
+.ruler { position: absolute; color: var(--fg-dim); }
+.ruler--top { left: var(--tray-x); right: var(--rim); top: var(--hdr); height: var(--rim); width: calc(100% - var(--tray-x) - var(--rim)); }
+.ruler--left { left: 0; top: var(--tray-y); bottom: var(--tray-b); width: var(--rim); height: calc(100% - var(--tray-y) - var(--tray-b)); }
+.ruler line { stroke: currentColor; stroke-width: 1; shape-rendering: crispEdges; }
+.ruler .tick--5 { stroke: var(--fg-dim); }
+.ruler .tick--10 { stroke: var(--fg); stroke-opacity: 0.7; }
+.ruler text {
+  fill: var(--fg-dim);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1279px) { .ruler text { display: none; } }
+
+/* crop marks: 12 px hairlines just outside the tray's corners */
+.crop { position: absolute; width: 0; height: 0; }
+.crop::before,
+.crop::after { content: ""; position: absolute; background: var(--fg); opacity: 0.8; }
+.crop::before { width: 12px; height: 1px; }
+.crop::after { width: 1px; height: 12px; }
+.crop--tl { left: var(--tray-x); top: var(--tray-y); }
+.crop--tl::before { right: 4px; top: -1px; }
+.crop--tl::after { bottom: 4px; left: -1px; }
+.crop--tr { right: var(--rim); top: var(--tray-y); }
+.crop--tr::before { left: 4px; top: -1px; }
+.crop--tr::after { bottom: 4px; right: -1px; }
+.crop--br { right: var(--rim); bottom: var(--tray-b); }
+.crop--br::before { left: 4px; bottom: -1px; }
+.crop--br::after { top: 4px; right: -1px; }
+.crop--bl { left: var(--tray-x); bottom: var(--tray-b); }
+.crop--bl::before { right: 4px; bottom: -1px; }
+.crop--bl::after { top: 4px; left: -1px; }
+
+/* the tray's outline: a hairline at rest, the progress bar during the intro */
+.frame__outline { position: absolute; left: var(--tray-x); top: var(--tray-y); width: calc(100% - var(--tray-x) - var(--rim)); height: calc(100% - var(--tray-y) - var(--tray-b)); }
+.frame__rect { fill: none; stroke: var(--fg); stroke-opacity: 0.22; stroke-width: 1; shape-rendering: crispEdges; }
+
+/* the readout strip on the bottom rim */
+.readouts {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  height: var(--strip);
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--rim) + 24px);
+  color: var(--fg-dim);
+  font-size: 10.5px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ro { display: inline-flex; gap: 0.6em; }
+.ro b { color: var(--fg); font-weight: 400; }
+.ro + .ro::before { content: "·"; margin: 0 1em 0 0.4em; color: var(--fg-dim); }
+.ro--plate { margin-left: auto; }
+.ro--plate::before { content: none !important; }
+.ro--age i { font-style: normal; }
+.ro--age i.is-off { opacity: 0.25; }
+.ro b, .ro i { display: inline-block; }
+@media (max-width: 1100px) { .ro--size, .ro--bath { display: none; } }
+
+/* the plate caption: a glassine label at the tray's bottom-left */
+.caption {
+  position: fixed;
+  left: calc(var(--tray-x) + 16px);
+  bottom: calc(var(--tray-b) + 16px);
+  z-index: 22;
+  display: grid;
+  gap: 1px;
+  min-width: 248px;
+  padding: 9px 13px 8px;
+  font-size: 10.5px;
+  line-height: 15px;
+  pointer-events: none;
+}
+.caption.is-right { left: auto; right: calc(var(--rim) + 16px); }
+.caption__line { display: block; white-space: nowrap; overflow: clip; }
+.caption__line--a { color: var(--fg); }
+.caption__line--b,
+.caption__line--c { color: var(--fg-dim); }
+html[data-skin="print"] .caption__line--b,
+html[data-skin="print"] .caption__line--c { color: var(--glass-dim); }
+.caption .cap-roll { display: block; }

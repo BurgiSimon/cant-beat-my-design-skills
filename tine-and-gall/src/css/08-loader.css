@@ -1,0 +1,42 @@
+/* The intro: a label over the dry tray while the size is prepared; the tray's outline is the progress bar. */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  display: none;
+  color: var(--fg);
+}
+html.board .loader,
+html.intro .loader { display: block; }
+.loader__label {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--tray-y) + (100% - var(--tray-y) - var(--tray-b)) / 2);
+  transform: translate(-50%, -50%);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  overflow: clip;
+  padding: 2px 0;
+}
+.loader__text { display: block; }
+.loader__count {
+  position: absolute;
+  left: var(--tray-x);
+  top: var(--tray-y);
+  font-size: 10px;
+  white-space: nowrap;
+  transform: translate(8px, -130%);
+}
+
+/* until the intro takes over, the parts it reveals stay put away (a script that never runs: the safety timer) */
+html.board .hdr > *,
+html.board .readouts,
+html.board .caption,
+html.board .label,
+html.board .ruler,
+html.board .crop,
+html.board .frame__rect,
+html.board .cover__hint,
+html.board .cover__cue { visibility: hidden; }

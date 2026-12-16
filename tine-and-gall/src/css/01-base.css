@@ -1,0 +1,151 @@
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-width: none;
+  /* the skin flips in the Pull's wake (each element's --wake delays it) */
+  transition: background-color 0.7s var(--expo);
+}
+html::-webkit-scrollbar { display: none; }
+/* the canvas paints under everything, so the body stays clear */
+body {
+  margin: 0;
+  min-height: 100%;
+  background: transparent;
+  font-family: var(--serif);
+  font-size: var(--body);
+  line-height: var(--body-lh);
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  /* nothing may widen the page sideways (clip, not hidden: sticky sheets keep working) */
+  overflow-x: clip;
+}
+html.is-laying,
+html.is-laying * { user-select: none !important; -webkit-user-select: none !important; }
+
+img, svg, canvas { display: block; }
+svg { overflow: visible; }
+p, h1, h2, h3, ol, ul, dl, dd, figure, blockquote, address { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+address { font-style: normal; }
+em, i { font-style: italic; }
+b, strong { font-weight: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+table { border-collapse: collapse; border-spacing: 0; }
+[hidden] { display: none !important; }
+
+/* the bath: one fixed canvas behind the page */
+.bath {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  background: var(--slate);
+  touch-action: pan-y;
+}
+html.no-gl .bath,
+html.no-js .bath { display: none; }
+
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+html.no-js .js-only { display: none !important; }
+
+.skip {
+  position: fixed;
+  left: 12px; top: 10px;
+  z-index: 100;
+  padding: 10px 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: var(--mono-size);
+  letter-spacing: var(--mono-track);
+  text-transform: uppercase;
+  transform: translateY(-160%);
+  transition: transform 0.5s var(--expo);
+}
+.skip:focus { transform: none; }
+
+/* focus: 2 px, offset 3 px, never removed; chalk on the bench, rubric in the book */
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.sheet :focus-visible,
+.docket :focus-visible { outline-color: var(--rubric); }
+
+/* glassine: frosted bookbinding paper over the bath */
+.glassine {
+  background-color: var(--glass);
+  background-image: linear-gradient(var(--glass-tint), var(--glass-tint));
+  -webkit-backdrop-filter: blur(22px) saturate(0.85);
+  backdrop-filter: blur(22px) saturate(0.85);
+  border: 1px solid var(--glass-line);
+  color: var(--fg);
+  /* dim type on glassine is a step lighter than on slate, so it holds 4.5:1 over the brightest paper */
+  --fg-dim: var(--glass-dim);
+}
+
+/* the tray, for the keyboard: focusable, invisible, never in the pointer's way */
+.tray-focus {
+  position: fixed;
+  left: var(--tray-x);
+  top: var(--tray-y);
+  right: var(--rim);
+  bottom: var(--tray-b);
+  /* no stacking layer at rest: an empty fixed layer over the canvas can composite as black in software GL */
+  z-index: auto;
+  pointer-events: none;
+}
+.tray-focus:focus-visible { z-index: 5; outline-offset: -6px; }
+.pull-key {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tray-b) + 20px);
+  z-index: 26;
+  padding: 10px 16px;
+  font-family: var(--mono);
+  font-size: var(--mono-size);
+  letter-spacing: var(--mono-track);
+  text-transform: uppercase;
+  background: var(--card);
+  color: var(--ink);
+  transform: translate(-50%, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pull-key:focus-visible,
+.tray-focus:focus-visible ~ .pull-key { clip-path: none; }
+html.no-gl .pull-key,
+html.no-js .pull-key { display: none; }
+
+/* every element that turns over in the Pull's wake */
+.wake {
+  transition:
+    color 0.7s var(--expo) calc(var(--wake) * 0.7s),
+    background-color 0.7s var(--expo) calc(var(--wake) * 0.7s),
+    border-color 0.7s var(--expo) calc(var(--wake) * 0.7s),
+    fill 0.7s var(--expo) calc(var(--wake) * 0.7s),
+    stroke 0.7s var(--expo) calc(var(--wake) * 0.7s);
+}

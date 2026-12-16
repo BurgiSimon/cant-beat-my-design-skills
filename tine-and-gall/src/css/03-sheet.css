@@ -1,0 +1,160 @@
+/* The specimen book: sections on the tray's 12-column grid, sheets of paper laid on the water. */
+.book { position: relative; }
+
+.sec { position: relative; min-height: calc(var(--h, 1) * var(--vh)); }
+#cover { --h: 1.6; }
+#bath { --h: 2.2; }
+#throw { --h: 2.4; }
+#comb { --h: 2.6; }
+#hand { --h: 2.2; }
+#pull { --h: 2.6; }
+#edge { --h: 2.4; }
+#night { --h: 1; }
+
+.sec--chapter {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  align-content: start;
+  /* the card enters halfway through the transition into its plate */
+  padding: calc(var(--vh) * 0.45) calc(var(--rim) + var(--margin)) calc(var(--vh) * 0.1);
+}
+.sec--verso > .stick,
+.sec--verso > .sheet--slip { grid-column: 1 / span 5; }
+.sec--recto > .stick,
+.sec--recto > .sheet--slip { grid-column: 8 / span 5; }
+.sec--recto > .sheet--wide { grid-column: 7 / span 6; }
+.sec--verso > .sheet--wide { grid-column: 1 / span 6; }
+/* the card holds still while its plate develops beside it (js sizes the hold so the section keeps its height) */
+.stick { position: relative; height: var(--stick-h, auto); }
+.stick > .sheet { position: sticky; top: var(--stick-at, var(--stick-top)); }
+/* js measures natural positions with sticky off for one layout */
+html.tg-measuring .stick > .sheet,
+html.tg-measuring .docket { position: relative !important; top: auto !important; }
+.sheet--slip { margin-top: calc(var(--vh) * 0.16); }
+.sheet--slip + .sheet--slip { margin-top: calc(var(--vh) * 0.1); }
+
+/* a sheet: cream paper with a torn deckle and a soft shadow on the water. Once the bath paints it (html.gl-live),
+   the DOM keeps only the text. */
+.sheet {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  color: var(--ink);
+  padding: 28px 32px 26px;
+  --sheet-ink: var(--ink);
+}
+.sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--card);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .9' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .4 2.2 0 0 0 -1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.16'/%3E%3C/svg%3E");
+  -webkit-mask-box-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='d' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.42' numOctaves='3' seed='4'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='4.5' xChannelSelector='R' yChannelSelector='G'/%3E%3C/filter%3E%3Crect x='4' y='4' width='88' height='88' rx='1.5' filter='url(%23d)'/%3E%3C/svg%3E") 12 fill / 12px round;
+}
+.sheet::after {
+  content: "";
+  position: absolute;
+  inset: 5px 4px 2px;
+  z-index: -2;
+  border-radius: 3px;
+  box-shadow: 0 6px 14px rgba(5, 8, 7, 0.42), 0 1px 3px rgba(5, 8, 7, 0.3);
+}
+html.gl-live .sheet::before,
+html.gl-live .sheet::after { display: none; }
+
+/* inside a sheet */
+.sheet__kicker {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--hair-print);
+  color: var(--ink-dim);
+}
+.sheet__kicker .pl { font-family: var(--serif); font-size: 17px; letter-spacing: 0; text-transform: none; line-height: 1; }
+.sheet__head { margin-bottom: 18px; }
+.sheet__title {
+  margin-top: 22px;
+  font-size: min(clamp(56px, 9.5vw, 180px), 19cqi);
+  line-height: 0.88;
+  letter-spacing: -0.025em;
+  font-weight: 420;
+  font-variation-settings: "opsz" 260;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.sheet__pattern {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  margin-top: 14px;
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 400;
+}
+.sheet__pattern em { font-style: italic; }
+.sheet__gloss,
+.sheet__to { color: var(--ink-dim); }
+.sheet__to { font-size: 12px; }
+.sheet__lead {
+  font-size: 21px;
+  line-height: 28px;
+  font-weight: 430;
+  margin-bottom: 14px;
+  text-wrap: pretty;
+}
+.sheet__body p {
+  font-size: var(--body);
+  line-height: var(--body-lh);
+  text-wrap: pretty;
+  hanging-punctuation: first;
+  font-variation-settings: "opsz" 14;
+}
+.sheet__body p + p { margin-top: 0.6em; }
+.sheet__body em { font-style: italic; }
+.sheet__clue {
+  margin-top: 14px;
+  color: var(--rubric);
+  font-style: italic;
+  font-size: 19px;
+  line-height: 26px;
+}
+
+/* the plate, described in words for readers without the picture */
+.fig { margin-top: 18px; padding-top: 11px; border-top: 1px solid var(--hair-print); }
+.fig__cap {
+  font-size: 14.5px;
+  line-height: 21px;
+  font-style: italic;
+  color: var(--ink-dim);
+  font-variation-settings: "opsz" 12;
+  text-wrap: pretty;
+}
+.fig__no { font-style: normal; font-size: 10px; color: var(--ink); margin-right: 0.35em; }
+.fig--cover { position: absolute; left: 0; top: 0; }
+html.js .fig--cover { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+
+/* slips: the loose cards that follow each chapter's main sheet */
+.slip__text {
+  margin: 14px 0 16px;
+  font-size: 16px;
+  line-height: 24px;
+  font-variation-settings: "opsz" 14;
+  text-wrap: pretty;
+}
+.slip__hint,
+.slip__note { margin-top: 14px; color: var(--ink-dim); }
+p.slip__note:not(.t-mono) { font-style: italic; font-size: 15px; line-height: 22px; }
+.slip__hint { color: var(--rubric); }
+
+/* hover grammar on the paper: buttons inside sheets keep the ink (the Pull button and inked buttons set their own) */
+.sheet button:not(.pullbtn):not(.btn--ink):not(.qty__preset) { color: inherit; }
+
+/* with the bath live, a sheet's contents appear as its paper is laid (the store writes --lay as the bath lays it) */
+html.gl-live [data-sheet] { clip-path: inset(-40px calc((1 - var(--lay, 1)) * (100% + 40px) - 40px) -40px -40px); }
+html.calm [data-sheet],
+html.tg-measuring [data-sheet] { clip-path: none; }
