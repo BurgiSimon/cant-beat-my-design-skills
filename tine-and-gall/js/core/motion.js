@@ -33,6 +33,23 @@ export function hoverTl(el, build, { target = el, duration = 0.9 } = {}) {
   return tl;
 }
 
+// The accessible text never animates. An sr-only twin carries the words (and the id a region may be named by), and
+// the animated copy is hidden from assistive tech, so a blank, scrambled or split frame is never what gets read.
+export function twin(el) {
+  if (!el || el._twin) return el?._twin;
+  const t = document.createElement("span");
+  t.className = "sr-only";
+  t.textContent = el.textContent.replace(/\s+/g, " ").trim();
+  if (el.id) {
+    t.id = el.id;
+    el.removeAttribute("id");
+  }
+  el.setAttribute("aria-hidden", "true");
+  el.after(t);
+  el._twin = t;
+  return t;
+}
+
 // serif headlines: lines rise out of a slot
 export function clipRise(el) {
   if (el._rise) return el._rise;
@@ -50,7 +67,8 @@ export function clipRise(el) {
     return tl;
   };
   if (!calm) {
-    SplitText.create(el, { type: "lines", linesClass: "split-line", autoSplit: true, onSplit: make });
+    twin(el);
+    SplitText.create(el, { type: "lines", linesClass: "split-line", autoSplit: true, aria: "none", onSplit: make });
   }
   api.play = (delay = 0) => {
     played = true;
@@ -72,7 +90,8 @@ export function combStraight(el) {
   const api = { el, play() {}, reset() {} };
   el._comb = api;
   if (calm) return api;
-  const split = SplitText.create(el, { type: "chars", charsClass: "comb-char" });
+  twin(el);
+  const split = SplitText.create(el, { type: "chars", charsClass: "comb-char", aria: "none" });
   const chars = split.chars;
   const tl = gsap.timeline({ paused: true });
   tl.fromTo(
@@ -104,6 +123,7 @@ export function scramble(el, text = el.textContent, { duration, delay = 0, speed
 // a label that will scramble in: blank it now, keep its text for later
 export function prepScramble(el) {
   if (calm || el._scrText != null) return;
+  twin(el);
   el._scrText = el.textContent;
   el.style.minWidth = `${el.offsetWidth}px`;
   el.textContent = " ";

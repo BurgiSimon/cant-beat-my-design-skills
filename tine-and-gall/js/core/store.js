@@ -42,6 +42,9 @@ const rows = []; // VI's index rows, registered by edge.js
 let bath = null;
 let scrollApi = null;
 let cutFrames = 0;
+// the reader's place, kept each frame while the layout is settled (a resize lands back on it)
+let place = null;
+let resizing = false;
 let snapFrames = 0; // a snapped jump (deep link, __tg.goto): the bath changes plate with no lift at all
 
 export const store = {
@@ -73,6 +76,8 @@ export const store = {
     setVh(innerHeight);
     store.measure();
     let lastW = innerWidth;
+    // the reader's place (section and progress through it) as it was before the first resize event of a burst
+    let held = null;
     const onResize = debounce(() => {
       const wChanged = innerWidth !== lastW;
       lastW = innerWidth;
@@ -81,12 +86,33 @@ export const store = {
       if (wChanged || !state.vh) setVh(innerHeight);
       bath.resize();
       store.measure();
+      // a new width re-lays every section: land on the same section at the same progress, and let the bath cut
+      if (wChanged && held && !state.jump) store.goto(held.id, held.p, { glide: false });
+      held = null;
+      resizing = false;
       store.emit("resize", { widthChanged: wChanged });
     }, 150);
-    addEventListener("resize", onResize);
+    addEventListener("resize", () => {
+      // the place as of the last frame: by the time this event fires the page has already re-laid out at the new
+      // width (and the browser may have moved scrollY), while the cached section tops are still the old ones
+      held = held || place || store.anchor();
+      resizing = true;
+      onResize();
+    });
+    // a devicePixelRatio change with no CSS resize (a window dragged to a Retina screen, a zoom with no reflow) re-sizes
+    // the bath too. Read once a frame: a resolution media query does not fire in every browser (or under emulation).
+    let dpr = devicePixelRatio;
+    store.on("frame", () => {
+      if (devicePixelRatio === dpr) return;
+      dpr = devicePixelRatio;
+      onResize();
+    });
     // late content (fonts, thumbnails) changes heights: re-measure
     const ro = new ResizeObserver(debounce(() => store.measure(), 120));
     ro.observe(document.querySelector("main"));
+    // and a sheet that grows on its own (the docket's prediction, a sticky card) without moving the page: the bath
+    // paints the paper from these rects, so text would otherwise run off the painted sheet
+    qsa("[data-sheet]").forEach((el) => ro.observe(el));
     document.fonts?.ready.then(() => store.measure());
   },
   setBath(b) {
@@ -177,16 +203,29 @@ export const store = {
   sectionIndex(id) {
     return sections.findIndex((q) => q.id === id);
   },
+  // where the reader is: the section under the viewport's top and the progress through it (survives a re-layout)
+  anchor(s = scrollY) {
+    if (!sections.length) return null;
+    let q = sections[0];
+    for (const x of sections) if (x.top <= s + 1) q = x;
+    return { id: q.id, p: clamp((s - q.top) / Math.max(1, q.h), 0, 0.999) };
+  },
+  // a jump the store did not glide (a native hash or focus jump): the bath cuts and the line is populated
+  markJump() {
+    cutFrames = Math.max(cutFrames, 2);
+  },
   // jump to a section: glide (Lenis 1.2 s, the bath cuts behind a single lift) or snap (tests, deep links)
   goto(id, p = 0, { glide = false, duration = 1.2, snap = !glide } = {}) {
     const y = store.yFor(id, p);
     const idx = store.sectionIndex(id);
     if (idx < 0) return Promise.resolve();
+    const plate = sections[idx].plate;
     if (!glide || state.calm || !scrollApi?.lenis) {
       state.jump = null;
       scrollApi?.to(y, { immediate: true });
       cutFrames = 2;
       if (snap) snapFrames = 2;
+      store.emit("landed", { id, plate });
       return Promise.resolve();
     }
     state.jump = { idx, y };
@@ -195,8 +234,12 @@ export const store = {
         duration,
         easing: (t) => 1 - Math.pow(2, -10 * t),
         onComplete: () => {
-          state.jump = null;
-          res();
+          // hold the jump one more frame, so the last section change of the glide is still read as part of it
+          requestAnimationFrame(() => {
+            state.jump = null;
+            store.emit("landed", { id, plate });
+            res();
+          });
         },
       });
     });
@@ -224,10 +267,14 @@ export const store = {
   },
   tick(time, dt) {
     state.frame++;
+    const prev = state.scroll;
     const s = (state.scroll = scrollY);
     const vh = state.vh;
+    // more than a viewport and a half in one frame is a jump (a hash, a focus, find-in-page), never a scroll: cut
+    if (state.frame > 2 && !state.jump && Math.abs(s - prev) > 1.5 * vh) cutFrames = Math.max(cutFrames, 2);
     const n = sections.length;
     if (!n) return;
+    if (!resizing) place = store.anchor(s);
     state.progress = clamp(s / state.maxScroll);
     state.night = clamp((s - (state.maxScroll - 0.8 * vh)) / (0.8 * vh));
 
@@ -239,7 +286,8 @@ export const store = {
       let t;
       if (state.calm) t = end;
       else if (q.plate === 0) t = state.coverT;
-      else if (state.phone) t = clamp((s - q.top) / Math.max(q.h - vh, 0.4 * vh)) * end;
+      // phones: the plate blooms in its first window of open water (0.75 vh), above the card, where it is seen
+      else if (state.phone) t = clamp((s - q.top) / (0.75 * vh)) * end;
       else t = (s - q.top) / vh;
       q.T = t;
       // order and night share the finale's plate: the first of them owns its T

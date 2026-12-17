@@ -11,6 +11,7 @@ export function initNight({ bath, scroll }) {
   const yoursLine = qs("[data-yours-line]");
   let drops = 0;
   let pulled = false;
+  const booked = []; // the baths booked on this visit, in order: [{ no, day }]
 
   const tickClock = () => {
     if (clock) clock.textContent = hhmm();
@@ -22,7 +23,14 @@ export function initNight({ bath, scroll }) {
   const say = () => {
     if (!yoursLine) return;
     let t = "You never touched the water. The size is patient.";
-    if (pulled) t = `You pulled a sheet${drops ? ` from ${drops} drop${drops === 1 ? "" : "s"}` : ""}. It hangs on the line until morning.`;
+    if (booked.length) {
+      // a booking outranks the rest: it is what the visitor did last, and what the house will do next
+      const nos = booked.map((b) => b.no);
+      const day = booked[booked.length - 1].day;
+      t = nos.length === 1
+        ? `Bath No. ${nos[0]} is covered with the others tonight; we pull it on ${day}.`
+        : `Baths No. ${nos.slice(0, -1).join(", ")} and ${nos[nos.length - 1]} are covered with the others tonight; we pull them on ${day}.`;
+    } else if (pulled) t = `You pulled a sheet${drops ? ` from ${drops} drop${drops === 1 ? "" : "s"}` : ""}. It hangs on the line until morning.`;
     else if (drops) t = `You threw ${drops} drop${drops === 1 ? "" : "s"} today. The skim will take them at six.`;
     yoursLine.textContent = t;
   };
@@ -32,6 +40,11 @@ export function initNight({ bath, scroll }) {
   });
   store.on("yours", () => {
     pulled = true;
+    say();
+  });
+  store.on("booked", ({ no, day } = {}) => {
+    if (no == null || booked.some((b) => b.no === no)) return;
+    booked.push({ no, day });
     say();
   });
 

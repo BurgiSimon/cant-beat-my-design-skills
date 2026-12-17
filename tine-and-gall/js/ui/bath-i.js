@@ -3,7 +3,7 @@
 import { gsap } from "gsap";
 import { store } from "../core/store.js";
 import { hoverTl } from "../core/motion.js";
-import { PIGMENTS, qsa } from "../core/util.js";
+import { PIGMENTS, PLATES, qsa } from "../core/util.js";
 
 export function initBathI({ bath, frame }) {
   const st = store.state;
@@ -59,11 +59,20 @@ export function initBathI({ bath, frame }) {
     iso.y = r.top + r.height / 2;
     sw.setAttribute("aria-pressed", "true");
     gsap.killTweensOf(iso);
+    const spec = sw.querySelector(".swatch__spec")?.textContent || "";
+    // a colour this bath was not thrown with: nothing to isolate, so nothing is engraved; the caption says so
+    if (!(PLATES[st.plate]?.pigs || []).includes(n)) {
+      iso.pigment = -1;
+      iso.progress = 0;
+      pushIso();
+      frame?.captionOverride({ a: `${p.no} ${p.name} — not in this bath`, b: spec, c: "Nothing isolated", plate: `${p.no} ${p.short}` });
+      tl?.on?.();
+      return;
+    }
     if (st.calm) {
       iso.progress = 1;
       pushIso();
     } else gsap.fromTo(iso, { progress: 0 }, { progress: 1, duration: 0.8, ease: "none", onUpdate: pushIso });
-    const spec = sw.querySelector(".swatch__spec")?.textContent || "";
     frame?.captionOverride({ a: `Isolated — ${p.no} ${p.name}`, b: spec, c: "Every other colour engraved", plate: `${p.no} ${p.short}` });
     tl?.on?.();
   }

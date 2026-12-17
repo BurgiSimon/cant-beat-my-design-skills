@@ -1,4 +1,4 @@
-/* III · The comb: a hairline rake rides the comb's tip; the rakes' spec table. */
+/* III · The comb: a rake (beech bar, brass pins) rides the comb's tip; the rakes' spec table. */
 .rake {
   position: fixed;
   left: 0; top: 0;
@@ -10,11 +10,15 @@
   visibility: hidden;
 }
 .rake.is-on { visibility: visible; }
-.rake__bar line,
-.rake__bar path { stroke: currentColor; stroke-width: 1; fill: none; shape-rendering: geometricPrecision; }
-.rake__bar .rake__spine { stroke-width: 2; }
-.rake__bar { filter: drop-shadow(0 0 1.5px rgba(8, 10, 9, 0.7)); }
-.rake__guides line { stroke: currentColor; stroke-width: 1; stroke-dasharray: 2 6; opacity: var(--guide, 0.15); }
+.rake__bar path { fill: none; shape-rendering: geometricPrecision; }
+.rake__shadow { fill: rgba(6, 8, 7, 0.42); }
+/* brass: a warm 1 px line, lit enough to read over indigo and over bone */
+.rake__pins-u { stroke: rgba(28, 19, 10, 0.6); stroke-width: 2.6; }
+.rake__pins { stroke: #dcb862; stroke-width: 1.1; }
+.rake__wakes { stroke: rgba(12, 10, 8, 0.6); stroke-width: 3.2; stroke-linecap: round; }
+.rake__grain { stroke: rgba(92, 62, 36, 0.28); stroke-width: 0.75; stroke-dasharray: 40 7 90 5 26 11; }
+.rake__lit { stroke: rgba(255, 238, 205, 0.55); stroke-width: 1; }
+.rake__guides path { stroke: currentColor; stroke-width: 1; stroke-dasharray: 2 6; fill: none; opacity: var(--guide, 0.12); }
 html[data-skin="print"] .rake { color: var(--ink); }
 
 .spec { width: 100%; margin-top: 14px; }

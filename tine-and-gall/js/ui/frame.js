@@ -166,14 +166,30 @@ export function initFrame({ bath }) {
       a: `Pl. ${num} — ${name} · ${p.kind}`,
       // the finale reads the docket's colours, in throwing order (order.js keeps st.finalePigs)
       b: `Pigments ${pigsLabel(plate === 7 && st.finalePigs?.length ? st.finalePigs : p.pigs)}`,
-      c: `Comb ${p.comb} · drops ${pad(Math.max(liveDrops(), 0), 3)}`,
+      // a stone or a floating plate has no comb: say so in words (a dash beside a middle dot reads as a glitch)
+      c: `Comb ${p.comb === "—" ? "none" : p.comb} · drops ${pad(Math.max(liveDrops(), 0), 3)}`,
       plate: `Pl. ${num} ${p.short || p.name}`,
     };
   };
+  // the finale's ground is the docket's first colour (the slate itself on a clear-size base, Pl. 0 and I): milky
+  // glassine only over a light one
+  function finaleLight() {
+    const base = String(st.finaleBase ?? "");
+    if (base === "0" || base === "1") return false;
+    const hex = PIGMENTS[(st.finalePigs?.[0] ?? 0) - 1]?.hex;
+    if (!hex || base === "yours") return !!PLATES[7].light;
+    const lin = (i) => {
+      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5) > 0.45;
+  }
   let override = null;
   function setCaption(plate, roll = true) {
     const c = override || captionFor(plate);
     if (!c) return;
+    // over a bone-ground plate the caption turns to milky glassine with ink type, like the cards on the water
+    qs(".caption").classList.toggle("is-milky", plate === 7 ? finaleLight() : !!PLATES[plate]?.light);
     for (const k of ["a", "b", "c"]) {
       if (cap[k].textContent === c[k]) continue;
       if (roll && !st.calm) scramble(cap[k], c[k], { duration: 0.7 });
@@ -194,10 +210,17 @@ export function initFrame({ bath }) {
   let capSide = "left";
   let capWant = "left";
   let capFrames = 0;
-  let capBox = { w: 0, h: 0 };
-  const sizeCap = () => (capBox = { w: capEl.offsetWidth, h: capEl.offsetHeight });
+  let capBox = { w: 0, h: 0, docked: false };
+  // on a phone of 400 px and under the caption sits on the bench's lip under the tray (98-phone): no sheet ever comes
+  // over it there, so it stays put (but for the night, when the label is put away as everywhere else)
+  const sizeCap = () => {
+    const r = capEl.getBoundingClientRect();
+    const t = st.tray;
+    capBox = { w: capEl.offsetWidth, h: capEl.offsetHeight, docked: !!r.height && r.top >= t.y + t.h - 1 };
+  };
   sizeCap();
   store.on("resize", sizeCap);
+  store.on("measure", sizeCap);
   // the colophon card is glassine, not a sheet on the water, but the label must not sit on its type either
   const night = qs(".night__card");
   const hits = (o, x, y, w, h) => o.x < x + w + 12 && o.x + o.w > x - 12 && o.y < y + h + 12 && o.y + o.h > y - 12;
@@ -212,7 +235,7 @@ export function initFrame({ bath }) {
     const t = st.tray;
     const inset = env.phone ? 8 : 16;
     const y = t.y + t.h - inset - capBox.h;
-    const left = !blocked(t.x + inset, y, capBox.w, capBox.h);
+    const left = capBox.docked || !blocked(t.x + inset, y, capBox.w, capBox.h);
     const right = !env.phone && !blocked(t.x + t.w - inset - capBox.w, y, capBox.w, capBox.h);
     // after hours the colophon card has the tray: the label is put away
     const want = st.sectionId === "night" ? "none" : left ? "left" : right ? "right" : "none";

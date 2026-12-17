@@ -137,6 +137,16 @@ html.gl-live .sheet::after { display: none; }
 .fig__no { font-style: normal; font-size: 10px; color: var(--ink); margin-right: 0.35em; }
 .fig--cover { position: absolute; left: 0; top: 0; }
 html.js .fig--cover { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+/* without JS there is no tray to caption over: the cover caption sits in the flow, under the fixed header, read as a note */
+html.no-js .fig--cover {
+  position: relative;
+  max-width: 36em;
+  margin: 16px auto 0;
+  padding: 12px 24px 14px;
+  border-top: 0;
+  background: var(--card); /* a slip of its own: the still of the bath runs behind it */
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
 
 /* slips: the loose cards that follow each chapter's main sheet */
 .slip__text {

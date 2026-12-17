@@ -16,9 +16,13 @@
   <meta property="og:image" content="{{SITE_URL}}/assets/img/og.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="A marbled stone of indigo, ochre and Turkey red on a bone ground, with a cream paper label reading Tine &amp; Gall." />
+  <meta property="og:image:alt" content="A Turkish stone marbling: yellow ochre, Turkey red and indigo stones with fine indigo veins and a few pale eyes, under a cream paper label reading Tine &amp; Gall." />
   <meta property="og:locale" content="en_GB" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Tine &amp; Gall · Marbled papers, pulled one at a time" />
+  <meta name="twitter:description" content="A marbling house whose whole page is its bath. Scroll throws colour, the pointer is the stylus, and a held press pulls a sheet." />
+  <meta name="twitter:image" content="{{SITE_URL}}/assets/img/og.jpg" />
+  <meta name="twitter:image:alt" content="A Turkish stone marbling: yellow ochre, Turkey red and indigo stones with fine indigo veins and a few pale eyes, under a cream paper label reading Tine &amp; Gall." />
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/fonts/playfair-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/playfair-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin />
@@ -40,7 +44,14 @@
       var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduced || has("calm")) h.classList.add("calm");
       if (has("nogl")) h.classList.add("no-gl");
-      var deep = location.hash.length > 1 && !/^#(cover|main)$/.test(location.hash);
+      // a reload or a step back returns to the reader's place (saved on pagehide), with no intro over a chapter;
+      // the page restores it itself (by section and progress), so the browser's own restoration is off
+      var nav = "";
+      try { nav = (performance.getEntriesByType("navigation")[0] || {}).type || ""; } catch (e) {}
+      var at = nav === "reload" || nav === "back_forward" ? get("tg:at") : null;
+      if (at) h.setAttribute("data-restore", at);
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      var deep = (location.hash.length > 1 && !/^#(cover|main)$/.test(location.hash)) || !!at;
       if (!h.classList.contains("calm") && !deep && !has("nointro")) {
         h.classList.add("board");
         if (get("tg:intro")) h.setAttribute("data-visit", "repeat");
@@ -80,8 +91,8 @@
 
   <!-- keyboard: the tray itself is focusable; Enter throws a drop, Space held lays a sheet -->
   <div class="tray-focus" tabindex="0" role="application" aria-label="The bath" aria-describedby="tray-help"></div>
-  <p id="tray-help" class="sr-only">A tray of marbling size. Press Enter to throw a drop at the centre. Hold Space to lay a sheet of paper on the water and pull a print.</p>
-  <button class="pull-key" type="button">Pull a sheet</button>
+  <p id="tray-help" class="sr-only">A tray of marbling size. Press Enter to throw a drop at the centre. Hold Space to lay a sheet of paper on the water and pull a print. Three drops in one place and the bath knows what you mean.</p>
+  <button class="pull-key" type="button"><span class="pull-key__verb">Pull</span><span class="pull-key__more"> a sheet</span></button>
 
   <header class="hdr">
     <div class="hdr__left">
@@ -135,7 +146,7 @@
   <div class="caption glassine t-mono" aria-hidden="true">
     <span class="caption__line caption__line--a" data-cap="a">Pl. 0 — Battal · stone</span>
     <span class="caption__line caption__line--b" data-cap="b">Pigments 01 · 04 · 07 · 03</span>
-    <span class="caption__line caption__line--c" data-cap="c">Comb — · drops 130</span>
+    <span class="caption__line caption__line--c" data-cap="c">Comb none · drops 130</span>
   </div>
 
   <!-- the loader: a label over the dry tray while the size is prepared -->
@@ -146,7 +157,7 @@
 
   <!-- the stylus cursor (pointer: fine only) -->
   <div class="cursor" aria-hidden="true">
-    <svg class="cursor__needle" viewBox="-14 -30 28 34" width="28" height="34"><line x1="0" y1="-26" x2="0" y2="-4" /><circle cx="0" cy="0" r="2" /></svg>
+    <svg class="cursor__needle" viewBox="-14 -30 28 34" width="28" height="34"><line class="u" x1="0" y1="-26" x2="0" y2="-4" /><circle class="u" cx="0" cy="0" r="2" /><line x1="0" y1="-26" x2="0" y2="-4" /><circle cx="0" cy="0" r="2" /></svg>
     <span class="cursor__ring"></span>
     <span class="cursor__dot"></span>
     <svg class="cursor__charge" viewBox="-34 -34 68 68" width="68" height="68"><circle class="cursor__charge-bg" r="32" /><circle class="cursor__charge-arc" r="32" pathLength="1" /></svg>
@@ -154,6 +165,12 @@
     <span class="cursor__loupe"><span class="cursor__zoom t-mono">×2.5</span></span>
     <span class="cursor__help t-mono"><span class="cursor__word" data-w="0"></span><span class="cursor__word" data-w="1"></span><span class="cursor__word" data-w="2"></span></span>
     <span class="cursor__say t-mono"></span>
+  </div>
+
+  <!-- the master's hand (the egg, js/ui/egg.js): his needle and the flower's caption, on the open water only -->
+  <div class="egg" aria-hidden="true">
+    <svg class="egg__svg" focusable="false"><g class="egg__at"><ellipse class="egg__shadow" cx="0" cy="0" rx="3.2" ry="1.4" /><g class="egg__needle"><line class="u" x1="0" y1="0" x2="0" y2="-48" /><circle class="u" cx="0" cy="0" r="2.5" /><line x1="0" y1="0" x2="0" y2="-48" /><circle cx="0" cy="0" r="2.5" /><text class="egg__tag" x="7" y="-40">I.V. 1931</text></g></g></svg>
+    <p class="egg__cap t-mono" hidden><span class="egg__name"></span><span class="egg__esc">Esc takes it back</span></p>
   </div>
 
   <main id="main" class="book">
@@ -164,7 +181,7 @@
       <span class="label__rule" aria-hidden="true"></span>
       <p class="label__kicker t-mono"><span data-scr>Specimen book</span><span class="label__sep" aria-hidden="true">·</span><span data-scr>2027 edition</span></p>
       <h1 class="label__title" id="cover-title"><span class="label__line" data-rise>Tine <span class="amp">&amp;</span> Gall</span></h1>
-      <p class="label__sub"><em data-comb>Marbled papers, pulled one at a time.</em></p>
+      <p class="label__sub"><em data-comb>Marbled papers, <span class="label__tail">pulled one at a time.</span></em></p>
       <nav class="contents" aria-label="Contents">
         <ol class="contents__list">
           <li class="contents__item"><a class="contents__a" href="#bath"><span class="contents__name">The bath</span><span class="contents__lead" aria-hidden="true"></span><span class="contents__num" data-pin="1">I</span></a></li>
@@ -179,7 +196,7 @@
     </div>
   </div>
   <figure class="fig fig--cover">
-    <figcaption class="fig__cap"><span class="fig__no t-mono">Plate 0, Battal.</span> A Turkish stone, thrown as the page opened: drops of indigo, yellow ochre and Turkey red crowd a bone-white ground, each colour pressing the ones before it into veins, with a few bone specks on top.</figcaption>
+    <figcaption class="fig__cap"><span class="fig__no t-mono">Plate 0, Battal.</span> A Turkish stone, thrown as the page opened: indigo, then Turkey red, then yellow ochre and a little more indigo, last and largest, each throw pressing the ones before it into veins, with a few pale bone eyes on top.</figcaption>
   </figure>
   <p class="cover__hint glassine t-mono" aria-hidden="true"><span class="cover__hint-text">Touch the water</span></p>
   <a class="cover__cue" href="#bath" aria-label="Begin with the bath">
@@ -227,7 +244,7 @@
       <header class="sheet__head">
         <p class="sheet__kicker t-mono"><span data-scr>Chapter II</span><span class="pl"><em>Pl. II</em></span></p>
         <h2 class="sheet__title" id="throw-title"><span data-rise>Throwing colour</span></h2>
-        <p class="sheet__pattern"><em data-comb>Battal</em><span class="sheet__gloss t-mono">Turkish stone</span></p>
+        <p class="sheet__pattern"><em data-comb>Stone</em><span class="sheet__gloss t-mono">with spirit eyes</span></p>
       </header>
       <p class="sheet__lead">Colour goes on from a whisk of broom straw: flicked, never poured.</p>
       <div class="sheet__body">
@@ -235,18 +252,20 @@
       </div>
       <p class="throw__try js-only"><span class="throw__cta">Click the water to throw a drop.</span> <span class="throw__count t-mono">Drops <b data-throw="drops">0000</b> + <b data-throw="yours">0</b> yours</span></p>
       <figure class="fig">
-        <figcaption class="fig__cap"><span class="fig__no t-mono">Plate II, Stone.</span> Prussian blue, rose madder and yellow ochre are thrown in turn on a bone ground, the largest drops last, each colour pressing the one before into veins; small bone spirit drops open white eyes on top.</figcaption>
+        <figcaption class="fig__cap"><span class="fig__no t-mono">Plate II, Stone.</span> Prussian blue, rose madder and yellow ochre are thrown in turn on a bone ground, the largest drops last, each colour pressing the one before into veins; small bone spirit drops open pale eyes on top, each thinning the stone it lands in to a pale film, a shade deeper at its rim.</figcaption>
       </figure>
     </article>
   </div>
 
+  <!-- each colour's share of the drops; with the bath live, throw.js writes the counts this bath throws (its recipe for
+       the tray's own size), so they add up to the DROPS counter above -->
   <aside class="sheet sheet--slip throworder" data-sheet aria-labelledby="throworder-title">
     <p class="sheet__kicker t-mono"><span id="throworder-title" data-scr>The order of throwing</span><span data-scr>Pl. II</span></p>
     <ol class="throworder__list">
-      <li class="throworder__row"><span class="throworder__disc" style="--r:.52" aria-hidden="true"></span><span class="throworder__no t-mono">05</span><span class="throworder__name">Prussian</span><span class="throworder__n t-mono">36 drops</span><span class="throworder__becomes">becomes the veins</span></li>
-      <li class="throworder__row"><span class="throworder__disc" style="--r:.66" aria-hidden="true"></span><span class="throworder__no t-mono">02</span><span class="throworder__name">Rose madder</span><span class="throworder__n t-mono">30 drops</span><span class="throworder__becomes">the middle stones</span></li>
-      <li class="throworder__row"><span class="throworder__disc" style="--r:1" aria-hidden="true"></span><span class="throworder__no t-mono">07</span><span class="throworder__name">Yellow ochre</span><span class="throworder__n t-mono">28 drops</span><span class="throworder__becomes">the largest stones</span></li>
-      <li class="throworder__row"><span class="throworder__disc" style="--r:.26" aria-hidden="true"></span><span class="throworder__no t-mono">01</span><span class="throworder__name">Bone, with gall</span><span class="throworder__n t-mono">18 drops</span><span class="throworder__becomes">the eyes</span></li>
+      <li class="throworder__row"><span class="throworder__disc" style="--r:.64" aria-hidden="true"></span><span class="throworder__no t-mono">05</span><span class="throworder__name">Prussian</span><span class="throworder__n t-mono">2 in 5 drops</span><span class="throworder__becomes">becomes the veins</span></li>
+      <li class="throworder__row"><span class="throworder__disc" style="--r:.62" aria-hidden="true"></span><span class="throworder__no t-mono">02</span><span class="throworder__name">Rose madder</span><span class="throworder__n t-mono">2 in 5 drops</span><span class="throworder__becomes">the middle stones</span></li>
+      <li class="throworder__row"><span class="throworder__disc" style="--r:1" aria-hidden="true"></span><span class="throworder__no t-mono">07</span><span class="throworder__name">Yellow ochre</span><span class="throworder__n t-mono">1 in 10 drops</span><span class="throworder__becomes">the largest stones</span></li>
+      <li class="throworder__row"><span class="throworder__disc" style="--r:.26" aria-hidden="true"></span><span class="throworder__no t-mono">01</span><span class="throworder__name">Bone, with gall</span><span class="throworder__n t-mono">a few drops</span><span class="throworder__becomes">the eyes</span></li>
     </ol>
     <p class="slip__hint t-mono js-only">Scroll back to un-throw: every drop on this page can be taken back, exactly</p>
   </aside>
@@ -298,10 +317,10 @@
       </header>
       <p class="sheet__lead">Ismet Vey could finish a tulip in four strokes.</p>
       <div class="sheet__body">
-        <p>He was born in 1898, apprenticed to an ebru master in Üsküdar at twelve, and came to work beside a bindery in 1931 with a roll of brass needles and very little English. He stayed forty-eight years. From him the house keeps two things no machine does: <em>hatip</em>, the orator, a drop thrown inside a drop inside a drop, so a flower opens where nobody threw one; and <em>lale</em>, the tulip, nested drops with one needle drawn down through the centre for the cup and two short pulls up the sides for the petals.</p>
+        <p>He was born in 1898, apprenticed to an ebru master in Üsküdar at twelve, and came to work beside a bindery in 1931 with a roll of brass needles and very little English. He stayed forty-eight years. From him the house keeps two things no machine does: <em>hatip</em>, the orator, a drop thrown inside a drop inside a drop, so a flower opens where nobody threw one; and <em>lale</em>, the tulip, nested drops drawn up by the needle into a tall cup, one pull up through the centre for the middle petal and two up the shoulders for the others.</p>
       </div>
       <figure class="fig">
-        <figcaption class="fig__cap"><span class="fig__no t-mono">Plate IV, Hatip and lale.</span> Nested drops of rose, bone and Turkey red open on a fine verdigris stone; then two tulips are drawn with a needle, each with a verdigris stem and a leaf.</figcaption>
+        <figcaption class="fig__cap"><span class="fig__no t-mono">Plate IV, Hatip and lale.</span> Nested drops of rose, bone and Turkey red open on a fine verdigris stone; then two tulips are drawn up with a needle, each on a verdigris stem with two swept leaves.</figcaption>
       </figure>
     </article>
   </div>
@@ -371,7 +390,7 @@
         <tr class="index__row" data-row data-plate="1"><th scope="row"><em>Pl. I</em></th><td><em class="index__name">Suminagashi</em></td><td class="t-mono">04 09</td><td class="t-mono">—</td><td>Endpapers, framing</td><td class="num t-mono">€22</td></tr>
         <tr class="index__row" data-row data-plate="2"><th scope="row"><em>Pl. II</em></th><td><em class="index__name">Stone</em></td><td class="t-mono">05 02 07 01</td><td class="t-mono">—</td><td>Covers, edges</td><td class="num t-mono">€18</td></tr>
         <tr class="index__row" data-row data-plate="3"><th scope="row"><em>Pl. III</em></th><td><em class="index__name">Nonpareil</em></td><td class="t-mono">04 01 03 07</td><td class="t-mono">6 mm</td><td>Endpapers, edges</td><td class="num t-mono">€24</td></tr>
-        <tr class="index__row" data-row data-plate="4"><th scope="row"><em>Pl. IV</em></th><td><em class="index__name">Lale</em></td><td class="t-mono">06 02 03 01</td><td class="t-mono">needle</td><td>Framing</td><td class="num t-mono">€34</td></tr>
+        <tr class="index__row" data-row data-plate="4"><th scope="row"><em>Pl. IV</em></th><td><em class="index__name">Lale</em></td><td class="t-mono">06 02 01 03</td><td class="t-mono">needle</td><td>Framing</td><td class="num t-mono">€34</td></tr>
         <tr class="index__row" data-row data-plate="5"><th scope="row"><em>Pl. V</em></th><td><em class="index__name">Spanish wave</em></td><td class="t-mono">05 07 01</td><td class="t-mono">9 mm</td><td>Covers, wrapping</td><td class="num t-mono">€26</td></tr>
         <tr class="index__row" data-row data-plate="6"><th scope="row"><em>Pl. VI</em></th><td><em class="index__name">Peacock</em></td><td class="t-mono">09 06 07 02 01</td><td class="t-mono">9 mm</td><td>Endpapers, edges</td><td class="num t-mono">€28</td></tr>
         <tr class="index__row index__row--yours" data-row data-plate="9" hidden><th scope="row"><em>Yours</em></th><td><em class="index__name">Your own</em></td><td class="t-mono" data-yours-pigments>—</td><td class="t-mono">stylus</td><td>Anything at all</td><td class="num t-mono">€30</td></tr>
@@ -414,12 +433,12 @@
           <label class="pcard"><input class="pcard__in" type="radio" name="plate" value="6" /><span class="pcard__thumb" data-thumb="6"><span class="pcard__num" aria-hidden="true">VI</span></span><span class="pcard__txt"><em class="pcard__pl">Pl. VI</em> <span class="pcard__name">Peacock</span></span></label>
           <label class="pcard pcard--yours" hidden><input class="pcard__in" type="radio" name="plate" value="yours" /><span class="pcard__thumb" data-thumb="yours"><span class="pcard__num" aria-hidden="true">✳</span></span><span class="pcard__txt"><em class="pcard__pl">Yours</em> <span class="pcard__name">Your sheet</span></span></label>
         </div>
-        <p class="field__err t-mono" id="err-plate" aria-live="polite"></p>
+        <p class="field__err t-mono" id="err-plate"></p>
       </fieldset>
 
-      <fieldset class="field field--pigments" data-field="pigments" aria-describedby="pig-help">
+      <fieldset class="field field--pigments" data-field="pigments" aria-describedby="pig-help err-pigments">
         <legend class="field__legend"><span class="field__no">2</span><span class="field__name t-mono">Pigments</span></legend>
-        <p class="field__help" id="pig-help">Pick three to five. The first you pick becomes the veins; the last, the largest stones.</p>
+        <p class="field__help" id="pig-help">Pick three to five, in throwing order. The first becomes the ground (on a stone, its hairline veins); the last, the largest stones.</p>
         <ul class="chips">
           <li><label class="chip"><input class="chip__in" type="checkbox" name="pigment" value="01" checked /><span class="chip__c" style="--c:#EEE6D2"></span><span class="chip__no t-mono">01</span><span class="chip__name">Bone</span></label></li>
           <li><label class="chip"><input class="chip__in" type="checkbox" name="pigment" value="02" checked /><span class="chip__c" style="--c:#C24A5E"></span><span class="chip__no t-mono">02</span><span class="chip__name">Rose madder</span></label></li>
@@ -435,8 +454,8 @@
           <p class="throwlist__head t-mono" id="throwlist-title">Throwing order</p>
           <ol class="throwlist__list" aria-labelledby="throwlist-title"></ol>
         </div>
-        <input type="hidden" name="order-of-throwing" value="05 02 07 01" />
-        <p class="field__err t-mono" id="err-pigments" aria-live="polite"></p>
+        <input type="hidden" name="order-of-throwing" value="05 02 01 07" />
+        <p class="field__err t-mono" id="err-pigments"></p>
       </fieldset>
 
       <fieldset class="field field--scale" data-field="scale">
@@ -451,11 +470,11 @@
       <fieldset class="field field--paper" data-field="paper">
         <legend class="field__legend"><span class="field__no">4</span><span class="field__name t-mono">Paper</span></legend>
         <div class="opts">
-          <label class="opt"><input class="opt__in" type="radio" name="paper" value="laid" checked /><span class="opt__name">Laid</span><span class="opt__spec t-mono">90 g/m² · €18 a sheet</span></label>
-          <label class="opt"><input class="opt__in" type="radio" name="paper" value="wove" /><span class="opt__name">Wove</span><span class="opt__spec t-mono">120 g/m² · €22 a sheet</span></label>
-          <label class="opt"><input class="opt__in" type="radio" name="paper" value="cotton" /><span class="opt__name">Cotton</span><span class="opt__spec t-mono">180 g/m² · €29 a sheet</span></label>
+          <label class="opt"><input class="opt__in" type="radio" name="paper" value="laid" checked /><span class="opt__name">Laid</span><span class="opt__spec t-mono">90 g/m² · the index price</span></label>
+          <label class="opt"><input class="opt__in" type="radio" name="paper" value="wove" /><span class="opt__name">Wove</span><span class="opt__spec t-mono">120 g/m² · +€4 a sheet</span></label>
+          <label class="opt"><input class="opt__in" type="radio" name="paper" value="cotton" /><span class="opt__name">Cotton</span><span class="opt__spec t-mono">180 g/m² · +€11 a sheet</span></label>
         </div>
-        <label class="switch js-only"><input class="switch__in" type="checkbox" name="preview" role="switch" /><span class="switch__track" aria-hidden="true"></span><span class="switch__label">Preview the print</span></label>
+        <label class="switch switch--preview js-only"><input class="switch__in" type="checkbox" name="preview" role="switch" /><span class="switch__track" aria-hidden="true"></span><span class="switch__label">Preview the print</span></label>
       </fieldset>
 
       <fieldset class="field field--use" data-field="use">
@@ -486,21 +505,21 @@
             <span class="qty__unit t-mono" id="qty-unit">sheets</span>
           </div>
         </div>
-        <p class="field__err t-mono" id="err-qty" aria-live="polite"></p>
+        <p class="field__err t-mono" id="err-qty"></p>
       </fieldset>
 
       <fieldset class="field field--you" data-field="you">
         <legend class="field__legend"><span class="field__no">7</span><span class="field__name t-mono">You</span></legend>
         <div class="you">
-          <p class="you__f"><label class="you__l t-mono" for="o-name">Name</label><input class="you__in" id="o-name" name="name" type="text" autocomplete="name" required aria-describedby="err-name" /><span class="field__err t-mono" id="err-name" aria-live="polite"></span></p>
-          <p class="you__f"><label class="you__l t-mono" for="o-email">Email</label><input class="you__in" id="o-email" name="email" type="email" autocomplete="email" required aria-describedby="err-email" /><span class="field__err t-mono" id="err-email" aria-live="polite"></span></p>
+          <p class="you__f"><label class="you__l t-mono" for="o-name">Name</label><input class="you__in" id="o-name" name="name" type="text" autocomplete="name" required aria-describedby="err-name" /><span class="field__err t-mono" id="err-name"></span></p>
+          <p class="you__f"><label class="you__l t-mono" for="o-email">Email</label><input class="you__in" id="o-email" name="email" type="email" autocomplete="email" required aria-describedby="err-email" /><span class="field__err t-mono" id="err-email"></span></p>
           <p class="you__f"><label class="you__l t-mono" for="o-studio">Press or studio <span class="you__opt">optional</span></label><input class="you__in" id="o-studio" name="studio" type="text" autocomplete="organization" /></p>
           <p class="you__f"><label class="you__l t-mono" for="o-country">Country</label>
             <select class="you__in you__sel" id="o-country" name="country" autocomplete="country-name">
               <option>United Kingdom</option><option>Ireland</option><option>France</option><option>Germany</option><option>Netherlands</option><option>Belgium</option><option>Italy</option><option>Spain</option><option>Portugal</option><option>Switzerland</option><option>Austria</option><option>Denmark</option><option>Sweden</option><option>Norway</option><option>Finland</option><option>Türkiye</option><option>Japan</option><option>United States</option><option>Canada</option><option>Australia</option><option>New Zealand</option><option>Elsewhere</option>
             </select></p>
           <p class="you__f you__f--wide"><label class="you__l t-mono" for="o-notes">Notes <span class="you__opt"><span data-notes-left>280</span> left</span></label><textarea class="you__in you__ta" id="o-notes" name="notes" rows="3" maxlength="280"></textarea></p>
-          <p class="you__f you__f--wide you__f--check"><label class="check"><input class="check__in" type="checkbox" name="consent" required aria-describedby="err-consent" /><span class="check__box" aria-hidden="true"></span><span class="check__label">Send me the proof and nothing else.</span></label><span class="field__err t-mono" id="err-consent" aria-live="polite"></span></p>
+          <p class="you__f you__f--wide you__f--check"><label class="check"><input class="check__in" type="checkbox" name="consent" required aria-describedby="err-consent" /><span class="check__box" aria-hidden="true"></span><span class="check__label">Send me the proof and nothing else.</span></label><span class="field__err t-mono" id="err-consent"></span></p>
         </div>
       </fieldset>
 
@@ -513,10 +532,19 @@
     <aside class="docket" data-sheet data-nopaint aria-labelledby="docket-title">
       <div class="docket__paper">
         <p class="docket__head t-mono"><span id="docket-title">Docket</span><span>Tine &amp; Gall · No. 9 Size Lane</span></p>
+        <div class="done" hidden>
+          <figure class="done__proof" hidden><span class="done__pin" aria-hidden="true"></span><div class="done__sheet"></div><figcaption class="sr-only">Your proof, mirrored as every print is</figcaption></figure>
+          <p class="done__copy">Pulled. Bath No. <b data-d="no">1217</b> is booked for <b data-d="day">Thursday 7 January 2027</b>.</p>
+          <p class="done__more">The proof goes to <span class="done__mail" data-d="email">you</span>. It is a mirror image, as every print is; the run will look like its siblings, not its twin.</p>
+          <div class="done__btns">
+            <button class="btn btn--ink" type="button" data-act="download">Download the proof</button>
+            <button class="btn" type="button" data-act="again">Start another bath</button>
+          </div>
+        </div>
         <dl class="docket__lines t-mono">
           <div class="dk"><dt>Bath no.</dt><dd data-d="no">1217</dd></div>
           <div class="dk"><dt>Plate</dt><dd data-d="plate">Pl. II Stone</dd></div>
-          <div class="dk"><dt>Pigments</dt><dd data-d="pigments">05 · 02 · 07 · 01</dd></div>
+          <div class="dk"><dt>Pigments</dt><dd data-d="pigments">05 · 02 · 01 · 07</dd></div>
           <div class="dk"><dt>Scale</dt><dd data-d="scale">Medium</dd></div>
           <div class="dk"><dt>Paper</dt><dd data-d="paper">Laid 90 g/m²</dd></div>
           <div class="dk"><dt>Use</dt><dd data-d="use">Endpapers</dd></div>
@@ -530,13 +558,6 @@
           <defs><filter id="stamp-rough" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" /></filter></defs>
           <g filter="url(#stamp-rough)"><rect x="4" y="4" width="212" height="76" rx="3" /><rect x="10" y="10" width="200" height="64" rx="2" /><text x="110" y="56" text-anchor="middle">PULLED</text></g>
         </svg>
-      </div>
-      <div class="done" hidden>
-        <p class="done__copy">Pulled. Bath No. <b data-d="no">1217</b> is booked for <b data-d="day">Thursday 7 January 2027</b>. Your proof is a mirror image, as every print is; the run will look like its siblings, not its twin.</p>
-        <div class="done__btns">
-          <button class="btn btn--ink" type="button" data-act="download">Download the proof</button>
-          <button class="btn" type="button" data-act="again">Start another bath</button>
-        </div>
       </div>
     </aside>
   </div>
@@ -564,6 +585,7 @@
         <div class="night__col night__col--wide">
           <h3 class="night__h t-mono">Colophon</h3>
           <p class="night__p">Set in Playfair 2 and Fragment Mono. Every image on this site is computed from the same equations as the craft: Jaffer and Lu’s marbling maps, worked live as you scroll.</p>
+          <p class="night__credit t-mono">Both faces under the SIL Open Font License · built with three.js, GSAP and Lenis</p>
         </div>
       </div>
       <div class="night__foot">

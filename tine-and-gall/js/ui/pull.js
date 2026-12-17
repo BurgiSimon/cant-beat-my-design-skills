@@ -43,6 +43,17 @@ export function initPull({ bath, dryline }) {
     };
   }
 
+  // the skin swap waits for the front; if the bath goes away first (a lost context) the page stays as it is
+  let turning = null;
+  store.on("nogl", () => {
+    turning?.kill();
+    turning = null;
+    // the print needs the bath: without it the page and the store agree on the wet skin
+    html.dataset.skin = "wet";
+    st.skin = 1;
+    store.emit("skin", 1);
+  });
+
   // the skin swaps in the front's wake: each element's transition waits until the front passes its centre
   function turn(skin, wakeAt, delay) {
     prepare();
@@ -52,7 +63,10 @@ export function initPull({ bath, dryline }) {
       const w = r.width || r.height ? Math.min(1, Math.max(0, wakeAt(r.left + r.width / 2, r.top + r.height / 2))) : 0;
       el.style.setProperty("--wake", w.toFixed(3));
     }
-    gsap.delayedCall(delay, () => {
+    turning?.kill();
+    turning = gsap.delayedCall(delay, () => {
+      turning = null;
+      if (bath.isNull) return;
       html.dataset.skin = skin;
       if (st.calm) return;
       for (const el of qsa(ROLL.join(","))) {

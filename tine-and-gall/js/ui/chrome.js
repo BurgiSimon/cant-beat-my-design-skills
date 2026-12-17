@@ -32,15 +32,16 @@ export function initChrome({ bath, gesture, pull }) {
     waving = w;
   });
 
-  // SOUND: off by default, remembered for the tab
+  // SOUND: off by default and remembered. A remembered "on" waits for the visitor's first gesture before anything is
+  // heard, and under reduced motion it is not restored at all: there the bench is silent until switched on again.
   const sound = qs(".hdr__sound");
-  const setSound = (on) => {
+  const setSound = (on, remember = true) => {
     sound.setAttribute("aria-pressed", String(on));
-    store_.set("sessionStorage", "tg:sound", on ? "1" : "0");
+    if (remember) store_.set("localStorage", "tg:sound", on ? "1" : "0");
     store.emit("sound", on);
   };
   sound.addEventListener("click", () => setSound(sound.getAttribute("aria-pressed") !== "true"));
-  if (store_.get("sessionStorage", "tg:sound") === "1") setSound(true);
+  if (store_.get("localStorage", "tg:sound") === "1" && !st.calm) setSound(true, false);
 
   // PULL: the pill (touch, keyboard) and the hidden "Pull a sheet" button lay a sheet at the tray's centre
   const pill = qs(".hdr__pull");
@@ -48,10 +49,33 @@ export function initChrome({ bath, gesture, pull }) {
   const pullNow = () => gesture.pullAtCentre();
   pill.addEventListener("click", pullNow);
   key.addEventListener("click", pullNow);
+  // the key stands down (a short fade, 01-base) where a card covers its corner of the tray: a short window, no open
+  // water to pull on there. On a phone of 400 px and under it sits on the bench's lip under the tray instead, where
+  // nothing ever covers it, so there it simply stays (the one PULL on that phone, always within reach).
+  let keyR = null;
+  addEventListener("resize", () => { keyR = null; });
+  store.on("measure", () => { keyR = null; });
+  // (the night card is no sheet of the store's: it is read off the page while it is on screen)
+  const night = qs(".night__card");
+  let nightOn = false;
+  if (night && "IntersectionObserver" in window) new IntersectionObserver((es) => { nightOn = es[es.length - 1].isIntersecting; }).observe(night);
+  const over = (l, r, t, b) => l < keyR.r && r > keyR.l && t < keyR.b && b > keyR.t;
+  store.on("frame", () => {
+    if (!keyR) {
+      const r = key.getBoundingClientRect();
+      const t = st.tray;
+      keyR = { l: r.left - 8, r: r.right + 8, t: r.top - 8, b: r.bottom + 8, rim: r.top >= t.y + t.h - 1 };
+    }
+    const hit = !keyR.rim && ((store.onScreen || []).some((o) => (o.lay ?? 1) > 0.02 && over(o.x, o.x + o.w, o.y, o.y + o.h))
+      || (nightOn && ((r) => over(r.left, r.right, r.top, r.bottom))(night.getBoundingClientRect())));
+    if (hit !== key.classList.contains("is-covered")) key.classList.toggle("is-covered", hit);
+  });
   store.on("skin", (v) => {
     const label = v < 0.5 ? "Re-wet" : "Pull";
     qs(".roll", pill).textContent = label;
-    key.textContent = v < 0.5 ? "Re-wet the bath" : "Pull a sheet";
+    // (the verb alone shows where the key stands in the tray on a narrow phone)
+    qs(".pull-key__verb", key).textContent = v < 0.5 ? "Re-wet" : "Pull";
+    qs(".pull-key__more", key).textContent = v < 0.5 ? " the bath" : " a sheet";
   });
 
   // a booked bath, remembered from an earlier visit

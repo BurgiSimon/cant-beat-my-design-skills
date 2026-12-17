@@ -7,6 +7,9 @@ import * as THREE from "three";
 export function createCapturer({ renderer, drawPlate, drawDisplay, drawComposite }) {
   const cache = new Map();             // "w x h" -> targets, for the small sizes that recur (proofs, thumbnails)
   let chain = Promise.resolve();
+  // bumped by abort (a lost context) and dispose: a capture started before it rejects instead of waiting forever
+  let epoch = 0, closed = false;
+  const check = (e) => { if (closed || e !== epoch) throw new Error("tine-and-gall: the bath went away; capture abandoned"); };
 
   function targets(w, h) {
     const key = `${w}x${h}`;
@@ -38,7 +41,9 @@ export function createCapturer({ renderer, drawPlate, drawDisplay, drawComposite
     renderer.setRenderTarget(null);
     const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
+    const e0 = epoch;
     for (;;) {
+      if (closed || e0 !== epoch) { gl.deleteSync(sync); gl.deleteBuffer(pbo); check(e0); }
       const r = gl.clientWaitSync(sync, 0, 0);
       if (r === gl.WAIT_FAILED) throw new Error("tine-and-gall: capture readback failed");
       if (r !== gl.TIMEOUT_EXPIRED) break;
@@ -52,6 +57,8 @@ export function createCapturer({ renderer, drawPlate, drawDisplay, drawComposite
   }
 
   async function run(opts) {
+    const e0 = epoch;
+    check(e0);
     const w = Math.max(1, Math.round(opts.width || 320)), h = Math.max(1, Math.round(opts.height || 240));
     const t = targets(w, h);
     try {
@@ -61,6 +68,7 @@ export function createCapturer({ renderer, drawPlate, drawDisplay, drawComposite
       const buf = new Uint8Array(w * h * 4);
       if (typeof renderer.readRenderTargetPixelsAsync === "function") await renderer.readRenderTargetPixelsAsync(t.out, 0, 0, w, h, buf);
       else await readPBO(t.out, w, h, buf);
+      check(e0);
       // rows come back bottom-up: flip them into the canvas
       const c = document.createElement("canvas");
       c.width = w; c.height = h;
@@ -82,7 +90,9 @@ export function createCapturer({ renderer, drawPlate, drawDisplay, drawComposite
       chain = p.catch(() => {});
       return p;
     },
-    dispose() { for (const t of cache.values()) dispose(t); cache.clear(); },
+    dispose() { closed = true; epoch++; for (const t of cache.values()) dispose(t); cache.clear(); },
+    // a lost context: every capture in flight or queued rejects
+    abort() { epoch++; },
     // after a restored context: the cached targets belong to the lost one
     reset() { cache.clear(); },
   };

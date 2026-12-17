@@ -14,7 +14,7 @@
 //                         gall, proof, finale, yours, capture, lost...): see tools/lab-scenes.js
 // Keys (live): left/right plate, up/down T, space play T, d dry, h heat, g grid, p pull, r re-wet, s skim, o pour.
 import { createBath } from "../js/bath/engine.js";
-import { buildPlate, PLATES } from "../js/bath/plates.js";
+import { buildPlate, budgetFor, PLATES } from "../js/bath/plates.js";
 import { OP, activation, roundTripError, needsIteration, HOUSE } from "../js/bath/ops.js";
 import { runScene } from "./lab-scenes.js";
 
@@ -74,7 +74,7 @@ function pushScroll() {
 function smooth(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 
 // ── captions ──────────────────────────────────────────────────────────────────────────────────────────────────
-function recipe(id) { return buildPlate(id, tray.w / tray.h, { budget: (Q.get("q") || "high") === "low" ? 56 : 96 }); }
+function recipe(id) { const tier = Q.get("q") || "high"; return buildPlate(id, tray.w / tray.h, { budget: budgetFor(tier), tier, px: tray.h }); }
 function caption(extra = "") {
   const id = Q.has("from") ? `${num("from", 2)} → ${num("to", 3)}` : state.plate;
   const r = recipe(Q.has("from") ? num("to", 3) : state.plate);
@@ -89,6 +89,7 @@ function caption(extra = "") {
     `TRAY ${w}×${h} · ${(w / h).toFixed(2)}`,
     state.dry ? "PRINT" : "BATH",
   ];
+  if (bath.stats.level) parts.push(`LADDER LEVEL ${bath.stats.level}`);
   if (extra) parts.push(extra);
   cap.innerHTML = parts.map((s, i) => `<span${/FAIL/.test(s) ? ' class="fail"' : ""}>${s}</span>`).join("");
   hudPlate.textContent = `Pl. ${id}`;

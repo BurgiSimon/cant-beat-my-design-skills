@@ -6,8 +6,9 @@ import { store } from "./core/store.js";
 import { createScroll } from "./core/scroll.js";
 import { safeBath, nullBath } from "./core/safebath.js";
 import { createGesture } from "./core/gesture.js";
+import { createAudio } from "./core/audio.js";
 import { sheetReveal, rollLink } from "./core/motion.js";
-import { env, qsa, raf2, wait } from "./core/util.js";
+import { env, qsa, raf2, wait, arrive, store_ } from "./core/util.js";
 import { initFrame } from "./ui/frame.js";
 import { initDryline } from "./ui/dryline.js";
 import { initCursor } from "./ui/cursor.js";
@@ -22,6 +23,7 @@ import { initPull } from "./ui/pull.js";
 import { initEdge } from "./ui/edge.js";
 import { initOrder } from "./ui/order.js";
 import { initNight } from "./ui/night.js";
+import { initEgg } from "./ui/egg.js";
 
 const html = document.documentElement;
 html.classList.add("is-booted");
@@ -37,8 +39,11 @@ function hasWebGL2() {
     const c = document.createElement("canvas");
     const gl = c.getContext("webgl2");
     if (!gl) return false;
+    // every bath target is half float: without a renderable float colour buffer the engine could not draw at all,
+    // so the fallback is chosen here rather than after the engine has loaded
+    const floats = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
     gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return true;
+    return floats;
   } catch {
     return false;
   }
@@ -64,13 +69,18 @@ const frame = initFrame({ bath });
 store.init({ bath, scroll });
 const dryline = initDryline({ bath, scroll });
 const pull = initPull({ bath, dryline });
+// three drops in one place call the founder's hand (the egg, made below once the page's modules exist)
+let egg = null;
 const gesture = createGesture({
   bath,
   onCommit: (at) => pull.commit(at),
-  onTriple: () => {},
+  onTriple: (at) => egg?.run(at),
 });
 pull.setGesture(gesture);
 const cursor = initCursor({ bath });
+// the SOUND toggle drives the synthesised bench sounds (listening before the chrome restores a remembered "on")
+const audio = createAudio({ calm });
+store.on("sound", (on) => audio.set(on));
 const chrome = initChrome({ bath, gesture, pull });
 const cover = initCover({ dryline });
 initBathI({ bath, frame });
@@ -80,6 +90,7 @@ initHand({ bath });
 initEdge({ bath });
 const order = initOrder({ bath, pull, dryline });
 initNight({ bath, scroll });
+egg = initEgg({ bath });
 
 // every sheet reveals its type as it is laid on the water (and resets once it is below the fold again)
 store.on("sheet:laid", (c) => {
@@ -88,6 +99,16 @@ store.on("sheet:laid", (c) => {
 });
 store.on("sheet:reset", (c) => sheetReveal(c.el).reset());
 qsa(".link").forEach((a) => rollLink(a));
+
+// where a jump to a section lands: a chapter 0.4 vh in (its card laid, its plate thrown), the order form just under
+// the rim, the cover and the night at their tops
+function landingP(sec) {
+  const s = store.sections.find((q) => q.id === sec.id);
+  if (!s || sec.id === "cover" || sec.id === "night") return 0;
+  const form = sec.id === "order" && sec.querySelector(".order__form");
+  if (form) return Math.max(0, (form.getBoundingClientRect().top + scrollY - s.top - store.state.tray.y - 28) / s.h);
+  return (0.4 * store.state.vh) / Math.max(1, s.h);
+}
 
 // in-page links glide there; the bath cuts to the destination plate behind one lift
 document.addEventListener("click", (e) => {
@@ -99,17 +120,22 @@ document.addEventListener("click", (e) => {
   const sec = target?.closest(".sec");
   if (!sec) return;
   e.preventDefault();
-  const s = store.sections.find((q) => q.id === sec.id);
-  let p = sec.id === "cover" || sec.id === "night" ? 0 : (0.4 * store.state.vh) / Math.max(1, s?.h || 1);
-  // the order form lands just under the rim, ready to fill in
-  const form = sec.id === "order" && sec.querySelector(".order__form");
-  if (form && s) p = Math.max(0, (form.getBoundingClientRect().top + scrollY - s.top - store.state.tray.y - 28) / s.h);
-  store.goto(sec.id, p, { glide: true }).then(() => {
-    const focus = sec.querySelector("h1, h2") || sec;
-    if (!focus.hasAttribute("tabindex")) focus.setAttribute("tabindex", "-1");
-    focus.focus({ preventScroll: true });
-  });
+  store.goto(sec.id, landingP(sec), { glide: true }).then(() => arrive(sec));
   history.replaceState(null, "", `#${sec.id}`);
+});
+// a hash typed or stepped to (back/forward): the browser has already jumped, so the bath cuts there and the line is
+// populated, landing where an in-page link would
+addEventListener("hashchange", () => {
+  const sec = document.getElementById(location.hash.slice(1))?.closest(".sec");
+  if (!sec || !html.classList.contains("is-live")) return;
+  store.goto(sec.id, landingP(sec), { glide: false });
+});
+// Tab into a far chapter: the browser scrolls natively, and the store reads that as a jump (a cut, the line filled)
+document.addEventListener("focusin", (e) => {
+  const sec = e.target.closest?.(".sec");
+  if (!sec || sec.id === store.state.sectionId) return;
+  const r = e.target.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) store.markJump();
 });
 
 // 3 · the ticker: scroll first, then the clock, then the page, then the bath
@@ -136,13 +162,17 @@ async function startEngine() {
     bath.attach(real);
     bath.setTray(store.state.tray);
     bath.resize();
+    // a lost context is often a brief GPU reset: the page shows its CSS fallback at once but keeps the engine, which
+    // rebuilds itself if the browser gives the context back ('bathrestored'); only one that never returns is let go
     canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
-      fallBack("the WebGL context was lost");
+      suspend(real);
     });
+    addEventListener("bathrestored", () => resume(real));
     const ok = await Promise.race([Promise.resolve(real.ready).then(() => true), wait(15000).then(() => false)]);
     if (!ok) {
-      console.warn("[tine-and-gall] the bath took too long to start; showing the page without it.");
+      // never half-started: a bath that cannot draw its first frame in 15 s is let go, and the page runs without it
+      fallBack("the bath took too long to start");
       return false;
     }
     if (!html.classList.contains("no-gl")) html.classList.add("gl-live");
@@ -156,6 +186,7 @@ async function startEngine() {
   }
 }
 function fallBack(why) {
+  if (html.classList.contains("no-gl") && bath.isNull) return;
   console.warn(`[tine-and-gall] no bath: ${why}. The page carries on with its CSS fallback.`);
   const old = bath.detach();
   try {
@@ -164,8 +195,49 @@ function fallBack(why) {
   bath.attach(nullBath());
   html.classList.remove("gl-live");
   html.classList.add("no-gl");
+  noGlCopy();
   store.emit("nogl");
 }
+// a lost context: the CSS fallback shows while the engine waits for the context to come back (30 s at most)
+let lostTimer = 0;
+function suspend(real) {
+  if (bath.isNull || html.classList.contains("no-gl")) return;
+  console.warn("[tine-and-gall] the WebGL context was lost; the CSS fallback shows until it comes back.");
+  html.classList.remove("gl-live");
+  html.classList.add("no-gl");
+  noGlCopy();
+  store.emit("nogl");
+  clearTimeout(lostTimer);
+  lostTimer = setTimeout(() => {
+    if (html.classList.contains("no-gl") && !bath.isNull) fallBack("the WebGL context did not come back");
+  }, 30000);
+  real.lostAt = performance.now();
+}
+function resume(real) {
+  // only the engine that was suspended, and only while it is still the page's bath
+  if (!real.lostAt || bath.isNull) return;
+  real.lostAt = 0;
+  clearTimeout(lostTimer);
+  html.classList.remove("no-gl");
+  html.classList.add("gl-live");
+  noGlCopy(false);
+  const st = store.state;
+  bath.setTray(st.tray);
+  bath.resize();
+  // the page went back to the wet skin while the bath was away: the engine agrees
+  bath.setSkin(st.skin);
+  store.measure();
+  store.emit("bath:live");
+}
+// a frame loop that keeps throwing is a frozen bath that still looks live: fall back instead
+bath.onFail = () => fallBack("the bath stopped drawing");
+// without the bath there is no sheet to lay: the tray's description offers the drop only (and the hold again with it)
+const helpText = document.getElementById("tray-help")?.textContent || "";
+function noGlCopy(on = true) {
+  const help = document.getElementById("tray-help");
+  if (help) help.textContent = on ? "A tray of marbling size, drawn here in rings. Press Enter to throw a drop." : helpText;
+}
+if (!glOK) noGlCopy();
 engineReady = startEngine();
 
 // 5 · the intro (or its repeat and deep-link variants), then the page is live
@@ -183,6 +255,15 @@ const ready = (async () => {
     html.dataset.landed = "1";
   }
 })();
+
+// the reader's place, for a reload or a step back (read by the inline script in page.html); the top needs none
+const savePlace = () => {
+  const a = store.anchor();
+  const far = scrollY > 0.05 * store.state.vh && html.classList.contains("is-live");
+  store_.set("sessionStorage", "tg:at", far && a ? JSON.stringify({ id: a.id, p: +a.p.toFixed(4) }) : "");
+};
+addEventListener("pagehide", savePlace);
+document.addEventListener("visibilitychange", () => document.hidden && savePlace());
 
 // 6 · the test hook (SPEC 9)
 window.__tg = {
@@ -222,4 +303,6 @@ window.__tg = {
   pull,
   dryline,
   frame,
+  audio,
+  egg,
 };

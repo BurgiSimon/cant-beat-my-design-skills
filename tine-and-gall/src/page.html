@@ -16,9 +16,13 @@
   <meta property="og:image" content="{{SITE_URL}}/assets/img/og.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="A marbled stone of indigo, ochre and Turkey red on a bone ground, with a cream paper label reading Tine &amp; Gall." />
+  <meta property="og:image:alt" content="A Turkish stone marbling: yellow ochre, Turkey red and indigo stones with fine indigo veins and a few pale eyes, under a cream paper label reading Tine &amp; Gall." />
   <meta property="og:locale" content="en_GB" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Tine &amp; Gall · Marbled papers, pulled one at a time" />
+  <meta name="twitter:description" content="A marbling house whose whole page is its bath. Scroll throws colour, the pointer is the stylus, and a held press pulls a sheet." />
+  <meta name="twitter:image" content="{{SITE_URL}}/assets/img/og.jpg" />
+  <meta name="twitter:image:alt" content="A Turkish stone marbling: yellow ochre, Turkey red and indigo stones with fine indigo veins and a few pale eyes, under a cream paper label reading Tine &amp; Gall." />
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/fonts/playfair-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/fonts/playfair-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin />
@@ -40,7 +44,14 @@
       var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduced || has("calm")) h.classList.add("calm");
       if (has("nogl")) h.classList.add("no-gl");
-      var deep = location.hash.length > 1 && !/^#(cover|main)$/.test(location.hash);
+      // a reload or a step back returns to the reader's place (saved on pagehide), with no intro over a chapter;
+      // the page restores it itself (by section and progress), so the browser's own restoration is off
+      var nav = "";
+      try { nav = (performance.getEntriesByType("navigation")[0] || {}).type || ""; } catch (e) {}
+      var at = nav === "reload" || nav === "back_forward" ? get("tg:at") : null;
+      if (at) h.setAttribute("data-restore", at);
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      var deep = (location.hash.length > 1 && !/^#(cover|main)$/.test(location.hash)) || !!at;
       if (!h.classList.contains("calm") && !deep && !has("nointro")) {
         h.classList.add("board");
         if (get("tg:intro")) h.setAttribute("data-visit", "repeat");
@@ -80,8 +91,8 @@
 
   <!-- keyboard: the tray itself is focusable; Enter throws a drop, Space held lays a sheet -->
   <div class="tray-focus" tabindex="0" role="application" aria-label="The bath" aria-describedby="tray-help"></div>
-  <p id="tray-help" class="sr-only">A tray of marbling size. Press Enter to throw a drop at the centre. Hold Space to lay a sheet of paper on the water and pull a print.</p>
-  <button class="pull-key" type="button">Pull a sheet</button>
+  <p id="tray-help" class="sr-only">A tray of marbling size. Press Enter to throw a drop at the centre. Hold Space to lay a sheet of paper on the water and pull a print. Three drops in one place and the bath knows what you mean.</p>
+  <button class="pull-key" type="button"><span class="pull-key__verb">Pull</span><span class="pull-key__more"> a sheet</span></button>
 
   <header class="hdr">
     <div class="hdr__left">
@@ -135,7 +146,7 @@
   <div class="caption glassine t-mono" aria-hidden="true">
     <span class="caption__line caption__line--a" data-cap="a">Pl. 0 — Battal · stone</span>
     <span class="caption__line caption__line--b" data-cap="b">Pigments 01 · 04 · 07 · 03</span>
-    <span class="caption__line caption__line--c" data-cap="c">Comb — · drops 130</span>
+    <span class="caption__line caption__line--c" data-cap="c">Comb none · drops 130</span>
   </div>
 
   <!-- the loader: a label over the dry tray while the size is prepared -->
@@ -146,7 +157,7 @@
 
   <!-- the stylus cursor (pointer: fine only) -->
   <div class="cursor" aria-hidden="true">
-    <svg class="cursor__needle" viewBox="-14 -30 28 34" width="28" height="34"><line x1="0" y1="-26" x2="0" y2="-4" /><circle cx="0" cy="0" r="2" /></svg>
+    <svg class="cursor__needle" viewBox="-14 -30 28 34" width="28" height="34"><line class="u" x1="0" y1="-26" x2="0" y2="-4" /><circle class="u" cx="0" cy="0" r="2" /><line x1="0" y1="-26" x2="0" y2="-4" /><circle cx="0" cy="0" r="2" /></svg>
     <span class="cursor__ring"></span>
     <span class="cursor__dot"></span>
     <svg class="cursor__charge" viewBox="-34 -34 68 68" width="68" height="68"><circle class="cursor__charge-bg" r="32" /><circle class="cursor__charge-arc" r="32" pathLength="1" /></svg>
@@ -154,6 +165,12 @@
     <span class="cursor__loupe"><span class="cursor__zoom t-mono">×2.5</span></span>
     <span class="cursor__help t-mono"><span class="cursor__word" data-w="0"></span><span class="cursor__word" data-w="1"></span><span class="cursor__word" data-w="2"></span></span>
     <span class="cursor__say t-mono"></span>
+  </div>
+
+  <!-- the master's hand (the egg, js/ui/egg.js): his needle and the flower's caption, on the open water only -->
+  <div class="egg" aria-hidden="true">
+    <svg class="egg__svg" focusable="false"><g class="egg__at"><ellipse class="egg__shadow" cx="0" cy="0" rx="3.2" ry="1.4" /><g class="egg__needle"><line class="u" x1="0" y1="0" x2="0" y2="-48" /><circle class="u" cx="0" cy="0" r="2.5" /><line x1="0" y1="0" x2="0" y2="-48" /><circle cx="0" cy="0" r="2.5" /><text class="egg__tag" x="7" y="-40">I.V. 1931</text></g></g></svg>
+    <p class="egg__cap t-mono" hidden><span class="egg__name"></span><span class="egg__esc">Esc takes it back</span></p>
   </div>
 
   <main id="main" class="book">

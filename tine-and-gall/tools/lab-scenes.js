@@ -8,6 +8,8 @@
 //   ?scene=isolate&f=0.5   ?scene=outline   ?scene=night&v=1   ?scene=charge&v=0.8
 //   ?scene=loupe&r=45      (on the print)   ?scene=gall&f=0.5  ?scene=proof&f=0.5   ?scene=lift&P=0.7
 //   ?scene=finale&f=0.5&base=2&pigs=8,6,2,0&scale=1     ?scene=yours   ?scene=capture   ?scene=lost
+//     (finale: &safe=x,w the open band between the order's cards, CSS px; &night=x,y,w the night card where it will
+//     stand, CSS px; &dry=1 shows the print)
 // Every scene leaves window.__lab.captures (PNG data URLs) for lab-shoot.mjs to save, and a caption line.
 import { PLATES } from "../js/bath/plates.js";
 import { HOUSE } from "../js/bath/ops.js";
@@ -220,12 +222,16 @@ export async function runScene(name, lab) {
     case "finale": {
       const pigs = (Q.get("pigs") || "8,6,2,0").split(",").map(Number);
       const base = num("base", 2);
-      bath.setFinale({ base, pigments: pigs, scale: num("scale", 1) });
+      // the band between the order's cards and the night card, as order.js measures them (CSS px)
+      const nums = (k) => (Q.get(k) || "").split(",").map(Number);
+      const safe = Q.get("safe") ? { x: nums("safe")[0], y: tray.y, w: nums("safe")[1], h: tray.h } : null;
+      if (safe && Q.get("night")) { const [x, y, w] = nums("night"); safe.night = { x, y, w }; }
+      bath.setFinale({ base, pigments: pigs, scale: num("scale", 1), safe });
       bath.setPalette(7, pigs, 0);
       bath.setScroll({ a: 7, Ta: 0, b: null, P: 0, snap: true });
       tick(0);
       await run(num("f", 1) * 2.64, 1 / 30);
-      notes.push(`FINALE BASE ${base} · ${pigs.map((i) => HOUSE[i].no).join("/")} · SCALE ${num("scale", 1)}`);
+      notes.push(`FINALE BASE ${base} · ${pigs.map((i) => HOUSE[i].no).join("/")} · SCALE ${num("scale", 1)}${safe ? ` · BAND ${safe.x}+${safe.w}${safe.night ? ` · NIGHT ${safe.night.y}` : ""}` : ""}`);
       if (Q.get("cap") === "1") {
         const c = await bath.capture({ plate: 7, dry: true, mirrored: true, width: 960, height: 720 });
         showCaptures([[c, "FINALE PROOF 960×720", 320]]);

@@ -20,6 +20,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **Loggia**, an online gallery built from a folder of layered wallpapers: five paintings already cut into their planes, hung in depth in raw WebGL2, a room each | [`/loggia/`](https://burgisimon.github.io/cant-beat-my-design-skills/loggia/) |
 | **Shortwave**, an illustrated radio with five original scores performed in the browser | [`/shortwave/`](https://burgisimon.github.io/cant-beat-my-design-skills/shortwave/) |
 | **Wend**, an airship line whose one route runs through seven layered paintings: the page is its timetable, and scrolling it is the flight | [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/) |
+| **Tine & Gall**, a marbling house whose whole page is its bath: every picture on it is computed live in WebGL from the operations a marbler performs, and scrolling throws the colour | [`/tine-and-gall/`](https://burgisimon.github.io/cant-beat-my-design-skills/tine-and-gall/) |
 
 ## The picker
 
@@ -40,12 +41,14 @@ and [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/).
   sows grass that springs up in its wake and leans with the wind, a flower now and then, and thistledown blows off it;
   on Loggia, an enfilade of doorways in the shape of its arch's opening recedes at the pointer, five rooms deep, the
   far ones lagging behind a move as far planes do, and the lights are on in the last.
-  On Shortwave a pulse travels out from the pointer on every beat of the opening station.
+  On Shortwave a pulse travels out from the pointer on every beat of the opening station. On Tine & Gall the pointer
+  throws drops as it goes, and each one pushes the rings already there outwards by the marbling map the site's
+  engine walks, so they nest and bend like ink on size, then fade.
 - **Choose one** and the card grows to fill the screen, its still giving way to the colour that site paints
   first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of UnoRouter,
   OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog, Meridian's white paper,
   the dark field Fieldnote's cover is first typed on, the Klein blue of Loggia's threshold sky,
-  the orange of Shortwave's desert sunset.
+  the orange of Shortwave's desert sunset, the slate of Tine & Gall's empty bath before the size is poured.
   The site's own entrance then plays from there, so the move from picker to site has no seam.
 - While the cards fit the screen they stand in the middle. With more sites than fit, the line becomes
   endless: it drifts when left alone, and the wheel, a drag or the arrow keys move it.
@@ -307,6 +310,27 @@ Development has stopped: Wend has no card in the picker and is still published a
 No build step to publish: plain HTML, CSS and ES modules, copied into `dist/wend/` by `build.mjs`; its page is
 assembled from `wend/src/` by `wend/tools/assemble.mjs`. See [`wend/README.md`](wend/README.md).
 
+## Tine & Gall
+
+The fifteenth project, in [`tine-and-gall/`](tine-and-gall/), is the site of **Tine & Gall**, a (fictional) marbling
+house founded in 1931, which marbles paper and book edges by hand for binders, conservators and libraries. The site is
+its bath: one WebGL canvas behind the whole page is a tray of size, and every picture on the page is computed live,
+exactly, from the operations a marbler performs (Jaffer and Lu's area-preserving marbling maps: a drop, a tine, a comb,
+a wave, a needle's stroke). Scrolling throws each chapter's colour and scrolling back takes it off again, the pointer
+is the stylus, a click throws a drop, and a press held still pulls a sheet: the whole site comes up printed, mirrored
+and dry. It takes its level of finish from two Awwwards sites, Adrien Quechon's 2026 portfolio and Shopify's
+Renaissance Edition, and none of their looks.
+
+| Part | What it is |
+| --- | --- |
+| The bath | A small engine on three.js: each plate is a recipe of marbling ops, walked per pixel from the newest to the oldest, with scroll as the recipe's clock. A stylus field the pointer stirs (elastic on a hover, permanent on a drag), ripples, a wet finish (pooled rims, the window and the lamp in the water, caustics through clear size) and a dry one (the mirrored print on laid paper), and one transition for everything: a sheet laid on the water and lifted with a curl |
+| The book | A cover thrown as the page loads (the tray's outline as the progress bar, the size poured, a Battal stone), then six chapters, a plate each: suminagashi rings bent into wood grain, a Turkish stone, a comb whose brass rake rides the scroll, the founder's ghost needle pulling tulips, a Spanish wave the page pulls itself, and a peacock under an index whose rows dip their book edges in the bath |
+| The finale | Order a bath: a form and a docket, the bath behind throwing the order live; "Pull the proof" pulls it, hangs the proof on the drying line, stamps the docket and offers the print as a PNG. The footer is the bath at night, and "Back to the first drop" un-marbles the whole book |
+| Quality | Reduced motion gives a still book, no WebGL a CSS marbling, no scripts the print in reading order; phones have their own gestures; keyboard throughout; one WebGL context, and a plate is walked again only when something changes it |
+
+No build step to publish: plain HTML, CSS and ES modules, copied into `dist/tine-and-gall/` by `build.mjs`; its page is
+assembled from `tine-and-gall/src/` by `tine-and-gall/tools/assemble.mjs`. See [`tine-and-gall/README.md`](tine-and-gall/README.md).
+
 ## Develop
 
 Requires Node 20+. No dependencies to install.
@@ -353,6 +377,7 @@ fieldnote/             separate project, published under /fieldnote/ (its README
 loggia/                separate project, published under /loggia/ (its README, src/ and tools/ stay behind)
 shortwave/             separate project, published under /shortwave/ (its README and tools/ stay behind)
 wend/                  separate project, published under /wend/ without a picker card (its README, src/ and tools/ stay behind)
+tine-and-gall/         separate project, published under /tine-and-gall/ (its README, SPEC, src/ and tools/ stay behind)
 ```
 
 ## Deploy
@@ -423,6 +448,11 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   [Brygada 1918](https://github.com/kosmynkab/Brygada-1918) and [Martian Mono](https://github.com/evilmartians/mono)
   (SIL Open Font License, licences in `wend/assets/fonts/`); [three.js](https://threejs.org) (MIT), GSAP (its standard
   no-charge licence) and Lenis (MIT), vendored in `wend/vendor/`.
+- Tine & Gall: its marbling is Jaffer and Lu's mathematics (*Mathematical Marbling*, 2012), computed live, and the site
+  loads no picture; [Playfair 2](https://github.com/clauseggers/Playfair) and
+  [Fragment Mono](https://github.com/weiweihuanghuang/fragment-mono) (SIL Open Font License, licences in
+  `tine-and-gall/assets/fonts/`); [three.js](https://threejs.org) (MIT), GSAP (its standard no-charge licence) and
+  Lenis (MIT), vendored in `tine-and-gall/vendor/`.
 - Mist, its customers, people, quotes and numbers are fictional, and its footer says so. The hero's backers are
   two of the other fictional sites here, UnoRouter and AsterPay, linked to theirs. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are
@@ -431,4 +461,5 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   its products and its numbers, Meridian, its crews, people, quotes, prices and numbers, Fieldnote, its
   people, issues and prices (the weather, the sky and the science in it are real), and Loggia, its curator, conservator
   and edition (the planes, and the share of each never seen from the front, are measured from the files). Wend, its
-  ship, crew, timetable, fares and passengers are fictional too.
+  ship, crew, timetable, fares and passengers are fictional too, and so are Tine & Gall, its founder, its house and
+  its prices (the craft and its mathematics are real).

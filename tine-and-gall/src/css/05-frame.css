@@ -2,7 +2,9 @@
    The canvas draws the same slate underneath; these rims keep the page's paper out of the rim as it scrolls. */
 .frame {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto 0;
+  height: 100%;
+  height: 100lvh; /* the large viewport, like the canvas: the tray keeps its height as a phone's URL bar slides */
   z-index: 20;
   pointer-events: none;
   contain: strict;
@@ -53,6 +55,9 @@
 /* the tray's outline: a hairline at rest, the progress bar during the intro */
 .frame__outline { position: absolute; left: var(--tray-x); top: var(--tray-y); width: calc(100% - var(--tray-x) - var(--rim)); height: calc(100% - var(--tray-y) - var(--tray-b)); }
 .frame__rect { fill: none; stroke: var(--fg); stroke-opacity: 0.22; stroke-width: 1; shape-rendering: crispEdges; }
+/* the print has its own deckle at the tray's edge (drawn by the bath): a ruled hairline over it would read as a frame */
+html[data-skin="print"] .frame__rect { stroke-opacity: 0; }
+.frame__rect.wake { transition: stroke 0.7s var(--expo) calc(var(--wake) * 0.7s), stroke-opacity 0.7s var(--expo) calc(var(--wake) * 0.7s); }
 
 /* the readout strip on the bottom rim */
 .readouts {
@@ -76,7 +81,7 @@
 .ro--age i { font-style: normal; }
 .ro--age i.is-off { opacity: 0.25; }
 .ro b, .ro i { display: inline-block; }
-@media (max-width: 1100px) { .ro--size, .ro--bath { display: none; } }
+@media (max-width: 1100px) { .ro--size, .ro--bath { display: none; } .ro.ro--age::before { content: none; } }
 
 /* the plate caption: a glassine label at the tray's bottom-left */
 .caption {
@@ -93,6 +98,22 @@
   pointer-events: none;
 }
 .caption.is-right { left: auto; right: calc(var(--rim) + 16px); }
+.caption { transition: background-color 0.6s var(--expo), border-color 0.6s var(--expo); }
+/* a bone-ground plate (Pl. II, Pl. IV, the order): milky glassine and ink, the paper language of the cards, not a
+   smoked tooltip. Dark plates keep the smoked glassine: chalk type on a milky film would wash out over a bone drop.
+   (On a phone of 400 px and under the caption sits on the bench's lip instead, in the rim's own type: 98-phone.) */
+@media not all and (max-width: 400px) {
+  html:not([data-skin="print"]) .caption.is-milky {
+    --glass: rgba(246, 240, 225, 0.8);
+    --glass-tint: rgba(34, 31, 26, 0.03);
+    --glass-line: rgba(34, 31, 26, 0.22);
+    --glass-dim: #4a443a;
+    --fg: var(--ink);
+    -webkit-backdrop-filter: blur(10px) saturate(0.7);
+    backdrop-filter: blur(10px) saturate(0.7);
+    color: var(--ink);
+  }
+}
 .caption__line { display: block; white-space: nowrap; overflow: clip; }
 .caption__line--a { color: var(--fg); }
 .caption__line--b,

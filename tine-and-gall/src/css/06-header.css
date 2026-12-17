@@ -67,7 +67,7 @@ html.no-js .hdr__sound { display: none; }
   position: relative;
   display: inline-grid;
   place-items: center;
-  height: 34px;
+  min-height: 34px;
   padding: 0 16px;
   font-family: var(--mono);
   font-size: 11px;
@@ -119,6 +119,11 @@ html.no-js .hdr__sound { display: none; }
   height: var(--hdr);
   justify-self: center;
 }
+/* tablets (after the base rule, so it wins): the drying line takes only the room the two clusters leave (never running under SOUND or the CTA) */
+@media (max-width: 1024px) {
+  .hdr { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 28px; }
+  .dryline { width: 100%; max-width: 44vw; min-width: 0; justify-self: center; }
+}
 .dryline__svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .dryline__line { fill: none; stroke: var(--fg); stroke-opacity: 0.5; stroke-width: 1; }
 .dryline__hook { fill: none; stroke: var(--fg); stroke-opacity: 0.8; stroke-width: 1.25; stroke-linecap: round; }
@@ -150,13 +155,12 @@ html.no-js .hdr__sound { display: none; }
   position: absolute;
   left: 50%;
   top: 8px;
-  width: 34px;
-  height: 26px;
-  margin-left: -17px;
+  width: 30px;
+  height: 22px;
+  margin-left: -15px;
   display: grid;
   place-items: center;
   transform-origin: 50% 0;
-  overflow: hidden;
 }
 .pin__num {
   font-family: var(--mono);
@@ -165,15 +169,31 @@ html.no-js .hdr__sound { display: none; }
   text-transform: uppercase;
   line-height: 1;
 }
-.pin__thumb { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* a passed plate: its proof hangs on the pin (cream with its numeral until a capture arrives) */
-.pin.is-hung .pin__sheet {
-  background: var(--card);
-  color: var(--rubric);
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+/* a passed plate: its proof hangs on the pin, a leaf off true on its clip with a torn edge and a soft shadow
+   (cream with its numeral until a capture arrives; then the proof, with the numeral under it) */
+.pin__paper {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% 0;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
 }
-.pin.is-hung .pin__num { font-family: var(--serif); font-style: italic; font-size: 12px; letter-spacing: 0; text-transform: none; }
-.pin.has-thumb .pin__num { opacity: 0; }
+.pin__leaf { position: absolute; inset: 0; background: var(--card); }
+.pin__thumb { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pin.has-thumb .pin__leaf { display: none; }
+.pin.is-hung .pin__sheet { color: var(--rubric); }
+.pin.is-hung .pin__num { position: relative; font-family: var(--serif); font-style: italic; font-size: 12px; letter-spacing: 0; text-transform: none; }
+.pin.has-thumb .pin__num {
+  position: absolute;
+  left: -12px; right: -12px;
+  top: calc(100% + 3px);
+  text-align: center;
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--fg-dim);
+}
 .pin__a:hover,
 .pin__a:focus-visible { color: var(--fg); }
 .pin__a:focus-visible { outline-offset: 0; }
@@ -186,6 +206,7 @@ html.no-js .hdr__sound { display: none; }
   white-space: nowrap;
   transform: translate(-50%, -100%);
   pointer-events: none;
+  transition: opacity 0.25s var(--expo);
 }
 .dryline__tip {
   position: absolute;
