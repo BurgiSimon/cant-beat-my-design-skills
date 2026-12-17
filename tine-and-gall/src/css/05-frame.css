@@ -100,16 +100,19 @@ html[data-skin="print"] .frame__rect { stroke-opacity: 0; }
 .caption.is-right { left: auto; right: calc(var(--rim) + 16px); }
 .caption { transition: background-color 0.6s var(--expo), border-color 0.6s var(--expo); }
 /* a bone-ground plate (Pl. II, Pl. IV, the order): milky glassine and ink, the paper language of the cards, not a
-   smoked tooltip. Dark plates keep the smoked glassine: chalk type on a milky film would wash out over a bone drop. */
-html:not([data-skin="print"]) .caption.is-milky {
-  --glass: rgba(246, 240, 225, 0.8);
-  --glass-tint: rgba(34, 31, 26, 0.03);
-  --glass-line: rgba(34, 31, 26, 0.22);
-  --glass-dim: #4a443a;
-  --fg: var(--ink);
-  -webkit-backdrop-filter: blur(10px) saturate(0.7);
-  backdrop-filter: blur(10px) saturate(0.7);
-  color: var(--ink);
+   smoked tooltip. Dark plates keep the smoked glassine: chalk type on a milky film would wash out over a bone drop.
+   (On a phone of 400 px and under the caption sits on the bench's lip instead, in the rim's own type: 98-phone.) */
+@media not all and (max-width: 400px) {
+  html:not([data-skin="print"]) .caption.is-milky {
+    --glass: rgba(246, 240, 225, 0.8);
+    --glass-tint: rgba(34, 31, 26, 0.03);
+    --glass-line: rgba(34, 31, 26, 0.22);
+    --glass-dim: #4a443a;
+    --fg: var(--ink);
+    -webkit-backdrop-filter: blur(10px) saturate(0.7);
+    backdrop-filter: blur(10px) saturate(0.7);
+    color: var(--ink);
+  }
 }
 .caption__line { display: block; white-space: nowrap; overflow: clip; }
 .caption__line--a { color: var(--fg); }

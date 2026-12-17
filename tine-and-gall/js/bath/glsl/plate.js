@@ -1,5 +1,5 @@
 // The plate pass (SPEC 5.4): one plate into an MRT target at bath resolution.
-//   o0 = (albedo.rgb linear, rho)      o1 = (house idx / 15, fresh, near (CSS px, <= 64; + 128 on a stone), clear coverage)
+//   o0 = (albedo.rgb linear, rho; -1 on a spirit eye)      o1 = (house idx / 15, fresh, near (CSS px, <= 64; + 128 on a stone), clear coverage)
 // Per pixel: the loupe (print only) magnifies about its centre (the walk is simply asked about nearer points, so the
 // magnified veins stay crisp; a slight barrel at its edge, as a real lens has); the permanent stirring D moves the
 // point (the elastic hover wake E is applied later, by the display, so hovering never re-walks a plate); then the
@@ -70,13 +70,17 @@ Hit walkAll(vec2 q, int ucount, int u2count, int count) {
   if (walkRow(q, uRow, count, uT, uClock, h)) return h;
   return groundHit(h, uGround);
 }
-// a hit's colour; a translucent eye lets a little of what it landed on show through
-vec3 hitColour(Hit h) {
+// a hit's colour (cssQ: CSS px per tray unit here, for the eye's band)
+vec3 hitColour(Hit h, float cssQ) {
   vec3 c = slotColour(h.idx);
-  if (h.veil > 0.0 && h.under >= 0 && h.under != 15) c = mix(c, slotColour(h.under), h.veil);
+  if (h.veil > 0.0) {
+    // a spirit eye: one flat, pale film of the colour it opened in, and a crisp band of it a shade denser just inside
+    // its rim (1-2 px); nothing outside it, no shading across it. Over clear size it is its own pale pigment
+    if (h.under < 0 || h.under == 15) return c;
+    float band = 1.0 - ss(1.55, 1.95, h.rho * cssQ);
+    return eyeTint(c, slotColour(h.under), h.veil, band);
+  }
   if (h.idx == 15) return c;
-  // the ring a spirit drop's gall shoves out round its eye: the colour it opened in, pressed denser (no pale glow)
-  c *= 1.0 - 0.42 * h.halo;
   // every drop's film is its own: a stone a shade lighter or darker than its neighbours (+-4 %), mottled inside
   return c * (1.0 + (h.stone > 0.5 ? 0.1 : 0.05) * (h.tone - 0.5));
 }
@@ -121,14 +125,15 @@ void main() {
   float nearPx = h.near >= 0.99 ? 64.0 : min(h.near / gN / uScale, 64.0);
 
   bool clr = h.idx == 15;
-  vec3 acc = clr ? vec3(0.0) : hitColour(h);
+  float cssQ = uTray.w * zoom * uZoom.z;
+  vec3 acc = clr ? vec3(0.0) : hitColour(h, cssQ);
   float nClear = clr ? 1.0 : 0.0;
   float n = 1.0;
   if (uAA > 0.5 && (fw > 0.0 || rhoPx < 1.25)) {
     vec2 offs[3] = vec2[3](vec2(0.375, 0.25), vec2(-0.25, 0.375), vec2(-0.125, -0.375));
     for (int k = 0; k < 3; k++) {
       Hit hk = walkAll(q + offs[k] * u1, ucount, u2count, count);
-      if (hk.idx == 15) nClear += 1.0; else acc += hitColour(hk);
+      if (hk.idx == 15) nClear += 1.0; else acc += hitColour(hk, cssQ);
     }
     n = 4.0;
   }
@@ -137,10 +142,12 @@ void main() {
   // Where the stylus (or a drop's own frame) stretches the water, rho grows slower than the screen does: never let a
   // rim be wider than it would be on still water (rho measured in screen px), or a stirred drop's edge reads as a blur
   float rhoScreen = min(rhoPx / (uScale * uTray.w), 1.0);
-  o0 = vec4(min(albedo, vec3(0.98)), max(h.rho * zoom, rhoScreen));
-  // a stone (a sprinkle's) is flagged by +128 on near (the display pools its rims less). A bone spirit eye over a
-  // colour is a pale film of that colour, not bare size: it is reported (so printed and isolated) as its host
-  int oi = h.veil > 0.0 && h.under >= 0 && h.under != 15 && houseIdx(h.idx) < 0.5 ? h.under : h.idx;
+  // a spirit eye is flat: its band is drawn here, so the display pools no rim and lifts no meniscus on it (a dome).
+  // It is flagged by rho -1 (the display reads that as far from any rim, and knows the pixel for an eye)
+  o0 = vec4(min(albedo, vec3(0.98)), h.veil > 0.0 ? -1.0 : max(h.rho * zoom, rhoScreen));
+  // a stone (a sprinkle's) is flagged by +128 on near (the display pools its rims less). A spirit eye over a colour
+  // is a pale film of that colour, not bare size: it is reported (so printed and isolated) as its host
+  int oi = h.veil > 0.0 && h.under >= 0 && h.under != 15 ? h.under : h.idx;
   o1 = vec4(houseIdx(oi) / 15.0, h.fresh, nearPx + 128.0 * h.stone, nClear / n);
 }
 `;
@@ -189,7 +196,7 @@ void main() {
     if (ucount > 0) hit = walkRow(qj, uURowY, ucount, B.x, 1e6, h);
     if (!hit && !walkRow(qj, row, count, B.x, 1e6, h)) h = groundHit(h, ground);
     vec3 c = slotCol(h.idx, prow);
-    if (h.veil > 0.0 && h.under >= 0 && h.under != 15) c = mix(c, slotCol(h.under, prow), h.veil);
+    if (h.veil > 0.0 && h.under >= 0 && h.under != 15) c = eyeTint(c, slotCol(h.under, prow), h.veil, 0.0);
     if (h.idx == 15) nClear += 1.0; else acc += c;
   }
   o = vec4(acc / max(4.0 - nClear, 1.0), nClear / 4.0);

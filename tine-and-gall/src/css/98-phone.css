@@ -69,7 +69,11 @@
   .sheet__title { font-size: min(64px, 17cqi); margin-top: 16px; }
   .sheet__pattern { font-size: 22px; }
   .sheet__lead { font-size: 19px; line-height: 26px; }
-  .cover__stage { padding: 16px calc(var(--rim) + 8px); }
+  /* cover.js keeps a foot under the label for the hint and the cue (--cover-foot), so the three sit centred as one
+     group, and hangs the hint 12 px under the label's foot with the cue under it (--hint-top, --cue-top); where the
+     stage is too short for that it sets is-tight and they stand down. The fallbacks are for the first paint. */
+  .cover__stage { padding: 16px calc(var(--rim) + 8px) var(--cover-foot, 16px); }
+  .sec--cover.is-tight .cover__stage { padding-bottom: 16px; }
   .label { padding: 34px 26px 26px; }
   .label__rule { inset: 8px; }
   .label__title { font-size: min(19cqi, 96px); }
@@ -77,8 +81,9 @@
   .contents { margin-top: 20px; }
   .contents__a { font-size: 16.5px; line-height: 25px; }
   .label__foot { flex-direction: column; align-items: center; gap: 4px; }
-  .cover__hint { top: calc(var(--vh) - var(--tray-b) - 96px); }
-  .cover__cue { top: calc(var(--vh) - var(--tray-b) - 64px); }
+  .cover__hint { top: var(--hint-top, calc(var(--vh) - var(--tray-b) - 96px)); }
+  .cover__cue { top: var(--cue-top, calc(var(--vh) - var(--tray-b) - 64px)); }
+  .sec--cover.is-short .cover__cue { display: none; }
 
   .order { display: block; }
   .order__form { padding: 24px 20px 26px; }
@@ -95,25 +100,74 @@
   .index__table td:nth-child(4) { display: none; }
   .whom__row { grid-template-columns: 1fr; }
 
-  .sec--night { display: block; padding: calc(var(--tray-y) + 24px) calc(var(--rim) + 8px) 24px; min-height: var(--vh); align-content: end; }
+  .sec--night { display: block; padding: calc(var(--tray-y) + 24px) calc(var(--rim) + 8px) calc(var(--tray-b) + 14px); min-height: var(--vh); align-content: end; }
   .night__card { padding: 24px 20px 22px; }
   .night__cols { grid-template-columns: 1fr; }
   .night__foot { flex-direction: column; }
   .proof { width: min(80vw, 420px); }
 }
 
-/* the narrowest phones (400 px and under): the wordmark gives way to its ampersand, and PULL leaves the header for the
-   tray's bottom-right corner (the key that is otherwise only for the keyboard; it stands down where a card covers that
-   corner), so the drying line runs 200 px or more and every pin's slot is at least 24 px wide */
+/* the narrowest phones (400 px and under): the wordmark gives way to its ampersand, and PULL leaves the header, so the
+   drying line runs 200 px or more and every pin's slot is at least 24 px wide. PULL goes to a lip on the bench under
+   the tray (the desktop's readout strip, cut down to two things): the plate caption on its left, the "Pull a sheet"
+   key on its right, the key set like ORDER above it. Both live on the rim, so neither ever sits on a card, a form
+   field, the night's colophon or the cover's hint, and neither has to stand down as the cards go by. Without the
+   script there is no key and no caption, and the rim stays 10 px. */
 @media (max-width: 400px) {
+  html:not(.no-js) {
+    --strip: 42px;
+    --tray-b: var(--strip);
+    /* a field reached by Tab is scrolled clear of the lip, not under it */
+    scroll-padding-bottom: calc(var(--strip) + 8px);
+  }
   .mark__word { font-size: 0; letter-spacing: 0; }
   .mark__amp { font-size: 30px; margin: 0 4px 0 2px; }
   .hdr__pull { display: none; }
-  .pull-key { clip-path: none; padding: 0 11px; }
-  .pull-key__more { display: none; }
+  .pull-key {
+    right: var(--rim);
+    bottom: 6px;
+    height: 30px;
+    padding: 0 12px;
+    line-height: 28px;
+    clip-path: none;
+    background: transparent;
+    color: var(--fg);
+    border-color: var(--glass-line);
+    font-size: 10px;
+    transition: opacity 0.2s linear, background-color 0.3s var(--expo), color 0.7s var(--expo), border-color 0.7s var(--expo);
+  }
+  .pull-key:active { background-color: var(--bg-2); }
+  /* the verb alone shows; a screen reader still hears "Pull a sheet" (or "Re-wet the bath") */
+  .pull-key__more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html:not(.no-js) .caption {
+    left: var(--rim);
+    right: calc(var(--rim) + 92px);
+    bottom: 0;
+    height: var(--strip);
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 0 0 0 1px;
+    background: none;
+    border: 0;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html:not(.no-js) .caption__line--a { min-width: 0; color: var(--fg-dim); text-overflow: ellipsis; }
   /* the specimen index's pigment numbers and names may wrap, or the table runs past its card at 320 */
   .index__table td.t-mono,
   .index__name { white-space: normal; }
+}
+
+/* short phones (375 x 667, or a 390 wide phone with its toolbars showing, 390 x 664): the label sets a little tighter,
+   so the hint and the cue keep their place under it rather than standing down */
+@media (max-width: 720px) and (max-height: 720px) {
+  .label { padding: 28px 24px 22px; }
+  .label__title { margin-top: 14px; }
+  .label__sub { margin-top: 12px; }
+  .contents { margin-top: 16px; padding-top: 12px; }
+  .contents__a { line-height: 23px; }
+  .label__foot { margin-top: 18px; }
 }
 
 /* short windows (a landscape phone, or a desktop window 520 px tall or less): the label is set smaller so it fits the
@@ -151,8 +205,14 @@
   .index__table td:nth-child(5) { display: none; }
   .index__table td.t-mono,
   .index__name { white-space: normal; }
+  /* the colophon's three columns cannot share a tablet's card (the address will not break, and the colophon ran out
+     past the glassine): house and hours side by side, the colophon under them at full measure */
+  .night { grid-column: 1 / span 10; }
+  .night__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .night__col--wide { grid-column: 1 / -1; }
 }
 @media (min-width: 721px) and (max-width: 900px) {
+  .night { grid-column: 1 / -1; }
   .sec--recto > .sheet--wide,
   .sec--verso > .sheet--wide { grid-column: 1 / -1; }
   .index__table thead th:nth-child(4),

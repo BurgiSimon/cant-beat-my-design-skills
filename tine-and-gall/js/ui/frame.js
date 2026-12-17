@@ -210,10 +210,17 @@ export function initFrame({ bath }) {
   let capSide = "left";
   let capWant = "left";
   let capFrames = 0;
-  let capBox = { w: 0, h: 0 };
-  const sizeCap = () => (capBox = { w: capEl.offsetWidth, h: capEl.offsetHeight });
+  let capBox = { w: 0, h: 0, docked: false };
+  // on a phone of 400 px and under the caption sits on the bench's lip under the tray (98-phone): no sheet ever comes
+  // over it there, so it stays put (but for the night, when the label is put away as everywhere else)
+  const sizeCap = () => {
+    const r = capEl.getBoundingClientRect();
+    const t = st.tray;
+    capBox = { w: capEl.offsetWidth, h: capEl.offsetHeight, docked: !!r.height && r.top >= t.y + t.h - 1 };
+  };
   sizeCap();
   store.on("resize", sizeCap);
+  store.on("measure", sizeCap);
   // the colophon card is glassine, not a sheet on the water, but the label must not sit on its type either
   const night = qs(".night__card");
   const hits = (o, x, y, w, h) => o.x < x + w + 12 && o.x + o.w > x - 12 && o.y < y + h + 12 && o.y + o.h > y - 12;
@@ -228,7 +235,7 @@ export function initFrame({ bath }) {
     const t = st.tray;
     const inset = env.phone ? 8 : 16;
     const y = t.y + t.h - inset - capBox.h;
-    const left = !blocked(t.x + inset, y, capBox.w, capBox.h);
+    const left = capBox.docked || !blocked(t.x + inset, y, capBox.w, capBox.h);
     const right = !env.phone && !blocked(t.x + t.w - inset - capBox.w, y, capBox.w, capBox.h);
     // after hours the colophon card has the tray: the label is put away
     const want = st.sectionId === "night" ? "none" : left ? "left" : right ? "right" : "none";

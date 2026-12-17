@@ -152,7 +152,9 @@ html.no-js .js-only { display: none !important; }
 .tray-focus:focus-visible ~ .pull-key { clip-path: none; }
 html.no-gl .pull-key,
 html.no-js .pull-key { display: none; }
-.pull-key.is-covered:not(:focus) { display: none; }
+/* where a card comes over its corner of the tray it fades out (and back), never pops; focused, it stays */
+.pull-key { transition: opacity 0.2s linear, visibility 0s linear 0s; }
+.pull-key.is-covered:not(:focus) { opacity: 0; visibility: hidden; transition: opacity 0.2s linear, visibility 0s linear 0.2s; }
 
 /* every element that turns over in the Pull's wake */
 .wake {

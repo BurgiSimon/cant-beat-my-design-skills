@@ -40,6 +40,16 @@ vec2 spSite(ivec2 c, uint sd, float cs, float ph) {
 struct Hit { int idx; float rho; float fresh; float near; int under; float veil; float halo; float tone; float stone; };
 Hit hit0(int ground) { return Hit(ground, 1.0, 0.0, 1.0, -1, 0.0, 0.0, 0.5, 0.0); }
 
+// A spirit eye's colour: the gall pushed the colour it opened in aside, leaving a thin film of it (Beer-Lambert: the
+// host's transmittance to a fraction of its density, so a tint keeps its hue: indigo goes pale blue, never grey) on
+// the eye's own pale pigment; band 1 at its edge, where the pushed film lies a little denser. veil: how much of the
+// host shows (0.6 on the stones: a third of its density)
+vec3 eyeTint(vec3 eye, vec3 host, float veil, float band) {
+  vec3 warm = mix(vec3(1.0), eye / max(max(eye.r, eye.g), max(eye.b, 1e-4)), 0.25);
+  float k = veil * mix(0.55, 1.1, band);
+  return pow(max(host, vec3(1e-4)), vec3(k)) * warm * mix(0.97, 1.0, band);
+}
+
 float dss(float a, float b, float x) { float t = (x - a) / (b - a); return (t <= 0.0 || t >= 1.0) ? 0.0 : 6.0 * t * (1.0 - t) / (b - a); }
 
 // periodic tines across N: the two nearest, so an alternating (gelgit) rake stays continuous between tines
@@ -111,16 +121,14 @@ bool walkRow(inout vec2 q, int row, int count, float T, float clk, inout Hit h) 
         h.tone = spHashF(ivec2(i, row), 0x5eedu);
         float veil = type == 1 ? texelFetch(uOps, ivec2(x + 2, row), 0).x : 0.0;
         if (veil <= 0.0) return true;
+        h.tone = 0.5;                                           // an eye is one flat film
         // a translucent drop: carry on from where it landed (its centre, before it spread) to find what lay there
         h.veil = veil;
         q = t1.xy;
         continue;
       }
-      if (h.veil <= 0.0) {
-        h.near = min(h.near, sqrt(L2) - r);
-        // its gall shoves the colour it opened in outward: a denser ring of it hugs the eye (two fifths of its radius)
-        if (eye) h.halo = max(h.halo, a * exp(-max(sqrt(L2) - r, 0.0) / (0.4 * r)));
-      }
+      // a spirit eye leaves nothing outside its rim (no pressed ring, no shadow): its denser band lies just inside it
+      if (h.veil <= 0.0 && !eye) h.near = min(h.near, sqrt(L2) - r);
       q = t1.xy + v * sqrt(max(0.0, 1.0 - r2 / L2));
 
     } else if (type == 3) {                                     // TINE (exact: d is invariant)
@@ -192,12 +200,11 @@ bool walkRow(inout vec2 q, int row, int count, float T, float clk, inout Hit h) 
       vec2 c0 = S[bi];
       float rho = sqrt(best);
       vec2 u = rho > 1e-9 ? (q - c0) / rho : vec2(1.0, 0.0);
-      float tmin = 1e9, bin = 1e9;
+      float tmin = 1e9;
       for (int k = 0; k < 25; k++) {
         if (k == bi) continue;
         vec2 dk = S[k] - c0;
         float dd = dot(dk, dk);
-        bin = min(bin, sqrt(dd) * 0.5);
         float den = dot(u, dk);
         if (den > 1e-9) tmin = min(tmin, 0.5 * dd / den);
       }
@@ -213,8 +220,11 @@ bool walkRow(inout vec2 q, int row, int count, float T, float clk, inout Hit h) 
       float ac = min(cellAge, 1.0);
       float kg = 1.0 - ac;
       float gr = 1.0 - kg * kg * kg;
-      // the later a drop lands, the less room it finds (a shower that fills its cells finds all it needs)
-      float Sr = gr * t1.y * (1.0 - min(0.03, (1.0 - t1.y) * 0.8) * hc) * mix(bin, bs, gr);
+      // a drop lands round and grows as a disc until it meets its cell's edges, then flattens against them and fills
+      // the corners last (every corner by the end): round where it has room, pressed into a polygon where its
+      // neighbours are (ops.js: the same). The later a drop lands, the less room it finds (a shower that fills its
+      // cells finds all it needs)
+      float Sr = t1.y * (1.0 - min(0.03, (1.0 - t1.y) * 0.8) * hc) * min(bs, cs * (0.9 * gr + 2.0 * pow(gr, 8.0)));
       if (rho < Sr) {
         if (h.veil > 0.0) { h.under = slot; return true; }
         h.idx = slot;
@@ -223,6 +233,9 @@ bool walkRow(inout vec2 q, int row, int count, float T, float clk, inout Hit h) 
         // the stone's film: its own shade (a hash of its cell), mottled at about a third of its size
         h.tone = 0.62 * spHashF(oc, sd + 5u) + 0.38 * fbm((q - c0) / cs * 0.55 + vec2(hs, hc) * 7.0);
         h.stone = 1.0;
+        // a shower that fills its cells (the first colour, thrown over everything) closes into one film as its drops
+        // meet: one tone, and no rim where two of its own drops touch (ops.js sprinkleAt: the same)
+        if (t1.y > 0.999) { h.tone = 0.5; h.rho += cs * ss(0.95, 1.0, gr); }
         return true;
       }
       if (h.veil <= 0.0) h.near = min(h.near, rho - Sr);

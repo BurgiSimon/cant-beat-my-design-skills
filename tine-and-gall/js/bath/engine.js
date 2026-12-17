@@ -7,7 +7,8 @@
 //   (deep links, __tg.goto); runFront('gall', { r }) takes a radius in CSS px; stats.pending says a plate re-render
 //   or a front is still in flight (for __tg.settled). Pl. V's own pull is scrubbed from its T here (demoPull).
 //   setFinale({ ..., safe, recompose }): safe is the open band between the order's cards (CSS px); recompose: true
-//   re-lays the same bath into a new band on its own clock (a resize) instead of throwing it again.
+//   re-lays the same bath into a new band on its own clock (a resize) instead of throwing it again. safe.night
+//   (optional, { x, y, w } CSS px): the night card where it will stand, so the booked bath keeps off its top edge.
 //   runFront('rewet', { wet: true, duration }): the plate re-blooms behind a radial front over water that is still
 //   wet (the egg's rest after the gall), not over a print.
 //   hand('lale', { x, y, side, heart }) -> { ids, steps, end, ... } | null: the master's hand finishes the visitor's
@@ -1131,6 +1132,14 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     if (!sf || !(sf.w > 0)) return null;
     return [(sf.x - st.tray.x) / st.tray.h, (sf.x + sf.w - st.tray.x) / st.tray.h];
   }
+  // the night card's top edge and sides (safe.night, CSS px as they stand when the footer is on screen) as tray units
+  // { y, x0, x1 }, or null: Pl. IV's finale keeps its motifs off that edge
+  function finaleNight() {
+    const n = st.finale.safe && st.finale.safe.night;
+    if (!n || !(n.w > 0) || !Number.isFinite(n.y)) return null;
+    const t = st.tray;
+    return { y: (n.y - t.y) / t.h, x0: (n.x - t.x) / t.h, x1: (n.x + n.w - t.x) / t.h };
+  }
   function rebuildFinale(t0 = null) {
     const f = st.finale;
     if (!f.pigments) return;
@@ -1138,7 +1147,7 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     const base = yours ? st.yours.plate : f.base;
     const start = t0 ?? f.t0 ?? st.time;
     f.t0 = start;
-    const r = buildFinale({ base, pigments: f.pigments, scale: yours ? 1 : f.scale, safe: finaleBand() }, st.tray.w / st.tray.h, { budget: budget(), t0: start, tier, px: st.tray.h });
+    const r = buildFinale({ base, pigments: f.pigments, scale: yours ? 1 : f.scale, safe: finaleBand(), night: finaleNight() }, st.tray.w / st.tray.h, { budget: budget(), t0: start, tier, px: st.tray.h });
     // YOURS: the plate it was pulled from, then the user's own drops thrown last (the scratch row, walked as a second
     // user row), with the saved stirring coming in behind them (uField2)
     const extra = yours ? store.lists[ROW.YOURS].map((op, i) => ({ ...op, clock: 1, t0: start + 2.4 + i * 0.04, dur: 0.3 })) : [];
@@ -1155,7 +1164,9 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     writePalTex();
     st.dirty = true;
   }
-  // safe (optional): the free rect between the order's cards, CSS px { x, y, w, h }; the base plate's motifs keep to it
+  // safe (optional): the free rect between the order's cards, CSS px { x, y, w, h }; the base plate's motifs keep to it.
+  // safe.night (optional): the night card's { x, y, w } (CSS px, where it will stand when the footer is on screen); the
+  // booked bath sinks under that card, so Pl. IV's motifs keep off its top edge
   // recompose: true (the page re-measured its cards after a resize): the same bath is recomposed in place on its own
   // clock, so it is not thrown again; anything else in the configuration still re-throws
   function setFinale({ base = 2, pigments, scale = 1, safe = null, recompose = false } = {}) {
@@ -1165,7 +1176,7 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     const same = f.pigments && f.t0 != null && f.base === next.base && f.scale === next.scale && f.yours === next.yours && f.pigments.join() === pigs.join();
     st.finale = { ...next, t0: f.t0 };
     if (recompose && same) {
-      const band = (s) => (s ? `${Math.round(s.x)},${Math.round(s.w)}` : "-");
+      const band = (s) => (s ? `${Math.round(s.x)},${Math.round(s.w)},${s.night ? `${Math.round(s.night.x)},${Math.round(s.night.y)},${Math.round(s.night.w)}` : "-"}` : "-");
       if (band(f.safe) !== band(next.safe)) rebuildFinale(f.t0);
       return;
     }

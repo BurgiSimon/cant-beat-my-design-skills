@@ -253,7 +253,15 @@ export function initOrder({ bath, pull, dryline }) {
     const t = st.tray;
     const w = d.left - f.right;
     if (!f.width || !d.width || w < 48 || d.left < f.right) return null;
-    return { x: Math.round(f.right), y: t.y, w: Math.round(w), h: t.h };
+    return { x: Math.round(f.right), y: t.y, w: Math.round(w), h: t.h, night: nightCard() };
+  }
+  // the night card where it will stand once the footer is on screen (the footer ends the page, so its foot is the
+  // viewport's): the booked bath sinks under it, and the engine keeps the motifs off its top edge
+  function nightCard() {
+    const nc = document.querySelector(".night__card"), ns = nc && nc.closest(".sec");
+    if (!ns) return null;
+    const a = nc.getBoundingClientRect(), b = ns.getBoundingClientRect();
+    return a.width ? { x: Math.round(a.left), y: Math.round(innerHeight - (b.bottom - a.top)), w: Math.round(a.width) } : null;
   }
   function finaleArgs(c = choice()) {
     return { base: c.plate === "yours" ? 9 : +c.plate, pigments: housePigs(c), scale: SCALE[c.scale].k, safe: safeBand() };

@@ -327,12 +327,11 @@ function sprinkleAt(op, age, x, y) {
   if (cellAge <= 0) return null;
   const rho = Math.sqrt(best);
   const ux = rho > 1e-9 ? (x - c0x) / rho : 1, uy = rho > 1e-9 ? (y - c0y) / rho : 0;
-  let tmin = 1e9, bin = 1e9;
+  let tmin = 1e9;
   const ts = [];
   for (let k = 0; k < S.length; k++) {
     if (k === bi) continue;
     const dx = S[k][0] - c0x, dy = S[k][1] - c0y, dd = dx * dx + dy * dy;
-    bin = Math.min(bin, Math.sqrt(dd) * 0.5);
     const den = ux * dx + uy * dy;
     if (den > 1e-9) { const t = (0.5 * dd) / den; ts.push(t); tmin = Math.min(tmin, t); }
   }
@@ -341,9 +340,12 @@ function sprinkleAt(op, age, x, y) {
   for (const t of ts) sum += Math.exp(-(t - tmin) / kk);
   const bs = tmin - kk * Math.log(Math.max(sum, 1));
   const a = Math.min(cellAge, 1), gr = 1 - (1 - a) ** 3;
-  // the later a drop lands, the less room it finds: its stone fills a little less of its cell
-  const Sr = gr * op.fill * (1 - Math.min(0.03, (1 - op.fill) * 0.8) * hc) * (bin + (bs - bin) * gr);
-  if (rho < Sr) return { hit: true, slot, rho: Sr - rho, fresh: 1 - smooth(0.6, 1.8, cellAge) };
+  // a drop lands round and grows as a disc until it meets its cell's edges, then flattens against them and fills the
+  // corners last, every one by the end (glsl/evaluate.js: the same). The later a drop lands, the less room it finds: its stone fills a
+  // little less of its cell
+  const Sr = op.fill * (1 - Math.min(0.03, (1 - op.fill) * 0.8) * hc) * Math.min(bs, cs * (0.9 * gr + 2 * gr ** 8));
+  // a shower that fills its cells closes into one film as its drops meet: no rim where two of them touch
+  if (rho < Sr) return { hit: true, slot, rho: Sr - rho + (op.fill > 0.999 ? cs * smooth(0.95, 1, gr) : 0), fresh: 1 - smooth(0.6, 1.8, cellAge) };
   const bh = tmin;
   const r0 = rho >= bh ? rho : bh * Math.sqrt(Math.max(0, (rho * rho - Sr * Sr) / Math.max(bh * bh - Sr * Sr, 1e-12)));
   return { hit: false, x: c0x + ux * r0, y: c0y + uy * r0, near: rho - Sr };
@@ -352,7 +354,11 @@ function sprinkleAt(op, age, x, y) {
 // ── the walk (CPU mirror of glsl/evaluate.js) ──────────────────────────────────────────────────────────────────
 // rows: [{ ops, T, clock }] newest row first (user ops, then the plate). Returns { slot, rho, fresh, op } where op
 // is the index of the hit op in its row (-1 for the ground).
+// A spirit eye (a drop with a veil) is a thin film of what it opened in: like the GPU (plate.js reports an eye as
+// its host), the hit is the eye's, its slot the first colour found under the eye's centre (the eye's own over clear
+// size), and eye: true.
 export function walk(x, y, rows, ground) {
+  let eye = null;
   for (const row of rows) {
     const { ops, T, clock } = row;
     for (let i = ops.length - 1; i >= 0; i--) {
@@ -364,20 +370,28 @@ export function walk(x, y, rows, ground) {
         const wx = m ? vx + m[0] * vx + m[2] * vy : vx, wy = m ? vy + m[1] * vx + m[3] * vy : vy;
         const L2 = wx * wx + wy * wy;
         if (L2 < r * r) {
-          return { slot: op.type === OP.CLEAR ? CLEAR : op.slot, rho: r - Math.sqrt(L2), fresh: freshness(op, T, clock), op: i };
+          const slot = op.type === OP.CLEAR ? CLEAR : op.slot;
+          if (eye) return { ...eye, slot: slot === CLEAR ? eye.slot : slot };
+          const h = { slot, rho: r - Math.sqrt(L2), fresh: freshness(op, T, clock), op: i };
+          if (!(op.type === OP.DROP && op.veil > 0)) return h;
+          // look under the eye from where it landed
+          eye = { ...h, eye: true };
+          x = op.x; y = op.y;
+          continue;
         }
         const k = Math.sqrt(1 - (r * r) / L2);
         x = op.x + vx * k; y = op.y + vy * k;
       } else if (op.type === OP.SPRINKLE) {
         const age = ((op.clock ? clock : T) - op.t0) / span(op);
         const r = sprinkleAt(op, age, x, y);
-        if (r && r.hit) return { slot: r.slot, rho: r.rho, fresh: r.fresh, op: i };
+        if (r && r.hit) return eye ? { ...eye, slot: r.slot === CLEAR ? eye.slot : r.slot } : { slot: r.slot, rho: r.rho, fresh: r.fresh, op: i };
         if (r) { x = r.x; y = r.y; }
       } else {
         [x, y] = inverse(op, a, x, y);
       }
     }
   }
+  if (eye) return ground === CLEAR ? eye : { ...eye, slot: ground };
   return { slot: ground, rho: 1, fresh: 0, op: -1 };
 }
 

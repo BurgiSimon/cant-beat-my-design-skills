@@ -49,3 +49,13 @@
 .throworder__name { grid-area: name; font-size: 18px; line-height: 24px; }
 .throworder__n { grid-area: n; color: var(--ink-dim); font-size: 10px; }
 .throworder__becomes { grid-area: becomes; font-style: italic; font-size: 15px; line-height: 21px; color: var(--ink-dim); }
+/* a narrow card (a tablet's five-column slip, about 170 px inside): the count goes under the colour's name and what
+   it becomes, never across the name, and the plate's number keeps to one line */
+@container (max-width: 220px) {
+  .throworder__row {
+    grid-template-columns: 34px 30px minmax(0, 1fr);
+    grid-template-areas: "disc no name" "disc no becomes" "disc no n";
+  }
+  .throworder__n { margin-top: 2px; }
+  .throworder .sheet__kicker > :last-child { white-space: nowrap; }
+}

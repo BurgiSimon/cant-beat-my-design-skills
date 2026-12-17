@@ -49,18 +49,25 @@ export function initChrome({ bath, gesture, pull }) {
   const pullNow = () => gesture.pullAtCentre();
   pill.addEventListener("click", pullNow);
   key.addEventListener("click", pullNow);
-  // the key stands down where a card covers its corner of the tray (a short window: no open water to pull on there)
+  // the key stands down (a short fade, 01-base) where a card covers its corner of the tray: a short window, no open
+  // water to pull on there. On a phone of 400 px and under it sits on the bench's lip under the tray instead, where
+  // nothing ever covers it, so there it simply stays (the one PULL on that phone, always within reach).
   let keyR = null;
   addEventListener("resize", () => { keyR = null; });
+  store.on("measure", () => { keyR = null; });
   // (the night card is no sheet of the store's: it is read off the page while it is on screen)
   const night = qs(".night__card");
   let nightOn = false;
   if (night && "IntersectionObserver" in window) new IntersectionObserver((es) => { nightOn = es[es.length - 1].isIntersecting; }).observe(night);
   const over = (l, r, t, b) => l < keyR.r && r > keyR.l && t < keyR.b && b > keyR.t;
   store.on("frame", () => {
-    if (!keyR) { const r = key.getBoundingClientRect(); keyR = { l: r.left - 8, r: r.right + 8, t: r.top - 8, b: r.bottom + 8 }; }
-    const hit = (store.onScreen || []).some((o) => (o.lay ?? 1) > 0.02 && over(o.x, o.x + o.w, o.y, o.y + o.h))
-      || (nightOn && ((r) => over(r.left, r.right, r.top, r.bottom))(night.getBoundingClientRect()));
+    if (!keyR) {
+      const r = key.getBoundingClientRect();
+      const t = st.tray;
+      keyR = { l: r.left - 8, r: r.right + 8, t: r.top - 8, b: r.bottom + 8, rim: r.top >= t.y + t.h - 1 };
+    }
+    const hit = !keyR.rim && ((store.onScreen || []).some((o) => (o.lay ?? 1) > 0.02 && over(o.x, o.x + o.w, o.y, o.y + o.h))
+      || (nightOn && ((r) => over(r.left, r.right, r.top, r.bottom))(night.getBoundingClientRect())));
     if (hit !== key.classList.contains("is-covered")) key.classList.toggle("is-covered", hit);
   });
   store.on("skin", (v) => {

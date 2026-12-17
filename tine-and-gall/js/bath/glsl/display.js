@@ -98,10 +98,12 @@ float gLw;                     // laid-line period in px (set in main, before an
 
 // near: CSS px outside the newest drop this point was pushed out of (a later drop presses the colour into a ring)
 // stone: 1 on a sprinkle's stone (flagged by the plate pass as near + 128)
-struct PS { vec3 alb; float rho; float idx; float fresh; float near; float clr; float stone; };
+// eye: 1 on a spirit eye (flagged by the plate pass as rho -1; its rho reads as 1, far from any rim)
+struct PS { vec3 alb; float rho; float idx; float fresh; float near; float clr; float stone; float eye; };
+float rhoOf(float a) { return a < -0.5 ? 1.0 : max(a, 0.0); }
 
 ivec2 clampPx(ivec2 ip) { return clamp(ip, ivec2(0), ivec2(uRes) - 1); }
-PS unpackPS(vec4 a, vec4 b) { float st = step(100.0, b.z); return PS(a.rgb, max(a.a, 0.0), b.x * 15.0, b.y, b.z - 128.0 * st, b.w, st); }
+PS unpackPS(vec4 a, vec4 b) { float st = step(100.0, b.z); return PS(a.rgb, rhoOf(a.a), b.x * 15.0, b.y, b.z - 128.0 * st, b.w, st, step(a.a, -0.5)); }
 PS fetchA(ivec2 ip) { ip = clampPx(ip); return unpackPS(texelFetch(uA0, ip, 0), texelFetch(uA1, ip, 0)); }
 PS fetchB(ivec2 ip) { ip = clampPx(ip); return unpackPS(texelFetch(uB0, ip, 0), texelFetch(uB1, ip, 0)); }
 PS fetchP(bool useB, ivec2 ip) { if (useB) return fetchB(ip); return fetchA(ip); }
@@ -111,8 +113,9 @@ PS fetchAWarped(vec2 pos) {
   s.alb = texture(uA0, pos / uRes).rgb;
   return s;
 }
-float rhoA(ivec2 ip) { return max(texelFetch(uA0, clampPx(ip), 0).a, 0.0); }
-float rhoB(ivec2 ip) { return max(texelFetch(uB0, clampPx(ip), 0).a, 0.0); }
+float rhoA(ivec2 ip) { return rhoOf(texelFetch(uA0, clampPx(ip), 0).a); }
+float rhoB(ivec2 ip) { return rhoOf(texelFetch(uB0, clampPx(ip), 0).a); }
+float eyeA(ivec2 ip) { return step(texelFetch(uA0, clampPx(ip), 0).a, -0.5); }
 // the pixel the print reads: the bath mirrored about the tray's vertical centre line
 ivec2 mirrorPx(vec2 fc) {
   float m = (2.0 * uTray.x + uTray.z) * uScale;
@@ -264,9 +267,12 @@ vec3 wetFinish(PS s, vec2 p, vec2 q, vec2 gRho, float glow) {
   alb *= 1.0 + 0.05 * (hash12(floor(p / 1.5)) - 0.5);        // granulation
   alb = alb * 0.97 + 0.014;                                   // a wet film scatters a little: lamp black reads as ink
   if (uNight > 0.0) {
-    // at night the pigments sink into the slate but keep a little of their hue; the lamp's pool lights them warm
-    vec3 sunk = SLATE * 0.8 + alb * (0.07 / (0.12 + luma(alb)));
-    sunk += alb * LAMPW * lampPool(p) * 0.34;
+    // at night the pigments sink into the slate but keep a little of their hue; the lamp's pool lights them warm.
+    // A spirit eye's pale film is taken back towards its stone's own colour first, so that in the dark it stays a
+    // paler shade of that stone (its denser rim melting into it), never a grey disc
+    vec3 hue = s.eye > 0.5 ? pow(alb, vec3(1.0 + 0.7 * uNight)) : alb;
+    vec3 sunk = SLATE * 0.8 + hue * (0.07 / (0.12 + luma(hue)));
+    sunk += hue * LAMPW * lampPool(p) * 0.34;
     alb = mix(alb, sunk, uNight);
   }
   float din = trayInset(p);
@@ -828,6 +834,10 @@ void main() {
   if (uNight > 0.0) {
     ivec2 ips = wet < 0.5 && uMirrorOn > 0.5 ? mirrorPx(vec2(ip) + 0.5) : ip;
     float bnd = edgeLine(ips);
+    // a spirit eye's rim is no major boundary (a pale film of the stone it opens in, which the plate reports as that
+    // stone): it gets no chalk ring, so it never reads as a washer in the dark
+    if (bnd > 0.0 && eyeA(ips) + eyeA(ips + ivec2(1, 0)) + eyeA(ips - ivec2(1, 0)) + eyeA(ips + ivec2(0, 1)) + eyeA(ips - ivec2(0, 1)) > 0.5
+        && abs(idxA(ips + ivec2(1, 0)) - idxA(ips - ivec2(1, 0))) < 0.5 && abs(idxA(ips + ivec2(0, 1)) - idxA(ips - ivec2(0, 1))) < 0.5) bnd = 0.0;
     if (bnd > 0.0) {
       int r = int(max(3.0, 4.0 * uScale));
       float busy = 0.25 * (edgeLine(ips + ivec2(r, 0)) + edgeLine(ips - ivec2(r, 0)) + edgeLine(ips + ivec2(0, r)) + edgeLine(ips - ivec2(0, r)));

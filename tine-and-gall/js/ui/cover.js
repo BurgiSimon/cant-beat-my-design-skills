@@ -3,7 +3,7 @@
 // the top sends them home again.
 import { gsap } from "gsap";
 import { store } from "../core/store.js";
-import { qs, qsa } from "../core/util.js";
+import { env, qs, qsa } from "../core/util.js";
 
 export function initCover({ dryline }) {
   const html = document.documentElement;
@@ -86,14 +86,79 @@ export function initCover({ dryline }) {
     else if (flown && s < 0.02 * st.vh && !st.jump) fly(false);
   });
 
-  // a window too short for the label and the hint both: the label takes the whole tray and the hint and cue stand
-  // down (the cursor's helper words still say what the water does), rather than sitting on the label's foot
+  // The hint and the cue under the label, placed from the real geometry (the fonts, the window, the frame's labels),
+  // never on the label's foot. Desktop: they keep the tray's foot (09-cover) and stand down (is-tight) when the label
+  // comes within 12 px of them. Phones: a foot is kept under the label for them, so label, hint and cue sit centred as
+  // one group, the hint hung 12 px under the label and the cue 2 px under the hint; too short for the cue, the hint
+  // stays alone (is-short); too short for that, the label has the stage to itself (is-tight) and the cursor's helper
+  // words still say what the water does. Whatever of the frame stands in the tray under them (the caption, on a phone
+  // over 400 px) keeps them above it.
   const sec = qs("#cover");
   const stage = qs(".cover__stage");
   const label = qs(".label", stage);
+  const frameBits = [qs(".caption"), qs(".pull-key")].filter(Boolean);
+  const GAP = 12;
+  const LINK = 2;
+  const topIn = (el) => {
+    let y = 0;
+    for (let e = el; e && e !== sec; e = e.offsetParent) y += e.offsetTop;
+    return y;
+  };
+  const shown = (el) => !!el && getComputedStyle(el).display !== "none";
+  function fitDesk(hintOn) {
+    const first = hintOn ? hint : cue;
+    if (topIn(label) + label.offsetHeight + GAP > topIn(first)) sec.classList.add("is-tight");
+  }
+  function fitPhone(hintOn, cueOn) {
+    const L = label.offsetHeight;
+    const hH = hintOn ? hint.offsetHeight : 0;
+    const cH = cueOn ? cue.offsetHeight : 0;
+    const t = st.tray;
+    const trayB = t.y + t.h;
+    const sr = sec.getBoundingClientRect();
+    const cx = sr.left + sec.clientWidth / 2;
+    const half = Math.max(hint.offsetWidth, cue.offsetWidth) / 2 + 8;
+    let floor = 16;
+    for (const el of frameBits) {
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.clipPath.startsWith("inset(50%")) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.height || r.top >= trayB - 1 || r.right < cx - half || r.left > cx + half) continue;
+      floor = Math.max(floor, Math.ceil(trayB - r.top) + 8);
+    }
+    const room = stage.clientHeight - (parseFloat(getComputedStyle(stage).paddingTop) || 0) - floor;
+    const both = GAP + hH + (hintOn && cueOn ? LINK : 0) + cH;
+    let foot = both;
+    if (L + both > room) {
+      if (hintOn && cueOn && L + GAP + hH <= room) {
+        foot = GAP + hH;
+        sec.classList.add("is-short");
+      } else {
+        sec.classList.add("is-tight");
+        return;
+      }
+    }
+    sec.style.setProperty("--cover-foot", `${floor + foot}px`);
+    const hintTop = topIn(label) + L + GAP;
+    sec.style.setProperty("--hint-top", `${hintTop}px`);
+    sec.style.setProperty("--cue-top", `${hintOn ? hintTop + hH + LINK : hintTop}px`);
+  }
+  let placed = "";
   const fit = () => {
-    const room = stage.clientHeight - 24 - 100;
-    sec.classList.toggle("is-tight", label.offsetHeight > room + 1);
+    sec.classList.remove("is-tight", "is-short");
+    for (const k of ["--cover-foot", "--hint-top", "--cue-top"]) sec.style.removeProperty(k);
+    const hintOn = shown(hint);
+    const cueOn = shown(cue);
+    if (hintOn || cueOn) {
+      if (env.phone) fitPhone(hintOn, cueOn);
+      else fitDesk(hintOn);
+    }
+    // the label is a sheet the bath paints: if it moved, the page is measured again (once: the next fit agrees)
+    const now = ["is-tight", "is-short"].map((c) => sec.classList.contains(c)).join() + ["--cover-foot", "--hint-top", "--cue-top"].map((k) => sec.style.getPropertyValue(k)).join();
+    if (now !== placed) {
+      placed = now;
+      requestAnimationFrame(() => store.measure());
+    }
   };
   fit();
   store.on("measure", fit);

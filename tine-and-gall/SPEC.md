@@ -148,9 +148,10 @@ clear size (no pigment: the water shows).
 - Header 56 px (48 on phones), over the slate rim: left the wordmark + `MARBLERS · SINCE 1931` (mono); centre the
   **drying line** (a hairline catenary ~44vw between two hooks, 7 pins: I-VI and YOURS; a riding % counter); right
   `SOUND`, `PULL` (shown on touch and on keyboard focus only) and a glassine **Order a bath** button. On phones 400 px
-  wide and under the wordmark gives way to its italic `&` and PULL moves into the tray's bottom-right corner (the
-  "Pull a sheet" key, shown there as `PULL` / `RE-WET`), so the drying line runs 200+ px and each pin's tap slot is
-  24+ px wide (the slots tile the line, none overlapping).
+  wide and under the wordmark gives way to its italic `&` and PULL moves down to the bench's lip, a 42 px strip of rim
+  under the tray (the "Pull a sheet" key, shown there as `PULL` / `RE-WET`, at the strip's right, with the caption as
+  one dim line at its left), so the key never covers a card, a field or a button and never has to stand down, the
+  drying line runs 200+ px and each pin's tap slot is 24+ px wide (the slots tile the line, none overlapping).
 - The **tray**: everything below the header inside a slate rim of 20 px (10 px on phones) and above a 28 px readout
   strip (desktop only). The canvas covers the whole viewport and draws the rim itself; the tray rect is published to
   the engine. Top and left rulers on the rim (1 cm ticks of a 70 x 50 cm tray, long every 5 cm, labels every 10 cm in
@@ -158,7 +159,9 @@ clear size (no pigment: the water shows).
 - **Readout strip** (bottom rim, desktop): `BATH 12 · AGE 14:02:11 · SIZE 19.4 °C · DROPS 0213 · STYLUS 3.42 M ·
   PL. II STONE`. Age ticks every second since 23:40 last night (local), colon blinks at 0.49 s; size drifts ±0.1;
   drops counts drops on the current plate (recipe ops active + yours); stylus counts metres of pointer travel over the
-  water at the tray's real scale (70 cm wide).
+  water at the tray's real scale (70 cm wide). Pl. II's "order of throwing" card counts each colour's drops from the
+  recipe the engine is running for this tray (`recipes.js` `plateDrops`), so its rows add up to DROPS once the plate
+  is thrown, on every aspect and after a resize; with no engine it says shares instead (`2 in 5 drops`).
 - **Caption**: a glassine label at the tray's bottom-left: pattern, pigments by number, comb pitch, drops.
 - **Glassine** (frosted translucent bookbinding paper) for all UI over the bath: `backdrop-filter: blur(22px)
   saturate(.85)`, background `rgba(236,230,214,.10)` wet / `rgba(34,31,26,.06)` print, 1 px hairline border.
@@ -404,27 +407,36 @@ verso with 12 % show-through (a leaf turning).
 ### 5.9 Recipes (`plates.js`)
 Seeded (`mulberry32`), Poisson-disc (Bridson) per colour with spacing ≥ 1.6r, generated for the aspect. See
 `tools/CONCEPT.md` (sections) for each plate's recipe. Palettes:
-- 0 Battal (cover): ground clear size; three SPRINKLEs (cell ≈ 72 px of tray height, .055-.13): Indigo (T 0-.5), Bone
-  on 30 % of cells (.3-.7), then Ochre 45 % / Turkey red 43 % / Indigo 12 % (.62-1.42) pressing the earlier throws
-  into veins; four slow and short waves settle it; 12 Bone spirit eyes (1.36-1.5). Clock: the intro's wall clock
+- 0 Battal (cover): ground clear size; three SPRINKLEs (cell ≈ 72 px of tray height, .055-.13): Indigo over every
+  cell, closing into one film (T 0-.42), Turkey red into every cell (.4-.9) pressing it into hairline veins, then the
+  largest, Ochre 42 % / Indigo 16 % of their cells (.86-1.32), pressing the red into crescents and rims; four slow and
+  short waves settle it; 12 Bone spirit eyes (1.36-1.5), each landing well inside a stone: a thin pale film of the
+  stone's own colour, a shade deeper at its rim, flat (no shadow, no dome). Clock: the intro's wall clock
   (3.2 s → T 0 ... 4.9 s → T 1.7), then frozen.
 - 1 Suminagashi: ground clear size; three centres × 14 alternating Indigo / clear / Lamp black / clear (r .022 steps),
   T 0-1.0; two long gentle STROKEs (α .06... keep α < λ) and one WAVE (A .02) at T 1.1-1.6.
-- 2 Stone: ground Bone; SPRINKLEs: Prussian (T -.36 to -.04, open under the lifting sheet), Rose (0-.5), Ochre the
-  largest on 66 % of cells (.55-1.05); settling waves; 16 Bone spirit eyes (1.12-1.26).
+- 2 Stone: ground Bone; SPRINKLEs: Prussian over every cell (T -.36 to -.04, open under the lifting sheet), Rose into
+  every cell (0-.5), Ochre the largest on 56 % of cells (.55-1.05); settling waves; 16 Bone spirit eyes (1.12-1.26),
+  as on the cover.
 - 3 Gelgit → Nonpareil: a stone at T < 0 (Indigo ground, Bone, Turkey red, Ochre); alternating COMB horizontal
   (pitch .06, α .10, λ .025, tip) T .1-.7; fine COMB vertical (pitch .011, α .035, λ .004... respect α < λ) T .8-1.4.
 - 4 Hatip + Lale: Bone ground, fine Verdigris stone at T < 0; three hatip sites (nested Rose .06, Bone .045, Turkey red
-  .03, Bone .012) T .1-.5; two tulips T .46-1.08: the stem first (a Verdigris drop pressed into a slim line between two Bone
-  drops) with two Verdigris leaves swept out of it, then the cup thrown onto the stem's head (3 nested drops) drawn up
-  by one wide STROKE and pointed by three needles (sides from the shoulders, the middle longest). In a landscape tray
-  every motif off the centre line has a twin at its mirror place, so the mirrored print shows flowers clear of the
-  cards too.
+  .03, Bone .012) T .1-.5; two tulips T .4-.95: the stem first (a Verdigris drop pressed into a slim line between two Bone
+  drops) with two Verdigris leaves swept out of its foot, then the cup thrown just above the stem's head (3 nested
+  drops) drawn up by one STROKE wider than the cup (so the cup rises whole, rounded, and takes the stem into its foot)
+  and pointed by three needles (sides from the shoulders, the middle longest). In a landscape tray
+  every motif off the centre line has a twin at its mirror place (A − x, at the same height), so the mirrored print
+  shows flowers clear of the cards too; each lies under the chapter's cards on the water and on the print alike, none
+  in the strip between them. The ground's Umber and Verdigris specks are thrown clear of the tulips' paths (and, in
+  the finale, of its column).
 - 5 Spanish wave: Prussian ground, Ochre/Bone stone, WAVE (A .035, ω 2π·6) and a fine horizontal comb.
 - 6 Peacock: Lamp black ground; Verdigris/Ochre/Rose/Bone stone; gelgit H T 0-.3, gelgit V .3-.6, fine comb .6-.9, WAVE
   tuned to the comb pitch .9-1.2.
 - 7 Finale: built from the order form's choices (plate base, pigments in order, scale ×0.75/1/1.35), thrown on a clock
-  in 2.4 s after a skim.
+  in 2.4 s after a skim. On Pl. IV in a landscape tray the motifs are one column (hatip, tulip, hatip, and its twin)
+  centred both ways in the band between the order's cards, with at least 0.4 R of water to the cards and the rims
+  (smaller where the band is short), the foot's hatips thrown after the tulips; the night card's top edge (where it
+  will stand in the footer) falls between two motifs, never through one.
 Where the concept's numbers fold the map (α ≥ λ), reduce α. **Beauty is the bar**: tune every plate until it looks like
 a real marbled paper at rest and mid-scrub, at 16:10 and 9:19.5. Use the lab.
 
@@ -457,8 +469,9 @@ bath.setLoupe({x, y, r, on})
 bath.setIsolate({pigment, x, y, progress}) / bath.setOutline({pigment, pulse})
 bath.setNight(v)
 bath.setPalette(plateId, [pigments...], lerpSec)   / bath.setFinale({base, pigments, scale, safe, recompose})
-                                   (finale recipe; safe: the CSS px band between the order's cards; recompose: true
-                                   re-lays the same bath into a new band on a resize instead of throwing it again)
+                                   (finale recipe; safe: the CSS px band between the order's cards, safe.night the
+                                   night card's { x, y, w } as it will stand in the footer; recompose: true re-lays
+                                   the same bath into a new band on a resize instead of throwing it again)
 bath.setIntro({outline, pour, clock})              intro drivers
 bath.resetUser()                   clears user ops (row 8) and the stylus field
 bath.freezeYours()                 copies user ops + stylus field into YOURS (row 9 + a saved field target)

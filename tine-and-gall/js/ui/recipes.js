@@ -1,4 +1,5 @@
-// The plate recipes as the bath sees them, for the page's own overlays (the rake in III, the ghost needle in IV).
+// The plate recipes as the bath sees them, for the page's own overlays (the rake in III, the ghost needle in IV) and
+// for the cards that count a plate's drops by colour (II's order of throwing).
 // They come from the engine's plates module when it is there (the exact ops, at the tray's aspect); otherwise from
 // the constants in SPEC 5.9, so the overlays still ride with the scroll in no-GL.
 const OP_COMB = 4;
@@ -63,6 +64,71 @@ export async function recipeOps(id, aspect, type) {
   return cache.get(key).filter((o) => o.type === type && !o.clock);
 }
 export const OP = { COMB: OP_COMB, STROKE: OP_STROKE };
+
+// A plate's drops by pigment, as the bath throws them on this tray: the engine's own recipe, built as engine.js builds
+// it (the tray's aspect and height in CSS px, the tier's op budget), each sprinkle's landed cells and each drop
+// tallied by its colour. So a card that counts a plate's colours adds up to the live DROPS counter once the plate is
+// thrown, on a phone's narrow tray as on a desktop's. → { total, byPigment: Map(house index → drops) }, or null
+// without the plates module (or with a recipe it cannot read).
+let opsMod = null;
+async function loadOps() {
+  if (opsMod) return opsMod;
+  try {
+    opsMod = await import("../bath/ops.js");
+    if (typeof opsMod.sprinkleSlot !== "function" || !opsMod.OP) opsMod = null;
+  } catch {
+    opsMod = null;
+  }
+  return opsMod;
+}
+export async function plateDrops(id, tray, tier = "high") {
+  const m = await load();
+  const o = m ? await loadOps() : null;
+  if (!m || !o || !(tray?.w > 0) || !(tray?.h > 0)) return null;
+  try {
+    const budget = typeof m.budgetFor === "function" ? m.budgetFor(tier) : 120;
+    const r = m.buildPlate(id, tray.w / tray.h, { budget, tier, px: tray.h });
+    const A = Math.max(0.3, tray.w / tray.h);
+    const pal = r.palette || [];
+    const byPigment = new Map();
+    const add = (pig, n) => n > 0 && byPigment.set(pig, (byPigment.get(pig) || 0) + n);
+    let total = 0;
+    for (const op of r.ops) {
+      if (op.type === o.OP.SPRINKLE) {
+        // the cells that throw a drop, as plates.js sprinkleCount walks them, split by the colour each one throws
+        const per = new Map();
+        let n = 0;
+        const x1 = Math.ceil(A / op.cell);
+        const y1 = Math.ceil(1 / op.cell);
+        for (let j = 0; j < y1; j++) for (let i = 0; i < x1; i++) {
+          const s = o.sprinkleSlot(op, i, j);
+          if (s === o.NONE) continue;
+          per.set(s, (per.get(s) || 0) + 1);
+          n++;
+        }
+        // the engine counts the sprinkle by its own op.count: should the two ever differ, the split keeps its shares
+        const want = Number.isFinite(op.count) ? op.count : n;
+        let left = want;
+        const slots = [...per.entries()];
+        slots.forEach(([s, k], i) => {
+          const share = i === slots.length - 1 ? left : Math.round((k * want) / Math.max(1, n));
+          left -= share;
+          add(pal[s] ?? s, share);
+        });
+        total += want;
+      } else if (op.type === o.OP.DROP) {
+        add(pal[op.slot] ?? op.slot, 1);
+        total++;
+      } else if (op.type === o.OP.CLEAR) {
+        add("clear", 1);
+        total++;
+      }
+    }
+    return { total, byPigment };
+  } catch {
+    return null;
+  }
+}
 
 // the finale's colour roles (plates.js finaleRoles) once the plates module is in, or null without it
 export async function finaleRoles() {
