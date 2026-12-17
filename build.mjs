@@ -31,8 +31,6 @@
  *   shortwave/   →  /shortwave/   Shortwave, an illustrated synthesizer radio, the same way
  *   wend/        →  /wend/        Wend, an airship line whose one route runs through seven layered paintings, the same way
  *                 (its src/ is what wend/tools/assemble.mjs assembles)
- *   tine-and-gall/ → /tine-and-gall/  Tine & Gall, a marbling house whose page is its bath, the same way (its src/ is what
- *                 tine-and-gall/tools/assemble.mjs assembles)
  * Mist used to live at the root, so each of its old page URLs gets a small redirect into /mist/.
  *
  * Mist pages live in src/pages/*.html and may include partials from src/partials with
@@ -45,8 +43,7 @@
  *                 + /asterpay for AsterPay, + /vizen for Vizen, + /unorouter for UnoRouter, + /offform for OFFFORM,
  *                 + /oquro for OQURO, + /crestora for Crestora, + /lansen for Lansen, + /meridian for Meridian,
  *                 + /meridian-refined for the refined Meridian, + /meridian-impeccable for the Impeccable Meridian,
- *                 + /fieldnote for Fieldnote, + /loggia for Loggia, + /shortwave for Shortwave, + /wend for Wend,
- *                 + /tine-and-gall for Tine & Gall)
+ *                 + /fieldnote for Fieldnote, + /loggia for Loggia, + /shortwave for Shortwave, + /wend for Wend)
  *   {{BASE}}      URL path that site is served under, with trailing slash (env BASE_PATH, + mist/ for Mist)
  *   {{VERSION}}   content hash of that site's CSS + JS, for cache-busting
  *   {{YEAR}}      current year
@@ -92,8 +89,6 @@ const SHORTWAVE = path.join(ROOT, "shortwave");
 const SHORTWAVE_PRIVATE = new Set(["README.md", "tools"]);
 const WEND = path.join(ROOT, "wend");
 const WEND_PRIVATE = new Set(["README.md", "tools", "src"]); // kept in the repo, not published (src is what tools/assemble.mjs assembles)
-const TINE = path.join(ROOT, "tine-and-gall");
-const TINE_PRIVATE = new Set(["README.md", "SPEC.md", "tools", "src"]); // kept in the repo, not published (src is what tools/assemble.mjs assembles)
 // Sites with no build step, published as written under /<name>/ (their README and tools stay behind).
 const PLAIN_SITES = [
   { dir: ASTERPAY, name: "asterpay", private: ASTERPAY_PRIVATE },
@@ -110,7 +105,6 @@ const PLAIN_SITES = [
   { dir: LOGGIA, name: "loggia", private: LOGGIA_PRIVATE },
   { dir: SHORTWAVE, name: "shortwave", private: SHORTWAVE_PRIVATE },
   { dir: WEND, name: "wend", private: WEND_PRIVATE },
-  { dir: TINE, name: "tine-and-gall", private: TINE_PRIVATE },
 ];
 
 const argv = process.argv.slice(2);
@@ -345,7 +339,6 @@ async function build() {
     `${SITE_URL}/loggia/`,
     `${SITE_URL}/shortwave/`,
     `${SITE_URL}/wend/`,
-    `${SITE_URL}/tine-and-gall/`,
   ];
   const sitemap =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
@@ -356,7 +349,7 @@ async function build() {
   await fs.writeFile(path.join(OUT, ".nojekyll"), "");
 
   for (const w of warnings) console.warn(`  ⚠ ${w}`);
-  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian, the Impeccable Meridian, Fieldnote, Loggia, Shortwave, Wend and Tine & Gall → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
+  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian, the Impeccable Meridian, Fieldnote, Loggia, Shortwave and Wend → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
 }
 
 const MIME = {
