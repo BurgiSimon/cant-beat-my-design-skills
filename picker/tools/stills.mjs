@@ -20,8 +20,6 @@
  * opens all three versions of the page); Fieldnote's is its cover's meadow without the steel word, the poster its
  * cover shows until the WebGL field is drawn; Loggia's is its first work, The Threshold, flattened from its planes.
  * Shortwave’s is Desert Drift, the broadcast tower against the setting sun.
- * Tine & Gall's is its cover plate, Battal stone, wet in the bath, drawn by the site's own engine without the label,
- * the frame or the type.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
 import { promises as fs } from "node:fs";
@@ -190,30 +188,6 @@ const loggia = async (page, viewport) => {
   await page.evaluate(() => new Promise((ok) => { const i = new Image(); i.onload = ok; i.src = getComputedStyle(document.body).backgroundImage.slice(5, -2); }));
 };
 
-// Tine & Gall: its cover plate (Pl. 0, Battal stone) at rest, wet in the bath, drawn by the site's own engine on a bare
-// page served from the site's folder (so its modules load), the tray filling the screen: no label, no frame, no type.
-// The engine composes a plate for the shape it is given, so the wide and the tall stills each get their own stones.
-const tine = async (page) => {
-  const url = `${site}/tine-and-gall/still.html`;
-  await page.route(url, (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html><meta charset="utf-8">
-<style>html, body { margin: 0; height: 100%; background: #111513; } canvas { position: fixed; inset: 0; width: 100%; height: 100%; }</style>
-<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "gsap": "./vendor/gsap/index.js", "gsap/": "./vendor/gsap/" } }</script>
-<canvas></canvas>
-<script type="module">
-  import { createBath } from "./js/bath/engine.js";
-  const bath = createBath(document.querySelector("canvas"), { tier: "high", monitor: false });
-  bath.setTray({ x: 0, y: 0, w: innerWidth, h: innerHeight });
-  bath.setScroll({ a: 0, Ta: 1.7, b: null, Tb: 0, P: 0, snap: true });   // 1.7: the cover's rest
-  let t = 10;
-  const draw = async (n) => { for (let i = 0; i < n; i++, t += 1 / 60) { bath.frame(t, 1 / 60); await new Promise(requestAnimationFrame); } };
-  await Promise.all([bath.ready, draw(1)]);   // ready resolves once a real frame is drawn
-  await draw(12);
-  document.documentElement.dataset.drawn = "";
-</script>` }));
-  await page.goto(url);
-  await page.waitForFunction(() => "drawn" in document.documentElement.dataset, null, { timeout: 180000 });
-};
-
 // Shortwave: centre the tall crop on Desert Drift’s broadcast tower, keeping the sun in the frame.
 const shortwave = async (page) => {
   await page.setContent(`<body style="margin:0"><img src="${site}/shortwave/assets/desert.webp"
@@ -221,7 +195,7 @@ const shortwave = async (page) => {
   await page.locator("img").evaluate((image) => image.decode());
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave, tine })) {
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave })) {
   if (only.length && !only.includes(name)) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go);
   await shoot(TALL, `stills/${name}-tall.jpg`, go);
