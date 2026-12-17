@@ -1,11 +1,14 @@
-/* The header: the wordmark, the drying line, and the way to order. */
+/* The header: the wordmark, the drying line, and the way to order. The line hangs centred, 44vw, while the two
+   clusters fit beside it; where they do not (a booked bath, SOUND ON and the touch PULL pill on a narrow laptop or a
+   tablet held sideways) the line gives way, never the labels: each cluster keeps its one line whole. */
 .hdr {
   position: fixed;
   left: 0; right: 0; top: 0;
   height: var(--hdr);
   z-index: 30;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 44vw) minmax(max-content, 1fr);
+  column-gap: 24px;
   align-items: center;
   padding: 0 var(--rim);
   color: var(--fg);
@@ -40,26 +43,27 @@
 .hdr__btn {
   font-size: 10.5px;
   color: var(--fg-dim);
+  white-space: nowrap;
   padding: 8px 2px;
   transition: color 0.6s var(--expo);
 }
 .hdr__btn:hover,
 .hdr__btn[aria-pressed="true"] { color: var(--fg); }
 .hdr__sound[aria-pressed="true"]::after { content: " on"; }
-/* PULL shows on touch, and on keyboard focus */
+/* PULL is one control at every size, so a screen reader meets one: this pill on a touch screen over 400 px wide (the
+   "Pull a sheet" key by the tray stands down there, 01-base); with a mouse or keys, and on the narrowest phones, the
+   key is the one (a keyboard reaches it right after the tray; a mouse holds a press on the water) */
 .hdr__pull {
-  position: absolute;
-  clip-path: inset(50%);
+  display: none;
   border: 1px solid var(--hair);
   border-radius: 99px;
   padding: 6px 12px;
 }
-.hdr__pull:focus-visible { position: relative; clip-path: none; }
-@media (pointer: coarse) { .hdr__pull { position: relative; clip-path: none; } }
+@media (pointer: coarse) and (min-width: 401px) { .hdr__pull { display: inline-block; } }
 html.no-gl .hdr__pull,
 html.no-js .hdr__pull,
 html.no-js .hdr__sound { display: none; }
-.hdr__booked { color: var(--fg); font-size: 10.5px; display: inline-flex; align-items: center; gap: 8px; }
+.hdr__booked { color: var(--fg); font-size: 10.5px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .hdr__booked::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--rubric); }
 
 /* the CTA: a glassine box; on hover an indigo fill rises with a sine meniscus and the label turns over */
@@ -115,7 +119,7 @@ html.no-js .hdr__sound { display: none; }
 /* the drying line: a hairline catenary between two hooks, seven pins */
 .dryline {
   position: relative;
-  width: 44vw;
+  width: 100%;
   height: var(--hdr);
   justify-self: center;
 }
@@ -123,6 +127,20 @@ html.no-js .hdr__sound { display: none; }
 @media (max-width: 1024px) {
   .hdr { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 28px; }
   .dryline { width: 100%; max-width: 44vw; min-width: 0; justify-self: center; }
+}
+/* a narrow tablet keeps the line 216 px or more (seven pins at a 24 px pitch, the proofs apart and their numerals
+   read one by one) whatever the right cluster holds: the gaps close up, a booked bath is named by its number beside
+   the rubric dot ("booked" stays for a screen reader), and where the touch PULL pill stands beside a booking too,
+   the CTA says ORDER, as on a phone */
+@media (max-width: 900px) {
+  .hdr { column-gap: 20px; }
+  .hdr__right { gap: 16px; }
+  .hdr__booked-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (min-width: 721px) and (max-width: 800px) and (min-height: 521px) and (pointer: coarse) {
+  .hdr:has(.hdr__booked:not([hidden])) .hdr__right { gap: 14px; }
+  .hdr:has(.hdr__booked:not([hidden])) .cta { padding: 0 12px; }
+  .hdr:has(.hdr__booked:not([hidden])) .cta__more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 .dryline__svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .dryline__line { fill: none; stroke: var(--fg); stroke-opacity: 0.5; stroke-width: 1; }

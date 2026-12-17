@@ -4,6 +4,16 @@
 import { store } from "../core/store.js";
 import { hhmm, qs } from "../core/util.js";
 
+// The card's line once baths are booked (order.js measures the same words on a hidden twin, to know how much taller
+// booking makes the card). The date's day, month and year are bound with no-break spaces, so the year never ends the
+// line alone ("... on Thursday 31 December / 2026.")
+export function bookedLine(nos, day) {
+  const d = String(day).replace(/(\d{1,2}) (\S+) (\d{4})/, "$1\u00a0$2\u00a0$3");
+  return nos.length === 1
+    ? `Bath No. ${nos[0]} is covered with the others tonight; we pull it on ${d}.`
+    : `Baths No. ${nos.slice(0, -1).join(", ")} and ${nos[nos.length - 1]} are covered with the others tonight; we pull them on ${d}.`;
+}
+
 export function initNight({ bath, scroll }) {
   const st = store.state;
   const back = qs(".night__back");
@@ -25,11 +35,7 @@ export function initNight({ bath, scroll }) {
     let t = "You never touched the water. The size is patient.";
     if (booked.length) {
       // a booking outranks the rest: it is what the visitor did last, and what the house will do next
-      const nos = booked.map((b) => b.no);
-      const day = booked[booked.length - 1].day;
-      t = nos.length === 1
-        ? `Bath No. ${nos[0]} is covered with the others tonight; we pull it on ${day}.`
-        : `Baths No. ${nos.slice(0, -1).join(", ")} and ${nos[nos.length - 1]} are covered with the others tonight; we pull them on ${day}.`;
+      t = bookedLine(booked.map((b) => b.no), booked[booked.length - 1].day);
     } else if (pulled) t = `You pulled a sheet${drops ? ` from ${drops} drop${drops === 1 ? "" : "s"}` : ""}. It hangs on the line until morning.`;
     else if (drops) t = `You threw ${drops} drop${drops === 1 ? "" : "s"} today. The skim will take them at six.`;
     yoursLine.textContent = t;

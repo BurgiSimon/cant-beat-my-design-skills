@@ -152,9 +152,12 @@ html.no-js .js-only { display: none !important; }
 .tray-focus:focus-visible ~ .pull-key { clip-path: none; }
 html.no-gl .pull-key,
 html.no-js .pull-key { display: none; }
-/* where a card comes over its corner of the tray it fades out (and back), never pops; focused, it stays */
-.pull-key { transition: opacity 0.2s linear, visibility 0s linear 0s; }
-.pull-key.is-covered:not(:focus) { opacity: 0; visibility: hidden; transition: opacity 0.2s linear, visibility 0s linear 0.2s; }
+/* a touch screen over 400 px wide has the header's PULL pill instead (06-header): one PULL in the tree at each size */
+@media (pointer: coarse) and (min-width: 401px) { .pull-key { display: none; } }
+/* where a card comes over its corner of the tray it fades out (and back), never pops, and takes no clicks; it stays
+   in the tab order and the accessibility tree (focused, it shows over the card) */
+.pull-key { transition: opacity 0.2s linear; }
+.pull-key.is-covered:not(:focus) { opacity: 0; pointer-events: none; }
 
 /* every element that turns over in the Pull's wake */
 .wake {

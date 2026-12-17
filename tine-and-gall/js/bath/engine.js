@@ -7,14 +7,18 @@
 //   (deep links, __tg.goto); runFront('gall', { r }) takes a radius in CSS px; stats.pending says a plate re-render
 //   or a front is still in flight (for __tg.settled). Pl. V's own pull is scrubbed from its T here (demoPull).
 //   setFinale({ ..., safe, recompose }): safe is the open band between the order's cards (CSS px); recompose: true
-//   re-lays the same bath into a new band on its own clock (a resize) instead of throwing it again. safe.night
-//   (optional, { x, y, w } CSS px): the night card where it will stand, so the booked bath keeps off its top edge.
+//   re-lays the same bath into a new band on its own clock (a resize) instead of throwing it again; a throw starts
+//   at the next frame's time. safe.night (optional, { x, y, w } CSS px, and h and rise when known): the night card
+//   where it will stand (rise: how much taller booking may make it, upwards), so Pl. IV's booked bath keeps clear of
+//   its edges.
 //   runFront('rewet', { wet: true, duration }): the plate re-blooms behind a radial front over water that is still
 //   wet (the egg's rest after the gall), not over a print.
 //   hand('lale', { x, y, side, heart }) -> { ids, steps, end, ... } | null: the master's hand finishes the visitor's
 //   drops at (x, y) into a tulip (user ops on the wall clock); steps is the ghost needle's script.
 //   undo(ids, { duration }) -> Promise: user ops run backwards to nothing (exact) and are forgotten.
 //   capture({ region: { x, y, w, h } }): a 1:1 crop of the tray (CSS px) at the screen's pixel ratio, for thumbnails.
+//   The finale's ops held under the order's form card (Pl. IV's twin column: plates.js lale4, op.underCard) are thrown
+//   as that card's top passes above them, read from setSheets (finaleCard); a print and captures show them whole.
 import * as THREE from "three";
 import { gsap } from "gsap";
 import { createOpStore, ROW, ROWS, MAX_OPS, TEXELS, HOUSE_LINEAR, CLEAR, NONE, HOUSE_SLOT, walk, activation, OP, drop, stroke, forward, clear as clearOp, sprinkleSite, sprinkleSlot, sprinkleLand } from "./ops.js";
@@ -270,11 +274,32 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
   }
 
   // effective T: below the first op nothing is thrown, past the last op nothing changes (keeps the cache key still)
-  function effT(id, T) {
+  // whole: the plate as it is made, for captures (the finale's ops held under the form card all thrown)
+  function effT(id, T, whole = false) {
     const r = st.recipes[id];
     if (!r || !isFinite(r.tMin)) return 0;
-    if (id === 7) return 0;                               // the finale runs on the wall clock only
+    // the finale runs on the wall clock, but for the ops held under the order's form card (Pl. IV's twin column,
+    // r.underCard): they run on its T, the card's place (st.cardX, finaleCard)
+    if (id === 7) {
+      const V = r.underCard;
+      return V ? Math.round(clamp(whole ? Infinity : st.cardX ?? Infinity, V.lo, V.hi) * 1e4) / 1e4 : 0;
+    }
     return Math.round(clamp(T, r.tMin - 0.001, r.tEnd) * 1e5) / 1e5;
+  }
+  // Pl. IV's twin column lies under the order's form card, mirrored, for the print; thrown with the rest it would show
+  // cut by the card's top edge as the visitor arrives (the card stands 0.45 of the screen down). So its head and
+  // tulip wait under the card (plates.js lale4): each is thrown as the card's top passes above it, keyed to how far
+  // that top stands above the tray's top (tray units; the card is the sheet whose right edge is the finale band's
+  // left and that covers the column). Off screen, all of it is thrown once the card has gone up past the tray's
+  // middle, none while the card is below it. A print (any dry skin) shows it whole
+  function finaleCard() {
+    const r = st.recipes[7], V = r && r.underCard, sf = st.finale.safe, t = st.tray;
+    if (!V || !sf) return Infinity;
+    if (st.wet < 0.999 || st.pull || st.rewet) return Infinity;
+    const left = t.x + V.x0 * t.h;
+    const card = st.sheets.find((s) => Math.abs(s.x + s.w - sf.x) <= 2 && s.x <= left + 1);
+    if (card) { st.cardTop = card.y; return (t.y - card.y) / t.h; }
+    return st.cardTop != null && st.cardTop > t.y + t.h / 2 ? -Infinity : Infinity;
   }
   function rowHasClock(row) {
     for (const op of store.lists[row]) if (op.clock && st.time < op.t0 + Math.abs(op.dur) * 1.8) return true;
@@ -540,7 +565,7 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     return startFront("skin", {}, dur, "none", (e) => { st.wet = from + (to - from) * e; }, () => { st.wet = to; });
   }
   // the skim holds the bath clean until the live plate or its T changes; it takes the user's colour with it
-  function holdKey() { return `${st.shown}|${effT(st.shown, currentT())}|${st.platesVersion}|${st.finaleVersion || 0}`; }
+  function holdKey() { return `${st.shown}|${st.shown === 7 ? 0 : effT(st.shown, currentT())}|${st.platesVersion}|${st.finaleVersion || 0}`; }
   function currentT() { const s = st.scroll; return s.b != null && s.P >= 1 ? s.Tb : s.Ta; }
   function afterSkim() { resetUser(); }
 
@@ -617,7 +642,8 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
           }
           continue;
         }
-        if (op.type !== OP.DROP) continue;
+        // a drop held under the form card lands unseen: no rings out from under it
+        if (op.type !== OP.DROP || op.underCard) continue;
         if (op.t0 > prev && op.t0 <= now) landed.push(op);
       }
       landed.sort((a, b) => b.r - a.r);
@@ -654,7 +680,7 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
       const T = yours && st.yours ? st.yours.T : rec ? rec.tEnd : 0;
       const n = yours && !st.yours ? 0 : store.counts[id];
       u.uStrip.value[i].set(r.x, id, n, yours ? store.counts[ROW.YOURS] : 0);
-      u.uStripB.value[i].set(effT(id, T), rec?.ground ?? 0, yours ? YOURS : id, yours && field.yours ? 1 : 0);
+      u.uStripB.value[i].set(effT(id, T, true), rec?.ground ?? 0, yours ? YOURS : id, yours && field.yours ? 1 : 0);
     });
     pass(stripMat, stripRT);
     stripKey = key;
@@ -693,8 +719,10 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
   function frame(t, dt) {
     if (st.lost || !plateTargets[0].rt) return;
     st.time = t;
+    if (st.finaleStart) startFinale(t);
     if (dt > 0 && dt < 1) monitorFps(dt);
     tickFronts();
+    st.cardX = finaleCard();
     let palMoved = false;
     for (const pal of st.palettes) {
       if (pal.dur > 0) {
@@ -1135,13 +1163,17 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     if (!sf || !(sf.w > 0)) return null;
     return [(sf.x - st.tray.x) / st.tray.h, (sf.x + sf.w - st.tray.x) / st.tray.h];
   }
-  // the night card's top edge and sides (safe.night, CSS px as they stand when the footer is on screen) as tray units
-  // { y, x0, x1 }, or null: Pl. IV's finale keeps its motifs off that edge
+  // the night card's edges and sides (safe.night, CSS px as they stand when the footer is on screen) as tray units
+  // { y, x0, x1, y1, rise }, or null: Pl. IV's finale keeps its motifs clear of the card's top edge (anywhere from y
+  // up to y - rise: booking the bath may make the card taller) and, given its height h, of its foot y1, or under it
   function finaleNight() {
     const n = st.finale.safe && st.finale.safe.night;
     if (!n || !(n.w > 0) || !Number.isFinite(n.y)) return null;
     const t = st.tray;
-    return { y: (n.y - t.y) / t.h, x0: (n.x - t.x) / t.h, x1: (n.x + n.w - t.x) / t.h };
+    const out = { y: (n.y - t.y) / t.h, x0: (n.x - t.x) / t.h, x1: (n.x + n.w - t.x) / t.h };
+    if (n.h > 0) out.y1 = (n.y + n.h - t.y) / t.h;
+    if (n.rise > 0) out.rise = n.rise / t.h;
+    return out;
   }
   function rebuildFinale(t0 = null) {
     const f = st.finale;
@@ -1169,8 +1201,9 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     st.dirty = true;
   }
   // safe (optional): the free rect between the order's cards, CSS px { x, y, w, h }; the base plate's motifs keep to it.
-  // safe.night (optional): the night card's { x, y, w } (CSS px, where it will stand when the footer is on screen); the
-  // booked bath sinks under that card, so Pl. IV's motifs keep off its top edge
+  // safe.night (optional): the night card's { x, y, w } (CSS px, where it will stand when the footer is on screen), and
+  // h (its height) and rise (how far booking may grow it upwards) when the page knows them; the booked bath sinks under
+  // that card, so Pl. IV's motifs keep clear of its top edge (and its foot), or wholly under it
   // recompose: true (the page re-measured its cards after a resize): the same bath is recomposed in place on its own
   // clock, so it is not thrown again; anything else in the configuration still re-throws
   function setFinale({ base = 2, pigments, scale = 1, safe = null, recompose = false } = {}) {
@@ -1180,11 +1213,33 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     const same = f.pigments && f.t0 != null && f.base === next.base && f.scale === next.scale && f.yours === next.yours && f.pigments.join() === pigs.join();
     st.finale = { ...next, t0: f.t0 };
     if (recompose && same) {
-      const band = (s) => (s ? `${Math.round(s.x)},${Math.round(s.w)},${s.night ? `${Math.round(s.night.x)},${Math.round(s.night.y)},${Math.round(s.night.w)}` : "-"}` : "-");
+      const band = (s) => (s ? `${Math.round(s.x)},${Math.round(s.w)},${s.night ? `${Math.round(s.night.x)},${Math.round(s.night.y)},${Math.round(s.night.w)},${Math.round(s.night.h || 0)},${Math.round(s.night.rise || 0)}` : "-"}` : "-");
       if (band(f.safe) !== band(next.safe)) rebuildFinale(f.t0);
       return;
     }
     rebuildFinale(calm ? st.time - 10 : st.time);
+    // a throw starts at the next frame's time, not the last one's (startFinale)
+    st.finaleStart = !calm;
+  }
+  // st.time is the last drawn frame's: a stall on the main thread between that frame and the next would eat into the
+  // throw's 2.4 s, or end it before it was ever drawn. So the frame after setFinale moves the whole throw (its ops,
+  // YOURS's drops after it, the clock its stirring keys on) on to its own time. A recompose or a rebuild before that
+  // frame keeps the provisional clock and is moved with it; one after it keeps the throw's clock, so it never re-throws
+  function startFinale(t) {
+    st.finaleStart = false;
+    const f = st.finale, r = st.recipes[7];
+    const d = t - (f.t0 ?? t);
+    if (!f.pigments || !r || !(d > 0)) return;
+    f.t0 += d;
+    for (const op of r.ops) if (op.clock) op.t0 += d;
+    for (const op of store.lists[ROW.SCRATCH]) if (op.clock) op.t0 += d;
+    r.tMin += d;
+    r.tEnd += d;
+    store.setRow(ROW.FINALE, r.ops);
+    store.setRow(ROW.SCRATCH, store.lists[ROW.SCRATCH]);
+    opsTex.needsUpdate = true;
+    st.finaleVersion = (st.finaleVersion || 0) + 1;
+    st.dirty = true;
   }
 
   // ── captures (SPEC 5.10) ───────────────────────────────────────────────────────────────────────────────────
@@ -1217,7 +1272,7 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
       u.uRes.value.set(w, h); u.uScale.value = vt.scale; u.uTray.value.set(vt.x, vt.y, vt.w, vt.h); u.uTime.value = st.time;
       u.uRow.value = id; u.uCount.value = store.counts[id];
       setUserUniforms(u, wantYours ? "yours" : o.withUser && id === st.userPlate ? "live" : "none", id, true);
-      u.uT.value = effT(id, T); u.uClock.value = st.time + FAR; u.uGround.value = st.recipes[id]?.ground ?? 0;
+      u.uT.value = effT(id, T, true); u.uClock.value = st.time + FAR; u.uGround.value = st.recipes[id]?.ground ?? 0;
       const pal = wantYours ? st.yours.palette : palFor(id);
       for (let k = 0; k < 8; k++) { u.uPal.value[k].set(...(pal.to || pal.cur)[k]); u.uPalIdx.value[k] = pal.idx[k]; }
       u.uAA.value = 1; u.uMask.value.set(-1, 0, 0, 0); u.uZoom.value.set(0, 0.5, 1); u.uLoupe.value.set(0, 0, 0, 1);

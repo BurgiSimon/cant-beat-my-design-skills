@@ -123,6 +123,100 @@ export function cropInto(src, dst, f = 1) {
   g.drawImage(src, (src.width - w) / 2, (src.height - h) / 2, w, h, 0, 0, dst.width, dst.height);
 }
 
+// The flowers of a figured print (flowers on a plain ground) as a mask with prefix sums. img: ImageData of the whole
+// print (small: a hundred-odd px across is plenty). The ground is the print's commonest colour; anything well off it
+// is motif. sum, row and col count motif px in a rect, along a row, down a column; offCentre says how far a window's
+// flowers sit from its centre (0 centred, 1 against an edge both ways).
+function motifMap(img) {
+  const { data, width: W, height: H } = img;
+  const bins = new Map();
+  let gk = 0, gn = -1;
+  for (let i = 0; i < W * H; i++) {
+    const k = ((data[i * 4] >> 3) << 10) | ((data[i * 4 + 1] >> 3) << 5) | (data[i * 4 + 2] >> 3);
+    const n = (bins.get(k) || 0) + 1;
+    bins.set(k, n);
+    if (n > gn) [gn, gk] = [n, k];
+  }
+  const g = [((gk >> 10) & 31) * 8 + 4, ((gk >> 5) & 31) * 8 + 4, (gk & 31) * 8 + 4];
+  // prefix sums of the mask: the whole (S), along each row (R) and down each column (C); and of x and y over it
+  const S = new Int32Array((W + 1) * (H + 1)), R = new Int32Array((W + 1) * H), C = new Int32Array(W * (H + 1));
+  const SX = new Float64Array((W + 1) * (H + 1)), SY = new Float64Array((W + 1) * (H + 1));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    const v = Math.abs(data[i] - g[0]) + Math.abs(data[i + 1] - g[1]) + Math.abs(data[i + 2] - g[2]) > 72 ? 1 : 0;
+    const k = (y + 1) * (W + 1) + x + 1, u = y * (W + 1) + x + 1, l = (y + 1) * (W + 1) + x, ul = y * (W + 1) + x;
+    S[k] = v + S[u] + S[l] - S[ul];
+    SX[k] = v * (x + 0.5) + SX[u] + SX[l] - SX[ul];
+    SY[k] = v * (y + 0.5) + SY[u] + SY[l] - SY[ul];
+    R[y * (W + 1) + x + 1] = R[y * (W + 1) + x] + v;
+    C[(y + 1) * W + x] = C[y * W + x] + v;
+  }
+  const box = (P, x0, y0, x1, y1) => P[y1 * (W + 1) + x1] - P[y0 * (W + 1) + x1] - P[y1 * (W + 1) + x0] + P[y0 * (W + 1) + x0];
+  const sum = (x0, y0, x1, y1) => box(S, x0, y0, x1, y1);
+  const offCentre = (x, y, w, h) => {
+    const m = sum(x, y, x + w, y + h);
+    if (!m) return 0;
+    return Math.abs(box(SX, x, y, x + w, y + h) / m - (x + w / 2)) / w + Math.abs(box(SY, x, y, x + w, y + h) / m - (y + h / 2)) / h;
+  };
+  return {
+    W, H, sum, offCentre,
+    row: (y, x0, x1) => R[y * (W + 1) + x1] - R[y * (W + 1) + x0],
+    col: (x, y0, y1) => C[y1 * W + x] - C[y0 * W + x],
+  };
+}
+
+// A window on a figured print that holds whole motifs: none cut by its edges, a margin of ground round them, and as
+// much flower inside as the zoom allows (a close-up: a thumbnail). A figured plate's heart can fall between its
+// flowers, so a thumbnail cropped from it shows half of one and the crown of another. img: ImageData of the whole
+// print (motifMap); a: the window's aspect (w / h); wMin, wMax: its width range in img px (the zoom). The window keeps
+// 2 px inside the print (its rim stays out). Of windows as good as each other, the one with its flowers nearest its
+// centre wins (not the first found, which held them against its far edges). → { x, y, w, h } in img px, or null if
+// no window fits.
+export function frameMotifs(img, a, wMin, wMax) {
+  const { W, H, sum, row, col, offCentre } = motifMap(img);
+  let best = null;
+  const e = 2;
+  for (let w = Math.max(8, Math.round(wMin)); w <= Math.min(W - 2 * e, Math.round(wMax)); w += 2) {
+    const h = Math.round(w / a);
+    if (h > H - 2 * e) break;
+    const mb = Math.max(2, Math.round(0.1 * w)); // the margin
+    for (let y = e; y + h <= H - e; y++) for (let x = e; x + w <= W - e; x++) {
+      const cut = row(y, x, x + w) + row(y + h - 1, x, x + w) + col(x, y, y + h) + col(x + w - 1, y, y + h);
+      const inner = sum(x + mb, y + mb, x + w - mb, y + h - mb);
+      const band = sum(x, y, x + w, y + h) - inner;
+      // (any cut is all but ruled out: a tulip's thin stem leaving the window is a pixel or two at this size)
+      const score = inner / (w * h) - (3 * band) / (2 * (w + h) * mb) - 0.2 * cut - 0.02 * offCentre(x, y, w, h);
+      if (!best || score > best.score) best = { x, y, w, h, score, fill: inner / (w * h) };
+    }
+  }
+  // (nothing but a speck, or nothing whole: no window)
+  return best && best.score > 0 && best.fill >= 0.08 ? { x: best.x, y: best.y, w: best.w, h: best.h } : null;
+}
+
+// A window on a figured print for a proof, not a close-up: as much whole flower as it can hold (a tulip and a hatip,
+// where frameMotifs would take the densest one alone), none cut by its edges, the print's own edges included (it may
+// run to them), with a margin of ground round them (4 % of its width; a flower in it counts against the window) and
+// the flowers as near its centre as the rest allows. img, a, wMin, wMax as for frameMotifs. → { x, y, w, h } in img
+// px, or null if every such window cuts a flower or holds too little.
+export function frameWhole(img, a, wMin, wMax) {
+  const { W, H, sum, row, col, offCentre } = motifMap(img);
+  let best = null;
+  const norm = (W * W) / a; // (a window as wide as the print: the scores read alike at any zoom)
+  for (let w = Math.max(8, Math.round(wMin)); w <= Math.min(W, Math.round(wMax)); w += 2) {
+    const h = Math.round(w / a);
+    if (h > H) break;
+    const mb = Math.max(2, Math.round(0.04 * w));
+    for (let y = 0; y + h <= H; y++) for (let x = 0; x + w <= W; x++) {
+      if (row(y, x, x + w) || row(y + h - 1, x, x + w) || col(x, y, y + h) || col(x + w - 1, y, y + h)) continue;
+      const inner = sum(x + mb, y + mb, x + w - mb, y + h - mb);
+      const band = sum(x, y, x + w, y + h) - inner;
+      const score = (inner - 3 * band) / norm - 0.02 * offCentre(x, y, w, h);
+      if (!best || score > best.score) best = { x, y, w, h, score, fill: inner / (w * h) };
+    }
+  }
+  return best && best.fill >= 0.05 ? { x: best.x, y: best.y, w: best.w, h: best.h } : null;
+}
+
 // A deckled edge: the outline wanders by up to `amp` px, as torn paper does (seeded, so it never flickers).
 export function deckle(el, seed = 7, { n = 36, amp = 1.5 } = {}) {
   let k = seed;

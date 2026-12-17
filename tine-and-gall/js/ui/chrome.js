@@ -73,22 +73,43 @@ export function initChrome({ bath, gesture, pull }) {
   store.on("skin", (v) => {
     const label = v < 0.5 ? "Re-wet" : "Pull";
     qs(".roll", pill).textContent = label;
+    // (the pill shows the verb alone; a screen reader hears all of it, as on the key)
+    const more = qs(".hdr__pull-more", pill);
+    if (more) more.textContent = v < 0.5 ? " the bath" : " a sheet";
     // (the verb alone shows where the key stands in the tray on a narrow phone)
     qs(".pull-key__verb", key).textContent = v < 0.5 ? "Re-wet" : "Pull";
     qs(".pull-key__more", key).textContent = v < 0.5 ? " the bath" : " a sheet";
   });
 
-  // a booked bath, remembered from an earlier visit
+  // a booked bath, remembered from an earlier visit. The label is in two words, "Bath 6015" and "booked": on a narrow
+  // header (06-header, 900 px and under) only the first shows by the rubric dot, and a screen reader hears both
   const booked = qs(".hdr__booked");
-  const showBooked = (no) => {
+  const bookedParts = () => {
+    let no = qs(".hdr__booked-no", booked), w = qs(".hdr__booked-w", booked);
+    if (!no || !w) {
+      const t = document.createElement("span");
+      t.className = "hdr__booked-t";
+      no = document.createElement("span");
+      no.className = "hdr__booked-no";
+      w = document.createElement("span");
+      w.className = "hdr__booked-w";
+      t.append(no, " ", w);
+      booked.replaceChildren(t);
+    }
     booked.hidden = false;
-    scramble(booked, `Bath ${no} booked`);
+    return [no, w];
+  };
+  const showBooked = (no) => {
+    const [a, b] = bookedParts();
+    scramble(a, `Bath ${no}`);
+    scramble(b, "booked");
   };
   try {
     const o = JSON.parse(store_.get("localStorage", "tg:order") || "null");
     if (o?.no) {
-      booked.hidden = false;
-      booked.textContent = `Bath ${o.no} booked`;
+      const [a, b] = bookedParts();
+      a.textContent = `Bath ${o.no}`;
+      b.textContent = "booked";
     }
   } catch { /* nothing booked */ }
 

@@ -74,7 +74,7 @@
   <a class="skip" href="#main">Skip to the specimen book</a>
 
   <!-- the bath: one fixed WebGL canvas behind the whole page (it draws the rim, the water and the paper under every sheet) -->
-  <canvas id="bath" class="bath" aria-hidden="true"></canvas>
+  <canvas id="bath-canvas" class="bath" aria-hidden="true"></canvas>
   <!-- without WebGL (or without JavaScript) the tray shows suminagashi rings in CSS -->
   <div class="tray-css" aria-hidden="true"><div class="tray-css__warp"><i class="tray-css__ring tray-css__ring--a"></i><i class="tray-css__ring tray-css__ring--b"></i><i class="tray-css__ring tray-css__ring--c"></i></div></div>
   <svg class="sr-only" aria-hidden="true" focusable="false"><filter id="tg-warp" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.0035 0.006" numOctaves="2" seed="9" /><feDisplacementMap in="SourceGraphic" scale="46" xChannelSelector="R" yChannelSelector="G" /></filter></svg>
@@ -124,7 +124,7 @@
     <div class="hdr__right">
       <span class="hdr__booked t-mono" hidden></span>
       <button class="hdr__btn hdr__sound t-mono" type="button" aria-pressed="false"><span class="roll" data-roll>Sound</span></button>
-      <button class="hdr__btn hdr__pull t-mono" type="button"><span class="roll" data-roll>Pull</span></button>
+      <button class="hdr__btn hdr__pull t-mono" type="button"><span class="roll" data-roll>Pull</span><span class="sr-only hdr__pull-more"> a sheet</span></button>
       <a class="cta glassine" href="#order">
         <span class="cta__dip" aria-hidden="true"><svg class="cta__wave" viewBox="0 0 200 12" preserveAspectRatio="none"><path d="" /></svg></span>
         <span class="cta__label"><span class="cta__face cta__face--a">Order<span class="cta__more"> a bath</span></span><span class="cta__face cta__face--b" aria-hidden="true">Order<span class="cta__more"> a bath</span></span></span>
@@ -413,8 +413,9 @@
 </section>
     <section id="order" class="sec sec--order" data-plate="7" aria-labelledby="order-title">
   <div class="order">
-    <!-- without JavaScript the form posts by mail; with it, it validates here and pulls a proof -->
-    <form class="sheet order__form" data-sheet data-nopaint action="mailto:baths@tineandgall.example" method="post" enctype="text/plain">
+    <!-- the form goes nowhere: with JavaScript it validates here and pulls a proof (the button is enabled by order.js);
+         without it, it reads as the order sheet and a line says where to write the order instead -->
+    <form class="sheet order__form" data-sheet data-nopaint>
       <header class="sheet__head">
         <p class="sheet__kicker t-mono"><span data-scr>Commissions</span><span class="pl"><em>Pl. VII</em></span></p>
         <h2 class="sheet__title" id="order-title"><span data-rise>Order a bath</span></h2>
@@ -524,7 +525,8 @@
       </fieldset>
 
       <div class="order__go">
-        <button class="pullbtn" type="submit"><span class="pullbtn__dip" aria-hidden="true"></span><span class="pullbtn__label">Pull the proof</span></button>
+        <button class="pullbtn js-only" type="submit" disabled><span class="pullbtn__dip" aria-hidden="true"></span><span class="pullbtn__label">Pull the proof</span></button>
+        <noscript><p class="order__write">Without its script this page cannot pull a proof. Write the order to us instead, at <a class="link" href="mailto:baths@tineandgall.example?subject=Order%20a%20bath">baths@tineandgall.example</a>: the plate, three to five colours in throwing order, the scale, the paper, the use and how many sheets.</p></noscript>
         <p class="order__small t-mono">No payment now · we write to confirm before the run</p>
       </div>
     </form>

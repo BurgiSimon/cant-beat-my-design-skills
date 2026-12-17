@@ -60,7 +60,8 @@ if (!glOK) html.classList.add("no-gl");
 
 // 1 · the bath wrapper exists from the start (a null bath until the engine arrives)
 const bath = safeBath();
-const canvas = document.getElementById("bath");
+// (its own id: "#bath" is chapter I, the deep link)
+const canvas = document.getElementById("bath-canvas");
 
 // 2 · the one clock, scroll and the page's modules
 const scroll = createScroll({ calm });

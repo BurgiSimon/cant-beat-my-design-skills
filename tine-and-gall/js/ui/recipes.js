@@ -134,3 +134,66 @@ export async function finaleRoles() {
   const m = await load();
   return typeof m?.finaleRoles === "function" ? m.finaleRoles : null;
 }
+
+// The finale's deal, as plates.js buildFinale makes it: which chosen pigments each of the base plate's colour slots
+// takes. Its layers are the base recipe's own (built as buildFinale builds it: the tray's aspect and height, the
+// tier, the band between the order's cards and the scale): the ground first, where it has one, then each slot in the
+// order it is first thrown (a stone's spirit eyes are no layer); finaleRoles deals the pigments over them, and on a
+// stone Bone thrown between the first and the last colour goes to the eyes, and the ground takes the veins' colour.
+// So the docket can say what each colour draws on this plate, from the recipe the bath throws. Resolves to
+// deal(base, pigments (house indices, in throwing order), { aspect, px, tier, safe ([x0, x1] tray units), scale })
+// → { bySlot: Map(base slot → [index into pigments]), ground: slot | null, eyes: [index], throws: Map(base slot →
+// [t0 of each of its drops that the budget kept, in order]) } | null; or null without the plates module. (throws
+// says which parts survive: on a small budget the smallest drops, a hatip's heart dot or a tulip's stem, are cut.)
+export async function finaleDealer() {
+  const m = await load();
+  const o = m ? await loadOps() : null;
+  if (!m || !o || typeof m.finaleRoles !== "function" || !Array.isArray(m.PLATES)) return null;
+  const BONE = 0;
+  const layers = new Map();
+  function layersOf(base, aspect, { px = 0, tier = "high", safe = null, scale = 1 } = {}) {
+    const t = tier === "low" || tier === "medium" ? tier : "high";
+    const k = Math.max(0.5, +scale || 1);
+    const band = safe || (aspect >= 1 ? [aspect * 0.49, aspect * 0.66] : null);
+    const key = `${base}:${aspect.toFixed(3)}:${Math.round(px)}:${t}:${k}:${band ? band.map((v) => v.toFixed(2)).join() : "-"}`;
+    if (!layers.has(key)) {
+      if (layers.size > 24) layers.clear();
+      let v = null;
+      try {
+        const budget = typeof m.budgetFor === "function" ? m.budgetFor(t) : 120;
+        const src = m.buildPlate(base, aspect / k, { budget, tier: t, px, safe: band && [band[0] / k, band[1] / k], height: 1 / k, finale: true });
+        const ls = [], throws = new Map();
+        if (src.ground !== o.CLEAR) ls.push(src.ground);
+        for (const op of src.ops) {
+          if (op.type === o.OP.DROP && !op.eye) {
+            if (!ls.includes(op.slot)) ls.push(op.slot);
+            throws.set(op.slot, [...(throws.get(op.slot) || []), op.t0]);
+          }
+          if (op.type === o.OP.SPRINKLE) for (const sl of op.slots) if (sl !== o.NONE && !ls.includes(sl)) ls.push(sl);
+        }
+        v = { slots: ls, clear: src.ground === o.CLEAR, throws };
+      } catch {
+        v = null;
+      }
+      layers.set(key, v);
+    }
+    return layers.get(key);
+  }
+  return (base, pigments, opts = {}) => {
+    const L = layersOf(base, opts.aspect > 0 ? opts.aspect : 1.6, opts);
+    if (!L || !L.slots.length || !pigments.length) return null;
+    const key = m.PLATES[base]?.key;
+    const stone = key === "cover" || key === "throw";
+    const pig = pigments.slice(0, 7);
+    const roleIx = pig.map((_, i) => i).filter((i) => !(stone && pig[i] === BONE && i > 0 && i < pig.length - 1));
+    const hidden = stone && !L.clear && L.slots.length > 1;
+    const dealt = m.finaleRoles(roleIx.length, Math.max(1, L.slots.length - (hidden ? 1 : 0))).map((g) => g.map((j) => roleIx[j]));
+    const groups = hidden ? [dealt[0], ...dealt] : dealt;
+    return {
+      bySlot: new Map(L.slots.map((s, i) => [s, [...new Set(groups[i] || [])]])),
+      ground: L.clear ? null : L.slots[0],
+      eyes: pig.map((_, i) => i).filter((i) => !roleIx.includes(i)),
+      throws: new Map([...L.throws].map(([s, ts]) => [s, ts.slice()])),
+    };
+  };
+}

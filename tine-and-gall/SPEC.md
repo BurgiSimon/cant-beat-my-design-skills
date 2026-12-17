@@ -231,7 +231,7 @@ equations as the craft"; and a line that the house, its people and prices are fi
 ## 5. The engine (`js/bath/`)
 
 ### 5.1 Overview
-One fixed, opaque canvas `#bath` (z-index -1, full viewport) owned by `engine.js`. three.js r187 is used only as a thin
+One fixed, opaque canvas `#bath-canvas` (z-index -1, full viewport) owned by `engine.js`. three.js r187 is used only as a thin
 WebGL2 wrapper: `WebGLRenderer({ antialias: false, alpha: false, depth: false, stencil: false, powerPreference:
 "high-performance" })`, `RawShaderMaterial` (GLSL3: `glslVersion: THREE.GLSL3`), one fullscreen triangle, an
 `OrthographicCamera(-1, 1, 1, -1, 0, 1)`, `WebGLRenderTarget`s. No scene graph, no post-processing library.
@@ -426,17 +426,35 @@ Seeded (`mulberry32`), Poisson-disc (Bridson) per colour with spacing ≥ 1.6r, 
   drops) drawn up by one STROKE wider than the cup (so the cup rises whole, rounded, and takes the stem into its foot)
   and pointed by three needles (sides from the shoulders, the middle longest). In a landscape tray
   every motif off the centre line has a twin at its mirror place (A − x, at the same height), so the mirrored print
-  shows flowers clear of the cards too; each lies under the chapter's cards on the water and on the print alike, none
-  in the strip between them. The ground's Umber and Verdigris specks are thrown clear of the tulips' paths (and, in
-  the finale, of its column).
+  shows flowers clear of the cards too; each twin lies under the chapter's cards on the water (each hatip under them
+  on the print). The strip between the chapter's card and the quote card (about 0.18 of the tray tall) sweeps up the
+  tray from T .78 to 1.6, so everything under the cards passes through it; a hatip opens to about 2.9 R tall, so the
+  landscape hatips are small (R .042) and end where the strip passes them whole: the high pair at 0.27 of the tray
+  (in the strip at T 1.4), the low pair at 0.5 (at T 1.2), with water to both edges at 16:10 (1440×900, 1280×800).
+  Nothing ends below 0.6: the chapter's card is pinned there while the reader reads. A hatip is cut by a card's
+  edge only while that edge crosses it, and the strip is empty at T .78 and 1.0. The ground's Umber and Verdigris
+  specks are thrown clear of the tulips' paths, in the hand chapter's landscape tray only on the open side of the
+  cards (so on the water nothing else passes through the strip; on the print the open side's specks do, mirrored),
+  and in the finale clear of its column. A low tier's op budget thins the ground's specks, never the motifs' drops
+  (the smallest of all: without them a tulip loses a leaf, or its stem and leaves, and a hatip its eye), so a
+  landscape phone's Pl. IV runs over the budget (82 ops of 128).
 - 5 Spanish wave: Prussian ground, Ochre/Bone stone, WAVE (A .035, ω 2π·6) and a fine horizontal comb.
 - 6 Peacock: Lamp black ground; Verdigris/Ochre/Rose/Bone stone; gelgit H T 0-.3, gelgit V .3-.6, fine comb .6-.9, WAVE
   tuned to the comb pitch .9-1.2.
 - 7 Finale: built from the order form's choices (plate base, pigments in order, scale ×0.75/1/1.35), thrown on a clock
   in 2.4 s after a skim. On Pl. IV in a landscape tray the motifs are one column (hatip, tulip, hatip, and its twin)
   centred both ways in the band between the order's cards, with at least 0.4 R of water to the cards and the rims
-  (smaller where the band is short), the foot's hatips thrown after the tulips; the night card's top edge (where it
-  will stand in the footer) falls between two motifs, never through one.
+  (smaller where the band is short), the foot's hatips thrown after the tulips; each motif is either clear of the
+  night card's edges by at least 0.4 R or wholly under the card: its top edge (where it will stand in the footer,
+  anywhere from there up to `rise` higher, as booking may make the card taller) and, given its height, its foot. On a
+  phone the finale's tulips aim their stems as the column does (the stem drop thrown wherever it must be to stand
+  under its cup), and its specks are kept off the tulips. A throw starts at the first frame drawn after `setFinale`.
+  The landscape Pl. IV twin's head and tulip lie under the order's form card, but the card's top edge (0.45 of the
+  viewport down as the chapter opens) would cut across them, so they are held under the card: each is thrown as the
+  card's top passes above it with 0.4 R to spare (keyed to the card's place, not the clock, over 0.35 of the tray's
+  height of scroll) and taken off again as it comes back down. They are older in the walk than the specks and the band's
+  column (`ord`), so throwing them moves nothing that shows but the rims of the ground's own stones; the recipe, its
+  deal of pigments and the docket stay in throwing order. A print, the proof and captures always show them whole.
 Where the concept's numbers fold the map (α ≥ λ), reduce α. **Beauty is the bar**: tune every plate until it looks like
 a real marbled paper at rest and mid-scrub, at 16:10 and 9:19.5. Use the lab.
 
@@ -470,8 +488,12 @@ bath.setIsolate({pigment, x, y, progress}) / bath.setOutline({pigment, pulse})
 bath.setNight(v)
 bath.setPalette(plateId, [pigments...], lerpSec)   / bath.setFinale({base, pigments, scale, safe, recompose})
                                    (finale recipe; safe: the CSS px band between the order's cards, safe.night the
-                                   night card's { x, y, w } as it will stand in the footer; recompose: true re-lays
-                                   the same bath into a new band on a resize instead of throwing it again)
+                                   night card's { x, y, w } as it will stand in the footer, optionally h and rise
+                                   (how much taller booking makes it, upwards); recompose: true re-lays the same
+                                   bath into a new band on a resize instead of throwing it again; a throw starts at
+                                   the next frame's time; ops a recipe holds under the form card, op.underCard, are
+                                   keyed to that card's top as setSheets reports it: the sheet whose right edge is
+                                   safe.x)
 bath.setIntro({outline, pour, clock})              intro drivers
 bath.resetUser()                   clears user ops (row 8) and the stylus field
 bath.freezeYours()                 copies user ops + stylus field into YOURS (row 9 + a saved field target)
@@ -591,7 +613,8 @@ cards; the bath is re-laid into the gap as the cards stand after the docket grow
 rotate -6°, 0.35 s expo.out), the copy "Pulled. Bath No. 1217 is booked for Thursday 7 January 2027. Your proof is a
 mirror image, as every print is; the run will look like its siblings, not its twin.", buttons "Download the proof"
 (2048×1536 PNG) and "Start another bath". aria-live announces it. Saved in localStorage (`tg:order`); on a later
-visit the header shows `BATH 1217 BOOKED`. Without JS the form posts `mailto:baths@tineandgall.example`.
+visit the header shows `BATH 1217 BOOKED`. The form has no action; without JS its button is gone (disabled in the
+markup, enabled by `order.js`) and a `<noscript>` line says to write the order to `mailto:baths@tineandgall.example`.
 
 ### 6.9 Night (`js/ui/night.js`)
 `bath.setNight` scrubbed over the footer's last 0.8 vh. "Back to the first drop": Lenis scrollTo top 1.8 s expo.inOut;
@@ -623,7 +646,8 @@ the bath and over a print (the dry-sheet line instead); under reduced motion the
   rings in Indigo, Bone and Rose round three centres on slate); cards get cream backgrounds and an SVG-mask deckle; the
   drying line shows numerals only; the Pull and the egg are disabled; the finale works with a typographic success.
 - **No JavaScript** (`html.no-js`): semantic HTML in reading order, the print skin (cream and ink), the CSS ring
-  fallback, the form posts via mailto, anchor links reach the chapters.
+  fallback, the order form reads in full with a line to write the order by mail (a link, not a form action), anchor
+  links reach the chapters.
 - **Cards** keep a cream CSS background until `html.gl-live` (after the first successful GL frame); a lost context
   removes `gl-live` and falls back.
 

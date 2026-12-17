@@ -6,9 +6,10 @@ import { gsap } from "gsap";
 import { Flip } from "gsap/Flip.js";
 import { store } from "../core/store.js";
 import { scramble, countTo, hoverTl } from "../core/motion.js";
-import { PIGMENTS, PLATES, ROMAN, hash4, longDate, pullDay, qs, qsa, store_, wait, raf2, clamp, scheduledDrops, cropInto, deckle } from "../core/util.js";
+import { PIGMENTS, PLATES, ROMAN, hash4, longDate, pullDay, qs, qsa, store_, wait, raf2, clamp, scheduledDrops, cropInto, frameMotifs, frameWhole, deckle } from "../core/util.js";
 import { proofs } from "./dryline.js";
-import { finaleRoles } from "./recipes.js";
+import { finaleDealer } from "./recipes.js";
+import { bookedLine } from "./night.js";
 
 gsap.registerPlugin(Flip);
 
@@ -56,6 +57,9 @@ export function initOrder({ bath, pull, dryline }) {
   const proofEl = qs(".proof");
   const announce = qs("#announce");
   form.noValidate = true; // our own messages, in the house voice
+  // the form has no action (it never leaves the page). Its button is disabled in the markup, so that without this
+  // script neither a click nor Enter in a field sends it anywhere; here it is enabled
+  btn.disabled = false;
   // the button dips like the header's CTA: indigo rises under the label
   hoverTl(btn, (t) => t.fromTo(btn, { "--dip": "101%" }, { "--dip": "0%", duration: 0.6 }, 0));
 
@@ -90,68 +94,148 @@ export function initOrder({ bath, pull, dryline }) {
   const total = (c) => (Number.isFinite(c.qty) ? clamp(c.qty, 0, 500) : 0) * unit(c);
   const bathNo = (c) => hash4(JSON.stringify([c.plate, c.pigs, c.scale, c.paper, c.use, c.qty, bath.userOps.length, new Date().toDateString()]));
 
-  // what each colour becomes, by the base plate (the bath throws the first colour as the ground and the rest in
-  // turn): the throwing list and the docket's prediction read from the same table, so they never disagree
+  // What each colour becomes, by the base plate. The bath deals the chosen colours over the base recipe's own colour
+  // slots (plates.js buildFinale; recipes.js finaleDealer reads the same deal from the recipe it throws), and PARTS says
+  // what each slot draws on the print (plates.js BUILD), so the throwing list and the docket's prediction say what the
+  // proof shows, for any three to five colours on any plate. In reading order, each part and the slots that draw it:
   const KIND = { 0: "stone", 1: "rings", 2: "stone", 3: "comb", 4: "hand", 5: "wave", 6: "peacock", yours: "yours" };
-  // Which chosen pigments each layer of the print takes: the engine's own rule (plates.js finaleRoles, loaded with the
-  // page's recipes), so the docket says what the proof shows. Until it is in (or without it), the first colour is the
-  // ground, the last the last layer and the ones between take the middle layers in turn.
-  let roles = (n, m) => Array.from({ length: m }, (_, L) => [L === 0 ? 0 : L === m - 1 ? n - 1 : Math.min(n - 1, L)]);
-  finaleRoles().then((f) => {
-    if (!f) return;
-    roles = f;
+  const PARTS = {
+    // the cover stone: the first colour's shower is pressed into the veins, then the middle and the largest stones
+    0: [["the veins", [1]], ["the middle stones", [3]], ["the largest stones", [2]]],
+    // suminagashi: rings round three centres on clear size, the first thrown (the outermost) and every other, then
+    // the rings between them
+    1: [["every other ring", [0]], ["the rings between", [1]]],
+    // Turkish stone: its ground is covered whole by the first colour's shower, so it takes the veins' colour
+    2: [["the veins", [0, 1]], ["the middle stones", [2]], ["the largest stones", [3]]],
+    3: [["the ground", [0]], ["combed threads", [1, 2, 3]]],
+    // hatip and lale: two sprinkles of specks, the second also pulled into the stems and leaves; the outer rings of
+    // the hatips and tulips (the petals) and their inner rings (the hearts; the middle ring is the ground's); the first
+    // sprinkle's colour is the dot in each hatip's heart. (A third entry, [slot, "before" | "after"], keeps only the
+    // drops thrown before or after that slot's first: the specks are thrown before the first hatip opens, the stems
+    // and the dots after; on a small budget the stems and the dots, the smallest drops, may be cut, and then the
+    // docket does not promise them.)
+    4: [["the ground", [0]], ["the specks", [4, 1], [3, "before"]], ["the stems", [1], [3, "after"]], ["the petals", [3]], ["the hearts", [2]], ["the heart dots", [4], [3, "after"]]],
+    5: [["the ground", [0]], ["a band of the wave", [3, 1, 2]]],
+    6: [["the ground", [0]], ["stripes curled into eyes", [1, 2, 3, 4]]],
+  };
+  // what the motifs are called, for the scale and the fore-edge
+  const MOTIF = { 0: "stones", 1: "rings", 2: "stones", 3: "arches", 4: "flowers", 5: "bands", 6: "eyes", yours: "drops" };
+  // the deal, once the plates module is in (finaleDealer); until then (or without it) the same rule on the recipes'
+  // slots as they stand in SPEC 5.9: the first colour is the ground, the last the last layer, the ones between take
+  // the middle layers in turn
+  let dealer = null;
+  finaleDealer().then((d) => {
+    if (!d) return;
+    dealer = d;
+    renderList(false);
     docketUpdate();
   });
-  // Pl. IV's layers in the order they are first thrown: the ground, a sprinkle, a second sprinkle pulled into the
-  // stems and leaves, the outer rings of the hatips and tulips, and their hearts (their middle ring is the ground's)
-  const HAND = ["the ground", "the sprinkle", "the stems", "the petals", "the hearts"];
-  const handLayers = (n) => roles(n, HAND.length);
+  function localDeal(base, house) {
+    const slots = { 0: [1, 3, 2], 1: [0, 1], 2: [0, 1, 2, 3], 3: [0, 1, 2, 3], 4: [0, 4, 1, 3, 2], 5: [0, 3, 1, 2], 6: [0, 1, 2, 3, 4] }[base] || [0];
+    const stone = base === 0 || base === 2;
+    const ix = house.map((_, i) => i).filter((i) => !(stone && house[i] === 0 && i > 0 && i < house.length - 1));
+    const hidden = base === 2 ? 1 : 0; // (Pl. II's ground takes the veins' colour)
+    const m = slots.length - hidden, n = ix.length;
+    const role = (L) => ix[L === 0 ? 0 : L === m - 1 ? n - 1 : Math.min(n - 1, L)];
+    return { bySlot: new Map(slots.map((s, j) => [s, [role(Math.max(0, j - hidden))]])), eyes: house.map((_, i) => i).filter((i) => !ix.includes(i)) };
+  }
+  // → { has(part) → [pigment numbers "05"], eyes: [numbers] } for a plate and its colours in throwing order
+  function dealFor(plate, pigs) {
+    const base = +plate;
+    const house = pigs.map((no) => +no - 1);
+    const t = st.tray;
+    const f = form.getBoundingClientRect();
+    const d = docket.getBoundingClientRect();
+    // (the band between the cards the bath composes in, as the engine is given it: none when they are stacked)
+    const band = f.width && d.width && d.left - f.right >= 48 ? [(f.right - t.x) / t.h, (d.left - t.x) / t.h] : null;
+    const k = SCALE[val("scale") || "medium"].k;
+    const deal = (dealer && dealer(base, house, { aspect: t.w / t.h, px: t.h, tier: bath.stats?.tier, safe: band, scale: k })) || localDeal(base, house);
+    const parts = new Map();
+    // (whether a slot throws any drop before or after another slot's first, when the deal knows its throws)
+    const thrown = (slot, [ref, when] = []) => {
+      const ts = deal.throws?.get(slot), r = deal.throws?.get(ref);
+      if (ref == null || !deal.throws) return true;
+      if (!ts || !r) return false;
+      const t0 = Math.min(...r);
+      return ts.some((t) => (when === "before" ? t < t0 : t > t0));
+    };
+    for (const [name, slots, at] of PARTS[base] || []) {
+      const nos = [];
+      for (const slot of slots) if (thrown(slot, at)) for (const i of deal.bySlot.get(slot) || []) if (pigs[i] && !nos.includes(pigs[i])) nos.push(pigs[i]);
+      parts.set(name, nos);
+    }
+    return { has: (name) => parts.get(name) || [], names: [...parts.keys()], eyes: deal.eyes.map((i) => pigs[i]) };
+  }
   function roleFor(i, n, plate = choice().plate, no = order[i]) {
-    const kind = KIND[plate] || "stone";
-    if (kind === "hand") {
-      const names = handLayers(n).flatMap((g, L) => (g.includes(i) ? [HAND[L]] : []));
-      return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] || "the sprinkle";
-    }
-    if (kind === "stone") {
-      if (i === 0) return "the veins";
-      if (i === n - 1) return "the largest stones";
-      // bone thrown in the middle opens small pale eyes (Plate II's own spirit drops)
-      return no === "01" ? "small pale eyes" : "the middle stones";
-    }
-    if (i === 0) return "the ground";
-    if (kind === "rings") return i === 1 ? "the second ring" : "a ring between";
-    if (kind === "comb") return "combed threads";
-    if (kind === "wave") return "a band of the wave";
-    if (kind === "peacock") return i === n - 1 ? "the eyes" : "combed threads";
-    return "your drops";
+    if (plate === "yours") return i === 0 ? "the ground" : "your drops";
+    const deal = dealFor(plate, order);
+    if (deal.eyes.includes(no)) return "small pale eyes"; // (a stone's spirit drops: Bone thrown between the others)
+    const names = deal.names.filter((name) => deal.has(name).includes(no));
+    return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] || "the ground";
   }
   const named = (no) => `${pig(no).no} ${pig(no).short}`;
   const list = (nos) => (nos.length < 2 ? nos.map(named).join("") : `${nos.slice(0, -1).map(named).join(", ")} and ${named(nos[nos.length - 1])}`);
+  // a verb for one colour or several: v(nos, "sprinkles", "sprinkle")
+  const v = (nos, one, many) => (nos.length > 1 ? many : one);
+  const same = (a, b) => a.length === b.length && a.every((no) => b.includes(no));
   function predict(c) {
     if (c.pigs.length < 2) return "Choose three to five colours and the docket will say how they will read.";
-    const [first, ...rest] = c.pigs;
-    const last = c.pigs[c.pigs.length - 1];
-    const kind = KIND[c.plate] || "stone";
     let s;
-    if (kind === "stone") s = `${named(first)} will read as hairline veins under ${named(last)} stones`;
-    else if (kind === "rings") s = `${named(first)} and ${named(rest[0])} float as rings, breathed into wood grain by the stylus`;
-    else if (kind === "comb") s = `${named(first)} becomes the ground; the comb draws ${list(rest)} into fine nonpareil threads`;
-    else if (kind === "hand") {
-      const g = handLayers(c.pigs.length).map((ix) => [...new Set(ix)].map((k) => c.pigs[k]));
-      const spr = [...new Set([...g[1], ...g[2]])].filter((no) => no !== first);
-      const one = spr.length === 1;
-      s = `${named(first)} becomes the ground; `;
-      if (spr.length) s += `${list(spr)} ${one ? "sprinkles it and draws" : "sprinkle it and draw"} the stems; `;
-      // with few colours the petals and the hearts share one: say so once, not "07 Ochre around hearts of 07 Ochre"
-      const same = g[3].length === g[4].length && g[3].every((no) => g[4].includes(no));
-      s += same ? `the hatips and tulips open in solid ${list(g[3])}` : `the hatips and tulips open in ${list(g[3])} around hearts of ${list(g[4])}`;
+    if (c.plate === "yours") s = `your own sheet is thrown again in ${c.pigs.join(" · ")}, your drops last`;
+    else {
+      const d = dealFor(c.plate, c.pigs);
+      const ground = d.has("the ground");
+      const rest = c.pigs.filter((no) => !ground.includes(no) && !d.eyes.includes(no));
+      const kind = KIND[c.plate];
+      if (kind === "stone") {
+        const veins = d.has("the veins");
+        const largest = d.has("the largest stones");
+        // (with one colour between them taken by the eyes, the middle stones are thrown in the veins' colour)
+        const small = same(d.has("the middle stones"), veins) ? " and the smaller stones" : "";
+        // the middle stones in a colour of their own cover most of the sheet, so they are named too, in the words the
+        // throwing list gives them ("Rose madder: the middle stones")
+        const middle = small ? [] : d.has("the middle stones").filter((no) => !veins.includes(no) && !largest.includes(no) && !d.eyes.includes(no));
+        s = `${list(veins)} will read as hairline veins${small} under ${list(largest)} stones`;
+        const plus = [];
+        if (middle.length) plus.push(`${list(middle)} in the middle stones`);
+        if (d.eyes.length) plus.push(`small pale eyes of ${list(d.eyes)}`);
+        if (plus.length) s += `, with ${plus.join(" and ")}`;
+      } else if (kind === "rings") {
+        const all = c.pigs.filter((no) => d.has("every other ring").includes(no) || d.has("the rings between").includes(no));
+        s = `${list(all)} ${v(all, "floats", "float")} as rings on clear size, and the stylus breathes them into wood grain`;
+      } else if (kind === "comb") s = `${list(ground)} becomes the ground; the comb draws ${list(rest)} into fine nonpareil threads`;
+      else if (kind === "hand") {
+        // the specks only where they differ from the ground; the stems and the hearts' dots by the colours that draw them
+        const spr = d.has("the specks").filter((no) => !ground.includes(no));
+        const stems = d.has("the stems");
+        const dots = d.has("the heart dots");
+        const petals = d.has("the petals");
+        const hearts = d.has("the hearts");
+        s = `${list(ground)} becomes the ground; `;
+        // what the small drops do, each colour named once: "02 Rose sprinkles it and draws the stems"
+        const acts = [];
+        if (spr.length) acts.push([spr, "sprinkles it", "sprinkle it"]);
+        if (stems.length) acts.push([stems, "draws the stems", "draw the stems"]);
+        if (dots.length && !same(dots, hearts)) acts.push([dots, "dots the hatips' hearts", "dot the hatips' hearts"]);
+        const groups = [];
+        for (const a of acts) {
+          const g = groups.find((x) => same(x.nos, a[0]));
+          if (g) g.verbs.push(v(a[0], a[1], a[2]));
+          else groups.push({ nos: a[0], verbs: [v(a[0], a[1], a[2])] });
+        }
+        const and = (xs, sep = ", ") => (xs.length > 1 ? `${xs.slice(0, -1).join(sep)} and ${xs[xs.length - 1]}` : xs[0]);
+        const said = groups.map((g) => `${list(g.nos)} ${and(g.verbs)}`);
+        if (said.length) s += `${said.length > 1 && groups.some((g) => g.verbs.length > 1) ? `${said.slice(0, -1).join(", ")}, and ${said[said.length - 1]}` : and(said)}; `;
+        // (were the petals and the hearts ever dealt one colour, say so once, not "07 Ochre around hearts of 07 Ochre")
+        s += same(petals, hearts) ? `the hatips and tulips open in rings of ${list(petals)}` : `the hatips and tulips open in ${list(petals)} around hearts of ${list(hearts)}`;
+      } else if (kind === "wave") s = `${list(ground)} becomes the ground; ${list(rest)} ${v(rest, "folds", "fold")} into the long shot-silk bands of a Spanish wave`;
+      else s = `${list(ground)} becomes the ground; raked both ways, combed fine and swayed, ${list(rest)} ${v(rest, "curls", "curl")} into rows of eyes`;
     }
-    else if (kind === "wave") s = `${named(first)} becomes the ground; ${list(rest)} fold into the long shot-silk bands of a Spanish wave`;
-    else if (kind === "peacock") s = `${named(first)} becomes the ground; raked both ways, ${list(rest.slice(0, -1))} curl into eyes with ${named(last)} at their hearts`;
-    else s = `your own sheet is thrown again in ${c.pigs.join(" · ")}, your drops last`;
-    if (c.use === "edges") s += "; squeezed into a fore-edge, the stones become a scatter of seed";
-    else if (c.scale === "fine") s += "; at this scale the stones stay small enough for a pocket book";
-    else if (c.scale === "bold") s += "; at this scale a single stone can fill a hand";
+    const kind = KIND[c.plate] || "stone";
+    const many = MOTIF[c.plate] || "stones";
+    if (c.use === "edges") s += `; squeezed into a fore-edge, ${kind === "stone" ? "the stones become a scatter of seed" : kind === "hand" ? "the flowers become flecks of colour" : `the ${many} read as fine stripes`}`;
+    else if (c.scale === "fine") s += `; at this scale the ${many} stay small enough for a pocket book`;
+    else if (c.scale === "bold") s += `; at this scale ${kind === "stone" ? "a single stone can fill a hand" : kind === "hand" ? "a single flower can fill a hand" : `the ${many} come out a third larger`}`;
     else s += "; the first sheets of a run differ by a drop or two";
     return `${s}.`;
   }
@@ -253,23 +337,50 @@ export function initOrder({ bath, pull, dryline }) {
 
   // ── the bath behind the form ──
   const housePigs = (c) => c.pigs.map((no) => +no - 1);
-  // the open water between the form and the docket (CSS px), where the base plate composes its motifs; none when the
-  // two are stacked (phones, tablets), where the engine keeps its own portrait layout
+  // the open water between the form and the docket (CSS px), where the base plate composes its motifs; no band when
+  // the two are stacked (phones, tablets), where the engine keeps its own portrait layout. The night card goes with it
+  // either way: stacked, as safe.night alone (no x, y, w, h: an engine that composes no band ignores it, one that
+  // knows the card keeps its portrait motifs clear of the card's edges too)
   function safeBand() {
     const f = form.getBoundingClientRect();
     const d = docket.getBoundingClientRect();
     const t = st.tray;
     const w = d.left - f.right;
-    if (!f.width || !d.width || w < 48 || d.left < f.right) return null;
+    if (!f.width || !d.width) return null;
+    if (w < 48 || d.left < f.right) {
+      const night = nightCard();
+      return night ? { night } : null;
+    }
     return { x: Math.round(f.right), y: t.y, w: Math.round(w), h: t.h, night: nightCard() };
   }
   // the night card where it will stand once the footer is on screen (the footer ends the page, so its foot is the
-  // viewport's): the booked bath sinks under it, and the engine keeps the motifs off its top edge
+  // viewport's): the booked bath sinks under it, and the engine keeps every motif either clear of its edges or under
+  // it. h: its height (its foot is y + h). rise: how much higher its top may stand at night, because booking this bath
+  // puts it in the card's line ("Bath No. 1217 is covered with the others tonight; ..."), which may wrap to more lines
+  // than the line has now, and the card grows upwards from its foot (the line is measured on a hidden twin of it)
   function nightCard() {
     const nc = document.querySelector(".night__card"), ns = nc && nc.closest(".sec");
     if (!ns) return null;
     const a = nc.getBoundingClientRect(), b = ns.getBoundingClientRect();
-    return a.width ? { x: Math.round(a.left), y: Math.round(innerHeight - (b.bottom - a.top)), w: Math.round(a.width) } : null;
+    if (!a.width) return null;
+    const out = { x: Math.round(a.left), y: Math.round(innerHeight - (b.bottom - a.top)), w: Math.round(a.width), h: Math.round(a.height), rise: 0 };
+    const line = nc.querySelector("[data-yours-line]");
+    if (line && line.offsetWidth) {
+      const now = line.textContent.trim();
+      // (the baths booked so far: the numbers before "is covered", not the pull day's year after it)
+      const nos = /^Baths? No\./.test(now) ? now.split(/ (?:is|are) covered/)[0].match(/\d{4}/g) || [] : [];
+      const no = String(bookedNo ?? bathNo(choice()));
+      if (!nos.includes(no)) nos.push(no);
+      const twin = line.cloneNode(false);
+      twin.removeAttribute("data-yours-line");
+      twin.setAttribute("aria-hidden", "true");
+      twin.textContent = bookedLine(nos, longDate(pullDay()));
+      Object.assign(twin.style, { position: "absolute", visibility: "hidden", pointerEvents: "none", left: "0", top: "0", width: `${line.getBoundingClientRect().width}px`, margin: "0" });
+      line.parentNode.appendChild(twin);
+      out.rise = Math.max(0, Math.round(twin.getBoundingClientRect().height - line.getBoundingClientRect().height));
+      twin.remove();
+    }
+    return out;
   }
   function finaleArgs(c = choice()) {
     return { base: c.plate === "yours" ? 9 : +c.plate, pigments: housePigs(c), scale: SCALE[c.scale].k, safe: safeBand() };
@@ -396,9 +507,7 @@ export function initOrder({ bath, pull, dryline }) {
   });
 
   // ── thumbnails: the drying line's proofs, and captures for any plate not yet passed ──
-  function drawThumb(plate, canvas) {
-    const box = qs(`.pcard__thumb[data-thumb="${plate}"]`, form);
-    if (!box || !canvas) return;
+  function thumbCanvas(box) {
     let c = qs("canvas", box);
     if (!c) {
       c = document.createElement("canvas");
@@ -409,8 +518,69 @@ export function initOrder({ bath, pull, dryline }) {
     const dpr = Math.min(2, devicePixelRatio || 1);
     c.width = Math.max(1, Math.round((r.width || 96) * dpr));
     c.height = Math.max(1, Math.round((r.height || 72) * dpr));
-    cropInto(canvas, c, 0.56);
+    return c;
+  }
+  function drawThumb(plate, canvas) {
+    const box = qs(`.pcard__thumb[data-thumb="${plate}"]`, form);
+    if (!box || !canvas) return;
+    // (a figured plate on a narrow tray is framed on its flowers instead, once the finale is reached: frameThumb)
+    if (framedHere(plate)) {
+      if (st.plate === 7) frameThumb(+plate, box, canvas);
+      return;
+    }
+    cropInto(canvas, thumbCanvas(box), 0.56);
     box.classList.add("has-proof");
+  }
+  // Pl. IV is figured, not an all-over pattern: the heart of its proof falls between the flowers (on a narrow tray), or
+  // on bare paper with a hatip's rim and a leaf at its edges (on a wide one, where its flowers stand round the cards),
+  // and a thumbnail cropped from it cut a hatip and a tulip's crown in half, or read as an empty chip. So its
+  // thumbnail is framed on whole flowers instead, on any tray: the print is captured whole and frameMotifs finds the
+  // window, in the card's shape and at about the other cards' scale, that holds whole flowers with a margin of ground
+  // round them.
+  const FRAMED = new Set([4]);
+  const framedHere = (plate) => FRAMED.has(+plate);
+  const frames = new Map(); // plate → { key: the tray it was framed on, job }
+  function frameThumb(plate, box, proof = null) {
+    const t = st.tray;
+    const key = `${Math.round(t.w)}x${Math.round(t.h)}`;
+    const had = frames.get(plate);
+    if (had && had.key === key) return had.job; // framed (or being framed) for this tray already
+    const fallback = () => {
+      frames.delete(plate);
+      if (proof) {
+        cropInto(proof, thumbCanvas(box), 0.56);
+        box.classList.add("has-proof");
+      }
+    };
+    const job = (async () => {
+      await holdOff();
+      const k = Math.min(2, devicePixelRatio || 1, 1600 / Math.max(t.w, t.h));
+      const opts = { plate, T: PLATES[plate].tEnd, dry: true, mirrored: true, width: Math.round(t.w * k), height: Math.round(t.h * k), withUser: false };
+      const whole = await Promise.resolve().then(() => bath.capture(opts)).catch(() => null);
+      if (!whole) return fallback();
+      const gw = 120, gh = Math.max(1, Math.round((gw * t.h) / t.w));
+      const g = document.createElement("canvas");
+      g.width = gw;
+      g.height = gh;
+      const gx = g.getContext("2d", { willReadFrequently: true });
+      gx.drawImage(whole, 0, 0, gw, gh);
+      const r = box.getBoundingClientRect();
+      // (grid px per CSS px: the window from 1.1 to 2.6 times the card, as the other crops are about 1.4; failing
+      // that, as wide as the print)
+      const s = gw / t.w;
+      const img = r.width > 0 && r.height > 0 ? gx.getImageData(0, 0, gw, gh) : null;
+      const b = img && (frameMotifs(img, r.width / r.height, r.width * 1.1 * s, r.width * 2.6 * s) || frameMotifs(img, r.width / r.height, r.width * 1.1 * s, gw));
+      if (!b) return fallback();
+      const c = thumbCanvas(box);
+      const q = whole.width / gw;
+      const cg = c.getContext("2d");
+      cg.imageSmoothingEnabled = true;
+      cg.imageSmoothingQuality = "high";
+      cg.drawImage(whole, b.x * q, b.y * q, b.w * q, b.h * q, 0, 0, c.width, c.height);
+      box.classList.add("has-proof");
+    })();
+    frames.set(plate, { key, job });
+    return job;
   }
   store.on("proof", ({ plate, canvas }) => drawThumb(plate, canvas));
   // arrived on the finale before the engine did (or before its first frame): throw the bath and fill the thumbnails
@@ -437,12 +607,14 @@ export function initOrder({ bath, pull, dryline }) {
       const have = proofs.get(p);
       if (have) {
         drawThumb(p, have.canvas);
+        await frames.get(p)?.job; // (a framed thumbnail makes its own capture: one capture at a time)
         continue;
       }
       await holdOff();
       // (the drying line may have pulled this proof while the throw was held: its thumbnail is drawn from the event)
       if (proofs.get(p)) {
         drawThumb(p, proofs.get(p).canvas);
+        await frames.get(p)?.job;
         continue;
       }
       const c = await bath.capture({ plate: p, T: PLATES[p].tEnd, dry: true, mirrored: true, width: 320, height: 240, withUser: false });
@@ -450,6 +622,7 @@ export function initOrder({ bath, pull, dryline }) {
       if (p === 0) drawThumb(0, c);
       // a proof made for the form, not pulled on the way down: its tooltip gives the plate's own drop count
       else dryline.setProof(p, c, { drops: scheduledDrops(p, PLATES[p].tEnd), live: false });
+      await frames.get(p)?.job;
       await wait(60);
     }
     filling = false;
@@ -562,7 +735,7 @@ export function initOrder({ bath, pull, dryline }) {
         }
       } else await settle(bath.runFront("proof", at), 2600);
       live = isLive();
-      const proof = live ? await settle(bath.capture({ plate: 7, dry: true, mirrored: true, width: 960, height: 720, withUser: false }), 5000) : null;
+      const proof = live ? await settle(proofCapture(c), 8000) : null;
       live = isLive();
       if (proof && live) hangProof(proof);
       // no gall after the pull: the bath is now a dry print, and a clearing would shove the flowers composed for
@@ -621,6 +794,34 @@ export function initOrder({ bath, pull, dryline }) {
     proofEl.style.left = `${Math.round(cx)}px`;
     proofEl.style.width = `${w}px`;
     proofEl.style.setProperty("--string", `${Math.max(12, Math.round(top - lineY))}px`);
+  }
+
+  // The proof (960 × 720): the print as a 4:3 sheet. On a tall tray (a phone, a tablet upright: the cards stacked and
+  // the proof laid in the confirmation) that sheet was the print's whole width and its middle, which on a figured
+  // plate (Pl. IV) cut a hatip at its side and a tulip at its foot. So there the print is captured whole, frameWhole
+  // finds the 4:3 window, from about half its width to all of it, that holds the most whole flower (a tulip and a
+  // hatip where they fit) and cuts none, with water round them, and only that window is captured for the proof.
+  // Anywhere else, or with no such window, the sheet is the middle as before.
+  async function proofCapture(c) {
+    const opts = { plate: 7, dry: true, mirrored: true, width: 960, height: 720, withUser: false };
+    const t = st.tray;
+    if (!stacked() || c.plate === "yours" || !FRAMED.has(+c.plate) || t.w / t.h >= 4 / 3) return bath.capture(opts);
+    const k = Math.min(1, 800 / Math.max(t.w, t.h));
+    const whole = await bath.capture({ ...opts, width: Math.round(t.w * k), height: Math.round(t.h * k) });
+    if (!whole || !isLive()) return whole && bath.capture(opts);
+    // (a finer grid than a thumbnail's: the flowers of a phone's print stand a few px from its edges and each other)
+    const gw = 200, gh = Math.max(1, Math.round((gw * t.h) / t.w));
+    const g = document.createElement("canvas");
+    g.width = gw;
+    g.height = gh;
+    const gx = g.getContext("2d", { willReadFrequently: true });
+    gx.drawImage(whole, 0, 0, gw, gh);
+    const b = frameWhole(gx.getImageData(0, 0, gw, gh), 4 / 3, gw * 0.5, gw);
+    if (!b) return bath.capture(opts);
+    const s = t.w / gw;
+    const w = Math.min(t.w, b.w * s), h = (w * 3) / 4;
+    const x = clamp(b.x * s, 0, t.w - w), y = clamp(b.y * s, 0, t.h - h);
+    return bath.capture({ ...opts, region: { x: t.x + x, y: t.y + y, w, h } });
   }
 
   function hangProof(canvas) {
@@ -712,10 +913,31 @@ export function initOrder({ bath, pull, dryline }) {
       thrown = false;
       throwBath("plate");
       docketUpdate();
-      store.goto("order", 0, { glide: true });
-      qs(".pcard__in:checked", form)?.focus({ preventScroll: true });
+      // back to the plate, where a new bath starts: focus goes to the chosen plate now, and the glide ends with its
+      // card in view under the rim
+      const radio = qs(".pcard__in:checked", form);
+      store.goto("order", againP(radio?.closest(".pcard")), { glide: true });
+      radio?.focus({ preventScroll: true });
     }
   });
+  // Where "Start another bath" glides to (the order's progress): its top, if the chosen card shows there (desktops, where
+  // the form's head and its plates share the screen). On a phone the form's head fills the screen at the top and the
+  // cards lie below it, so the glide goes on until the plate field shows from its legend down to the chosen card; or,
+  // if the field is taller than the tray, until the card sits at the tray's foot.
+  function againP(card) {
+    const sec = store.sections.find((q) => q.id === "order");
+    if (!sec || !card) return 0;
+    const top = st.tray.y + 16;
+    const bottom = st.tray.y + st.tray.h - 16;
+    const r = card.getBoundingClientRect();
+    const cardBottom = r.bottom + scrollY;
+    let y = sec.top;
+    if (cardBottom - y > bottom) {
+      y = qs(".field--plate", form).getBoundingClientRect().top + scrollY - top;
+      if (cardBottom - y > bottom) y = cardBottom - bottom;
+    }
+    return clamp((y - sec.top) / Math.max(1, sec.h), 0, 1);
+  }
 
   // the selected plate is framed in rubric (drawn round the thumbnail), not only named in italic
   qsa(".pcard__thumb", form).forEach((t) => {

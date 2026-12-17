@@ -197,7 +197,8 @@ asked for), and the egg: three drops in one place, and the founder comes to fini
   rings in the tray, cream cards with a masked deckle, numerals on the drying line; the Pull and the egg are off, and
   the order succeeds in type. A lost context shows the same fallback until the context comes back.
 - **No JavaScript:** the page in reading order in its print skin (cream and ink), the CSS rings, anchor links to the
-  chapters, and an order form that posts by `mailto:`.
+  chapters, and the order form to read, with a line that says where to write the order (a `mailto:` link: the
+  form itself has no action, so an https page never warns of a mail hand-off).
 - **Phones:** sections are as tall as their content and each recipe completes within its own; a tap throws a drop, a
   sideways drag stirs, a long press charges the sheet, and the PULL pill in the header turns the skin.
 
