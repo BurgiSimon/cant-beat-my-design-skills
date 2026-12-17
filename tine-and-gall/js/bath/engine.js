@@ -367,7 +367,9 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     const lKey = loupe ? `${loupe.x.toFixed(1)},${loupe.y.toFixed(1)},${loupe.r}` : "-";
     // while the plate is being scrubbed (it changed last frame too) or a drop is still growing, the edge AA's extra
     // walks are skipped; the frame after it settles draws it once more with AA (st.aaDebt keeps stats.pending up)
-    const head = `${id}|${Te}|${mask < 0 ? "-" : mask.toFixed(4)}|${maskMirror}|${zoom.toFixed(4)}|${st.platesVersion}`;
+    // a palette step or a re-thrown finale leaves id and T alone, so both are in the key too: without them a calm
+    // (reduced-motion) page, which draws only on a key change, never showed a recolour or a new finale
+    const head = `${id}|${Te}|${mask < 0 ? "-" : mask.toFixed(4)}|${maskMirror}|${zoom.toFixed(4)}|${st.platesVersion}|${pal.v || 0}|${id === 7 ? st.finaleVersion || 0 : 0}`;
     const tail = `${st.tw}x${st.th}|${uKey}|${lKey}`;
     const changed = `${head}|${tail}` !== tgt.base;
     const scrub = changed && st.time - (tgt.changedAt ?? -1) < 0.25;
@@ -699,6 +701,7 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
         const k = clamp((st.time - pal.t0) / pal.dur, 0, 1);
         for (let i = 0; i < 8; i++) for (let c = 0; c < 3; c++) pal.cur[i][c] = pal.from[i][c] + (pal.to[i][c] - pal.from[i][c]) * k;
         if (k >= 1) pal.dur = 0;
+        pal.v = (pal.v || 0) + 1;
         palMoved = true;
       }
     }
@@ -1161,6 +1164,7 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
     const slots = finalePalette(f.pigments);
     for (let k = 0; k < 8; k++) { pal.idx[k] = slots[k]; pal.cur[k] = HOUSE_LINEAR[slots[k]].slice(); pal.from[k] = pal.cur[k].slice(); pal.to[k] = pal.cur[k].slice(); }
     pal.dur = 0;
+    pal.v = (pal.v || 0) + 1;
     writePalTex();
     st.dirty = true;
   }
@@ -1290,6 +1294,7 @@ export function createBath(canvas, { tier = "high", calm = false, monitor = true
       pal.to[k] = (HOUSE_LINEAR[h] || [0, 0, 0]).slice();
     }
     pal.t0 = st.time; pal.dur = calm ? 1e-3 : Math.max(1e-3, lerpSec);
+    pal.v = (pal.v || 0) + 1;
     st.dirty = true;
   }
   function pointer(e) {

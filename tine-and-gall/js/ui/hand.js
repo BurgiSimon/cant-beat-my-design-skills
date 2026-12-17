@@ -4,26 +4,34 @@ import { store } from "../core/store.js";
 import { clamp, qs, waterClip } from "../core/util.js";
 import { recipeOps, OP } from "./recipes.js";
 
-export function initHand() {
+export function initHand({ bath } = {}) {
   const st = store.state;
   const svg = qs(".ghost");
   if (!svg) return {};
   const needle = qs(".ghost__needle", svg);
   let strokes = [];
-  let aspect = 0;
+  let key = "";
+  let asked = 0;
   let on = false;
   let lean = 0;
 
+  // the recipe as the engine builds it: the tray's shape and height, and the engine's tier once it is in
   async function load() {
     const t = st.tray;
     const a = t.w / Math.max(1, t.h);
-    if (Math.abs(a - aspect) < 1e-3) return;
-    aspect = a;
-    strokes = await recipeOps(4, a, OP.STROKE);
+    const tier = bath?.stats?.tier;
+    const opts = { px: t.h, tier: tier === "low" || tier === "medium" ? tier : "high" };
+    const k = `${a.toFixed(3)}:${Math.round(t.h)}:${opts.tier}`;
+    if (k === key) return;
+    key = k;
+    const ask = ++asked;
+    const ops = await recipeOps(4, a, OP.STROKE, opts);
+    if (ask === asked) strokes = ops; // (a later tray's answer is never overwritten by an earlier one's)
   }
   load();
   store.on("resize", load);
   store.on("measure", load);
+  store.on("bath:live", load);
   let lastClip = "";
   const fit = () => {
     svg.setAttribute("viewBox", `0 0 ${innerWidth} ${innerHeight}`);

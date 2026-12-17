@@ -8,7 +8,7 @@ import { recipeOps, OP } from "./recipes.js";
 
 const NS = "http://www.w3.org/2000/svg";
 
-export function initComb() {
+export function initComb({ bath } = {}) {
   const st = store.state;
   const svg = qs(".rake");
   if (!svg) return {};
@@ -38,21 +38,30 @@ export function initComb() {
   guides.append(track);
   st.rakeM = 0;
   let passes = [];
-  let aspect = 0;
+  let recipeKey = "";
+  let asked = 0;
   let on = false;
   let lastKey = "";
 
+  // the recipe as the engine builds it: the tray's shape and height, and the engine's tier once it is in
   async function load() {
     const t = st.tray;
     const a = t.w / Math.max(1, t.h);
-    if (Math.abs(a - aspect) < 1e-3) return;
-    aspect = a;
-    passes = await recipeOps(3, a, OP.COMB);
+    const tier = bath?.stats?.tier;
+    const opts = { px: t.h, tier: tier === "low" || tier === "medium" ? tier : "high" };
+    const k = `${a.toFixed(3)}:${Math.round(t.h)}:${opts.tier}`;
+    if (k === recipeKey) return;
+    recipeKey = k;
+    const ask = ++asked;
+    const ops = await recipeOps(3, a, OP.COMB, opts);
+    if (ask !== asked) return; // (a later tray's answer is never overwritten by an earlier one's)
+    passes = ops;
     lastKey = "";
   }
   load();
   store.on("resize", load);
   store.on("measure", load);
+  store.on("bath:live", load);
 
   function fit() {
     svg.setAttribute("viewBox", `0 0 ${innerWidth} ${innerHeight}`);

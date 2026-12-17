@@ -6,7 +6,7 @@ import { gsap } from "gsap";
 import { Flip } from "gsap/Flip.js";
 import { store } from "../core/store.js";
 import { scramble, countTo, hoverTl } from "../core/motion.js";
-import { PIGMENTS, PLATES, ROMAN, hash4, longDate, pullDay, qs, qsa, store_, wait, clamp, scheduledDrops, cropInto, deckle } from "../core/util.js";
+import { PIGMENTS, PLATES, ROMAN, hash4, longDate, pullDay, qs, qsa, store_, wait, raf2, clamp, scheduledDrops, cropInto, deckle } from "../core/util.js";
 import { proofs } from "./dryline.js";
 import { finaleRoles } from "./recipes.js";
 
@@ -22,6 +22,10 @@ const PAPER = {
 const USE = { endpapers: "Endpapers", covers: "Covers", edges: "Book edges", wrapping: "Wrapping", framing: "Framing" };
 const SCALE = { fine: { name: "Fine", k: 0.75 }, medium: { name: "Medium", k: 1 }, bold: { name: "Bold", k: 1.35 } };
 const EDGE_PRICE = 12;
+// the finale's throw on the wall clock (ms), and how long the page's captures wait after one: the throw and the bath's
+// last look at it
+const THROW_MS = 2400;
+const CAPTURE_HOLD = 4600;
 const MSG = {
   pigmentsFew: "Pick at least three colours; the bath needs a ground, a vein and a stone.",
   pigmentsMany: "Five colours is the most one bath will hold.",
@@ -63,6 +67,10 @@ export function initOrder({ bath, pull, dryline }) {
   });
   let lastBase = null;
   let thrown = false;
+  // the engine has drawn its first frame ('bath:live'). It is attached a little before that, and a deep link to #order
+  // or #night lands in between: a finale set on an engine that has not drawn yet never takes (an empty bone tray), so
+  // the first throw waits for it
+  let engineLive = false;
   let pulled = false;
   let previewOn = false;
   let bookedNo = null; // the booked bath's one identity: docket, header, store and the download's file name
@@ -267,22 +275,68 @@ export function initOrder({ bath, pull, dryline }) {
     return { base: c.plate === "yours" ? 9 : +c.plate, pigments: housePigs(c), scale: SCALE[c.scale].k, safe: safeBand() };
   }
   function throwBath(reason) {
-    if (bath.isNull) return;
+    // (not yet live: 'bath:live' throws the bath as the form stands then)
+    if (bath.isNull || !engineLive) return;
     const c = choice();
     const base = c.plate === "yours" ? 9 : +c.plate;
     if (reason === "pigments" && thrown) {
-      bath.setPalette(7, housePigs(c), 0.4);
+      recolour(housePigs(c), 0.4);
       return;
     }
-    const go = () => {
-      bath.setFinale(finaleArgs(c));
-      bath.setPalette(7, housePigs(c), 0);
-    };
+    const seq = ++throwSeq;
+    // (the captures are held from now: the throw waits for a frame, and the skim before it runs 0.6 s)
+    st.captureHold = Math.max(st.captureHold || 0, performance.now() + CAPTURE_HOLD);
     // a new plate skims the bath first; the first throw needs no skim
-    if (thrown && base !== lastBase) bath.runFront("skim", { duration: 0.6 }).then(go);
-    else go();
+    if (thrown && base !== lastBase) bath.runFront("skim", { duration: 0.6 }).then(() => seq === throwSeq && cast(seq, 0));
+    else cast(seq, 0);
     lastBase = base;
     thrown = true;
+  }
+  // The bath draws a wall-clock throw only while it runs (2.4 s), and starts its clock at the time of the last frame it
+  // drew. A deep link lands while a slow GPU is still compiling the bath's passes and the page stands still for
+  // seconds: thrown then, the throw would be over before the next frame and the tray stay bare. So the throw is made
+  // just after a frame (a ticker callback added now runs after the page's own, which draws the bath), the page's
+  // captures wait it out (st.captureHold: the thumbnails and the drying line's proofs, which a deep link asks for at
+  // the same moment), and a throw that still went by unseen is thrown again (three throws at most).
+  // seq: the latest throwBath; an older one still in its skim, waiting for its frame or watched, gives way to it.
+  // A recolour lerps the bath's palette (0.4 s), and the bath draws the new colours only while the lerp runs: on a
+  // slow GPU (a frame a second) the lerp ends between two frames and the stones keep their old colours (a fifth
+  // colour chosen, the largest stones stay Prussian). So once it has ended, the same colours are asked for again, a
+  // lerp to where they already are, for two of the page's frame intervals: one frame at least draws them as chosen.
+  let tint = 0;
+  function recolour(pigs, sec) {
+    const seq = ++tint;
+    bath.setPalette(7, pigs, sec);
+    const t0 = performance.now();
+    let n = 0;
+    const off = store.on("frame", () => {
+      if (seq !== tint) return off();
+      const dt = performance.now() - t0;
+      if (dt <= sec * 1000) return void n++;
+      off();
+      const hold = Math.min(3, Math.max(0.05, (2.5 * dt) / (n + 1) / 1000));
+      // (after this frame's bath has drawn, so the lerp has landed and is asked to stay where it is)
+      gsap.ticker.add(() => seq === tint && !bath.isNull && bath.setPalette(7, housePigs(choice()), hold), true);
+    });
+  }
+  let throwSeq = 0;
+  function cast(seq, tries) {
+    gsap.ticker.add(() => {
+      if (seq !== throwSeq || bath.isNull || pulled) return;
+      tint++; // (a recolour still settling gives way: the throw sets the colours itself)
+      st.captureHold = Math.max(st.captureHold || 0, performance.now() + CAPTURE_HOLD);
+      const c = choice();
+      bath.setFinale(finaleArgs(c));
+      bath.setPalette(7, housePigs(c), 0);
+      const t0 = performance.now();
+      let seen = 0;
+      const off = store.on("frame", () => {
+        if (seq !== throwSeq || pulled) return off();
+        if (performance.now() - t0 <= THROW_MS) return void seen++;
+        off();
+        if (seen < 2 && tries < 2 && st.plate === 7 && !bath.isNull && !html.classList.contains("no-gl")) cast(seq, tries + 1);
+      });
+    }, true);
   }
 
   function changed(what) {
@@ -359,14 +413,23 @@ export function initOrder({ bath, pull, dryline }) {
     box.classList.add("has-proof");
   }
   store.on("proof", ({ plate, canvas }) => drawThumb(plate, canvas));
-  // arrived on the finale before the engine did: throw the bath and fill the thumbnails now
+  // arrived on the finale before the engine did (or before its first frame): throw the bath and fill the thumbnails
+  // now. (After a lost context comes back the bath is already thrown and keeps its recipe: nothing is thrown again.)
   store.on("bath:live", () => {
+    engineLive = true;
     if (st.plate !== 7) return;
     if (!thrown) throwBath("plate");
     if (previewOn) bath.setSkin(0);
     fillThumbs();
   });
   let filling = false;
+  // a finale throw in flight holds the captures (see throwBath); then two frames, so the bath draws before one starts
+  async function holdOff() {
+    do {
+      while (performance.now() < (st.captureHold || 0)) await wait(Math.max(50, st.captureHold - performance.now()));
+      await raf2();
+    } while (performance.now() < (st.captureHold || 0)); // (thrown again meanwhile)
+  }
   async function fillThumbs() {
     if (filling || bath.isNull) return;
     filling = true;
@@ -374,6 +437,12 @@ export function initOrder({ bath, pull, dryline }) {
       const have = proofs.get(p);
       if (have) {
         drawThumb(p, have.canvas);
+        continue;
+      }
+      await holdOff();
+      // (the drying line may have pulled this proof while the throw was held: its thumbnail is drawn from the event)
+      if (proofs.get(p)) {
+        drawThumb(p, proofs.get(p).canvas);
         continue;
       }
       const c = await bath.capture({ plate: p, T: PLATES[p].tEnd, dry: true, mirrored: true, width: 320, height: 240, withUser: false });
@@ -521,13 +590,18 @@ export function initOrder({ bath, pull, dryline }) {
     if (announce) announce.textContent = text;
   }
 
-  // phones and tablets: the docket follows the form, so the page glides until the confirmation sits under the rim
+  // phones and tablets: the docket follows the form, so the page glides until the confirmation sits under the rim.
+  // In view means the whole of it down to "Start another bath", where focus goes next (the proof alone on screen is
+  // not enough); a confirmation taller than the tray shows its copy and buttons, the proof riding up under the rim
   async function revealDone() {
     const r = doneEl.getBoundingClientRect();
+    const a = qs('[data-act="again"]', doneEl).getBoundingClientRect();
     const top = st.tray.y + 12;
     const bottom = st.tray.y + st.tray.h - 12;
-    if (r.top >= top && r.top + Math.min(r.height, 220) <= bottom) return;
-    await store.nudge(r.top - (st.tray.y + 20), { duration: st.calm ? 0 : 0.9 });
+    if (r.top >= top && a.bottom <= bottom) return;
+    let d = r.top - (st.tray.y + 20);
+    if (a.bottom - d > bottom - 4) d = a.bottom - (bottom - 4);
+    await store.nudge(d, { duration: st.calm ? 0 : 0.9 });
   }
 
   // desktop: the proof hangs from the drying line over the (booked, dimmed) form, never over the docket

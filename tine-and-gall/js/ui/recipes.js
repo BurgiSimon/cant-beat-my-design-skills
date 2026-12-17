@@ -4,21 +4,13 @@
 // the constants in SPEC 5.9, so the overlays still ride with the scroll in no-GL.
 const OP_COMB = 4;
 const OP_STROKE = 7;
-let mod = null;
-let tried = false;
 const cache = new Map();
 
-async function load() {
-  if (tried) return mod;
-  tried = true;
-  try {
-    mod = await import("../bath/plates.js");
-    if (typeof mod.buildPlate !== "function") mod = null;
-  } catch {
-    mod = null;
-  }
-  return mod;
-}
+// the import is shared, not its result: every caller waits for the one import (the rake, the ghost needle, the
+// docket's roles and II's counts all ask at once while the page starts), and none is handed null while it is on its way
+let modP = null;
+const load = () =>
+  (modP ??= import("../bath/plates.js").then((m) => (typeof m.buildPlate === "function" ? m : null)).catch(() => null));
 
 // SPEC fallbacks: Pl. III's two passes (gelgit across, nonpareil down)
 const tipW = (alpha, alt, lambda, pitch) => Math.max(0.08, 1.5 * alpha * (alt ? 1 : 1 + lambda / (pitch + lambda)));
@@ -48,20 +40,27 @@ function fallback(id, A) {
   return [];
 }
 
-// the ops of one kind for a plate, in tray units (x 0..aspect, y 0..1 down the tray)
-export async function recipeOps(id, aspect, type) {
-  const key = `${id}:${aspect.toFixed(3)}`;
+// the ops of one kind for a plate, in tray units (x 0..aspect, y 0..1 down the tray). opts (optional): the tray's
+// height in CSS px (px) and the engine's tier, so the recipe is built as engine.js builds it (its op budget and
+// stone size follow them); without them, a desktop tray at the high tier
+export async function recipeOps(id, aspect, type, { px = 0, tier = "high" } = {}) {
+  const t = tier === "low" || tier === "medium" ? tier : "high";
+  const key = `${id}:${aspect.toFixed(3)}:${Math.round(px)}:${t}`;
   if (!cache.has(key)) {
-    const m = await load();
-    let ops = null;
-    try {
-      ops = m ? m.buildPlate(id, aspect).ops : null;
-    } catch {
-      ops = null;
-    }
-    cache.set(key, ops && ops.length ? ops : fallback(id, aspect));
+    if (cache.size > 24) cache.clear(); // (a window dragged through many sizes keeps only the recent ones)
+    // (the promise is cached, so callers that ask at once share one build)
+    cache.set(key, load().then((m) => {
+      let ops = null;
+      try {
+        const budget = typeof m?.budgetFor === "function" ? m.budgetFor(t) : 120;
+        ops = m ? m.buildPlate(id, aspect, { budget, tier: t, px: px > 0 ? px : 0 }).ops : null;
+      } catch {
+        ops = null;
+      }
+      return ops && ops.length ? ops : fallback(id, aspect);
+    }));
   }
-  return cache.get(key).filter((o) => o.type === type && !o.clock);
+  return (await cache.get(key)).filter((o) => o.type === type && !o.clock);
 }
 export const OP = { COMB: OP_COMB, STROKE: OP_STROKE };
 

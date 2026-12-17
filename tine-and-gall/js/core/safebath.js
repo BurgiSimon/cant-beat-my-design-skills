@@ -67,11 +67,13 @@ export function safeBath() {
           };
           settle.fallback = () => settle(fallback(METHODS[name]) ?? null);
           pending.add(settle);
-          // a rejection because the bath has just been lost is not news: the loss is reported once, by main.js
+          // a rejection because the bath has just been lost is not news: the loss is reported once, by main.js. (A lost
+          // context keeps the suspended engine attached, so the page's no-gl state, or the engine's own word, says so.)
           const was = impl;
+          const lost = (e) => document.documentElement.classList.contains("no-gl") || /\b(bath is lost|context was lost)\b/.test(e?.message || "");
           r.then(settle, (e) => {
             settle.fallback();
-            setTimeout(() => impl === was && warn(name, e), 0);
+            setTimeout(() => impl === was && !lost(e) && warn(name, e), 0);
           });
         });
       }

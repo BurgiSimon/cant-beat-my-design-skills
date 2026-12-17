@@ -50,12 +50,18 @@
 .throworder__n { grid-area: n; color: var(--ink-dim); font-size: 10px; }
 .throworder__becomes { grid-area: becomes; font-style: italic; font-size: 15px; line-height: 21px; color: var(--ink-dim); }
 /* a narrow card (a tablet's five-column slip, about 170 px inside): the count goes under the colour's name and what
-   it becomes, never across the name, and the plate's number keeps to one line */
+   it becomes, never across the name, and the pigment's number joins it there, so the name has the width of the card
+   ("Rose madder" on one line, not two) */
 @container (max-width: 220px) {
   .throworder__row {
-    grid-template-columns: 34px 30px minmax(0, 1fr);
-    grid-template-areas: "disc no name" "disc no becomes" "disc no n";
+    grid-template-columns: 34px auto minmax(0, 1fr);
+    grid-template-areas: "disc name name" "disc becomes becomes" "disc no n";
   }
+  .throworder__no,
   .throworder__n { margin-top: 2px; }
-  .throworder .sheet__kicker > :last-child { white-space: nowrap; }
+  /* (a point between the number and the count, so "05" and "154 drops" never read as one figure) */
+  .throworder__no::after { content: "\2002·" / ""; }
 }
+/* the plate's number never breaks ("Pl." over "II"); the title beside it wraps instead. (Its scrambled label is
+   followed by a screen-reader twin, so the label is the last span that is not .sr-only, not the last child.) */
+.throworder .sheet__kicker > span:not(:first-child):not(.sr-only) { white-space: nowrap; }

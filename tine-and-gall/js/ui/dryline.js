@@ -78,10 +78,21 @@ export function initDryline({ bath, scroll }) {
   }
   geo.sag = sagFor();
   layout();
-  addEventListener("resize", () => requestAnimationFrame(() => {
+  // the line is laid out again whenever its own box changes, not only the window: BATH NNNN BOOKED appearing in the
+  // header narrows its column (a tablet), and the pins and the % counter must not run over the label
+  const relayout = () => requestAnimationFrame(() => {
     geo.sag = sagFor();
     layout();
-  }));
+  });
+  if ("ResizeObserver" in window) {
+    let seen = "";
+    new ResizeObserver(([e]) => {
+      const r = e.contentRect, k = `${Math.round(r.width)}x${Math.round(r.height)}`;
+      if (k === seen) return;
+      seen = k;
+      relayout();
+    }).observe(root);
+  } else addEventListener("resize", relayout);
   let sagTw = null;
   function settleSag() {
     const to = sagFor();
@@ -125,8 +136,9 @@ export function initDryline({ bath, scroll }) {
       countO = o;
       count.style.opacity = o;
     }
-    // proofs are read back only when the page is at rest: never during a glide or fast scroll
-    if (queue.length && !st.jump && !st.gliding && Math.abs((scroll.lenis?.velocity) || 0) < 8 && !capturing) nextCapture();
+    // proofs are read back only when the page is at rest: never during a glide or fast scroll, nor while the finale
+    // is being thrown (st.captureHold, set by the order form: a capture then can starve the throw of its frames)
+    if (queue.length && !st.jump && !st.gliding && Math.abs((scroll.lenis?.velocity) || 0) < 8 && !capturing && performance.now() >= (st.captureHold || 0)) nextCapture();
   });
 
   // hover: the sheet swings, the numeral rolls, a glassine tooltip says what hangs there
