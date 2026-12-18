@@ -1,0 +1,303 @@
+@font-face {
+  font-family: "Pixelify Sans";
+  src: url("../assets/fonts/pixelify-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Silkscreen";
+  src: url("../assets/fonts/silkscreen-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter Tight";
+  src: url("../assets/fonts/inter-tight-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --sky: #2b5aa3;
+  --sky-deep: #1f4583;
+  --aare: #1d5059;
+  --aare-deep: #123b44;
+  --paper: #fbf8f1;
+  --ink: #1f2433;
+  --tile: #bf6448;
+  --copper: #7fbaa3;
+  --gold: #e9c35b;
+  --px: 3px; /* one pixel of the picture, set by main.js */
+  --pad: clamp(18px, 3.2vw, 48px);
+  --font-pixel: "Pixelify Sans", "Silkscreen", monospace;
+  --font-hud: "Silkscreen", monospace;
+  --font-text: "Inter Tight", system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--aare-deep);
+  color: var(--paper);
+  font-family: var(--font-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+/* ── the bar ── */
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: var(--pad);
+  padding-bottom: 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+
+.brand__mark {
+  width: 33px;
+  height: 33px;
+  image-rendering: pixelated;
+  filter: drop-shadow(3px 3px 0 rgb(18 59 68 / 0.35));
+}
+
+.brand__name {
+  font-family: var(--font-pixel);
+  font-weight: 600;
+  font-size: 26px;
+  letter-spacing: 0.02em;
+  text-shadow: 3px 3px 0 rgb(18 59 68 / 0.3);
+}
+
+.bar__tag {
+  margin: 0 auto 0 4px;
+  padding-left: 16px;
+  border-left: 2px solid rgb(251 248 241 / 0.35);
+  font-family: var(--font-hud);
+  font-size: 12px;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 rgb(18 59 68 / 0.35);
+  white-space: nowrap;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.2vw, 32px);
+  font-family: var(--font-hud);
+  font-size: 13px;
+  text-transform: uppercase;
+}
+
+.nav a {
+  text-decoration: none;
+  text-shadow: 2px 2px 0 rgb(18 59 68 / 0.35);
+}
+
+.nav a:hover {
+  color: var(--gold);
+}
+
+.nav__cta {
+  padding: 10px 14px;
+  background: var(--paper);
+  color: var(--ink) !important;
+  text-shadow: none !important;
+  box-shadow: 3px 3px 0 rgb(18 59 68 / 0.45);
+}
+
+.nav__cta:hover {
+  background: var(--gold);
+}
+
+/* ── the hero ── */
+.hero {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+  background: linear-gradient(var(--sky) 0 45%, #6ea4d8 60%, var(--aare) 70% 100%);
+}
+
+.hero__view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.hero__scene {
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* On a wide screen the copy sits on the river, from just under the quay; main.js sets --water. */
+.hero__copy {
+  position: absolute;
+  z-index: 2;
+  left: var(--pad);
+  top: calc(var(--water, 62vh) + clamp(14px, 2.6vh, 36px));
+  width: min(780px, 62vw);
+}
+
+.hero__title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-weight: 600;
+  font-size: clamp(34px, min(4.2vw, 6.4vh), 72px);
+  line-height: 1;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+  text-shadow: 4px 4px 0 rgb(18 59 68 / 0.32);
+}
+
+.hero__lede {
+  margin: clamp(10px, 1.8vh, 18px) 0 0;
+  max-width: 500px;
+  font-size: clamp(15px, 1.15vw, 18px);
+  line-height: 1.45;
+  color: rgb(251 248 241 / 0.9);
+  text-shadow: 0 1px 10px rgb(18 59 68 / 0.8);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: clamp(14px, 2.4vh, 24px);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  font-family: var(--font-hud);
+  font-size: 13px;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.16s, background 0.16s, box-shadow 0.16s;
+}
+
+.btn--primary {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 rgb(18 59 68 / 0.5);
+}
+
+.btn--primary:hover {
+  background: var(--gold);
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 rgb(18 59 68 / 0.5);
+}
+
+.btn--ghost {
+  border: 2px solid var(--paper);
+  color: var(--paper);
+  background: rgb(31 69 131 / 0.25);
+}
+
+.btn--ghost:hover {
+  background: rgb(31 69 131 / 0.5);
+}
+
+/* the drone's readouts, bottom right */
+.hud {
+  position: absolute;
+  z-index: 2;
+  right: var(--pad);
+  bottom: var(--pad);
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 6px 20px;
+  margin: 0;
+  font-family: var(--font-hud);
+  font-size: 11px;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 rgb(18 59 68 / 0.5);
+}
+
+.hud div {
+  display: flex;
+  gap: 8px;
+}
+
+.hud dt {
+  opacity: 0.7;
+}
+
+.hud dd {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1000px) {
+  .bar__tag {
+    display: none;
+  }
+}
+
+/* On a phone the headline takes the sky, and the rest stays on the river. */
+@media (max-width: 720px) {
+  .nav a:not(.nav__cta) {
+    display: none;
+  }
+  .brand__mark {
+    width: 28px;
+    height: 28px;
+  }
+  .brand__name {
+    font-size: 22px;
+  }
+  .nav__cta {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+  .hero__copy {
+    inset: 0;
+    width: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 92px var(--pad) var(--pad);
+  }
+  .hero__title {
+    font-size: clamp(32px, 9.4vw, 44px);
+  }
+  .hero__lede {
+    font-size: 15px;
+  }
+  .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 14px;
+    font-size: 12px;
+  }
+  .hud {
+    display: none;
+  }
+}
