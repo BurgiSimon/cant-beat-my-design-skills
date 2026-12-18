@@ -6,6 +6,7 @@
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const STEPS = 8;
 const FPS = 15;
+const covers = new Set(); // the copies still being eaten away
 
 /**
  * Dissolve `canvas` from what it shows now to what redraw() paints. `cell` is the size of one picture pixel in the
@@ -32,6 +33,7 @@ export function dissolve(canvas, cell, redraw, still = false) {
   const ctx = cover.getContext("2d");
   ctx.drawImage(canvas, 0, 0);
   canvas.after(cover);
+  covers.add(cover);
   redraw();
 
   // the mask, one cell per picture pixel: a cell turns opaque (and erases the copy) once its threshold is passed
@@ -47,6 +49,7 @@ export function dissolve(canvas, cell, redraw, still = false) {
 
   let step = 0;
   const tick = () => {
+    if (!cover.isConnected) return; // settled early
     step++;
     const level = (step * 16) / STEPS;
     const a = img.data;
@@ -57,7 +60,19 @@ export function dissolve(canvas, cell, redraw, still = false) {
     mctx.putImageData(img, 0, 0);
     ctx.drawImage(mask, 0, 0, cols * cell, rows * cell);
     if (step < STEPS) setTimeout(tick, 1000 / FPS);
-    else cover.remove();
+    else {
+      cover.remove();
+      covers.delete(cover);
+    }
   };
   setTimeout(tick, 1000 / FPS);
+}
+
+/**
+ * End every dissolve at once, showing the new pictures. Called when the page is laid out again: a copy keeps the old
+ * size and framing, and would otherwise lie askew over the picture redrawn beneath it.
+ */
+export function settle() {
+  for (const c of covers) c.remove();
+  covers.clear();
 }
