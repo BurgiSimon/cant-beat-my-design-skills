@@ -1,4 +1,5 @@
 import { P, mix, shade } from "./color.js";
+import { addWindow } from "./marks.js";
 import { bayer, hash2 } from "./noise.js";
 
 // The old town's houses: plastered fronts in creams, ochres and pinks, shutters, tiled roofs with dormers and chimneys.
@@ -108,6 +109,7 @@ function windows(L, h, eave, litWall) {
       const pane = hash2(wx, fy, seed) > 0.8 ? sky : glass;
       L.rect(wx, fy, ww, wh, pane);
       if (big) L.px(wx, fy, glass);
+      addWindow(wx, fy, ww, wh, [glass, sky]);
       if (big) L.hline(wx, wx + ww - 1, fy + wh, sill);
       if (shut) {
         L.vline(wx - 1, fy, fy + wh - 1, shut);
@@ -123,6 +125,7 @@ function windows(L, h, eave, litWall) {
     const aw = big ? 4 : 2;
     for (let ax = x + 1; ax + aw <= x + w - 1; ax += step) {
       L.rect(ax, gy + 2, aw, ground - 3, glass);
+      addWindow(ax, gy + 2, aw, ground - 3, [glass], true);
       if (big) {
         L.px(ax, gy + 2, litWall);
         L.px(ax + aw - 1, gy + 2, litWall);
@@ -134,6 +137,7 @@ function windows(L, h, eave, litWall) {
       const dx = x + Math.round(((i + 0.5) * w) / doors) - 1;
       const dw = big && hash2(dx, base, seed) > 0.5 ? 3 : 2;
       L.rect(dx, gy + 2, dw, ground - 3, hash2(dx, 1, seed) > 0.6 ? hz(P.windowSky, haze) : glass);
+      addWindow(dx, gy + 2, dw, ground - 3, [glass, hz(P.windowSky, haze)], true);
     }
   }
 }
@@ -154,6 +158,7 @@ function dormers(L, h, eave, ridge, inset, t) {
     if (dy - 2 < ridge) return;
     L.rect(dx, dy, dw, dh, face);
     L.rect(dx + 1, dy + 1, dw - 2, dh - 1, glass);
+    addWindow(dx + 1, dy + 1, dw - 2, dh - 1, [glass]);
     L.vline(dx + dw - 1, dy, dy + dh - 1, hz(shade(h.wall, -0.2), haze));
     // its little roof
     L.hline(dx - 1, dx + dw, dy - 1, hz(t.lit, haze));
@@ -189,7 +194,10 @@ function gableRoof(L, h, eave, t) {
     plaster(shade(h.wall, -0.04), haze, seed)
   );
   // attic window
-  if (w >= 8) L.rect(Math.round(cx) - 1, Math.round((eave + peak) / 2), 2, s > 0.84 ? 2 : 1, hz(P.window, haze));
+  if (w >= 8) {
+    L.rect(Math.round(cx) - 1, Math.round((eave + peak) / 2), 2, s > 0.84 ? 2 : 1, hz(P.window, haze));
+    addWindow(Math.round(cx) - 1, Math.round((eave + peak) / 2), 2, s > 0.84 ? 2 : 1, [hz(P.window, haze)]);
+  }
   // the two pitches, running back from the gable: the west one in the sun
   L.poly(
     [

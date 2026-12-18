@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Elfwerk – Software aus Solothurn</title>
+  <meta name="description" content="Elfwerk ist ein Softwarestudio mit elf Leuten in der Solothurner Altstadt. Wir entwerfen, bauen und betreiben Individualsoftware für Schweizer Firmen." />
+  <link rel="canonical" href="{{SITE_URL}}/de/" />
+  <meta name="theme-color" content="#2b5aa3" />
+  <link rel="alternate" hreflang="en" href="{{SITE_URL}}/" />
+  <link rel="alternate" hreflang="de" href="{{SITE_URL}}/de/" />
+  <link rel="alternate" hreflang="x-default" href="{{SITE_URL}}/" />
+  <script>
+    // Day or night before the first paint: the visitor's own choice if they made one here, else their system's.
+    (() => {
+      let t = null;
+      try { t = localStorage.getItem("elfwerk-theme"); } catch {}
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+      if (t === "dark") document.querySelector('meta[name="theme-color"]').content = "#0b1533";
+    })();
+  </script>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="../assets/fonts/pixelify-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="../assets/fonts/silkscreen-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="../css/elfwerk.css?v={{VERSION}}" />
+  <script type="module" src="../js/main.js?v={{VERSION}}"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Zum Inhalt springen</a>
+  <header class="bar">
+    <a class="brand" href="./" aria-label="Elfwerk, Startseite">
+      <svg class="brand__mark" viewBox="0 0 11 11" aria-hidden="true" shape-rendering="crispEdges">
+        <rect x="0" y="0" width="11" height="11" fill="#fbf8f1" />
+        <rect x="2" y="2" width="2" height="7" fill="#1d5059" />
+        <rect x="1" y="3" width="1" height="1" fill="#1d5059" />
+        <rect x="7" y="2" width="2" height="7" fill="#1d5059" />
+        <rect x="6" y="3" width="1" height="1" fill="#1d5059" />
+      </svg>
+      <span class="brand__name">Elfwerk</span>
+    </a>
+    <p class="bar__tag">Softwarestudio <span aria-hidden="true">·</span> Solothurn</p>
+    <nav class="nav" aria-label="Hauptnavigation">
+      <a href="#services">Angebot</a>
+      <a href="#work">Arbeiten</a>
+      <a href="#studio">Studio</a>
+      <a class="nav__cta" href="#contact">Kontakt</a>
+    </nav>
+    <div class="tools">
+      <nav class="lang" aria-label="Sprache">
+        <a href="../" hreflang="en" lang="en" aria-label="English">EN</a>
+        <a href="./" hreflang="de" lang="de" aria-label="Deutsch" aria-current="true">DE</a>
+      </nav>
+      <button class="mode" type="button" data-theme-toggle aria-pressed="false" aria-label="Dunkler Modus">
+        <svg class="mode__moon" viewBox="0 0 11 11" aria-hidden="true" shape-rendering="crispEdges"><path d="M4 0h1v1h-1zM2 1h2v1h-2zM1 2h3v1h-3zM1 3h3v1h-3zM0 4h4v1h-4zM0 5h4v1h-4zM0 6h5v1h-5zM1 7h5v1h-5zM9 7h1v1h-1zM1 8h9v1h-9zM2 9h7v1h-7zM4 10h3v1h-3z" /></svg>
+        <svg class="mode__sun" viewBox="0 0 11 11" aria-hidden="true" shape-rendering="crispEdges"><path d="M5 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM9 1h1v1h-1zM2 2h1v1h-1zM8 2h1v1h-1zM4 3h3v1h-3zM3 4h5v1h-5zM0 5h2v1h-2zM3 5h5v1h-5zM9 5h2v1h-2zM3 6h5v1h-5zM4 7h3v1h-3zM2 8h1v1h-1zM8 8h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM9 9h1v1h-1zM5 10h1v1h-1z" /></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero__view" aria-hidden="true">
+        <canvas class="hero__scene" data-scene="hero"></canvas>
+      </div>
+      <div class="hero__copy">
+        <h1 id="hero-title" class="hero__title">Software, die läuft wie die&nbsp;Aare.</h1>
+        <div class="hero__foot">
+          <p class="hero__lede">Elf Leute in der Solothurner Altstadt. Wir entwerfen, bauen und betreiben Software für Schweizer Firmen: ruhig, klar, ohne&nbsp;Unterbruch.</p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="#contact">Projekt starten</a>
+            <a class="btn btn--ghost" href="#work">Unsere Arbeiten</a>
+          </div>
+        </div>
+      </div>
+      <dl class="hud" aria-label="Standort dieser Ansicht">
+        <div><dt>Pos</dt><dd>47,2063&nbsp;N · 7,5371&nbsp;E</dd></div>
+        <div><dt>Höhe</dt><dd>64&nbsp;m</dd></div>
+        <div><dt>Kurs</dt><dd>012°</dd></div>
+        <div><dt>Aare</dt><dd>19&nbsp;°C</dd></div>
+      </dl>
+    </section>
+
+    <section class="intro" aria-labelledby="intro-title">
+      <div class="wrap intro__grid">
+        <h2 id="intro-title" class="intro__title">In Solothurn zählt die&nbsp;Elf. Bei&nbsp;uns&nbsp;auch.</h2>
+        <div class="intro__text">
+          <p>Die Stadt hat elf Brunnen, elf Kirchen und Kapellen und elf Glocken im Turm von St.&nbsp;Ursen. Wir halten es genauso: elf Leute auf einem Stockwerk in einem alten Haus beim Zytglogge, die Software für Firmen bauen, die sich keinen Stillstand leisten&nbsp;können.</p>
+          <p>Wir nehmen wenige Projekte an und bleiben dann dabei. Wer Ihr System baut, ist auch Jahre später noch da, wenn es Hilfe&nbsp;braucht.</p>
+        </div>
+      </div>
+      <ul class="wrap facts">
+        <li><strong>11</strong><span>Leute aus Design und&nbsp;Entwicklung</span></li>
+        <li><strong>2013</strong><span>unser Gründungsjahr</span></li>
+        <li><strong>38</strong><span>Systeme, die wir heute&nbsp;betreiben</span></li>
+        <li><strong>99,98&nbsp;%</strong><span>Verfügbarkeit in den letzten zwölf&nbsp;Monaten</span></li>
+      </ul>
+    </section>
+
+    <section class="services" id="services" aria-labelledby="services-title">
+      <div class="wrap">
+        <header class="head">
+          <h2 id="services-title" class="head__title">Entwerfen, bauen, betreiben.</h2>
+          <p class="head__lede">Ein Team von der ersten Skizze bis zur Nachtschicht. Alles zusammen oder nur das, wofür Sie uns&nbsp;brauchen.</p>
+        </header>
+        <div class="services__grid">
+          <article class="service">
+            <div class="window" aria-hidden="true"><canvas data-window="556,322,150"></canvas></div>
+            <h3 class="service__title"><span class="service__tag">Design</span>Planen wie Pisoni</h3>
+            <p>Gaetano Matteo Pisoni zeichnete St.&nbsp;Ursen bis zur letzten Treppenstufe, bevor der erste Stein gesetzt war. Wir beginnen genauso: mit Workshops bei Ihnen oder bei uns, einem klickbaren Prototyp innert zwei Wochen und einem Plan, den Sie budgetieren&nbsp;können.</p>
+            <ul class="ticks">
+              <li>Product Discovery und Workshops</li>
+              <li>Interface- und Service-Design</li>
+              <li>Architektur und Aufwandschätzung</li>
+            </ul>
+          </article>
+          <article class="service">
+            <div class="window" aria-hidden="true"><canvas data-window="425,352,150"></canvas></div>
+            <h3 class="service__title"><span class="service__tag">Entwicklung</span>Bauen wie Uhrmacher</h3>
+            <p>Kleine Teams von zwei bis vier Leuten, die jede Woche ausliefern. Web- und Mobile-Apps und die Systeme dahinter, mit bewährter, langlebiger Technik und mit Tests, die bei jeder Änderung&nbsp;laufen.</p>
+            <ul class="ticks">
+              <li>Web, Mobile und interne Tools</li>
+              <li>APIs und Anbindungen an ERP und&nbsp;Buchhaltung</li>
+              <li>Ablösung von Altsystemen</li>
+            </ul>
+          </article>
+          <article class="service">
+            <div class="window" aria-hidden="true"><canvas data-window="700,470,150" data-live></canvas></div>
+            <h3 class="service__title"><span class="service__tag">Betrieb</span>Im Fluss halten</h3>
+            <p>Wir hosten, überwachen und pflegen, was wir bauen, in Schweizer Rechenzentren. Updates und Sicherheitspatches spielen wir jeden Monat ein, und unter unserer Nummer nimmt auch um drei Uhr morgens jemand&nbsp;ab.</p>
+            <ul class="ticks">
+              <li>Hosting in der Schweiz</li>
+              <li>Monitoring und Pikett, das ganze Jahr</li>
+              <li>Updates, Patches und Berichte</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="work" id="work" aria-labelledby="work-title">
+      <div class="wrap">
+        <header class="head">
+          <h2 id="work-title" class="head__title">Ausgewählte Arbeiten</h2>
+          <p class="head__lede">Die meisten Firmen, für die wir arbeiten, sind eine Zugfahrt von Solothurn entfernt. Die Namen behalten wir für uns; was wir für sie gebaut haben, zeigen wir&nbsp;hier.</p>
+        </header>
+        <ol class="cases">
+          <li class="case">
+            <p class="case__who">Ein Uhrenzulieferer <span>Grenchen</span></p>
+            <h3 class="case__what">Ein Bestellportal, das jedes Teil von der Offerte bis zum Kurier&nbsp;verfolgt</h3>
+            <p class="case__result"><strong>−64&nbsp;%</strong> Anrufe mit der Frage «Wo bleibt meine&nbsp;Bestellung?»</p>
+            <p class="case__meta">Entwicklung · Betrieb <span>seit 2022</span></p>
+          </li>
+          <li class="case">
+            <p class="case__who">Eine Spitalgruppe <span>drei Standorte</span></p>
+            <h3 class="case__what">Eine Bettenplanung, die alle drei Standorte in Echtzeit sehen und&nbsp;ändern</h3>
+            <p class="case__result"><strong>15&nbsp;min</strong> für die Morgenplanung, früher waren es&nbsp;fünfzig</p>
+            <p class="case__meta">Design · Entwicklung · Betrieb <span>seit 2020</span></p>
+          </li>
+          <li class="case">
+            <p class="case__who">Ein regionales Busunternehmen <span>Mittelland</span></p>
+            <h3 class="case__what">Live-Abfahrtszeiten für 140 Haltestellen, auf den Anzeigen und in einer&nbsp;App</h3>
+            <p class="case__result"><strong>4&nbsp;s</strong> vom Standort des Busses bis zur&nbsp;Anzeige</p>
+            <p class="case__meta">Design · Entwicklung <span>2023</span></p>
+          </li>
+          <li class="case">
+            <p class="case__who">Eine Familienbrauerei <span>Thal</span></p>
+            <h3 class="case__what">Bestellungen und Liefertouren für 300 Restaurants und&nbsp;Läden</h3>
+            <p class="case__result"><strong>1&nbsp;Tag</strong> pro Woche mehr Zeit für den&nbsp;Aussendienst</p>
+            <p class="case__meta">Design · Entwicklung · Betrieb <span>seit 2021</span></p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="rules" id="rules" aria-labelledby="rules-title">
+      <div class="wrap">
+        <header class="head head--light">
+          <h2 id="rules-title" class="head__title">Elf Regeln</h2>
+          <p class="head__lede">So arbeiten wir. Schriftlich, damit Sie uns beim Wort nehmen&nbsp;können.</p>
+        </header>
+        <ol class="rules__grid">
+          <li><h3>Wer baut, betreibt</h3><p>Für alles, was wir ausliefern, haben wir selbst&nbsp;Pikett.</p></li>
+          <li><h3>Fixpreis pro Phase</h3><p>Sie wissen, was eine Phase kostet, bevor sie beginnt, nicht erst&nbsp;danach.</p></li>
+          <li><h3>Freitags eine Demo</h3><p>Lauffähige Software auf Ihren eigenen Geräten, jede&nbsp;Woche.</p></li>
+          <li><h3>Langweilige Technik</h3><p>Werkzeuge, die auch in zehn Jahren noch gepflegt&nbsp;werden.</p></li>
+          <li><h3>Ihr Code, Ihre Server</h3><p>Repository und Zugänge gehören vom ersten Tag&nbsp;an&nbsp;Ihnen.</p></li>
+          <li><h3>Schweizer Hosting</h3><p>Ihre Daten bleiben in Schweizer Rechenzentren, ausser Sie entscheiden&nbsp;anders.</p></li>
+          <li><h3>Kleine Teams</h3><p>Zwei bis vier Leute, von Anfang bis Ende&nbsp;dieselben.</p></li>
+          <li><h3>Alles schriftlich</h3><p>Entscheide, Runbooks und Übergaben liegen gleich neben dem&nbsp;Code.</p></li>
+          <li><h3>Barrierefrei ab&nbsp;Werk</h3><p>Jede Oberfläche erfüllt WCAG&nbsp;2.2&nbsp;AA, bevor sie live&nbsp;geht.</p></li>
+          <li><h3>Messen, was zählt</h3><p>Zwei oder drei Kennzahlen, auf die wir uns einigen, jeden Monat im&nbsp;Bericht.</p></li>
+          <li><h3>Pünktlich Feierabend</h3><p>Wer müde ist, baut Fehler ein. Wir arbeiten vierzig Stunden, nicht&nbsp;sechzig.</p></li>
+          <li class="rules__twelve" aria-hidden="true"><h3>Keine Regel zwölf</h3><p>In Solothurn ist zwölf bloss elf und eins&nbsp;mehr.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="studio" id="studio" aria-labelledby="studio-title">
+      <div class="wrap studio__grid">
+        <div class="studio__text">
+          <h2 id="studio-title" class="head__title">Zwei Minuten bis zur&nbsp;Aare</h2>
+          <p>Wir arbeiten im zweiten Stock eines Hauses aus dem 16.&nbsp;Jahrhundert, ein paar Schritte vom Zytglogge entfernt. Die Kundschaft kommt für Workshops vorbei, der Kaffee stammt aus der Rösterei um die Ecke, und im Sommer gehört zur Mittagspause ein Schwumm in der Aare, flussabwärts bis zur nächsten&nbsp;Brücke.</p>
+          <p>Elf Leute, das ist unsere Grösse: klein genug, dass alle jedes System kennen, gross genug, dass immer jemand wach&nbsp;ist.</p>
+          <div class="window window--studio" aria-hidden="true"><canvas data-window="432,366,170" data-pin="438,346"></canvas></div>
+        </div>
+        <ul class="team" aria-label="Das Team">
+          <li><canvas class="face" data-face="1"></canvas><strong>Sabine</strong><span>Gründerin, Entwicklung</span></li>
+          <li><canvas class="face" data-face="2"></canvas><strong>Marco</strong><span>Gründer, Infrastruktur</span></li>
+          <li><canvas class="face" data-face="3"></canvas><strong>Lea</strong><span>Leiterin Design</span></li>
+          <li><canvas class="face" data-face="4"></canvas><strong>Jonas</strong><span>Backend</span></li>
+          <li><canvas class="face" data-face="5"></canvas><strong>Nadia</strong><span>Frontend</span></li>
+          <li><canvas class="face" data-face="6"></canvas><strong>Reto</strong><span>Betrieb</span></li>
+          <li><canvas class="face" data-face="7"></canvas><strong>Chiara</strong><span>Produktdesign</span></li>
+          <li><canvas class="face" data-face="8"></canvas><strong>Luca</strong><span>Mobile</span></li>
+          <li><canvas class="face" data-face="9"></canvas><strong>Mirjam</strong><span>Projektleiterin</span></li>
+          <li><canvas class="face" data-face="10"></canvas><strong>Samuel</strong><span>Data</span></li>
+          <li><canvas class="face" data-face="11"></canvas><strong>Ursula</strong><span>Sicherheit</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <div class="wrap contact__grid">
+        <div class="contact__text">
+          <h2 id="contact-title" class="head__title">Projekt starten</h2>
+          <p>Schreiben Sie uns, was Sie brauchen und bis wann. Sabine oder Marco liest jede Nachricht und antwortet innert eines Arbeitstages: mit Fragen, einer groben Kostenschätzung oder einem ehrlichen «Dafür sind wir nicht die&nbsp;Richtigen».</p>
+          <dl class="reach">
+            <div><dt>E-Mail</dt><dd><a href="mailto:hello@elfwerk.example">hello@elfwerk.example</a></dd></div>
+            <div><dt>Telefon</dt><dd><a href="tel:+41320001111">+41 32 000 11 11</a></dd></div>
+            <div><dt>Adresse</dt><dd>Altstadt, 4500&nbsp;Solothurn</dd></div>
+          </dl>
+        </div>
+        <form class="form" data-form novalidate
+          data-missing="Bitte geben Sie Ihren Namen, eine gültige E-Mail-Adresse und ein paar Worte zum Projekt an."
+          data-sent="Danke, {name}. Elfwerk ist ein erfundenes Studio, Ihre Nachricht ist also nirgends angekommen. Gäbe es uns, hätten Sie innert eines Arbeitstages eine Antwort.">
+          <fieldset class="chips">
+            <legend>Was brauchen Sie?</legend>
+            <label><input type="checkbox" name="need" value="design" /><span>Design</span></label>
+            <label><input type="checkbox" name="need" value="build" checked /><span>Entwicklung</span></label>
+            <label><input type="checkbox" name="need" value="run" /><span>Betrieb</span></label>
+          </fieldset>
+          <div class="form__row">
+            <label class="field"><span>Name</span><input id="f-name" name="name" autocomplete="name" required /></label>
+            <label class="field"><span>E-Mail</span><input id="f-email" name="email" type="email" autocomplete="email" required /></label>
+          </div>
+          <label class="field"><span>Firma</span><input id="f-company" name="company" autocomplete="organization" /></label>
+          <label class="field"><span>Budget</span>
+            <select id="f-budget" name="budget">
+              <option>Noch offen</option>
+              <option>Unter CHF&nbsp;50’000</option>
+              <option>CHF&nbsp;50’000 – 150’000</option>
+              <option>CHF&nbsp;150’000 – 500’000</option>
+              <option>Über CHF&nbsp;500’000</option>
+            </select>
+          </label>
+          <label class="field"><span>Was soll die Software können?</span><textarea id="f-message" name="message" rows="5" required></textarea></label>
+          <button class="btn btn--primary btn--ink" type="submit">Senden</button>
+          <p class="form__note" data-form-note role="status" hidden></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot" aria-labelledby="foot-title">
+    <div class="foot__view" aria-hidden="true">
+      <canvas class="foot__scene" data-scene="foot"></canvas>
+    </div>
+    <div class="foot__copy">
+      <h2 id="foot-title" class="foot__title">Läuft auch nach&nbsp;Feier&shy;abend.</h2>
+      <p class="foot__lede">Wenn die Altstadt nach der Arbeit an die Aare spaziert, hat immer jemand von uns Pikett. Hinter jedem unserer Systeme steht ein Mensch, keine&nbsp;Warteschlange.</p>
+      <a class="btn btn--primary" href="#contact">Projekt starten</a>
+    </div>
+    <div class="foot__bar">
+      <a class="brand brand--small" href="./" aria-label="Elfwerk, Startseite">
+        <svg class="brand__mark" viewBox="0 0 11 11" aria-hidden="true" shape-rendering="crispEdges">
+          <rect x="0" y="0" width="11" height="11" fill="#fbf8f1" />
+          <rect x="2" y="2" width="2" height="7" fill="#0f2733" />
+          <rect x="1" y="3" width="1" height="1" fill="#0f2733" />
+          <rect x="7" y="2" width="2" height="7" fill="#0f2733" />
+          <rect x="6" y="3" width="1" height="1" fill="#0f2733" />
+        </svg>
+        <span class="brand__name">Elfwerk</span>
+      </a>
+      <nav class="foot__nav" aria-label="Fusszeile">
+        <a href="#services">Angebot</a>
+        <a href="#work">Arbeiten</a>
+        <a href="#rules">Regeln</a>
+        <a href="#studio">Studio</a>
+        <a href="#contact">Kontakt</a>
+      </nav>
+      <p class="foot__small">© {{YEAR}} Elfwerk AG, Solothurn. Elfwerk ist erfunden, samt Team, Kundschaft und Zahlen; die Stadt gibt es&nbsp;wirklich.</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -20,13 +20,13 @@ Websites built from a single design, each its own project, behind one picker.
 | **Loggia**, an online gallery built from a folder of layered wallpapers: five paintings already cut into their planes, hung in depth in raw WebGL2, a room each | [`/loggia/`](https://burgisimon.github.io/cant-beat-my-design-skills/loggia/) |
 | **Shortwave**, an illustrated radio with five original scores performed in the browser | [`/shortwave/`](https://burgisimon.github.io/cant-beat-my-design-skills/shortwave/) |
 | **Wend**, an airship line whose one route runs through seven layered paintings: the page is its timetable, and scrolling it is the flight | [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/) |
-| **Elfwerk**, a software studio in Solothurn under a pixel-art drone view of the town, painted in code (in progress: the static hero) | [`/elfwerk/`](https://burgisimon.github.io/cant-beat-my-design-skills/elfwerk/) |
+| **Elfwerk**, a software studio in Solothurn under a pixel-art drone view of the town, painted in code and set moving, with the same view at sunset as its footer, a night hero in dark mode and a German page | [`/elfwerk/`](https://burgisimon.github.io/cant-beat-my-design-skills/elfwerk/) |
 
 ## The picker
 
 The front page ([`picker/`](picker/)) is a line of cards, one per site, each with a still of that site's hero.
 Vizen and Wend have no card: they are left out of the picker, and still published at [`/vizen/`](https://burgisimon.github.io/cant-beat-my-design-skills/vizen/)
-and [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/). Elfwerk has no card yet while its hero is under way.
+and [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/).
 
 - **Point at a card** and it lights up with a trace in its site's own manner: on Mist, wisps of mist drift
   across the foot and part around the pointer; on Nelson, a hole tears open in the clouds onto a night of
@@ -41,12 +41,15 @@ and [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/). E
   sows grass that springs up in its wake and leans with the wind, a flower now and then, and thistledown blows off it;
   on Loggia, an enfilade of doorways in the shape of its arch's opening recedes at the pointer, five rooms deep, the
   far ones lagging behind a move as far planes do, and the lights are on in the last.
-  On Shortwave a pulse travels out from the pointer on every beat of the opening station.
+  On Shortwave a pulse travels out from the pointer on every beat of the opening station. On Elfwerk the pointer
+  is in the drone's viewfinder: pixel brackets step after it at the hero's 15 frames a second, with a readout of
+  where they are looking, and close in on it and lock when it rests, naming the landmark they hold.
 - **Choose one** and the card grows to fill the screen, its still giving way to the colour that site paints
   first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of UnoRouter,
   OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog, Meridian's white paper,
   the dark field Fieldnote's cover is first typed on, the Klein blue of Loggia's threshold sky,
-  the orange of Shortwave's desert sunset.
+  the orange of Shortwave's desert sunset, the sky, haze and river under Elfwerk's town (by night in dark mode, or
+  when the visitor has chosen the night there).
   The site's own entrance then plays from there, so the move from picker to site has no seam.
 - While the cards fit the screen they stand in the middle. With more sites than fit, the line becomes
   endless: it drifts when left alone, and the wheel, a drag or the arrow keys move it.
@@ -316,8 +319,23 @@ Landhaus and Palais Besenval, the old town's roofs with St. Ursen, the Zytglogge
 them, and the Jura behind. There is no bitmap in it: one 1024 × 640 world is painted in code, row by row in
 perspective, and then cropped and magnified in whole pixels to fit the screen.
 
-So far the hero is static and up for review; the Aare's flow, the rest of the site and a footer in the same style
-come next. No build step to publish: plain HTML, CSS and ES modules, copied into `dist/elfwerk/` by `build.mjs`.
+The picture runs like a game, stepping at 15 frames a second: the Aare flows and mirrors the town, clouds drift,
+swans, a Weidling boat, walkers and cyclists go about their day and the flag flies on the Landhaus. Below it the page
+looks into the same world through small windows, one of them live, and the footer is the view at sunset. In dark mode
+the hero and the windows turn to night, made from the day's layers: floodlit stone, lit windows, lamps on the quay,
+stars and a moon on the water. The page is in English and, at [`/elfwerk/de/`](elfwerk/de/), in Swiss Standard
+German, with a language selector and a day and night button in the top bar.
+
+| Part | What it is |
+| --- | --- |
+| The world | One 1024 × 640 pixel picture painted in code, in layers (sky, clouds, land, the footbridge in front), with the places of its windows, lamps and flagpole noted as it is painted |
+| The page | The live hero; why eleven, in four figures; three services under windows onto the town; four case studies; eleven rules; the studio and its eleven people as 12 × 12 portraits; a contact form that sends nothing; the sunset footer |
+| Day and night | The visitor's choice, or else the system's; set before the first paint, kept between visits, and every picture on screen dissolves into the other hour through a Bayer dither |
+| Quality | Whole-pixel scaling at any size; the picture stops off screen and holds one still frame with reduced motion; each hour is built only when it is wanted; phones and tall screens get their own framing |
+
+The static hero was approved; the animation, the rest of the site, the dark mode, the German page and the footer are
+up for review. No build step
+to publish: plain HTML, CSS and ES modules, copied into `dist/elfwerk/` by `build.mjs`.
 See [`elfwerk/README.md`](elfwerk/README.md).
 
 ## Develop
@@ -366,7 +384,7 @@ fieldnote/             separate project, published under /fieldnote/ (its README
 loggia/                separate project, published under /loggia/ (its README, src/ and tools/ stay behind)
 shortwave/             separate project, published under /shortwave/ (its README and tools/ stay behind)
 wend/                  separate project, published under /wend/ without a picker card (its README, src/ and tools/ stay behind)
-elfwerk/               separate project, published under /elfwerk/, no picker card yet (its README and tools/ stay behind)
+elfwerk/               separate project, published under /elfwerk/ (its README and tools/ stay behind)
 ```
 
 ## Deploy
@@ -448,5 +466,5 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   its products and its numbers, Meridian, its crews, people, quotes, prices and numbers, Fieldnote, its
   people, issues and prices (the weather, the sky and the science in it are real), and Loggia, its curator, conservator
   and edition (the planes, and the share of each never seen from the front, are measured from the files). Wend, its
-  ship, crew, timetable, fares and passengers are fictional too, and so are Elfwerk and its engineers (Solothurn
+  ship, crew, timetable, fares and passengers are fictional too, and so are Elfwerk, its engineers and its clients (Solothurn
   is real).

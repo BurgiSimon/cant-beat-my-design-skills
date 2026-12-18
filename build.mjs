@@ -32,6 +32,7 @@
  *   wend/        →  /wend/        Wend, an airship line whose one route runs through seven layered paintings, the same way
  *                 (its src/ is what wend/tools/assemble.mjs assembles)
  *   elfwerk/     →  /elfwerk/    Elfwerk, a software studio in Solothurn under a live pixel view of the town, the same way
+ *                 (its de/ is the same page in German)
  * Mist used to live at the root, so each of its old page URLs gets a small redirect into /mist/.
  *
  * Mist pages live in src/pages/*.html and may include partials from src/partials with
@@ -345,6 +346,7 @@ async function build() {
     `${SITE_URL}/shortwave/`,
     `${SITE_URL}/wend/`,
     `${SITE_URL}/elfwerk/`,
+    `${SITE_URL}/elfwerk/de/`,
   ];
   const sitemap =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +

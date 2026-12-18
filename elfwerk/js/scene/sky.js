@@ -1,6 +1,7 @@
 import { P, mix } from "./color.js";
 import { bayer, rng } from "./noise.js";
 import { HY, W } from "./geometry.js";
+import { Layer } from "./layer.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -46,7 +47,8 @@ export const CLOUDS = [
   { x: 250, y: 120, w: 70, h: 14, blobs: 6, seed: 71 },
 ];
 
-function cloudField(c) {
+/** A cloud's puffs, its base row and its density at a pixel (the evening lights the same clouds again, evening.js). */
+export function cloudField(c) {
   const r = rng(c.seed * 7919);
   const blobs = [];
   const base = c.y + c.h;
@@ -85,7 +87,7 @@ function cloudField(c) {
   return { blobs, base, density };
 }
 
-export function drawCloud(L, c, ox = 0) {
+export function drawCloud(L, c, ox = 0, oy = 0) {
   const { base, density } = cloudField(c);
   const x0 = Math.floor(c.x - c.w * 0.3);
   const x1 = Math.ceil(c.x + c.w * 1.3);
@@ -107,11 +109,24 @@ export function drawCloud(L, c, ox = 0) {
       let col = tones[tone];
       const haze = clamp((y - 200) / 150, 0, 0.5);
       if (haze > 0) col = mix(col, P.sky[P.sky.length - 3], haze);
-      L.px(x + ox, y, col);
+      L.px(x + ox, y + oy, col);
     }
   }
 }
 
-export function drawClouds(L) {
-  for (const c of CLOUDS) drawCloud(L, c);
+/**
+ * Each cloud painted once into a sprite of its own, so it can drift over the sky behind the land. `speed` is in world
+ * pixels a second, eastwards with the westerly wind: the low banks on the Jura barely move, the high heaps go faster.
+ */
+export function cloudSprites() {
+  return CLOUDS.map((c) => {
+    const x0 = Math.floor(c.x - c.w * 0.3);
+    const x1 = Math.ceil(c.x + c.w * 1.3);
+    const y0 = Math.floor(c.y - c.h * 1.2);
+    const y1 = Math.ceil(c.y + c.h);
+    const L = new Layer(x1 - x0 + 1, y1 - y0 + 1);
+    drawCloud(L, c, -x0, -y0);
+    const speed = c.flat ? 0.12 + (c.seed % 5) * 0.02 : 0.32 + ((c.seed * 7) % 10) * 0.035 + Math.max(0, 230 - c.y) * 0.004;
+    return { L, x: x0, y: y0, speed };
+  });
 }

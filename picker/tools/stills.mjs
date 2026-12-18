@@ -19,7 +19,9 @@
  * viaduct, train and steam as they rest, without the type, cut from wider renders round the engine (its one card
  * opens all three versions of the page); Fieldnote's is its cover's meadow without the steel word, the poster its
  * cover shows until the WebGL field is drawn; Loggia's is its first work, The Threshold, flattened from its planes.
- * Shortwave’s is Desert Drift, the broadcast tower against the setting sun.
+ * Shortwave’s is Desert Drift, the broadcast tower against the setting sun. Elfwerk's is its hero by day, the town
+ * from the drone over the Aare without the bar, the copy or the readouts, from larger renders cut round St. Ursen and
+ * Palais Besenval, and kept at a higher quality than the rest so its pixels stay hard-edged.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
 import { promises as fs } from "node:fs";
@@ -37,6 +39,9 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const WIDE = { width: 1600, height: 1000 };
 const TALL = { width: 900, height: 1600 };
 const QUALITY = 80;
+// Pixel art needs less compression to keep its edges: at 80 the JPEG smears Elfwerk's red roofs into the cream
+// stone beside them, at 90 they stay as sharp as the hero draws them.
+const SHARP = { elfwerk: 90 };
 
 // A fresh build, served over http (fonts and module scripts do not load from file://).
 const out = await fs.mkdtemp(path.join(os.tmpdir(), "picker-stills-"));
@@ -54,10 +59,10 @@ const site = `http://127.0.0.1:${server.address().port}`;
 
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const only = process.argv.slice(2);
-const shoot = async (viewport, file, go) => {
+const shoot = async (viewport, file, go, quality = QUALITY) => {
   const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
   const clip = await go(page, viewport); // a site may photograph a larger page and say which part to keep
-  await page.screenshot({ path: path.join(ASSETS, file), type: "jpeg", quality: QUALITY, ...(clip && { clip }) });
+  await page.screenshot({ path: path.join(ASSETS, file), type: "jpeg", quality, ...(clip && { clip }) });
   await page.close();
   console.log(`  ${file}`);
 };
@@ -195,10 +200,29 @@ const shortwave = async (page) => {
   await page.locator("img").evaluate((image) => image.decode());
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave })) {
+// Elfwerk: its hero by day, the bar, the copy and the drone's readouts taken off, and the next section's pixel steps
+// too, which rise into the hero's foot. The site keeps a visitor's choice of day or night in its storage, so the day
+// is chosen there before it loads, whatever the system's colour scheme; under reduced motion the picture holds its
+// one still moment. Its framing magnifies the picture by whole screen pixels, so both stills come from larger
+// renders, a step closer (4 and 5 to one), cut round St. Ursen and Palais Besenval with the river below for the
+// card's name, on whole pixels of the picture and clear of the clouds' edges: the wide one on whole 8 px blocks, so
+// that each of the JPEG's blocks holds whole pixels of the picture. The picker's trace for Elfwerk knows these two
+// windows on the picture (its STILL, in the picture's own pixels): a cut that moves has to be told to it there.
+const elfwerk = async (page, viewport) => {
+  const tall = viewport.height > viewport.width;
+  await page.setViewportSize(tall ? { width: 1080, height: 1920 } : { width: 2134, height: 1334 });
+  await page.addInitScript(() => { try { localStorage.setItem("elfwerk-theme", "light"); } catch {} });
+  await page.goto(`${site}/elfwerk/`, { waitUntil: "load" });
+  await page.addStyleTag({ content: ".skip, .bar, .hero__copy, .hud, main > section:not(.hero) { visibility: hidden !important; }" });
+  await page.waitForFunction(() => document.querySelector(".hero__scene")?.dataset.view, null, { timeout: 20000 });
+  await page.evaluate(() => document.fonts.ready);
+  return tall ? { x: 110, y: 240, width: 900, height: 1600 } : { x: 320, y: 104, width: 1600, height: 1000 };
+};
+
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave, elfwerk })) {
   if (only.length && !only.includes(name)) continue;
-  await shoot(WIDE, `stills/${name}-wide.jpg`, go);
-  await shoot(TALL, `stills/${name}-tall.jpg`, go);
+  await shoot(WIDE, `stills/${name}-wide.jpg`, go, SHARP[name]);
+  await shoot(TALL, `stills/${name}-tall.jpg`, go, SHARP[name]);
 }
 
 // The picker, now with its stills, as a link preview shows it.

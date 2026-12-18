@@ -46,6 +46,7 @@
   --fieldnote: url("assets/stills/fieldnote-wide.jpg");
   --loggia: url("assets/stills/loggia-wide.jpg");
   --shortwave: url("assets/stills/shortwave-wide.jpg");
+  --elfwerk: url("assets/stills/elfwerk-wide.jpg");
 }
 @media (orientation: portrait) {
   :root {
@@ -61,13 +62,17 @@
     --fieldnote: url("assets/stills/fieldnote-tall.jpg");
     --loggia: url("assets/stills/loggia-tall.jpg");
     --shortwave: url("assets/stills/shortwave-tall.jpg");
+    --elfwerk: url("assets/stills/elfwerk-tall.jpg");
   }
 }
 /* Mist opens on its bare sky (the peaks and the copy rise into it); Nelson on the white of its preloader; AsterPay on
    the dark of its preloader, or of its hero before the light rises; UnoRouter on black; OFFFORM on its orange; OQURO
    on the pale grey of its vault-dial preloader; Crestora on the black its night comes up out of; Lansen on the white
    fog its meadow clears out of; Meridian on the white paper its timetable is printed on; Fieldnote on the dark field
-   its cover is first typed on; Loggia on the Klein blue of its threshold's sky, where its moon waxes as it loads. */
+   its cover is first typed on; Loggia on the Klein blue of its threshold's sky, where its moon waxes as it loads;
+   Shortwave on the orange of its desert sunset; Elfwerk on the sky, haze and river its hero holds until the town is
+   painted over them, and by night on the night's, as its hero is then the town by night: in dark mode, or whenever
+   the visitor has picked the night there (the site keeps that choice, and the script tells the opener of it). */
 [data-id="mist"] {
   --still: var(--mist);
   --arrive: linear-gradient(transparent calc(100% - 72px), #07050d),
@@ -134,6 +139,16 @@
   --arrive: #ff8129;
   --at: 76% 50%;
 }
+[data-id="elfwerk"] {
+  --still: var(--elfwerk);
+  --arrive: linear-gradient(#2b5aa3 0 45%, #6ea4d8 60%, #1d5059 70% 100%);
+  --at: 41% 12%;
+}
+@media (prefers-color-scheme: dark) {
+  [data-id="elfwerk"] { --arrive: linear-gradient(#0b1533 0 45%, #2a3b69 60%, #0f2733 70% 100%); }
+}
+.opener[data-id="elfwerk"][data-theme="light"] { --arrive: linear-gradient(#2b5aa3 0 45%, #6ea4d8 60%, #1d5059 70% 100%); }
+.opener[data-id="elfwerk"][data-theme="dark"] { --arrive: linear-gradient(#0b1533 0 45%, #2a3b69 60%, #0f2733 70% 100%); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: #07080a; color: #f4f2ec; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }

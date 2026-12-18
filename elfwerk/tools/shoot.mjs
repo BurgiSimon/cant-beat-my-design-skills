@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Screenshots of the hero at a few screen sizes, plus the whole world at 1:1, for checking the picture.
+// Screenshots for checking the picture: at a few screen sizes, the hero by day and by night (the dark theme) and the
+// footer; at the first size also the German page's hero; and the whole world at 1:1 by day, by night and at the
+// footer's hour.
 //
 //   node elfwerk/tools/shoot.mjs [out-dir] [viewport …]
 //
@@ -38,25 +40,51 @@ const server = http.createServer(async (req, res) => {
 await new Promise((ok) => server.listen(0, ok));
 const base = `http://localhost:${server.address().port}/`;
 
+/** Open a page at a viewport in a colour scheme (the page follows it, as nothing was chosen yet), drawn and settled. */
+async function open(v, scheme, url = base) {
+  const context = await browser.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr, colorScheme: scheme });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto(url, { waitUntil: "networkidle" });
+  await page.waitForFunction(() => document.documentElement.classList.contains("is-drawn"), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(200);
+  return { page, errors, close: () => context.close() };
+}
+
 await fs.mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 try {
   for (const v of VIEWS) {
-    const page = await browser.newPage({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr });
-    const errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-    await page.goto(base, { waitUntil: "networkidle" });
-    await page.waitForFunction(() => document.documentElement.classList.contains("is-drawn"), null, { timeout: 15000 }).catch(() => {});
-    await page.waitForTimeout(200);
-    await page.screenshot({ path: path.join(OUT, `hero-${v.name}.png`) });
-    const view = await page.evaluate(() => document.querySelector("[data-scene]")?.dataset.view);
-    console.log(`hero ${v.name}: view ${view}${errors.length ? `\n  errors: ${errors.join("\n  ")}` : ""}`);
-    if (v === VIEWS[0]) {
-      const data = await page.evaluate(() => window.__elfwerk?.world());
-      if (data) await fs.writeFile(path.join(OUT, "world.png"), Buffer.from(data.split(",")[1], "base64"));
+    for (const scheme of ["light", "dark"]) {
+      const { page, errors, close } = await open(v, scheme);
+      const name = scheme === "light" ? "hero" : "hero-dark";
+      await page.screenshot({ path: path.join(OUT, `${name}-${v.name}.png`) });
+      const view = await page.evaluate(() => document.querySelector("[data-scene='hero']")?.dataset.view);
+      console.log(`${name} ${v.name}: view ${view}${errors.length ? `\n  errors: ${errors.join("\n  ")}` : ""}`);
+      if (scheme === "light") {
+        if (v === VIEWS[0]) {
+          // the whole world at 1:1, by day, by night and as the footer shows it, at the moments the stills show
+          for (const [file, call] of [["world", "world"], ["world-night", "night"], ["world-footer", "footer"]]) {
+            const data = await page.evaluate((call) => window.__elfwerk?.[call](), call);
+            if (data) await fs.writeFile(path.join(OUT, `${file}.png`), Buffer.from(data.split(",")[1], "base64"));
+          }
+        }
+        // and the footer
+        await page.evaluate(() => window.__elfwerk?.footer());
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        await page.waitForTimeout(250);
+        await page.screenshot({ path: path.join(OUT, `footer-${v.name}.png`) });
+      }
+      await close();
     }
-    await page.close();
+    if (v === VIEWS[0]) {
+      const { page, errors, close } = await open(v, "light", `${base}de/`);
+      await page.screenshot({ path: path.join(OUT, `hero-de-${v.name}.png`) });
+      if (errors.length) console.log(`hero-de ${v.name}: errors: ${errors.join("\n  ")}`);
+      await close();
+    }
   }
 } finally {
   await browser.close();
