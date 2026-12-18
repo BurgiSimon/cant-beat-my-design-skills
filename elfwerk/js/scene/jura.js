@@ -1,4 +1,5 @@
 import { P, mix } from "./color.js";
+import { SPOTS } from "./marks.js";
 import { bayer, fbm1, fbm2, hash2, noise1, rng } from "./noise.js";
 import { HY, W } from "./geometry.js";
 
@@ -93,6 +94,8 @@ export function drawJura(L) {
   const my = Math.round(HY - ridge(mx));
   L.vline(mx, my - 7, my, mix(P.stoneShade, P.haze, 0.3));
   L.px(mx, my - 8, P.flagRed);
+  SPOTS.inn = { x: ix, y: iy };
+  SPOTS.mast = { x: mx, y: my - 8 };
 }
 
 const CLIFFS = [

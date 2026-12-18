@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Screenshots of the hero at a few screen sizes, plus the whole world at 1:1, for checking the picture.
+// Screenshots of the hero and the night footer at a few screen sizes, plus the whole world at 1:1 by day and by night,
+// for checking the picture.
 //
 //   node elfwerk/tools/shoot.mjs [out-dir] [viewport …]
 //
@@ -53,9 +54,17 @@ try {
     const view = await page.evaluate(() => document.querySelector("[data-scene]")?.dataset.view);
     console.log(`hero ${v.name}: view ${view}${errors.length ? `\n  errors: ${errors.join("\n  ")}` : ""}`);
     if (v === VIEWS[0]) {
-      const data = await page.evaluate(() => window.__elfwerk?.world());
-      if (data) await fs.writeFile(path.join(OUT, "world.png"), Buffer.from(data.split(",")[1], "base64"));
+      // the whole world at 1:1, by day and by night, at the moment the stills show
+      for (const [name, call] of [["world", "world"], ["world-night", "night"]]) {
+        const data = await page.evaluate((call) => window.__elfwerk?.[call](), call);
+        if (data) await fs.writeFile(path.join(OUT, `${name}.png`), Buffer.from(data.split(",")[1], "base64"));
+      }
     }
+    // and the footer, by night
+    await page.evaluate(() => window.__elfwerk?.night());
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(OUT, `night-${v.name}.png`) });
     await page.close();
   }
 } finally {

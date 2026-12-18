@@ -1,59 +1,174 @@
-import { P, mix } from "./color.js";
-import { bayer, fbm1, hash2, noise2 } from "./noise.js";
+import { P, blue, green, hex, red } from "./color.js";
+import { bayer, fbm1, hash2 } from "./noise.js";
 import { H, W, WATER } from "./geometry.js";
 
-// The Aare: green-turquoise, slow and broad. Near the quay it mirrors the town, the image swayed by long, low waves
-// and cut by streaks of sky; nearer the drone it shows its own deep colour. Everything here is a function of time t
-// (seconds), so the same code draws the still frame now and the flowing river later.
+// The Aare: green-turquoise, slow and broad, flowing west to east (left to right). Near the quay it mirrors the town,
+// the image swayed by long, low waves and cut by streaks of sky; nearer the drone it shows its own deep colour.
+//
+// The ripples are worked out once, as one seamless loop of PERIOD pixels per row, and each frame only slides every
+// row's loop downstream by a whole number of pixels: nearer rows slide faster, as they would seen from above.
 
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const PERIOD = 1024; // a power of two, so a position wraps with a mask
+const MASK = PERIOD - 1;
 const TAU = Math.PI * 2;
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const smooth = (t) => t * t * (3 - 2 * t);
 
-/** The river's own colour at row y: looking more steeply down into it, the nearer it is. */
-function body(y) {
-  const t = clamp01((y - WATER) / (H - WATER));
-  if (t < 0.3) return mix(P.aareMid, P.aare, t / 0.3);
-  return mix(P.aare, P.aareDeep, Math.min(1, (t - 0.3) / 0.55));
+/** 2D value noise that repeats every `cells` lattice cells along x. */
+function noiseLoop(x, y, seed, cells) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = smooth(x - ix);
+  const fy = smooth(y - iy);
+  const x0 = ((ix % cells) + cells) % cells;
+  const x1 = (x0 + 1) % cells;
+  const a = hash2(x0, iy, seed);
+  const b = hash2(x1, iy, seed);
+  const c = hash2(x0, iy + 1, seed);
+  const d = hash2(x1, iy + 1, seed);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 }
 
-/**
- * Draw the river into L (rows WATER … H), reflecting what `src` holds above the waterline.
- * `t` carries the waves downstream, west to east (left to right).
- */
-export function drawWater(L, src, t = 0) {
-  const span = H - WATER;
-  for (let y = WATER; y < H; y++) {
-    const dy = y - WATER;
-    const near = dy / span; // 0 at the quay, 1 at the drone
-    const base = body(y);
-    const mirrorY = WATER - 1 - dy;
-    const strength = clamp01(0.86 - near * 1.5);
-    // neighbouring rows share a phase, so the image sways in coherent waves instead of shredding
-    const phase = fbm1(y * 0.16, 7) * 14;
-    const amp = 0.35 + near * 2.2 + near * near * 5;
-    const wave = 22 + near * 60;
-    const streakLen = 14 + near * 46;
-    const streakH = 1.3 + near * 3.2;
-    const speed = 5 + near * 9;
-    for (let x = 0; x < W; x++) {
-      const xs = x - t * speed;
-      let c = base;
-      if (strength > 0 && mirrorY >= 0) {
-        const off = Math.round(amp * Math.sin((xs / wave) * TAU + phase));
-        const refl = src.get(Math.max(0, Math.min(W - 1, x + off)), mirrorY);
-        c = mix(base, mix(refl, P.aareMid, 0.3), strength);
+const rgb = (c) => [red(c), green(c), blue(c)];
+const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+/** The river by day, and the same river at night (night.js). */
+export const DAY = {
+  mid: P.aareMid,
+  aare: P.aare,
+  deep: P.aareDeep,
+  sky: P.aareSky,
+  glint: P.aareGlint,
+  reflect: (near) => clamp01(0.86 - near * 1.5),
+};
+
+export const NIGHT = {
+  mid: hex("#16323f"),
+  aare: hex("#0f2733"),
+  deep: hex("#0a1b26"),
+  sky: hex("#3e5873"),
+  glint: hex("#f2dca0"),
+  reflect: (near) => clamp01(0.92 - near * 1.3),
+  dim: 0.55, // how much of the sky streaks and glints the dark water shows
+};
+
+export class River {
+  constructor(tone = DAY) {
+    const span = H - WATER;
+    this.n = new Float32Array(span * PERIOD);
+    this.off = new Int8Array(span * PERIOD);
+    this.glint = new Uint8Array(span * PERIOD);
+    this.rows = [];
+    const mid = rgb(tone.mid);
+    const aare = rgb(tone.aare);
+    const deep = rgb(tone.deep);
+    for (let dy = 0; dy < span; dy++) {
+      const y = WATER + dy;
+      const near = dy / span; // 0 at the quay, 1 at the drone
+      // the river's own colour: looking more steeply down into it, the nearer it is
+      const base = near < 0.3 ? lerp3(mid, aare, near / 0.3) : lerp3(aare, deep, Math.min(1, (near - 0.3) / 0.55));
+      const strength = tone.reflect(near);
+      // neighbouring rows share a phase, so the image sways in coherent waves instead of shredding
+      const phase = fbm1(y * 0.16, 7) * 14;
+      const amp = 0.35 + near * 2.2 + near * near * 5;
+      const wave = PERIOD / Math.max(1, Math.round(PERIOD / (22 + near * 60)));
+      const streakLen = 14 + near * 46;
+      const cells1 = Math.max(1, Math.round(PERIOD / streakLen));
+      const cells2 = Math.max(1, Math.round(PERIOD / (streakLen * 0.4)));
+      const streakH = 1.3 + near * 3.2;
+      const dash = 3 + near * 4;
+      const row = dy * PERIOD;
+      for (let i = 0; i < PERIOD; i++) {
+        this.off[row + i] = Math.round(amp * Math.sin((i / wave) * TAU + phase));
+        const n =
+          noiseLoop((i / PERIOD) * cells1, y / streakH, 11, cells1) * 0.75 +
+          noiseLoop((i / PERIOD) * cells2, y / (streakH * 0.7), 12, cells2) * 0.25;
+        this.n[row + i] = n;
+        this.glint[row + i] = n > 0.72 && hash2(Math.floor(i / dash), y, 19) > 0.965 - near * 0.04 ? 1 : 0;
       }
-      // ripples: long thin streaks of sky, and darker troughs between them
-      const n = noise2(xs / streakLen, y / streakH, 11) * 0.75 + noise2(xs / (streakLen * 0.4), y / (streakH * 0.7), 12) * 0.25;
-      const dither = (bayer(x, y) - 0.5) * 0.06;
-      if (n + dither > 0.66) c = mix(c, P.aareSky, 0.3 + near * 0.22);
-      else if (n + dither > 0.6) c = mix(c, P.aareSky, 0.14 + near * 0.1);
-      else if (n + dither < 0.3) c = mix(c, P.aareDeep, 0.22 + near * 0.12);
-      // glints: short bright dashes on the crests
-      if (n > 0.72 && hash2(Math.floor(xs / (3 + near * 4)), y, 19) > 0.965 - near * 0.04) c = mix(c, P.aareGlint, 0.6);
-      // shade along the foot of the quay wall
-      if (dy < 2) c = mix(c, P.aareDeep, dy === 0 ? 0.5 : 0.25);
-      L.px(x, y, c);
+      this.rows.push({
+        near,
+        // a reflected pixel becomes refl·k + (base·(1 − s) + mid·0.3·s)
+        k: 0.7 * strength,
+        add: base.map((v, j) => v * (1 - strength) + mid[j] * 0.3 * strength),
+        mirror: WATER - 1 - dy,
+        speed: 5 + near * 9,
+        lit1: 0.3 + near * 0.22,
+        lit2: 0.14 + near * 0.1,
+        dark: 0.22 + near * 0.12,
+      });
+    }
+    this.sky = rgb(tone.sky);
+    this.deep = deep;
+    this.glintC = rgb(tone.glint);
+    this.dim = tone.dim ?? 1;
+  }
+
+  /**
+   * Draw the river into `frame` (a Layer of the whole world) for columns x0 … x1 − 1 and rows WATER … y1 − 1, at
+   * time t (seconds), mirroring what the frame already holds above the waterline. `path`, if given, is a streak of
+   * moonlight: { x, w } on the screen, widening towards the drone.
+   */
+  render(frame, t, x0, x1, y1, path = null) {
+    const d = frame.d;
+    const sky = this.sky;
+    const deep = this.deep;
+    const gl = this.glintC;
+    const dim = this.dim;
+    const yEnd = Math.min(H, y1);
+    for (let y = WATER; y < yEnd; y++) {
+      const dy = y - WATER;
+      const r = this.rows[dy];
+      const shift = Math.floor(t * r.speed);
+      const row = dy * PERIOD;
+      const mRow = r.mirror * W;
+      const kk = r.k;
+      const [ar, ag, ab] = r.add;
+      const pw = path ? path.w * (0.35 + r.near * 1.6) : 0;
+      for (let x = x0; x < x1; x++) {
+        const i = row + ((x - shift) & MASK);
+        let R = ar;
+        let G = ag;
+        let B = ab;
+        if (kk > 0) {
+          let xx = x + this.off[i];
+          xx = xx < 0 ? 0 : xx >= W ? W - 1 : xx;
+          const c = d[mRow + xx];
+          R += (c & 255) * kk;
+          G += ((c >>> 8) & 255) * kk;
+          B += ((c >>> 16) & 255) * kk;
+        }
+        // ripples: long thin streaks of sky, and darker troughs between them
+        const n = this.n[i];
+        const v = n + (bayer(x, y) - 0.5) * 0.06;
+        if (v > 0.6) {
+          const m = (v > 0.66 ? r.lit1 : r.lit2) * dim;
+          R += (sky[0] - R) * m;
+          G += (sky[1] - G) * m;
+          B += (sky[2] - B) * m;
+        } else if (v < 0.3) {
+          const m = r.dark;
+          R += (deep[0] - R) * m;
+          G += (deep[1] - G) * m;
+          B += (deep[2] - B) * m;
+        }
+        // glints: short bright dashes on the crests (and, at night, a broken streak under the moon)
+        let g = this.glint[i] ? 0.6 * dim : 0;
+        if (pw && n > 0.6 && Math.abs(x - path.x) < pw * (0.6 + n)) g = Math.max(g, n > 0.7 ? 0.85 : 0.45);
+        if (g) {
+          R += (gl[0] - R) * g;
+          G += (gl[1] - G) * g;
+          B += (gl[2] - B) * g;
+        }
+        // shade along the foot of the quay wall
+        if (dy < 2) {
+          const s = dy === 0 ? 0.5 : 0.25;
+          R += (deep[0] - R) * s;
+          G += (deep[1] - G) * s;
+          B += (deep[2] - B) * s;
+        }
+        d[y * W + x] = (0xff000000 | ((B + 0.5) << 16) | ((G + 0.5) << 8) | (R + 0.5)) >>> 0;
+      }
     }
   }
 }

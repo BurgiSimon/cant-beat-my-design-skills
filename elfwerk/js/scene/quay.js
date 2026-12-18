@@ -2,6 +2,7 @@ import { P, hex, mix, shade } from "./color.js";
 import { hash2, rng } from "./noise.js";
 import { GROUND, W, WATER, sx, sy } from "./geometry.js";
 import { tree } from "./buildings.js";
+import { LAMPS } from "./marks.js";
 
 // The north bank: a limestone quay wall with a balustrade along the promenade, plane trees, lamps and people; west of
 // the old town the wall gives way to a green bank.
@@ -54,27 +55,22 @@ export function drawBalustrade(L, from, to) {
   for (let x = a; x <= b; x += 14) L.vline(x, y - 1, y + 2, P.stoneLit); // posts
 }
 
-/** Plane trees, lamps and a few strollers on the promenade. */
+/** Plane trees on the promenade, and a lamp between each two. The people walking under them are alive (life.js). */
 export function drawPromenade(L, spans) {
   const r = rng(808);
+  const post = hex("#3c4743");
   for (const [a, b, step] of spans) {
     for (let X = a; X <= b; X += step) {
       const x = sx(X, 3);
       tree(L, x, Math.round(sy(0, 3)), r.range(7, 9), 0, Math.floor(r() * 999));
     }
-  }
-}
-
-export function drawPeople(L, spots) {
-  const r = rng(99);
-  const coats = [P.flagRed, P.white, hex("#2f5aa0"), hex("#e0b04a"), hex("#3d3d4a"), hex("#6a8f5e")];
-  for (const X of spots) {
-    const x = Math.round(sx(X, 4));
-    const y = Math.round(sy(0, 4)) - 1;
-    const c = r.pick(coats);
-    L.px(x, y - 3, P.facades[3]); // head
-    L.px(x, y - 2, c);
-    L.px(x, y - 1, c);
-    L.px(x, y, P.ink);
+    for (let X = a + step / 2; X < b; X += step) {
+      const x = Math.round(sx(X, 1));
+      const y = Math.round(sy(0, 1));
+      L.vline(x, y - 7, y, post);
+      L.px(x, y - 8, P.stoneLit);
+      L.px(x, y - 9, post);
+      LAMPS.push({ x, y: y - 8, r: 12 });
+    }
   }
 }

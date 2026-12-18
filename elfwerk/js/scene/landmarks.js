@@ -2,6 +2,7 @@ import { P, mix, shade } from "./color.js";
 import { bayer, hash2 } from "./noise.js";
 import { GROUND, H, HY, SPOT, VPX, WATER, k, sx, sy } from "./geometry.js";
 import { TILES, house, tileFill } from "./buildings.js";
+import { LAMPS, SPOTS, WINDOWS, addWindow } from "./marks.js";
 
 // The landmarks, drawn pixel by pixel at the size they stand in the view. Each is anchored where the camera puts
 // it (geometry.js); its details are laid out by hand around that anchor.
@@ -477,6 +478,7 @@ function palais(L) {
       L.rect(x, y, 2, h, P.window);
       L.px(x, y, P.windowSky);
       L.hline(x - 1, x + 2, y + h, P.stoneLit);
+      addWindow(x, y, 2, h, [P.window, P.windowSky]);
     }
   }
   // the terrace balustrade at its foot
@@ -519,6 +521,7 @@ function landhaus(L) {
   for (let x = x0 + 6; x < x1 - 6; x += 7) {
     for (const y of [eave + 4, eave + 11]) {
       L.rect(x, y, 2, 3, P.window);
+      addWindow(x, y, 2, 3, [P.window]);
       L.vline(x - 1, y, y + 2, P.shutters[2]);
       L.vline(x + 2, y, y + 2, shade(P.shutters[2], -0.2));
       L.hline(x, x + 1, y + 3, P.stoneSun);
@@ -563,10 +566,9 @@ function landhaus(L) {
   }
   L.rect(x0 + 22, ridge - 4, 2, 4, P.stoneLit);
   L.rect(x1 - 24, ridge - 4, 2, 4, P.stoneLit);
-  // a flag on the gable end
+  // a flagpole on the gable end; the flag itself is alive (life.js)
   L.vline(x1 - 14, ridge - 9, ridge, P.stoneDark);
-  L.rect(x1 - 13, ridge - 9, 4, 3, P.flagRed);
-  L.px(x1 - 12, ridge - 8, P.white);
+  SPOTS.flag = { x: x1 - 13, y: ridge - 9 };
 }
 
 // ── the bridge: a flat deck on slim piers, from the far quay towards the drone, out of the picture at the bottom right
@@ -630,20 +632,33 @@ function bridge(L) {
       L.line(R(x), R(y - hgt), R(sx(X, zs[i + 1])), R(sy(0, zs[i + 1]) - 4 * k(zs[i + 1])), X === a ? P.stoneLit : P.stoneShade);
     }
   }
-  // a cyclist and two walkers
-  for (const [z, X, c] of [
-    [-40, a + 6, P.flagRed],
-    [-95, b - 5, P.white],
-    [-150, a + 5, P.shutters[4]],
-  ]) {
+  // lamps on the railing posts, a pair every so often
+  for (const z of [-24, -84, -144, -204]) {
     const kk = k(z);
-    const x = R(sx(X, z));
-    const y = R(sy(0, z));
-    const s = Math.max(1, R(kk));
-    L.rect(x, y - 3 * s, s, 2 * s, c);
-    L.rect(x, y - 4 * s, s, s, P.facades[3]);
-    L.rect(x, y - s, s, s, P.ink);
+    for (const X of [a, b]) {
+      const x = R(sx(X, z));
+      const y = R(sy(0, z));
+      const hgt = R(9 * kk);
+      L.vline(x, y - hgt, y, P.slateDark);
+      L.rect(x - (kk > 1.6 ? 1 : 0), y - hgt - 1, kk > 1.6 ? 3 : 1, kk > 1.6 ? 2 : 1, P.stoneLit);
+      LAMPS.push({ x, y: y - hgt, r: 6 + kk * 5, z, bridge: true });
+    }
   }
+  SPOTS.bridge = { a, b };
+}
+
+/** The buildings lit by floodlights at night, painted alone onto L (the night compares them with the finished view to
+ *  find which of their pixels are still in sight). */
+export function floodlit(L) {
+  const windows = WINDOWS.length;
+  roundTower(L, SPOT.riedholz.x, SPOT.riedholz.z, 10, 30, 3);
+  cathedral(L);
+  franciscans(L);
+  roundTower(L, SPOT.buristurm.x, SPOT.buristurm.z, 8, 26, 9);
+  zytglogge(L);
+  palais(L);
+  landhaus(L);
+  WINDOWS.length = windows;
 }
 
 // ── hooks the world calls while it paints, back to front
