@@ -20,12 +20,13 @@ Websites built from a single design, each its own project, behind one picker.
 | **Loggia**, an online gallery built from a folder of layered wallpapers: five paintings already cut into their planes, hung in depth in raw WebGL2, a room each | [`/loggia/`](https://burgisimon.github.io/cant-beat-my-design-skills/loggia/) |
 | **Shortwave**, an illustrated radio with five original scores performed in the browser | [`/shortwave/`](https://burgisimon.github.io/cant-beat-my-design-skills/shortwave/) |
 | **Wend**, an airship line whose one route runs through seven layered paintings: the page is its timetable, and scrolling it is the flight | [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/) |
+| **Elfwerk**, a software studio in Solothurn under a pixel-art drone view of the town, painted in code (in progress: the static hero) | [`/elfwerk/`](https://burgisimon.github.io/cant-beat-my-design-skills/elfwerk/) |
 
 ## The picker
 
 The front page ([`picker/`](picker/)) is a line of cards, one per site, each with a still of that site's hero.
 Vizen and Wend have no card: they are left out of the picker, and still published at [`/vizen/`](https://burgisimon.github.io/cant-beat-my-design-skills/vizen/)
-and [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/).
+and [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/). Elfwerk has no card yet while its hero is under way.
 
 - **Point at a card** and it lights up with a trace in its site's own manner: on Mist, wisps of mist drift
   across the foot and part around the pointer; on Nelson, a hole tears open in the clouds onto a night of
@@ -307,6 +308,18 @@ Development has stopped: Wend has no card in the picker and is still published a
 No build step to publish: plain HTML, CSS and ES modules, copied into `dist/wend/` by `build.mjs`; its page is
 assembled from `wend/src/` by `wend/tools/assemble.mjs`. See [`wend/README.md`](wend/README.md).
 
+## Elfwerk
+
+The fifteenth project, in [`elfwerk/`](elfwerk/), is the site of **Elfwerk**, a (fictional) software studio of eleven
+engineers in Solothurn's old town. Its hero is the town in pixel art, seen from a drone over the Aare: the quay, the
+Landhaus and Palais Besenval, the old town's roofs with St. Ursen, the Zytglogge and the Franciscan church above
+them, and the Jura behind. There is no bitmap in it: one 1024 × 640 world is painted in code, row by row in
+perspective, and then cropped and magnified in whole pixels to fit the screen.
+
+So far the hero is static and up for review; the Aare's flow, the rest of the site and a footer in the same style
+come next. No build step to publish: plain HTML, CSS and ES modules, copied into `dist/elfwerk/` by `build.mjs`.
+See [`elfwerk/README.md`](elfwerk/README.md).
+
 ## Develop
 
 Requires Node 20+. No dependencies to install.
@@ -353,6 +366,7 @@ fieldnote/             separate project, published under /fieldnote/ (its README
 loggia/                separate project, published under /loggia/ (its README, src/ and tools/ stay behind)
 shortwave/             separate project, published under /shortwave/ (its README and tools/ stay behind)
 wend/                  separate project, published under /wend/ without a picker card (its README, src/ and tools/ stay behind)
+elfwerk/               separate project, published under /elfwerk/, no picker card yet (its README and tools/ stay behind)
 ```
 
 ## Deploy
@@ -423,6 +437,9 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   [Brygada 1918](https://github.com/kosmynkab/Brygada-1918) and [Martian Mono](https://github.com/evilmartians/mono)
   (SIL Open Font License, licences in `wend/assets/fonts/`); [three.js](https://threejs.org) (MIT), GSAP (its standard
   no-charge licence) and Lenis (MIT), vendored in `wend/vendor/`.
+- Elfwerk: its view of Solothurn is painted in code from reference photographs, with no images; [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans),
+  [Silkscreen](https://github.com/googlefonts/silkscreen) and [Inter Tight](https://github.com/rsms/inter-tight) (SIL
+  Open Font License, licences in `elfwerk/assets/fonts/`).
 - Mist, its customers, people, quotes and numbers are fictional, and its footer says so. The hero's backers are
   two of the other fictional sites here, UnoRouter and AsterPay, linked to theirs. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are
@@ -431,4 +448,5 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   its products and its numbers, Meridian, its crews, people, quotes, prices and numbers, Fieldnote, its
   people, issues and prices (the weather, the sky and the science in it are real), and Loggia, its curator, conservator
   and edition (the planes, and the share of each never seen from the front, are measured from the files). Wend, its
-  ship, crew, timetable, fares and passengers are fictional too.
+  ship, crew, timetable, fares and passengers are fictional too, and so are Elfwerk and its engineers (Solothurn
+  is real).
