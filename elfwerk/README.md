@@ -37,12 +37,13 @@ sunset footer are up for review.
 
 The page is in English at `/elfwerk/` and in Swiss Standard German at [`de/`](de/index.html): the same markup with
 every text translated, in Swiss spelling (no ß). Each names the other as its alternate. The selector in the top bar
-links the two and keeps the section the reader is on.
+links the two and carries the address's #section across, so a reader who followed a section link lands on the same
+section in the other language.
 
 The page follows the system's colour scheme until the visitor chooses with the button beside the selector, and the
 choice is kept in `localStorage` (`elfwerk-theme`). A small script in the page's head sets the theme before the first
 paint, so a dark page never flashes light. In dark mode the hero and the windows show the town at night and the
-sections take a deep blue palette from the same CSS tokens. Switching dissolves every picture on screen into the
+sections take a deep blue palette from the same CSS tokens. Switching dissolves the hero and the windows into the
 other hour through a 4 × 4 Bayer pattern, in eight steps at the picture's 15 frames a second
 ([dissolve.js](js/dissolve.js)); with reduced motion the picture simply changes. The footer keeps its sunset in both.
 
@@ -91,7 +92,8 @@ part of the world on screen is drawn, then magnified in whole pixels.
 - **Night** ([night.js](js/scene/night.js)) is made from the day's layers, not painted again: a dusk grade, stone
   landmarks lit by floodlights, lamps glowing along the quay and on the bridge, villages on the plain and the inn on
   the Weissenstein lit up, a field of stars that twinkles, a moon with its glitter path on the water and a red light
-  blinking on the mast. It is the hero in dark mode, built in about 25 ms the first time it is wanted.
+  blinking on the mast. It is the hero in dark mode, built in about 25 ms once the page is idle, so the first press of the button has
+  nothing left to build.
 - **Evening** ([evening.js](js/scene/evening.js)) is the footer in both themes, also made from the day's layers:
   dithered sunset bands, the sun on the Weissenstein with a gold rim along the dark Jura, the town lit amber on its
   sunlit sides and violet in shade with its copper staying cool, a few windows and the quay lamps on, a violet Aare

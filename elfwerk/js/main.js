@@ -6,7 +6,7 @@ import { MOON, drawLampWater, drawNightSky, nightWorld } from "./scene/night.js"
 import { eveningParts } from "./scene/evening.js";
 import { Stage } from "./stage.js";
 import { openWindows } from "./windows.js";
-import { dissolve } from "./dissolve.js";
+import { dissolve, settle } from "./dissolve.js";
 import { drawFaces } from "./faces.js";
 import { wireForm } from "./form.js";
 
@@ -42,7 +42,8 @@ const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const day = paintWorld();
 const spots = day.spots;
 
-// ── the world by day, and by night (made from the day's layers the first time it is wanted)
+// ── the world by day, and by night (made from the day's layers when first wanted: at load in the dark theme, else
+// once the page is idle, so the first press of the button has nothing left to build)
 const daytime = {
   ...day,
   river: new River(DAY),
@@ -99,6 +100,7 @@ const chosen = () => {
     return null;
   }
 };
+let picked = null; // the visitor's choice on this page, kept here too in case storage is closed to us
 let theme = root.dataset.theme === "dark" ? "dark" : "light";
 const worldFor = (t) => (t === "dark" ? nighttime() : daytime);
 
@@ -140,17 +142,28 @@ const footCanvas = document.querySelector("[data-scene='foot']");
 let footer = null;
 function buildFooter() {
   if (footer || !footCanvas) return footer;
+  const el = footCanvas.closest(".foot");
+  const copy = el.querySelector(".foot__copy");
   footer = new Stage(footCanvas, {
     ...eveningParts(day),
-    framing: framer({ head: 180, headTall: 330, foot: 60, focus: 0.54, focusTall: 0.55, waterAt: 0.66, waterAtTall: 0.62 }),
+    // on a tall screen the sun sets below the copy, however many lines the copy takes on a narrow phone
+    framing: (box, dpr) =>
+      framer({
+        head: 180,
+        headTall: Math.max(330, copy.offsetTop + copy.offsetHeight + 20),
+        foot: 60,
+        focus: 0.54,
+        focusTall: 0.55,
+        waterAt: 0.66,
+        waterAtTall: 0.62,
+      })(box, dpr),
     onLayout(v, px) {
-      const el = footCanvas.closest(".foot");
       el.style.setProperty("--px", `${px}px`);
       el.style.setProperty("--water", `${(WATER - v.top) * px}px`);
     },
   });
   footer.layout();
-  footCanvas.closest(".foot").classList.add("is-drawn");
+  el.classList.add("is-drawn");
   watch(footer, footCanvas);
   return footer;
 }
@@ -179,14 +192,26 @@ if (footCanvas) {
     { rootMargin: "100% 0px" }
   );
   near.observe(footCanvas.parentElement);
-  (window.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(() => buildFooter(), { timeout: 4000 });
+  // the copy's height sets the footer's framing on a phone, so frame it again once the fonts are in
+  document.fonts?.ready.then(() => footer?.layout());
 }
+// Once the page is idle: the footer, and then, in an idle moment of its own, the other hour and its still, so the first
+// press of the theme button has nothing left to build.
+const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+idle(
+  () => {
+    buildFooter();
+    idle(() => stillFor(theme === "dark" ? "light" : "dark"), { timeout: 6000 });
+  },
+  { timeout: 4000 }
+);
 
-// ── turning day to night and back: every picture on the page dissolves into the other hour
+// ── turning day to night and back: the hero and the windows dissolve into the other hour; the footer keeps its sunset
 const toggle = document.querySelector("[data-theme-toggle]");
 const themeColor = document.querySelector('meta[name="theme-color"]');
 function setTheme(t, save = false) {
   if (save) {
+    picked = t;
     try {
       localStorage.setItem(KEY, t);
     } catch {
@@ -211,10 +236,17 @@ function onScreen(el) {
 toggle?.setAttribute("aria-pressed", String(theme === "dark"));
 toggle?.addEventListener("click", () => setTheme(theme === "dark" ? "light" : "dark", true));
 systemDark.addEventListener("change", (e) => {
-  if (!chosen()) setTheme(e.matches ? "dark" : "light");
+  if (!picked && !chosen()) setTheme(e.matches ? "dark" : "light");
+});
+// back from the back/forward cache, the page shows what it showed when it was left: catch up with a choice made on
+// the other language's page in the meantime, or with the system's scheme
+addEventListener("pageshow", (e) => {
+  if (!e.persisted) return;
+  const want = chosen() ?? picked ?? (systemDark.matches ? "dark" : "light");
+  if (want !== theme) setTheme(want);
 });
 
-// ── the other language keeps the reader's place: the same sections carry the same ids on both pages
+// ── the other language keeps the #section in the address: the same sections carry the same ids on both pages
 for (const a of document.querySelectorAll(".lang a:not([aria-current])")) {
   a.addEventListener("click", () => {
     if (location.hash) a.hash = location.hash;
@@ -225,6 +257,7 @@ let pending = 0;
 window.addEventListener("resize", () => {
   cancelAnimationFrame(pending);
   pending = requestAnimationFrame(() => {
+    settle();
     hero.layout();
     footer?.layout();
     for (const s of live) s.layout();

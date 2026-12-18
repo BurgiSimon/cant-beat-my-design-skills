@@ -323,19 +323,19 @@ The picture runs like a game, stepping at 15 frames a second: the Aare flows and
 swans, a Weidling boat, walkers and cyclists go about their day and the flag flies on the Landhaus. Below it the page
 looks into the same world through small windows, one of them live, and the footer is the view at sunset. In dark mode
 the hero and the windows turn to night, made from the day's layers: floodlit stone, lit windows, lamps on the quay,
-stars and a moon on the water. The page is in English and, at [`/elfwerk/de/`](elfwerk/de/), in Swiss Standard
-German, with a language selector and a day and night button in the top bar.
+stars and a moon on the water. The page is in English and, at
+[`/elfwerk/de/`](https://burgisimon.github.io/cant-beat-my-design-skills/elfwerk/de/), in Swiss Standard German, with a
+language selector and a day and night button in the top bar.
 
 | Part | What it is |
 | --- | --- |
 | The world | One 1024 × 640 pixel picture painted in code, in layers (sky, clouds, land, the footbridge in front), with the places of its windows, lamps and flagpole noted as it is painted |
 | The page | The live hero; why eleven, in four figures; three services under windows onto the town; four case studies; eleven rules; the studio and its eleven people as 12 × 12 portraits; a contact form that sends nothing; the sunset footer |
-| Day and night | The visitor's choice, or else the system's; set before the first paint, kept between visits, and every picture on screen dissolves into the other hour through a Bayer dither |
-| Quality | Whole-pixel scaling at any size; the picture stops off screen and holds one still frame with reduced motion; each hour is built only when it is wanted; phones and tall screens get their own framing |
+| Day and night | The visitor's choice, or else the system's; set before the first paint, kept between visits; the hero and the windows on screen dissolve into the other hour through a Bayer dither, and the sunset footer stays as it is |
+| Quality | Whole-pixel scaling at any size; the picture stops off screen and holds one still frame with reduced motion; the other hour and the evening are built once the page is idle (or the footer comes near), so the first press of the button has nothing left to build; phones and tall screens get their own framing |
 
 The static hero was approved; the animation, the rest of the site, the dark mode, the German page and the footer are
-up for review. No build step
-to publish: plain HTML, CSS and ES modules, copied into `dist/elfwerk/` by `build.mjs`.
+up for review. No build step to publish: plain HTML, CSS and ES modules, copied into `dist/elfwerk/` by `build.mjs`.
 See [`elfwerk/README.md`](elfwerk/README.md).
 
 ## Develop

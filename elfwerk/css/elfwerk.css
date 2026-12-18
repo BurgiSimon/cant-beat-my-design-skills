@@ -24,7 +24,7 @@
   --aare-deep: #123b44;
   --paper: #fbf8f1;
   --ink: #1f2433;
-  --tile: #bf6448;
+  --tile: #a24f38;
   --copper: #7fbaa3;
   --gold: #e9c35b;
   --px: 3px; /* one pixel of the picture, set by main.js */
@@ -35,7 +35,7 @@
   --stone: #f1eadb;
   --muted: #555b6b;
   --line: rgb(31 36 51 / 0.16);
-  --night: #0b1533;
+  --night: #0b1533; /* the dark theme's theme-color, kept in step with main.js and the page's head */
   /* the page below the hero, by day: what the sections are drawn with (the dark theme redraws them by night) */
   --page: var(--paper);
   --page-alt: var(--stone);
@@ -46,6 +46,8 @@
   --card: var(--paper);
   --field: #fff;
   --note: #e4efe9;
+  --danger: #b3261e; /* the outline of a field that still needs filling in */
+  --focus: var(--gold); /* the focus ring; the contact section, on paper and stone, takes the river's colour instead */
   --window-sky: #6ea4d8;
   /* a one-pixel outline round the bar's small type, as a game's HUD has, so it reads over a passing cloud too */
   --edge: rgb(24 52 104 / 0.9);
@@ -88,6 +90,7 @@ a {
   --card: #141f40;
   --field: #0a1129;
   --note: #10303a;
+  --danger: #ff6b6b;
   --window-sky: #1d2e5a;
   --edge: rgb(6 11 32 / 0.9);
   color-scheme: dark;
@@ -162,6 +165,7 @@ a {
   background: var(--paper);
   color: var(--ink) !important;
   text-shadow: none !important;
+  white-space: nowrap;
   box-shadow: 3px 3px 0 rgb(18 59 68 / 0.45);
 }
 
@@ -224,10 +228,12 @@ a {
   border-color: var(--gold);
 }
 
+/* the glyph wears the same one-pixel outline as the bar's type, so it still reads with a white cloud behind it */
 .mode svg {
   width: 22px;
   height: 22px;
   fill: currentColor;
+  filter: drop-shadow(1px 0 0 var(--edge)) drop-shadow(-1px 0 0 var(--edge)) drop-shadow(0 1px 0 var(--edge)) drop-shadow(0 -1px 0 var(--edge));
 }
 
 /* by day the button offers the night (a moon), by night the day (a sun) */
@@ -366,11 +372,12 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
-@media (max-width: 1000px) {
+/* the tagline gives way before the bar runs out of room for the links, the language and the hour */
+@media (max-width: 1100px) {
   .bar__tag {
     display: none;
   }
@@ -446,8 +453,7 @@ main > section:not(.hero) {
 }
 
 /* each section rises into the one above it in pixel steps */
-main > section:not(.hero)::before,
-.foot::before {
+main > section:not(.hero)::before {
   content: "";
   position: absolute;
   z-index: 1;
@@ -602,7 +608,7 @@ main > section.services {
 }
 
 .service:nth-child(2) {
-  --tag: #a77a1f;
+  --tag: #86601a;
 }
 
 .service:nth-child(3) {
@@ -852,6 +858,11 @@ main > section.services {
 /* contact */
 .contact {
   --bg: var(--page-alt);
+  --focus: var(--aare);
+}
+
+:root[data-theme="dark"] .contact {
+  --focus: var(--gold);
 }
 
 .contact__grid {
@@ -952,12 +963,12 @@ main > section.services {
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--focus);
   outline-offset: 0;
 }
 
 .field [aria-invalid="true"] {
-  border-color: #b3261e;
+  border-color: var(--danger);
 }
 
 .chips {
@@ -1004,8 +1015,15 @@ main > section.services {
   box-shadow: 3px 3px 0 var(--rule);
 }
 
+/* by night the river's colour is too dark to mark a choice on the card: a chosen chip takes the copper accent */
+:root[data-theme="dark"] .chips input:checked + span {
+  background: var(--copper);
+  border-color: var(--copper);
+  color: var(--page);
+}
+
 .chips input:focus-visible + span {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1035,7 +1053,6 @@ main > section.services {
 
 /* ── the footer: the same view at golden hour, in both themes ── */
 .foot {
-  --bg: var(--night);
   position: relative;
   height: 100vh;
   height: 100svh;
@@ -1044,10 +1061,6 @@ main > section.services {
   overflow: hidden;
   background: linear-gradient(#28275c 0 35%, #aa597d 50%, #db7b6f 55%, #43396a 70%, #28224c 100%);
   color: var(--paper);
-}
-
-.foot::before {
-  z-index: 3;
 }
 
 .foot__view {
@@ -1080,7 +1093,7 @@ main > section.services {
   font-size: clamp(36px, min(4.6vw, 7vh), 76px);
   line-height: 1;
   text-wrap: balance;
-  text-shadow: 4px 4px 0 rgb(0 0 0 / 0.35);
+  text-shadow: 4px 4px 0 rgb(0 0 0 / 0.35), 0 0 2px rgb(27 29 72 / 0.7), 0 1px 14px rgb(27 29 72 / 0.6);
 }
 
 .foot__lede {
@@ -1147,7 +1160,7 @@ main > section.services {
   margin: 0;
   text-align: right;
   font-size: 13px;
-  color: rgb(251 248 241 / 0.65);
+  color: rgb(251 248 241 / 0.8);
 }
 
 /* «Design · Entwicklung · Betrieb» is wider than "Design · Build · Run": the German page gives its labels room */
@@ -1224,6 +1237,13 @@ main > section.services {
   }
   .facts strong {
     font-size: 38px;
+  }
+}
+
+/* On the narrowest phones the footer's copy runs to more lines: the footer grows so the sun can set below it. */
+@media (max-width: 370px) {
+  .foot {
+    min-height: 720px;
   }
 }
 
