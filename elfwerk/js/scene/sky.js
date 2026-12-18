@@ -47,7 +47,8 @@ export const CLOUDS = [
   { x: 250, y: 120, w: 70, h: 14, blobs: 6, seed: 71 },
 ];
 
-function cloudField(c) {
+/** A cloud's puffs, its base row and its density at a pixel (the evening lights the same clouds again, evening.js). */
+export function cloudField(c) {
   const r = rng(c.seed * 7919);
   const blobs = [];
   const base = c.y + c.h;

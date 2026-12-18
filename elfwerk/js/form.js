@@ -1,4 +1,5 @@
-// The contact form has nowhere to go: Elfwerk is fictional. It checks what it can, then says so plainly.
+// The contact form has nowhere to go: Elfwerk is fictional. It checks what it can, then says so plainly, in the
+// page's own language: the form carries both messages (data-missing, and data-sent with {name} in it).
 
 export function wireForm() {
   const form = document.querySelector("[data-form]");
@@ -15,13 +16,13 @@ export function wireForm() {
     }
     if (first) {
       note.hidden = false;
-      note.textContent = "Please fill in your name, a working email address and a few words about the project.";
+      note.textContent = form.dataset.missing;
       first.focus();
       return;
     }
     const name = form.elements.name.value.trim().split(" ")[0];
     note.hidden = false;
-    note.textContent = `Thank you, ${name}. Elfwerk is a fictional studio, so this message went nowhere, but this is where we would answer within a working day.`;
+    note.textContent = form.dataset.sent.replace("{name}", name);
     form.reset();
     for (const el of form.querySelectorAll("[aria-invalid]")) el.removeAttribute("aria-invalid");
   });

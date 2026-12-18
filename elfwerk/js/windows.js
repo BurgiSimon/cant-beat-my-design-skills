@@ -2,7 +2,8 @@ import { H, W } from "./scene/geometry.js";
 
 // Small windows into the same world, for the sections below the hero. Each canvas names the point it looks at and
 // roughly how many picture pixels wide it should be: data-window="x,y,span". It is magnified by a whole number of
-// device pixels, like the hero. Most are stills; a `data-live` one gets a stage of its own (main.js).
+// device pixels, like the hero. Most are stills of the world as it is now, by day or by night; a `data-live` one gets
+// a stage of its own (main.js).
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -36,8 +37,9 @@ function drawPin(ctx, x, y, s) {
 }
 
 /**
- * Set up every window: live ones are handed to makeStage(canvas, framing); the rest are drawn from `still`, a canvas
- * holding the whole world. Returns a function that redraws the stills (on resize).
+ * Set up every window: live ones are handed to makeStage(canvas, framing); the rest are drawn from still(), a canvas
+ * holding the whole world as it is now. Returns the still windows' canvases, each with a redraw() of its own, and a
+ * function that redraws them all (on resize, or when the day turns to night).
  */
 export function openWindows(still, makeStage) {
   const flat = [];
@@ -47,22 +49,24 @@ export function openWindows(still, makeStage) {
     if ("live" in c.dataset) makeStage(c, framing);
     else flat.push({ c, framing, pin: c.dataset.pin ? parse(c.dataset.pin) : null });
   }
-  const draw = () => {
-    const dpr = window.devicePixelRatio || 1;
-    for (const { c, framing, pin } of flat) {
+  for (const w of flat) {
+    w.redraw = () => {
+      const { c, framing, pin } = w;
+      const dpr = window.devicePixelRatio || 1;
       const box = c.parentElement.getBoundingClientRect();
-      if (!box.width || !box.height) continue;
+      if (!box.width || !box.height) return;
       const v = framing(box, dpr);
+      w.scale = v.scale;
       c.width = v.cols * v.scale;
       c.height = v.rows * v.scale;
       c.style.width = `${c.width / dpr}px`;
       c.style.height = `${c.height / dpr}px`;
       const ctx = c.getContext("2d");
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(still, v.left, v.top, v.cols, v.rows, 0, 0, c.width, c.height);
+      ctx.drawImage(still(), v.left, v.top, v.cols, v.rows, 0, 0, c.width, c.height);
       if (pin) drawPin(ctx, (pin[0] - v.left) * v.scale, (pin[1] - v.top) * v.scale, v.scale);
-    }
-  };
-  draw();
-  return draw;
+    };
+    w.redraw();
+  }
+  return { flat, redraw: () => flat.forEach((w) => w.redraw()) };
 }

@@ -24,14 +24,31 @@ export class Stage {
     this.pic.width = W;
     this.pic.height = H;
     this.pctx = this.pic.getContext("2d");
-    this.cloudKey = "";
     this.elapsed = parts.still ?? 0;
     this.running = false;
     this.visible = false;
+    this.take(parts);
+  }
+
+  /** Learn a version of the world: where its bridge and its clouds are, and put its sky and land together. */
+  take(parts) {
+    this.parts = parts;
+    this.cloudKey = "";
     this.overBox = bounds(parts.over);
     const ys = parts.clouds.map((c) => [c.y, c.y + c.L.h]);
     this.cloudRows = [Math.max(0, Math.min(...ys.map((v) => v[0]))), Math.min(WATER, Math.max(...ys.map((v) => v[1])))];
     this.compose(this.elapsed, true);
+  }
+
+  /**
+   * Show another version of the same world (the day or the night) in the same window, keeping the framing. Held
+   * still, it shows that version's own still moment; running, time simply goes on.
+   */
+  use(parts) {
+    const { framing, onLayout } = this.parts;
+    if (!this.running) this.elapsed = parts.still ?? this.elapsed;
+    this.take({ ...parts, framing, onLayout });
+    this.draw(this.elapsed);
   }
 
   /** Sky, clouds and land, rows 0 … WATER; only redone when a cloud has moved a whole pixel. */

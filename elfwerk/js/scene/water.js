@@ -32,7 +32,7 @@ function noiseLoop(x, y, seed, cells) {
 const rgb = (c) => [red(c), green(c), blue(c)];
 const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-/** The river by day, and the same river at night (night.js). */
+/** The river by day, the same river at night (night.js), and at sundown (evening.js). */
 export const DAY = {
   mid: P.aareMid,
   aare: P.aare,
@@ -50,6 +50,16 @@ export const NIGHT = {
   glint: hex("#f2dca0"),
   reflect: (near) => clamp01(0.92 - near * 1.3),
   dim: 0.55, // how much of the sky streaks and glints the dark water shows
+};
+
+export const EVENING = {
+  mid: hex("#5d4e78"), // violet, like the sky it lies under
+  aare: hex("#43396a"),
+  deep: hex("#28224c"),
+  sky: hex("#ec9f7c"), // the ripples catch the rose and peach of the low sky
+  glint: hex("#ffd889"),
+  reflect: (near) => clamp01(0.9 - near * 1.3),
+  dim: 0.9,
 };
 
 export class River {
@@ -107,7 +117,9 @@ export class River {
   /**
    * Draw the river into `frame` (a Layer of the whole world) for columns x0 … x1 − 1 and rows WATER … y1 − 1, at
    * time t (seconds), mirroring what the frame already holds above the waterline. `path`, if given, is a streak of
-   * moonlight: { x, w } on the screen, widening towards the drone.
+   * moonlight or sunlight: { x, w } on the screen, widening towards the drone, drawn in the glint's colour or its own
+   * (`c`). A `sheen` (0 … 1) makes it the low sun's: broader and brighter by the quay, where it has to outshine the
+   * town's reflection, and with short dashes lit on the crests either side of it, fading away from it.
    */
   render(frame, t, x0, x1, y1, path = null) {
     const d = frame.d;
@@ -115,6 +127,10 @@ export class River {
     const deep = this.deep;
     const gl = this.glintC;
     const dim = this.dim;
+    const pc = path && path.c !== undefined ? rgb(path.c) : gl;
+    const sheen = (path && path.sheen) || 0;
+    // how bright the streak's crests are, and its highest ones
+    const [pLo, pHi] = sheen ? [0.62, 0.95] : [0.45, 0.85];
     const yEnd = Math.min(H, y1);
     for (let y = WATER; y < yEnd; y++) {
       const dy = y - WATER;
@@ -124,7 +140,9 @@ export class River {
       const mRow = r.mirror * W;
       const kk = r.k;
       const [ar, ag, ab] = r.add;
-      const pw = path ? path.w * (0.35 + r.near * 1.6) : 0;
+      const pw = path ? path.w * (sheen ? 0.6 + r.near * 1.4 : 0.35 + r.near * 1.6) : 0;
+      // how high a crest must be to catch it: the low sun's streak is densest by the quay
+      const pn = sheen ? 0.53 + r.near * 0.12 : 0.6;
       for (let x = x0; x < x1; x++) {
         const i = row + ((x - shift) & MASK);
         let R = ar;
@@ -152,13 +170,23 @@ export class River {
           G += (deep[1] - G) * m;
           B += (deep[2] - B) * m;
         }
-        // glints: short bright dashes on the crests (and, at night, a broken streak under the moon)
+        // glints: short bright dashes on the crests (and a broken streak under the moon or the sun)
         let g = this.glint[i] ? 0.6 * dim : 0;
-        if (pw && n > 0.6 && Math.abs(x - path.x) < pw * (0.6 + n)) g = Math.max(g, n > 0.7 ? 0.85 : 0.45);
+        let gc = gl;
+        if (pw) {
+          const ax = Math.abs(x - path.x);
+          if (n > pn && ax < pw * (0.6 + n)) {
+            g = Math.max(g, n > 0.7 ? pHi : pLo);
+            gc = pc;
+          } else if (sheen && v > 0.5 && hash2(((x - shift) & MASK) >> 2, y, 29) < sheen * (1 - ax / (pw * 3))) {
+            // short dashes on the crests either side, carried along by the current
+            g = Math.max(g, 0.5);
+          }
+        }
         if (g) {
-          R += (gl[0] - R) * g;
-          G += (gl[1] - G) * g;
-          B += (gl[2] - B) * g;
+          R += (gc[0] - R) * g;
+          G += (gc[1] - G) * g;
+          B += (gc[2] - B) * g;
         }
         // shade along the foot of the quay wall
         if (dy < 2) {

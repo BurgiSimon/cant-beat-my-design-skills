@@ -6,9 +6,10 @@ import { GROUND, H, HY, W, WATER, k } from "./geometry.js";
 // The same view after dark, made from the day's layers rather than painted again: every pixel is moved into moonlight,
 // a share of the windows light up, floodlights pick out St. Ursen, the Zytglogge, the towers, the Palais and the
 // Landhaus, lamps glow along the quay and on the bridge, and the villages on the plain show as specks of light.
-// The moon rises in the saddle east of the Weissenstein and lays a broken streak on the river.
+// The moon stands over the Jura east of St. Ursen's bell tower, clear of the page's top bar at every framing, and lays
+// a broken streak on the river.
 
-export const MOON = { x: 650, y: 262, r: 6 };
+export const MOON = { x: 615, y: 274, r: 6 };
 const clamp = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
 const lum = (c) => (0.3 * red(c) + 0.59 * green(c) + 0.11 * blue(c)) / 255;
 
@@ -36,7 +37,8 @@ const SKY = ["#060b20", "#08102a", "#0b1533", "#0f1b3d", "#132147", "#182851", "
 const WINDOW_LIGHT = ["#ffd27a", "#ffc562", "#f7b452", "#ffe09a", "#ffcf88"].map(hex);
 const WARM = [255, 214, 150];
 
-function addGlow(L, x0, y0, radius, strength, only = null) {
+/** Warm lamplight added round (x0, y0), fading over `radius`; `only(x, y)`, if given, says which pixels it may reach. */
+export function addGlow(L, x0, y0, radius, strength, only = null) {
   const r = Math.ceil(radius);
   for (let dy = -r; dy <= r; dy++) {
     for (let dx = -r; dx <= r; dx++) {

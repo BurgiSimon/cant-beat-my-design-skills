@@ -3,15 +3,17 @@ import { H, W, WATER, SPOT } from "./scene/geometry.js";
 import { DAY, NIGHT, River } from "./scene/water.js";
 import { drawBirds, drawBoat, drawFlag, drawRiders, drawStrollers, drawSwans } from "./scene/life.js";
 import { MOON, drawLampWater, drawNightSky, nightWorld } from "./scene/night.js";
+import { eveningParts } from "./scene/evening.js";
 import { Stage } from "./stage.js";
 import { openWindows } from "./windows.js";
+import { dissolve } from "./dissolve.js";
 import { drawFaces } from "./faces.js";
 import { wireForm } from "./form.js";
 
-// The hero shows a window of the world by day, the footer the same world by night. Each window is magnified by a
-// whole number of device pixels so every pixel of the picture stays a crisp square. Landscape screens put the
-// cathedral right of centre with clear sky above the spire and the river below for the copy; tall screens give more
-// room to the sky and the river.
+// The hero shows a window of the world by day, or by night in the dark theme; the footer shows the same world at
+// another hour. Each window is magnified by a whole number of device pixels so every pixel of the picture stays a
+// crisp square. Landscape screens put the cathedral right of centre with clear sky above the spire and the river
+// below for the copy; tall screens give more room to the sky and the river.
 
 const FOCUS_X = SPOT.cathedral.x;
 const SPIRE = 266; // the top of St. Ursen's cross, in world rows
@@ -40,8 +42,7 @@ const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const day = paintWorld();
 const spots = day.spots;
 
-// ── the hero, by day
-const heroCanvas = document.querySelector("[data-scene='day']");
+// ── the world by day, and by night (made from the day's layers the first time it is wanted)
 const daytime = {
   ...day,
   river: new River(DAY),
@@ -59,51 +60,20 @@ const daytime = {
     drawRiders(f, t, spots.bridge);
   },
 };
-const hero = new Stage(heroCanvas, {
-  ...daytime,
-  framing: framer({ head: 100, headTall: 236, foot: 150 }),
-  onLayout(v, px) {
-    const el = heroCanvas.closest(".hero");
-    el.style.setProperty("--px", `${px}px`);
-    el.style.setProperty("--water", `${(WATER - v.top) * px}px`);
-  },
-});
-hero.layout();
-document.documentElement.classList.add("is-drawn");
-
-// ── windows into the same day further down: stills, except the river, which flows
-const live = [];
-const redrawWindows = openWindows(hero.still(daytime.still), (canvas, framing) => {
-  const stage = new Stage(canvas, { ...daytime, framing });
-  stage.layout();
-  watch(stage, canvas);
-  live.push(stage);
-});
-drawFaces();
-wireForm();
-
-// ── the footer, by night: made from the day's layers once the page is idle or the footer comes near
-const nightCanvas = document.querySelector("[data-scene='night']");
-let footer = null;
-function buildNight() {
-  if (footer || !nightCanvas) return footer;
-  const night = nightWorld(day);
-  footer = new Stage(nightCanvas, {
-    sky: night.sky,
-    clouds: night.clouds,
-    land: night.land,
-    over: night.over,
+let night = null;
+function nighttime() {
+  if (night) return night;
+  const n = nightWorld(day);
+  night = {
+    sky: n.sky,
+    clouds: n.clouds,
+    land: n.land,
+    over: n.over,
     river: new River(NIGHT),
     path: { x: MOON.x, w: 5 },
     still: 30,
-    framing: framer({ head: 160, headTall: 300, foot: 120, focus: 0.5, focusTall: 0.55, waterAt: 0.66, waterAtTall: 0.62 }),
-    onLayout(v, px) {
-      const el = nightCanvas.closest(".night");
-      el.style.setProperty("--px", `${px}px`);
-      el.style.setProperty("--water", `${(WATER - v.top) * px}px`);
-    },
     onLand(f, t) {
-      drawNightSky(f, t, night, spots.mast);
+      drawNightSky(f, t, n, spots.mast);
       drawStrollers(f, t, true);
       drawFlag(f, t, spots.flag, true);
     },
@@ -113,10 +83,75 @@ function buildNight() {
     onTop(f, t) {
       drawRiders(f, t, spots.bridge, true);
     },
+  };
+  return night;
+}
+
+// ── the theme: what the visitor chose, or else what their system prefers; the page's <head> has already set it
+const root = document.documentElement;
+const KEY = "elfwerk-theme";
+const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+const chosen = () => {
+  try {
+    const t = localStorage.getItem(KEY);
+    return t === "light" || t === "dark" ? t : null;
+  } catch {
+    return null;
+  }
+};
+let theme = root.dataset.theme === "dark" ? "dark" : "light";
+const worldFor = (t) => (t === "dark" ? nighttime() : daytime);
+
+// ── the hero
+const heroCanvas = document.querySelector("[data-scene='hero']");
+const hero = new Stage(heroCanvas, {
+  ...worldFor(theme),
+  framing: framer({ head: 100, headTall: 236, foot: 150 }),
+  onLayout(v, px) {
+    const el = heroCanvas.closest(".hero");
+    el.style.setProperty("--px", `${px}px`);
+    el.style.setProperty("--water", `${(WATER - v.top) * px}px`);
+  },
+});
+hero.layout();
+root.classList.add("is-drawn");
+
+// ── windows into the same world further down: stills, except the river, which flows
+// a stage of its own, never shown, for pictures of the whole world, so the hero is never disturbed
+const offstage = (parts) => new Stage(document.createElement("canvas"), { ...parts, framing: null });
+const stills = {};
+const stillFor = (t) => (stills[t] ??= offstage(worldFor(t)).still(worldFor(t).still));
+const live = [];
+const windows = openWindows(
+  () => stillFor(theme),
+  (canvas, framing) => {
+    const stage = new Stage(canvas, { ...worldFor(theme), framing });
+    stage.layout();
+    watch(stage, canvas);
+    live.push(stage);
+  }
+);
+drawFaces();
+wireForm();
+
+// ── the footer: the same world at golden hour in both themes, made from the day's layers once the page is idle or
+// the footer comes near
+const footCanvas = document.querySelector("[data-scene='foot']");
+let footer = null;
+function buildFooter() {
+  if (footer || !footCanvas) return footer;
+  footer = new Stage(footCanvas, {
+    ...eveningParts(day),
+    framing: framer({ head: 180, headTall: 330, foot: 60, focus: 0.54, focusTall: 0.55, waterAt: 0.66, waterAtTall: 0.62 }),
+    onLayout(v, px) {
+      const el = footCanvas.closest(".foot");
+      el.style.setProperty("--px", `${px}px`);
+      el.style.setProperty("--water", `${(WATER - v.top) * px}px`);
+    },
   });
   footer.layout();
-  nightCanvas.closest(".night").classList.add("is-drawn");
-  watch(footer, nightCanvas);
+  footCanvas.closest(".foot").classList.add("is-drawn");
+  watch(footer, footCanvas);
   return footer;
 }
 
@@ -133,18 +168,57 @@ motion.addEventListener("change", () => {
   for (const s of [hero, footer, ...live]) if (s) s.setActive(s.visible && !motion.matches);
 });
 
-if (nightCanvas) {
+if (footCanvas) {
   const near = new IntersectionObserver(
     ([e]) => {
       if (e.isIntersecting) {
-        buildNight();
+        buildFooter();
         near.disconnect();
       }
     },
     { rootMargin: "100% 0px" }
   );
-  near.observe(nightCanvas.parentElement);
-  (window.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(() => buildNight(), { timeout: 4000 });
+  near.observe(footCanvas.parentElement);
+  (window.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(() => buildFooter(), { timeout: 4000 });
+}
+
+// ── turning day to night and back: every picture on the page dissolves into the other hour
+const toggle = document.querySelector("[data-theme-toggle]");
+const themeColor = document.querySelector('meta[name="theme-color"]');
+function setTheme(t, save = false) {
+  if (save) {
+    try {
+      localStorage.setItem(KEY, t);
+    } catch {
+      /* private mode: the choice lasts as long as the page */
+    }
+  }
+  toggle?.setAttribute("aria-pressed", String(t === "dark"));
+  if (t === theme) return;
+  theme = t;
+  root.dataset.theme = t;
+  themeColor?.setAttribute("content", t === "dark" ? "#0b1533" : "#2b5aa3");
+  const parts = worldFor(t);
+  const still = motion.matches;
+  dissolve(heroCanvas, hero.view?.scale ?? 1, () => hero.use(parts), still || !onScreen(heroCanvas));
+  for (const s of live) dissolve(s.canvas, s.view?.scale ?? 1, () => s.use(parts), still || !onScreen(s.canvas));
+  for (const w of windows.flat) dissolve(w.c, w.scale ?? 1, w.redraw, still || !onScreen(w.c));
+}
+function onScreen(el) {
+  const r = el.parentElement.getBoundingClientRect();
+  return r.bottom > 0 && r.top < innerHeight && r.width > 0;
+}
+toggle?.setAttribute("aria-pressed", String(theme === "dark"));
+toggle?.addEventListener("click", () => setTheme(theme === "dark" ? "light" : "dark", true));
+systemDark.addEventListener("change", (e) => {
+  if (!chosen()) setTheme(e.matches ? "dark" : "light");
+});
+
+// ── the other language keeps the reader's place: the same sections carry the same ids on both pages
+for (const a of document.querySelectorAll(".lang a:not([aria-current])")) {
+  a.addEventListener("click", () => {
+    if (location.hash) a.hash = location.hash;
+  });
 }
 
 let pending = 0;
@@ -154,13 +228,15 @@ window.addEventListener("resize", () => {
     hero.layout();
     footer?.layout();
     for (const s of live) s.layout();
-    redrawWindows();
+    windows.redraw();
   });
 });
 
-// for tools/shoot.mjs: the whole world at 1:1, by day or by night, at a given moment
+// for tools/shoot.mjs: the whole world at 1:1 at a given moment, by day, by night, or at the footer's golden hour
 window.__elfwerk = {
-  world: (t) => hero.snapshot(t),
-  night: (t) => buildNight()?.snapshot(t),
+  world: (t) => offstage(daytime).snapshot(t),
+  night: (t) => offstage(nighttime()).snapshot(t),
+  footer: (t) => buildFooter()?.snapshot(t),
+  theme: (t) => setTheme(t),
   stages: { hero, get footer() { return footer; } },
 };
