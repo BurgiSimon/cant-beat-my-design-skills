@@ -21,6 +21,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **Shortwave**, an illustrated radio with five original scores performed in the browser | [`/shortwave/`](https://burgisimon.github.io/cant-beat-my-design-skills/shortwave/) |
 | **Wend**, an airship line whose one route runs through seven layered paintings: the page is its timetable, and scrolling it is the flight | [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/) |
 | **Elfwerk**, a software studio in Solothurn under a pixel-art drone view of the town, painted in code and set moving, with the same view at sunset as its footer, a night hero in dark mode and a German page | [`/elfwerk/`](https://burgisimon.github.io/cant-beat-my-design-skills/elfwerk/) |
+| **Chestene**, a software-care studio in a barn above Kestenholz under a pixel-art drone view of the village, painted in code in any of the four seasons and weathers and set moving, with a sea of fog below the Alps as its footer, a night in dark mode and a German page | [`/chestene/`](https://burgisimon.github.io/cant-beat-my-design-skills/chestene/) |
 
 ## The picker
 
@@ -43,13 +44,15 @@ and [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/).
   far ones lagging behind a move as far planes do, and the lights are on in the last.
   On Shortwave a pulse travels out from the pointer on every beat of the opening station. On Elfwerk the pointer
   is in the drone's viewfinder: pixel brackets step after it at the hero's 15 frames a second, with a readout of
-  where they are looking, and close in on it and lock when it rests, naming the landmark they hold.
+  where they are looking, and close in on it and lock when it rests, naming the landmark they hold. On Chestene
+  the pointer is a chestnut burr that steps after it the same way and, held still, splits and drops a nut that rolls.
 - **Choose one** and the card grows to fill the screen, its still giving way to the colour that site paints
   first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of UnoRouter,
   OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog, Meridian's white paper,
   the dark field Fieldnote's cover is first typed on, the Klein blue of Loggia's threshold sky,
   the orange of Shortwave's desert sunset, the sky, haze and river under Elfwerk's town (by night in dark mode, or
-  when the visitor has chosen the night there).
+  when the visitor has chosen the night there), and the Alps, the hill of houses and the meadows of Chestene's
+  Kestenholz (by night too).
   The site's own entrance then plays from there, so the move from picker to site has no seam.
 - While the cards fit the screen they stand in the middle. With more sites than fit, the line becomes
   endless: it drifts when left alone, and the wheel, a drag or the arrow keys move it.
@@ -338,6 +341,45 @@ The static hero was approved; the animation, the rest of the site, the dark mode
 up for review. No build step to publish: plain HTML, CSS and ES modules, copied into `dist/elfwerk/` by `build.mjs`.
 See [`elfwerk/README.md`](elfwerk/README.md).
 
+## Chestene
+
+The sixteenth project, in [`chestene/`](chestene/), is the site of **Chestene**, a (fictional) studio of five that
+takes on the software a firm already runs, hosts it in Switzerland and tends it through the year, from an old barn on
+the Rain above Kestenholz in the canton of Solothurn. It follows Elfwerk's idea, a pixel-art drone view painted in
+code, with new touches: the view is of a village rather than a town, and it can be painted in any season.
+
+The hero looks south-south-east over Kestenholz from above the Eigenmatten fields, down the length of the football
+pitch (its lines, goals, nets and floodlights, an evening training under way, the clubhouse and the training field) to
+the church of St. Urs und Viktor with its green onion tower, and behind it the Rain, a hill covered in houses up to the
+Chöpfli, where the Chestene barn stands among the last fruit trees. The Chilchban's forest closes the left, St. Peter
+und Paul and the chestnut tree the studio is named after stand in the fields at the right, and the Bernese Alps line
+the horizon above the Napf hills. The houses are the village's own: every building in view comes from the federal
+building register and the map's footprints, as large and as tall as it is, with its roof chosen by its age and kind.
+One 1024 × 720 world is painted in code, in layers, and cropped and magnified in whole pixels to fit the screen. It is
+the visitor's own season by the date (March to May spring, June to August summer, September to November autumn,
+December to February winter); `?season=spring`, `summer`, `autumn` or `winter` picks late April, mid July, late
+September or mid January for a link, and the Almanac at the bottom right (a dial of the year, the chestnuts, the
+weather, the systems in care) follows.
+
+| Part | What it is |
+| --- | --- |
+| The world | One 1024 × 720 pixel picture painted in code, in layers (sky, clouds, land, a fog overlay, the tower's top and the chestnut's crown as sprites of their own), with a depth, a footing, flags and a hit code for every pixel of the land, and the places of windows, chimneys, orchard trees, roosts, routes and hotspots noted as it is painted, for the weather and the interactive scene |
+| The seasons | Four afternoons, each with its own low sun from the west, sky, haze, Alps, forest, meadows, crops, orchards, snow and chestnut tree |
+| The page | The bar, the headline, two buttons with stepped Ründi tops, the Almanac, a scalloped Ründi edge below |
+
+The hero lives: four seasons, eight weathers, a night under the moon (the dark mode), and things to set going (the
+chestnut tree, the bell, a kick-off, the drone, the tractor). Below it the page runs through the studio's year on bands
+laid out like the parcels of the fields: what Chestene does (Adopt, Tend, Graft), its year in four seasons, each a
+window into the same living picture that turns the hero to its season, six of the systems in its care as the tall
+trees of a *Hostet*, the barn with its five people standing in its threshing-floor door as 16 × 24 sprites, five house
+sayings on a white Ründi board dated MMXIV, and a contact form that sends nothing. The footer climbs above the
+*Hochnebel*: a live sea of fog with the Alps behind it, Pilatus and the Napf as islands and jackdaws over it, silver
+under the stars by night. The page is in English and, at
+[`/chestene/de/`](https://burgisimon.github.io/cant-beat-my-design-skills/chestene/de/), in Swiss Standard German.
+
+No build step to publish: plain HTML, CSS and ES modules, copied into `dist/chestene/` by `build.mjs`. See
+[`chestene/README.md`](chestene/README.md).
+
 ## Develop
 
 Requires Node 20+. No dependencies to install.
@@ -385,6 +427,7 @@ loggia/                separate project, published under /loggia/ (its README, s
 shortwave/             separate project, published under /shortwave/ (its README and tools/ stay behind)
 wend/                  separate project, published under /wend/ without a picker card (its README, src/ and tools/ stay behind)
 elfwerk/               separate project, published under /elfwerk/ (its README and tools/ stay behind)
+chestene/              separate project, published under /chestene/ (its README and tools/ stay behind)
 ```
 
 ## Deploy
@@ -458,6 +501,11 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
 - Elfwerk: its view of Solothurn is painted in code from reference photographs, with no images; [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans),
   [Silkscreen](https://github.com/googlefonts/silkscreen) and [Inter Tight](https://github.com/rsms/inter-tight) (SIL
   Open Font License, licences in `elfwerk/assets/fonts/`).
+- Chestene: its view of Kestenholz is painted in code from reference photographs, maps and descriptions, with no
+  images; its houses, terrain and skyline follow federal open data (source: Federal Office of Topography swisstopo,
+  VECTOR25, swissALTI3D and SWISSIMAGE; Federal Statistical Office, Register of Buildings and Dwellings GWR); [Jacquard 24](https://github.com/scfried/soft-type-jacquard), [VT323](https://github.com/phoikoi/VT323) and
+  [Vollkorn](https://github.com/FAlthausen/Vollkorn-Typeface) (SIL Open Font License, licences in
+  `chestene/assets/fonts/`).
 - Mist, its customers, people, quotes and numbers are fictional, and its footer says so. The hero's backers are
   two of the other fictional sites here, UnoRouter and AsterPay, linked to theirs. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are
@@ -467,4 +515,5 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   people, issues and prices (the weather, the sky and the science in it are real), and Loggia, its curator, conservator
   and edition (the planes, and the share of each never seen from the front, are measured from the files). Wend, its
   ship, crew, timetable, fares and passengers are fictional too, and so are Elfwerk, its engineers and its clients (Solothurn
-  is real).
+  is real), and Chestene, its five people, its barn and the systems in its care (Kestenholz, its church, chapel, inn and
+  chestnut trees are real).

@@ -47,6 +47,7 @@
   --loggia: url("assets/stills/loggia-wide.jpg");
   --shortwave: url("assets/stills/shortwave-wide.jpg");
   --elfwerk: url("assets/stills/elfwerk-wide.jpg");
+  --chestene: url("assets/stills/chestene-wide.jpg");
 }
 @media (orientation: portrait) {
   :root {
@@ -63,6 +64,7 @@
     --loggia: url("assets/stills/loggia-tall.jpg");
     --shortwave: url("assets/stills/shortwave-tall.jpg");
     --elfwerk: url("assets/stills/elfwerk-tall.jpg");
+    --chestene: url("assets/stills/chestene-tall.jpg");
   }
 }
 /* Mist opens on its bare sky (the peaks and the copy rise into it); Nelson on the white of its preloader; AsterPay on
@@ -149,6 +151,31 @@
 }
 .opener[data-id="elfwerk"][data-theme="light"] { --arrive: linear-gradient(#2b5aa3 0 45%, #6ea4d8 60%, #1d5059 70% 100%); }
 .opener[data-id="elfwerk"][data-theme="dark"] { --arrive: linear-gradient(#0b1533 0 45%, #2a3b69 60%, #0f2733 70% 100%); }
+/* Chestene opens on the gradient its hero shows before the village is painted (its sky, the Alps and the hills, the
+   Rain, the fields; by night the same in the night's colours), in the season the hero will show: the visitor's own,
+   by the date (picker.js sets data-season on the opener; autumn's is the default) */
+[data-id="chestene"] {
+  --still: var(--chestene);
+  --arrive: linear-gradient(#5c8ec8 0 8%, #c4d6e0 13%, #6e8a80 17%, #7e7458 24%, #8a6a52 40%, #6e9a48 56%, #74a646 100%);
+  --at: 42% 42%;
+}
+@media (prefers-color-scheme: dark) {
+  [data-id="chestene"] { --arrive: linear-gradient(#0b1029 0 8%, #2e335e 13%, #474d72 16%, #1d1f2c 22%, #2a2228 40%, #141b16 56%, #121812 100%); }
+}
+.opener[data-id="chestene"][data-theme="light"] { --arrive: linear-gradient(#5c8ec8 0 8%, #c4d6e0 13%, #6e8a80 17%, #7e7458 24%, #8a6a52 40%, #6e9a48 56%, #74a646 100%); }
+.opener[data-id="chestene"][data-theme="dark"] { --arrive: linear-gradient(#0b1029 0 8%, #2e335e 13%, #474d72 16%, #1d1f2c 22%, #2a2228 40%, #141b16 56%, #121812 100%); }
+@media (prefers-color-scheme: light) {
+  .opener[data-id="chestene"][data-season="spring"]:not([data-theme="dark"]) { --arrive: linear-gradient(#5d93cc 0 8%, #cfe0ea 13%, #78907e 17%, #8a7a62 24%, #92705a 40%, #84b850 56%, #86c052 100%); }
+  .opener[data-id="chestene"][data-season="summer"]:not([data-theme="dark"]) { --arrive: linear-gradient(#4a7fc0 0 8%, #c8d8de 13%, #607c6a 17%, #6e6a4e 24%, #7c624c 40%, #8aa04e 56%, #9cb45a 100%); }
+  .opener[data-id="chestene"][data-season="winter"]:not([data-theme="dark"]) { --arrive: linear-gradient(#7c9cc4 0 8%, #dfe2ec 13%, #a6acc0 17%, #9a98a8 24%, #a0a2b4 40%, #e4e9f1 56%, #eef1f5 100%); }
+}
+@media (prefers-color-scheme: dark) {
+  .opener[data-id="chestene"][data-season="winter"]:not([data-theme="light"]) { --arrive: linear-gradient(#090d25 0 8%, #2a2f58 13%, #59628c 16%, #2a2e44 22%, #343448 40%, #3c4a72 56%, #44527c 100%); }
+}
+.opener[data-id="chestene"][data-theme="light"][data-season="spring"] { --arrive: linear-gradient(#5d93cc 0 8%, #cfe0ea 13%, #78907e 17%, #8a7a62 24%, #92705a 40%, #84b850 56%, #86c052 100%); }
+.opener[data-id="chestene"][data-theme="light"][data-season="summer"] { --arrive: linear-gradient(#4a7fc0 0 8%, #c8d8de 13%, #607c6a 17%, #6e6a4e 24%, #7c624c 40%, #8aa04e 56%, #9cb45a 100%); }
+.opener[data-id="chestene"][data-theme="light"][data-season="winter"] { --arrive: linear-gradient(#7c9cc4 0 8%, #dfe2ec 13%, #a6acc0 17%, #9a98a8 24%, #a0a2b4 40%, #e4e9f1 56%, #eef1f5 100%); }
+.opener[data-id="chestene"][data-theme="dark"][data-season="winter"] { --arrive: linear-gradient(#090d25 0 8%, #2a2f58 13%, #59628c 16%, #2a2e44 22%, #343448 40%, #3c4a72 56%, #44527c 100%); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: #07080a; color: #f4f2ec; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }

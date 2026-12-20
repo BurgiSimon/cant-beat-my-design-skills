@@ -21,7 +21,9 @@
  * cover shows until the WebGL field is drawn; Loggia's is its first work, The Threshold, flattened from its planes.
  * Shortwave’s is Desert Drift, the broadcast tower against the setting sun. Elfwerk's is its hero by day, the town
  * from the drone over the Aare without the bar, the copy or the readouts, from larger renders cut round St. Ursen and
- * Palais Besenval, and kept at a higher quality than the rest so its pixels stay hard-edged.
+ * Palais Besenval, and kept at a higher quality than the rest so its pixels stay hard-edged. Chestene's is its hero by
+ * day in autumn, the village from above the Rain without the bar, the copy or the almanac, cut likewise round the
+ * church, the pitch and the hill of houses, and kept as sharp.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
 import { promises as fs } from "node:fs";
@@ -41,7 +43,7 @@ const TALL = { width: 900, height: 1600 };
 const QUALITY = 80;
 // Pixel art needs less compression to keep its edges: at 80 the JPEG smears Elfwerk's red roofs into the cream
 // stone beside them, at 90 they stay as sharp as the hero draws them.
-const SHARP = { elfwerk: 90 };
+const SHARP = { elfwerk: 90, chestene: 90 };
 
 // A fresh build, served over http (fonts and module scripts do not load from file://).
 const out = await fs.mkdtemp(path.join(os.tmpdir(), "picker-stills-"));
@@ -219,7 +221,35 @@ const elfwerk = async (page, viewport) => {
   return tall ? { x: 110, y: 240, width: 900, height: 1600 } : { x: 320, y: 104, width: 1600, height: 1000 };
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave, elfwerk })) {
+// Chestene: its hero by day in autumn (the season it was drawn in; the site otherwise follows the calendar), the bar,
+// the copy and the almanac taken off. Like Elfwerk's, its framing magnifies by whole screen pixels, so both stills
+// come from larger renders (4 and 5 to one) and are cut from them on whole pixels of the picture: round the church,
+// the pitch and the hill of houses on the Rain with its barn, the wide one on whole 8 px blocks. WIN is the cut in the
+// picture's own pixels (left, top, width, height); the picker's trace for Chestene knows it as its STILL, so a cut
+// that moves has to be told to it there.
+const chestene = async (page, viewport) => {
+  const tall = viewport.height > viewport.width;
+  const WIN = tall ? [500, 226, 180, 320] : [400, 232, 400, 250];
+  const SCALE = tall ? 5 : 4;
+  await page.setViewportSize(tall ? { width: 1440, height: 2560 } : { width: 2400, height: 1500 });
+  await page.addInitScript(() => { try { localStorage.setItem("chestene-theme", "light"); } catch {} });
+  await page.goto(`${site}/chestene/?season=autumn`, { waitUntil: "load" });
+  await page.waitForFunction(() => document.documentElement.classList.contains("is-drawn"), null, { timeout: 20000 });
+  await page.addStyleTag({ content: ".skip, .bar, .hero__copy, .almanac, [class^='scene-'], main > section:not(.hero) { visibility: hidden !important; } .hero::after, .hero__view::after { display: none !important; }" });
+  await page.evaluate(() => document.fonts.ready);
+  const { view, left, top } = await page.evaluate(() => {
+    const c = document.querySelector(".hero__scene");
+    const b = c.getBoundingClientRect();
+    return { view: c.dataset.view.split(",").map(Number), left: b.left, top: b.top };
+  });
+  const [vx, vy, cols, rows, scale] = view;
+  if (scale !== SCALE || WIN[0] < vx || WIN[1] < vy || WIN[0] + WIN[2] > vx + cols || WIN[1] + WIN[3] > vy + rows) {
+    throw new Error(`chestene: the hero framed ${view} here, not round ${WIN} at ${SCALE} to one`);
+  }
+  return { x: left + (WIN[0] - vx) * scale, y: top + (WIN[1] - vy) * scale, width: WIN[2] * scale, height: WIN[3] * scale };
+};
+
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave, elfwerk, chestene })) {
   if (only.length && !only.includes(name)) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go, SHARP[name]);
   await shoot(TALL, `stills/${name}-tall.jpg`, go, SHARP[name]);

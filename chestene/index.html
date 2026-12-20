@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chestene — Software care from Kestenholz</title>
+  <meta name="description" content="Chestene is five people in an old barn on the slope above Kestenholz. We take on the software your firm already depends on, host it in Switzerland and tend it through the year." />
+  <link rel="canonical" href="{{SITE_URL}}/" />
+  <link rel="alternate" hreflang="en" href="{{SITE_URL}}/" />
+  <link rel="alternate" hreflang="de" href="{{SITE_URL}}/de/" />
+  <link rel="alternate" hreflang="x-default" href="{{SITE_URL}}/" />
+  <meta name="theme-color" content="#5a8a36" />
+  <script>
+    // Day or night before the first paint: ?theme= for a link, else the visitor's own choice if they made one here,
+    // else their system's (js/main.js keeps it in step afterwards).
+    (() => {
+      let t = new URLSearchParams(location.search).get("theme");
+      if (t !== "light" && t !== "dark") {
+        try { t = localStorage.getItem("chestene-theme"); } catch {}
+      }
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+      // and the season, so the gradient before the picture is the season's (js/main.js: the same rule)
+      const s = new URLSearchParams(location.search).get("season");
+      document.documentElement.dataset.season = ["spring", "summer", "autumn", "winter"].includes(s) ? s : ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"][new Date().getMonth()];
+      if (t === "dark") document.querySelector('meta[name="theme-color"]').content = "#131830";
+    })();
+  </script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/jacquard-24-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/vollkorn-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/chestene.css?v={{VERSION}}" />
+  <script type="module" src="js/main.js?v={{VERSION}}"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#about">Skip the picture</a>
+  <header class="bar">
+    <a class="brand" href="./" aria-label="Chestene, home">
+      <svg class="brand__mark" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges">
+        <path fill="#2e1e16" d="M5 0h2v1h-2zM4 1h1v1h-1zM7 1h1v1h-1zM3 2h1v1h-1zM8 2h1v1h-1zM2 3h1v1h-1zM9 3h1v1h-1zM1 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1zM2 11h8v1h-8z" />
+        <path fill="#a0582a" d="M5 1h1v1h-1zM4 2h2v1h-2zM3 3h1v1h-1zM2 4h2v1h-2zM2 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1z" />
+        <path fill="#6b3418" d="M6 1h1v1h-1zM6 2h2v1h-2zM5 3h4v1h-4zM4 4h6v1h-6zM3 5h7v1h-7zM2 6h8v1h-8zM2 7h8v1h-8zM1 8h8v1h-8z" />
+        <path fill="#f6efdf" d="M4 3h1v1h-1z" />
+        <path fill="#4a2410" d="M10 6h1v1h-1zM10 7h1v1h-1zM9 8h2v1h-2z" />
+        <path fill="#e8d7b0" d="M1 9h10v1h-10zM2 10h8v1h-8z" />
+        <path class="brand__shine" fill="#fff6cf" d="M4 2h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1z" />
+      </svg>
+      <span class="brand__name">Chestene</span>
+    </a>
+    <p class="bar__tag">Software care <span aria-hidden="true">·</span> Kestenholz SO</p>
+    <nav class="nav" aria-label="Main">
+      <a href="#year">Our year</a>
+      <a href="#orchard">Orchard</a>
+      <a href="#barn">Barn</a>
+      <a class="nav__cta" href="#contact"><span>Bring us your software</span></a>
+    </nav>
+    <nav class="lang" aria-label="Language">
+      <a href="./" hreflang="en" lang="en" aria-label="EN, English" aria-current="page">EN</a>
+      <a href="de/" hreflang="de" lang="de" aria-label="DE, Deutsch">DE</a>
+    </nav>
+    <button class="mode" type="button" data-theme-toggle aria-pressed="false" aria-label="Dark mode">
+      <svg class="mode__moon" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M4 0h2v1h-2zM2 1h3v1h-3zM9 1h1v1h-1zM1 2h3v1h-3zM8 2h3v1h-3zM1 3h3v1h-3zM9 3h1v1h-1zM0 4h4v1h-4zM0 5h4v1h-4zM0 6h5v1h-5zM0 7h5v1h-5zM1 8h6v1h-6zM1 9h10v1h-10zM2 10h8v1h-8zM4 11h4v1h-4z" /></svg>
+      <svg class="mode__sun" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 0h2v1h-2zM1 1h1v1h-1zM5 1h2v1h-2zM10 1h1v1h-1zM2 2h1v1h-1zM9 2h1v1h-1zM4 3h4v1h-4zM3 4h6v1h-6zM0 5h2v1h-2zM3 5h6v1h-6zM10 5h2v1h-2zM0 6h2v1h-2zM3 6h6v1h-6zM10 6h2v1h-2zM3 7h6v1h-6zM4 8h4v1h-4zM2 9h1v1h-1zM9 9h1v1h-1zM1 10h1v1h-1zM5 10h2v1h-2zM10 10h1v1h-1zM5 11h2v1h-2z" /></svg>
+    </button>
+    <button class="pause" type="button" data-pause hidden aria-pressed="false" aria-label="Pause the picture">
+      <svg class="pause__bars" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 1h3v10H2zM7 1h3v10H7z" /></svg>
+      <svg class="pause__play" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 0h2v12H2zM4 1h2v10H4zM6 2h2v8H6zM8 4h2v4H8zM10 5h1v2h-1z" /></svg>
+    </button>
+    <button class="sound" type="button" data-sound hidden aria-pressed="false" aria-label="Mute the bell">
+      <svg viewBox="0 0 11 9" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M0 3h2v3H0zM2 2h1v5H2zM3 1h1v7H3zM4 0h1v9H4z" /><path class="sound__on" fill="currentColor" d="M6 3h1v3H6zM8 1h1v1H8zM9 2h1v5H9zM8 7h1v1H8z" /><path class="sound__off" fill="currentColor" d="M6 2h1v1H6zM7 3h1v1H7zM8 4h1v1H8zM9 5h1v1H9zM10 6h1v1h-1zM10 2h1v1h-1zM9 3h1v1H9zM7 5h1v1H7zM6 6h1v1H6z" /></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero__view" aria-hidden="true">
+        <canvas class="hero__scene" data-scene></canvas>
+      </div>
+      <div class="hero__copy">
+        <div class="hero__head">
+          <h1 id="hero-title" class="hero__title">Your software, <br />tended like an orchard.</h1>
+          <p class="hero__lede">
+            <span class="lede--wide">Chestene is five people in an old barn on the <i lang="gsw">Rain</i>, the slope above Kestenholz. We take on the software your firm already depends on, host it in Switzerland and tend it through the year: pruned in winter, grafted in spring, harvested every autumn.</span>
+            <span class="lede--tall">Five people in an old barn above Kestenholz. We take on the software your firm already runs and tend it, season by season.</span>
+          </p>
+          <p class="vh" data-view-desc>The picture: a drone’s view in pixels over the Eigenmatten fields and down the football pitch to the church of St. Urs und Viktor and the village climbing the Rain, the slope above it, with the Chilchban wood on the left and the Bernese Alps on the horizon.</p>
+        </div>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="#contact"><span>Bring us your software</span></a>
+          <a class="btn btn--secondary" href="#year"><span>See our year</span></a>
+        </div>
+      </div>
+      <dl class="almanac" data-almanac role="group" aria-label="Almanac">
+        <div class="almanac__row almanac__row--when">
+          <dt class="vh">Day and hour</dt>
+          <dd data-when>Late September · Week 39 · 16:45</dd>
+        </div>
+        <div class="almanac__row almanac__row--nuts">
+          <dt><button class="almanac__dial" type="button" data-dial aria-label="Turn the season"><svg viewBox="0 0 15 15" aria-hidden="true" shape-rendering="crispEdges"></svg></button><span class="almanac__label">Chestnuts</span><span class="almanac__short" data-short>Late Sept</span></dt>
+          <dd><svg class="almanac__nuts" data-nuts viewBox="-1 -1 31 7" aria-hidden="true" shape-rendering="crispEdges"></svg><span class="vh" data-nuts-text>three ripe, two still green</span><span class="almanac__count" data-count hidden></span></dd>
+        </div>
+        <div class="almanac__row almanac__row--weather">
+          <dt class="vh">Weather</dt>
+          <dd><button class="almanac__weather" type="button" data-weather-line>Fog none · Bise 0 · 17 °C</button></dd>
+        </div>
+        <div class="almanac__row almanac__row--care">
+          <dt class="vh">Systems in care</dt>
+          <dd><i class="almanac__pip" aria-hidden="true"></i><span>31 systems in care<span aria-hidden="true"> · </span><span class="vh">, </span>All well</span></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="band band--stubble about" id="about" aria-labelledby="about-title">
+      <div class="wrap about__grid">
+        <h2 id="about-title" class="title">Five chestnuts</h2>
+        <div class="prose about__text">
+          <p class="lead"><i lang="gsw">Chestene</i> is Gäu dialect for chestnuts. Kestenholz means chestnut wood, and the tree in the village’s arms carries five of them. There are five of us.</p>
+          <p>We take on the software that small firms in the Gäu and the Mittelland already run: order books, cutting lists, milk logs, grant registers. Most of it is 10 to 25 years old, and it still carries the business. We host it in Switzerland and tend it for as long as it bears.</p>
+          <p>We don’t build apps from scratch. Others do that well. We look after them for the twenty years after.</p>
+        </div>
+      </div>
+      <ul class="wrap figures">
+        <li><strong>5</strong><span class="figures__nuts" aria-hidden="true"></span><span>people in one barn</span></li>
+        <li><strong>31</strong><span>systems in care, all well</span></li>
+        <li><strong>2014</strong><span>the year we moved into the barn</span></li>
+        <li><strong>1998</strong><span>the year our oldest system was planted. It still bears fruit. And invoices.</span></li>
+      </ul>
+    </section>
+
+    <section class="band band--meadow care" id="care" aria-labelledby="care-title">
+      <div class="wrap">
+        <header class="head">
+          <h2 id="care-title" class="title">What we do</h2>
+          <p class="head__lede">Three kinds of work, all of it on software you already run. One fixed fee a year per system, agreed before we start.</p>
+        </header>
+        <div class="care__grid">
+          <article class="service">
+            <div class="window" data-window="648,242,88" data-mark="gate" aria-hidden="true"><span class="window__pane"><span class="window__glass"><canvas></canvas></span></span></div>
+            <p class="service__when">Six to ten weeks, once</p>
+            <h3 class="service__title">Adopt</h3>
+            <p>A system whose makers have gone. We read it, document it, wrap it in tests and move it into our hosting. Your people keep working while we do.</p>
+            <p class="service__price">Fixed price after a free first look</p>
+          </article>
+          <article class="service">
+            <div class="window" data-window="866,512,100" data-mark="ladder" aria-hidden="true"><span class="window__pane"><span class="window__glass"><canvas></canvas></span></span></div>
+            <p class="service__when">Every day of the year</p>
+            <h3 class="service__title">Tend</h3>
+            <p>Hosting in two Swiss data centres, updates, monitoring and backups, and a named keeper for every system. We answer the phone during the <i lang="gsw">Heuet</i>, the hay harvest, too.</p>
+            <p class="service__price">From CHF 4,800 a year per system</p>
+          </article>
+          <article class="service">
+            <div class="window" data-window="912,518,80" data-mark="graft" aria-hidden="true"><span class="window__pane"><span class="window__glass"><canvas></canvas></span></span></div>
+            <p class="service__when">One branch at a time</p>
+            <h3 class="service__title">Graft</h3>
+            <p>We modernise in place: a web front on an old order book, a database move, a link to eBill or the bank. Never a big-bang rewrite.</p>
+            <p class="service__price">From CHF 6,500 a branch, fixed before we&nbsp;cut</p>
+          </article>
+        </div>
+        <p class="care__not">What we don’t do: new apps, brands or rewrites for their own sake. No rewrite until the tree is truly dead. In twelve years we have felled two.</p>
+      </div>
+    </section>
+
+    <section class="band band--stubble year" id="year" aria-labelledby="year-title">
+      <div class="wrap">
+        <header class="head">
+          <h2 id="year-title" class="title">Our year</h2>
+          <p class="head__lede">The farming year is our method. Each season has its work, and every system in our care gets it, every year.</p>
+        </header>
+        <ol class="year__grid">
+          <li class="season" data-season-card="winter">
+            <a class="season__window window" href="?season=winter" data-window="806,492,150" data-window-season="winter">
+              <span class="window__pane" aria-hidden="true"><span class="window__glass"><canvas></canvas></span></span>
+              <span class="season__go">See it in winter</span>
+            </a>
+            <p class="season__when"><span class="season__now">Now</span>December to February</p>
+            <h3 class="season__title">Pruning</h3>
+            <p>Every January we update everything, take out what’s dead and write down what’s left. A security review closes the season.</p>
+          </li>
+          <li class="season" data-season-card="spring">
+            <a class="season__window window" href="?season=spring" data-window="806,492,150" data-window-season="spring">
+              <span class="window__pane" aria-hidden="true"><span class="window__glass"><canvas></canvas></span></span>
+              <span class="season__go">See it in spring</span>
+            </a>
+            <p class="season__when"><span class="season__now">Now</span>March to May</p>
+            <h3 class="season__title">Grafting</h3>
+            <p>Each system gets its one modernisation of the year: one branch, agreed in winter, tested, and in before the blossom is over.</p>
+          </li>
+          <li class="season" data-season-card="summer">
+            <a class="season__window window" href="?season=summer" data-window="806,492,150" data-window-season="summer">
+              <span class="window__pane" aria-hidden="true"><span class="window__glass"><canvas></canvas></span></span>
+              <span class="season__go">See it in summer</span>
+            </a>
+            <p class="season__when"><span class="season__now">Now</span>June to August</p>
+            <h3 class="season__title">Watching</h3>
+            <p>Steady running and small fixes. Nothing big while your people are on holiday or out in the fields. Our holidays are staggered.</p>
+          </li>
+          <li class="season" data-season-card="autumn">
+            <a class="season__window window" href="?season=autumn" data-window="806,492,150" data-window-season="autumn">
+              <span class="window__pane" aria-hidden="true"><span class="window__glass"><canvas></canvas></span></span>
+              <span class="season__go">See it in autumn</span>
+            </a>
+            <p class="season__when"><span class="season__now">Now</span>September to November</p>
+            <h3 class="season__title">Harvest</h3>
+            <p>Year-end closing, data exports and a written report to every client. A fresh copy of every system’s data goes into the <i lang="gsw">Spycher</i>, our granary.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="band band--butter orchard" id="orchard" aria-labelledby="orchard-title">
+      <div class="wrap">
+        <header class="head">
+          <h2 id="orchard-title" class="title">The orchard</h2>
+          <p class="head__lede">Six of the 31 systems in our care, as the tall fruit trees of a <i lang="gsw">Hostet</i>, the farm orchard. Each has a keeper and the year it was planted. The firms’ names stay with them.</p>
+        </header>
+        <div class="orchard__row" aria-hidden="true"><canvas data-orchard></canvas></div>
+        <ol class="trees">
+          <li class="tree">
+            <p class="tree__tag"><span>1</span> <span class="tree__what">Planted 2003<span aria-hidden="true"> · </span><span class="vh">, </span>Apple</span></p>
+            <h3 class="tree__name">The order book of a cider press</h3>
+            <dl class="tree__facts">
+              <div><dt>Keeper</dt><dd>Nadja</dd></div>
+              <div><dt>What we did</dt><dd>Adopted it in 2016. Grafted a web front on it in 2022, so the farmers book their own pressing slots.</dd></div>
+              <div><dt>One result</dt><dd>Calls in the pressing season fell from about 400 to 30.</dd></div>
+            </dl>
+          </li>
+          <li class="tree">
+            <p class="tree__tag"><span>2</span> <span class="tree__what">Planted 1998<span aria-hidden="true"> · </span><span class="vh">, </span>Pear</span></p>
+            <h3 class="tree__name">The cutting lists of a sawmill</h3>
+            <dl class="tree__facts">
+              <div><dt>Keeper</dt><dd>Ruth</dd></div>
+              <div><dt>What we did</dt><dd>Moved it off a server under the sawdust in 2015. Pruned it every winter since.</dd></div>
+              <div><dt>One result</dt><dd>28 years old, the oldest in our care. It still cuts.</dd></div>
+            </dl>
+          </li>
+          <li class="tree">
+            <p class="tree__tag"><span>3</span> <span class="tree__what">Planted 2009<span aria-hidden="true"> · </span><span class="vh">, </span>Cherry</span></p>
+            <h3 class="tree__name">The milk-quality log of a dairy co&#8209;op</h3>
+            <dl class="tree__facts">
+              <div><dt>Keeper</dt><dd>Sina</dd></div>
+              <div><dt>What we did</dt><dd>Took it over when its maker retired in 2018. Taught it the lab’s new format in 2023.</dd></div>
+              <div><dt>One result</dt><dd>Results reach all 64 farms by seven the next morning.</dd></div>
+            </dl>
+          </li>
+          <li class="tree">
+            <p class="tree__tag"><span>4</span> <span class="tree__what">Planted 2011<span aria-hidden="true"> · </span><span class="vh">, </span>Walnut</span></p>
+            <h3 class="tree__name">The parts catalogue of a farm&#8209;machinery dealer</h3>
+            <dl class="tree__facts">
+              <div><dt>Keeper</dt><dd>Matteo</dd></div>
+              <div><dt>What we did</dt><dd>Moved its database in 2021, one branch at a time, over three weekends.</dd></div>
+              <div><dt>One result</dt><dd>41,000 parts, each found in under a second.</dd></div>
+            </dl>
+          </li>
+          <li class="tree">
+            <p class="tree__tag"><span>5</span> <span class="tree__what">Planted 2006<span aria-hidden="true"> · </span><span class="vh">, </span>Plum</span></p>
+            <h3 class="tree__name">The grant register of a foundation</h3>
+            <dl class="tree__facts">
+              <div><dt>Keeper</dt><dd>Ruth</dd></div>
+              <div><dt>What we did</dt><dd>Adopted it in 2019, documented it from scratch and wrapped it in 340 tests.</dd></div>
+              <div><dt>One result</dt><dd>Year-end closing takes two days, down from nine.</dd></div>
+            </dl>
+          </li>
+          <li class="tree">
+            <p class="tree__tag"><span>6</span> <span class="tree__what">Planted 2015<span aria-hidden="true"> · </span><span class="vh">, </span>Apple</span></p>
+            <h3 class="tree__name">The meter readings of a water co&#8209;op</h3>
+            <dl class="tree__facts">
+              <div><dt>Keeper</dt><dd>Beat</dd></div>
+              <div><dt>What we did</dt><dd>Grafted a link to eBill on it in 2025.</dd></div>
+              <div><dt>One result</dt><dd>1,180 households billed without a stamp.</dd></div>
+            </dl>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="band band--stubble barn" id="barn" aria-labelledby="barn-title">
+      <div class="wrap barn__grid">
+        <div class="barn__text">
+          <h2 id="barn-title" class="title">The barn</h2>
+          <div class="prose">
+            <p>Our barn stands at the top of the <i lang="gsw">Rain</i>, the slope above the village, below the two lindens of the Chöpfli. It was built as house and barn under one roof, and one of us grew up in it.</p>
+            <p>The <i lang="gsw">Tenn</i>, the threshing floor, is glazed now and holds five desks. The <i lang="gsw">Spycher</i> on its stone feet holds the third copy of your data, on disks you could hold in your hand.</p>
+            <p><i lang="gsw">Feierabe</i>, knocking-off time, is at six. Your systems keep watch, and so does one of us.</p>
+          </div>
+          <h3 class="barn__how">How to find us</h3>
+          <p class="barn__way">Oensingen station is about 3 km away. Take the bus to the Rain stop, or walk up through the fields in forty minutes. Ring at the Tenn gate.</p>
+        </div>
+        <div class="window window--barn" data-window="626,292,250" data-pin="646,236" aria-hidden="true"><span class="window__pane"><span class="window__glass"><canvas></canvas></span></span></div>
+      </div>
+      <div class="wrap door">
+        <div class="door__view" aria-hidden="true"><canvas data-door></canvas></div>
+        <ul class="people" aria-label="The five of us">
+          <li class="person" data-person="1"><i class="person__chip" aria-hidden="true"></i><strong>Ruth</strong><span class="person__role">Co-founder<span aria-hidden="true"> · </span><span class="vh">, </span>old code and its papers</span><span>Keeps six systems, among them the sawmill’s cutting lists.</span></li>
+          <li class="person" data-person="2"><i class="person__chip" aria-hidden="true"></i><strong>Beat</strong><span class="person__role">Co-founder<span aria-hidden="true"> · </span><span class="vh">, </span>hosting and the Spycher</span><span>Keeps seven, among them the water co&#8209;op’s meter readings.</span></li>
+          <li class="person" data-person="3"><i class="person__chip" aria-hidden="true"></i><strong>Nadja</strong><span class="person__role">Grafting<span aria-hidden="true"> · </span><span class="vh">, </span>web fronts and links</span><span>Keeps six, among them the cider press’s order book.</span></li>
+          <li class="person" data-person="4"><i class="person__chip" aria-hidden="true"></i><strong>Matteo</strong><span class="person__role">Databases and moves</span><span>Keeps seven, among them the dealer’s parts catalogue.</span></li>
+          <li class="person" data-person="5"><i class="person__chip" aria-hidden="true"></i><strong>Sina</strong><span class="person__role">Watching<span aria-hidden="true"> · </span><span class="vh">, </span>monitoring and the phone</span><span>Keeps five, among them the dairy’s milk log.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band band--jura sayings" id="sayings" aria-labelledby="sayings-title">
+      <div class="wrap">
+        <header class="head head--centre">
+          <h2 id="sayings-title" class="title">House sayings</h2>
+          <p class="head__lede">Painted over the Tenn gate when we moved in, the way the old farmhouses of the Gäu carry theirs.</p>
+        </header>
+        <figure class="board">
+          <ol class="board__lines">
+            <li>We don’t fell trees that still bear fruit.</li>
+            <li>Prune in winter, not in a panic.</li>
+            <li>Every system gets a name and a keeper.</li>
+            <li>Your data stays in Switzerland. The spare copy sleeps in our <span lang="gsw">Spycher</span>.</li>
+            <li><span lang="gsw">Feierabe</span> is part of uptime.</li>
+          </ol>
+          <figcaption class="board__date"><span class="board__ornament" aria-hidden="true"></span><span><span class="vh">Painted in </span>MMXIV</span><span class="board__ornament board__ornament--right" aria-hidden="true"></span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band band--meadow contact" id="contact" aria-labelledby="contact-title">
+      <div class="wrap contact__grid">
+        <div class="contact__text">
+          <h2 id="contact-title" class="title">Bring us your software</h2>
+          <p>Tell us what it does, how old it is and who wrote it, if you know. One of us reads every message and answers within two working days. The first look is free, and so is an honest no.</p>
+          <dl class="reach">
+            <div><dt>Write</dt><dd><a href="mailto:hallo@chestene.example">hallo@chestene.example</a></dd></div>
+            <div><dt>Call</dt><dd><a href="tel:+41620005555">+41 62 000 55 55</a></dd></div>
+            <div><dt>Visit</dt><dd>Chestene GmbH<span aria-hidden="true"> · </span><span class="vh">, </span>Am Rain<span aria-hidden="true"> · </span><span class="vh">, </span>4703 Kestenholz <span class="reach__note">(fictional)</span></dd></div>
+          </dl>
+        </div>
+        <form class="form" data-form novalidate
+          data-missing="Please add {list}." data-and="and"
+          data-sent="Thank you, {name}. Chestene is fictional, so nothing was sent. This is where we would answer within two working days.">
+          <fieldset class="chips">
+            <legend>What should we do with it?</legend>
+            <label><input type="checkbox" name="need" value="adopt" checked /><span>Adopt</span></label>
+            <label><input type="checkbox" name="need" value="tend" /><span>Tend</span></label>
+            <label><input type="checkbox" name="need" value="graft" /><span>Graft</span></label>
+          </fieldset>
+          <div class="form__row">
+            <label class="field"><span>Name <b class="field__req" aria-hidden="true">*</b></span><input name="name" autocomplete="name" required data-need="your name" /></label>
+            <label class="field"><span>Email <b class="field__req" aria-hidden="true">*</b></span><input name="email" type="email" autocomplete="email" required data-need="a working email address" /></label>
+          </div>
+          <div class="form__row">
+            <label class="field"><span>Firm</span><input name="firm" autocomplete="organization" /></label>
+            <label class="field"><span>How old is the software?</span>
+              <select name="age">
+                <option>Not sure</option>
+                <option>Under 5 years</option>
+                <option>5 to 10 years</option>
+                <option>10 to 20 years</option>
+                <option>Over 20 years</option>
+              </select>
+            </label>
+          </div>
+          <label class="field"><span>What does the software do? <b class="field__req" aria-hidden="true">*</b></span><textarea name="message" rows="5" required data-need="a few words about what the software does"></textarea></label>
+          <p class="form__req" aria-hidden="true"><b class="field__req">*</b> Required</p>
+          <p class="form__note" data-form-note id="form-note" role="status" hidden></p>
+          <button class="btn btn--secondary" type="submit"><span>Send it over</span></button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot" aria-labelledby="foot-title">
+    <div class="foot__view" aria-hidden="true"><canvas class="foot__scene" data-foot></canvas></div>
+    <div class="foot__copy">
+      <h2 id="foot-title" class="foot__title">Above the fog, it’s always&nbsp;clear.</h2>
+      <p class="foot__lede">On grey November days the drone climbs through the <i lang="de">Hochnebel</i>, the high fog. Above it the sky is clear, the Alps stand in a row, and the Napf and Pilatus are islands.</p>
+    </div>
+    <div class="foot__bar">
+      <a class="brand brand--foot" href="./" aria-label="Chestene, home">
+        <svg class="brand__mark" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges">
+          <path fill="#2e1e16" d="M5 0h2v1h-2zM4 1h1v1h-1zM7 1h1v1h-1zM3 2h1v1h-1zM8 2h1v1h-1zM2 3h1v1h-1zM9 3h1v1h-1zM1 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1zM2 11h8v1h-8z" />
+          <path fill="#a0582a" d="M5 1h1v1h-1zM4 2h2v1h-2zM3 3h1v1h-1zM2 4h2v1h-2zM2 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1z" />
+          <path fill="#6b3418" d="M6 1h1v1h-1zM6 2h2v1h-2zM5 3h4v1h-4zM4 4h6v1h-6zM3 5h7v1h-7zM2 6h8v1h-8zM2 7h8v1h-8zM1 8h8v1h-8z" />
+          <path fill="#f6efdf" d="M4 3h1v1h-1z" />
+          <path fill="#4a2410" d="M10 6h1v1h-1zM10 7h1v1h-1zM9 8h2v1h-2z" />
+          <path fill="#e8d7b0" d="M1 9h10v1h-10zM2 10h8v1h-8z" />
+        </svg>
+        <span class="brand__name">Chestene</span>
+      </a>
+      <nav class="foot__nav" aria-label="Footer">
+        <a href="#care">What we do</a>
+        <a href="#year">Our year</a>
+        <a href="#orchard">Orchard</a>
+        <a href="#barn">Barn</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <div class="foot__tools">
+        <nav class="lang lang--foot" aria-label="Language in the footer">
+          <a href="./" hreflang="en" lang="en" aria-label="EN, English" aria-current="page">EN</a>
+          <a href="de/" hreflang="de" lang="de" aria-label="DE, Deutsch">DE</a>
+        </nav>
+        <button class="mode mode--foot" type="button" data-theme-toggle aria-pressed="false" aria-label="Dark mode">
+          <svg class="mode__moon" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M4 0h2v1h-2zM2 1h3v1h-3zM9 1h1v1h-1zM1 2h3v1h-3zM8 2h3v1h-3zM1 3h3v1h-3zM9 3h1v1h-1zM0 4h4v1h-4zM0 5h4v1h-4zM0 6h5v1h-5zM0 7h5v1h-5zM1 8h6v1h-6zM1 9h10v1h-10zM2 10h8v1h-8zM4 11h4v1h-4z" /></svg>
+          <svg class="mode__sun" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 0h2v1h-2zM1 1h1v1h-1zM5 1h2v1h-2zM10 1h1v1h-1zM2 2h1v1h-1zM9 2h1v1h-1zM4 3h4v1h-4zM3 4h6v1h-6zM0 5h2v1h-2zM3 5h6v1h-6zM10 5h2v1h-2zM0 6h2v1h-2zM3 6h6v1h-6zM10 6h2v1h-2zM3 7h6v1h-6zM4 8h4v1h-4zM2 9h1v1h-1zM9 9h1v1h-1zM1 10h1v1h-1zM5 10h2v1h-2zM10 10h1v1h-1zM5 11h2v1h-2z" /></svg>
+        </button>
+      </div>
+      <p class="foot__small">Chestene is fictional. The village and its church are real; the chestnut tree, the orchard and the barn are invented. The view is painted in code. <span class="foot__year">© {{YEAR}} Chestene GmbH</span></p>
+    </div>
+  </footer>
+</body>
+</html>
