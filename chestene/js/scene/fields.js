@@ -126,54 +126,89 @@ export function fieldGround(u, v, e, x, y, out) {
   for (const p of CELLS[Math.floor((v - PV0) / PC) * PNU + Math.floor((u - PU0) / PC)]) {
     if (u < p.box[0] || u > p.box[2] || v < p.box[1] || v > p.box[3] || (!p.rect && !inQuad(u, v, p.q))) continue;
     const lk = p.look || (p.look = toned(lookOf(p[S.key] || p.crop)));
-    const s = ((y + 0.5 - HY) * G) / K; // pixels per metre on the level fields, from the row
-    let k; // 0: the crop's first colour, 1: its second, 2: the two blended (stripes too fine to draw)
-    switch (lk.pat) {
-      case "long": {
-        const m = Math.max(lk.m, 2 / s);
-        k = Math.floor(u / m) & 1 ? (s * lk.m >= 2 ? 1 : 2) : 0;
-        break;
-      }
-      case "cross":
-        k = Math.floor(v / lk.m) & 1;
-        break;
-      case "mow":
-        k = Math.floor(u / lk.m) & 1;
-        break;
-      case "speck": {
-        // flowers in the grass (or stalks in the snow): far off a faint tint, then single pixels, near the drone small
-        // flowers of five pixels, fewer of them; under the words (the parcels left of the pitch) fewer still; and
-        // the flowers only in drifts, not evenly everywhere
-        const dense = !lk.drift || tnoise2(u / 25, v / 25, 806 + p.id) > 0.48 ? lk.k * (p.id <= 2 ? 0.3 : 1) : 0;
-        if (s < 1.3) k = bayer(x, y) < dense * 0.5 ? 2 : 0;
-        else if (s < 2.6 || lk.snow) k = hash2(x, y, 801) < dense ? 1 : 0;
-        else {
-          const cx = Math.floor(x / 4);
-          const cy = Math.floor(y / 3);
-          const h = hash2(cx, cy, 805);
-          const fx = cx * 4 + 1 + (h > 0.5 ? 1 : 0);
-          const fy = cy * 3 + 1;
-          k = h < dense * 2.6 && Math.abs(x - fx) + Math.abs(y - fy) <= 1 ? 1 : 0;
-        }
-        break;
-      }
-      case "tall":
-        k = hash2(x, y, 802) < lk.k ? 1 : 0;
-        break;
-      default:
-        k = hash2(x, y, 803) > 0.92 ? 1 : 0;
-    }
-    // soft swells over the parcel, so it is not a flat card: a lighter or darker tone, in dithered steps (the swells
-    // are smooth: read off a grid of 5 m, worked out once per parcel)
-    const swell = swellAt(p, u, v) - 0.5 + (bayer(x, y) - 0.5) * lk.dither;
-    const c = lk.tones[k][swell > 0.18 ? 2 : swell < -0.18 ? 0 : 1];
-    out.c = c;
+    out.c = cropAt(p, lk, u, v, x, y);
     out.hit = HIT.PARCEL;
     out.obj = p.id;
     if (owner) owner[y * W + x] = p.id;
     return true;
   }
   return false;
+}
+
+/** A parcel as the map has it ({ id, crop, q: [[u, v], …], box }), for the tractor (js/live/acts.js). */
+export const parcelMap = (id) => QUADS.find((p) => p.id === id) || null;
+
+/** What a parcel's crop is today, in the season the painters are in. */
+export const cropOf = (id) => {
+  const p = parcelMap(id);
+  return p ? p[S.key] || p.crop : null;
+};
+
+/**
+ * The colour of a parcel's ground at a pixel, sown with another crop: for the tractor, which works a parcel on the
+ * page, row by row, and leaves it ploughed, drilled, mown or harvested (before the haze and the light: the caller
+ * adds them). `crop` may also be one of the looks only the tractor leaves: "hay" (mown, in windrows), "drilled".
+ */
+const WORKED = new Map();
+export function cropColour(id, crop, u, v, x, y) {
+  const p = parcelMap(id);
+  const key = `${S.key}:${crop}`;
+  let lk = WORKED.get(key);
+  if (!lk) {
+    lk = toned(WORK_LOOKS[S.key]?.[crop] || lookOf(crop));
+    WORKED.set(key, lk);
+  }
+  return cropAt(p, lk, u, v, x, y);
+}
+const WORK_LOOKS = {
+  spring: { drilled: { a: C("#8a6446"), b: C("#7a5a3e"), pat: "long", m: 0.75 }, hay: { a: C("#9cc45e"), b: C("#7cb34a"), pat: "mow", m: 3 } },
+  summer: { hay: { a: C("#c8c072"), b: C("#a3b65a"), pat: "mow", m: 3 }, drilled: { a: C("#8a6648"), b: C("#7c5a40"), pat: "long", m: 1.2 } },
+  autumn: { hay: { a: C("#a6b264"), b: C("#7aa24a"), pat: "mow", m: 3 }, drilled: { a: C("#8a6648"), b: C("#7a7a4c"), pat: "long", m: 0.7 } },
+};
+
+/** A crop look's colour at a pixel of parcel p, (u, v) on the map. */
+function cropAt(p, lk, u, v, x, y) {
+  const s = ((y + 0.5 - HY) * G) / K; // pixels per metre on the level fields, from the row
+  let k; // 0: the crop's first colour, 1: its second, 2: the two blended (stripes too fine to draw)
+  switch (lk.pat) {
+    case "long": {
+      const m = Math.max(lk.m, 2 / s);
+      k = Math.floor(u / m) & 1 ? (s * lk.m >= 2 ? 1 : 2) : 0;
+      break;
+    }
+    case "cross":
+      k = Math.floor(v / lk.m) & 1;
+      break;
+    case "mow":
+      k = Math.floor(u / lk.m) & 1;
+      break;
+    case "speck": {
+      // flowers in the grass (or stalks in the snow): far off a faint tint, then single pixels, near the drone small
+      // flowers of five pixels, fewer of them; under the words (the parcels left of the pitch) fewer still; and
+      // the flowers only in drifts, not evenly everywhere
+      const dense = !lk.drift || tnoise2(u / 25, v / 25, 806 + p.id) > 0.48 ? lk.k * (p.id <= 2 ? 0.3 : 1) : 0;
+      if (s < 1.3) k = bayer(x, y) < dense * 0.5 ? 2 : 0;
+      else if (s < 2.6 || lk.snow) k = hash2(x, y, 801) < dense ? 1 : 0;
+      else {
+        const cx = Math.floor(x / 4);
+        const cy = Math.floor(y / 3);
+        const h = hash2(cx, cy, 805);
+        const fx = cx * 4 + 1 + (h > 0.5 ? 1 : 0);
+        const fy = cy * 3 + 1;
+        k = h < dense * 2.6 && Math.abs(x - fx) + Math.abs(y - fy) <= 1 ? 1 : 0;
+      }
+      break;
+    }
+    case "tall":
+      k = hash2(x, y, 802) < lk.k ? 1 : 0;
+      break;
+    default:
+      k = hash2(x, y, 803) > 0.92 ? 1 : 0;
+  }
+  // soft swells over the parcel, so it is not a flat card: a lighter or darker tone, in dithered steps (the swells
+  // are smooth: read off a grid of 5 m, worked out once per parcel)
+  const swell = swellAt(p, u, v) - 0.5 + (bayer(x, y) - 0.5) * lk.dither;
+  return lk.tones[k][swell > 0.18 ? 2 : swell < -0.18 ? 0 : 1];
 }
 
 /** Start a paint: forget the last one's parcel map. */

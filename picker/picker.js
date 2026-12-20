@@ -3,7 +3,8 @@
 // wheel, a drag or the arrow keys move it. The card under the pointer (or the one with the keyboard's focus) is lit
 // and gets a trace in its site's own manner: mist that drifts and parts, a hole torn through the clouds onto a night
 // of ASCII, an orbit of light with a streak along its horizon, a halo of coloured cells, a vault dial over rippling
-// water, a fan of light streaming back, a drone's viewfinder that steps after the pointer and locks onto it. A chosen
+// water, a fan of light streaming back, a drone's viewfinder that steps after the pointer and locks onto it, a
+// chestnut burr that follows it in steps and, held still, splits and drops its nut. A chosen
 // card opens into its site: it grows to fill the screen and gives way to the colour the site paints first, so the
 // site's own entrance carries on from there. On a phone the cards are a strip that a swipe moves from one to the next.
 // Without this script the page is still a row of links.
@@ -178,6 +179,9 @@ function open(e, a) {
   // A site that keeps a visitor's own choice of day or night (Elfwerk does, as elfwerk-theme, on this same origin)
   // paints that one first, whatever the system's colour scheme: the opener ends on it too.
   try { const t = localStorage.getItem(`${a.dataset.id}-theme`); if (t === 'light' || t === 'dark') o.dataset.theme = t; } catch {}
+  // And a site whose picture follows the visitor's calendar (Chestene's hero: December to February is winter) opens on
+  // that season's colours.
+  o.dataset.season = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][new Date().getMonth()];
   Object.assign(o.style, { inset: `${r.top}px ${page.clientWidth - r.right}px ${page.clientHeight - r.bottom}px ${r.left}px`, borderRadius: getComputedStyle(a).borderRadius });
   document.body.append(o); o.getBoundingClientRect();   // laid out where it starts
   Object.assign(o.style, { inset: '0px', borderRadius: '0px' }); o.classList.add('is-grown');
@@ -965,6 +969,125 @@ TRACES.elfwerk = (() => {
         if (read && show) text(at.what, RX, RY + 2 * LINE * Q);
         g.fill();
       }
+      g.restore();
+      return true;
+    },
+  };
+})();
+
+TRACES.chestene = (() => {
+  // A ripe chestnut burr in the picture's own pixels: it steps after the pointer fifteen times a second, as the
+  // hero does; held still on a spot it splits, and its nut drops out onto the card, bounces once and rolls to rest
+  // (five at most lie there, the oldest going first). With no pointer to follow it tours the church tower, the
+  // pitch, the barn on the Rain, the Titlis and the church's transept, whichever the card shows.
+  // The card's still as tools/stills.mjs cuts it from the hero (left, top, width, height in the picture's pixels).
+  const STILL = { wide: [400, 232, 400, 250], tall: [500, 226, 180, 320] };
+  const TOUR = [[549, 300], [590, 468], [646, 238], [486, 246], [604, 360]];
+  const C = { k: '#2e1e16', d: '#4a6a28', g: '#6e8f3a', G: '#9ccb4a', s: '#d6e08a', m: '#6b3418', h: '#a0582a', b: '#e8d7b0', n: '#4a2410' };
+  // the burr, 9 × 9, its spines pale; split, its four quarters part and the nut shows in the husk
+  const BURR = ['..s.s.s..', '.sGGggs..', 'sGGgggggs', '.Gggggggd', 'sggggggds', '.gggggddd', 'sgggggdds', '..dgdddd.', '..s.s.s..'];
+  const NUT = ['.mhm.', 'mhmmm', 'mmmmn', 'mmmmn', '.bbb.'];
+  const cells = (rows) => { const out = []; rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] !== '.') out.push(x, y, row[x]); }); return out; };
+  const burr = cells(BURR); const nut = cells(NUT);
+  const upright = matchMedia('(orientation: portrait)');
+  const card = { w: 0, h: 0, tall: false, win: STILL.wide, s: 1, ox: 0, oy: 0, top: 0, foot: 0 };
+  const name = document.createRange();
+  document.fonts?.ready.then(() => { card.w = 0; });
+  const measure = (r) => {
+    const tall = upright.matches;
+    if (r.width === card.w && r.height === card.h && tall === card.tall) return;
+    const a = spot[ids.indexOf('chestene')]; const win = tall ? STILL.tall : STILL.wide;
+    const [ax, ay] = getComputedStyle(a).backgroundPosition.split(' ').map((v) => parseFloat(v) / 100);
+    const s = Math.max(r.width / win[2], r.height / win[3]);
+    name.selectNode(a.firstChild);
+    card.w = r.width; card.h = r.height; card.tall = tall; card.win = win; card.s = s;
+    card.ox = (r.width - win[2] * s) * ax; card.oy = (r.height - win[3] * s) * ay;
+    card.top = a.lastElementChild.getBoundingClientRect().bottom - r.top; card.foot = r.bottom - name.getBoundingClientRect().top;
+  };
+  // cx, cy: the burr's middle, in cells of the card (P px); ax, ay: where the pointer rests; rest: steps it has kept
+  // still; split: how far the quarters have parted (0 to 2); dropped: this rest's nut has fallen; nuts: the fallen
+  // ones, each { x, y, vx, vy, ground, turn, age }
+  const at = { on: false, P: 0, tick: 0, cx: 0, cy: 0, ax: 0, ay: 0, rest: 0, split: 0, dropped: false, nuts: [] };
+  let P = 2;
+  const put = (list, x, y, dx = 0, dy = 0, turn = 0, part = null) => {
+    for (let i = 0; i < list.length; i += 3) {
+      let cx = list[i]; let cy = list[i + 1];
+      if (part && !part(cx, cy)) continue;
+      // a rolling nut turns a quarter at a time
+      for (let t = 0; t < turn; t++) { const ox = cx; cx = 4 - cy; cy = ox; }
+      g.fillStyle = C[list[i + 2]];
+      g.fillRect(x + (cx + dx) * P, y + (cy + dy) * P, P, P);
+    }
+  };
+  // the ink outline round a sprite: its cells grown by one on every side, drawn first
+  const outline = (list, x, y, dx = 0, dy = 0, turn = 0, part = null) => {
+    g.fillStyle = C.k;
+    for (let i = 0; i < list.length; i += 3) {
+      let cx = list[i]; let cy = list[i + 1];
+      if (part && !part(cx, cy)) continue;
+      for (let t = 0; t < turn; t++) { const ox = cx; cx = 4 - cy; cy = ox; }
+      g.fillRect(x + (cx + dx - 1) * P, y + (cy + dy - 1) * P, 3 * P, 3 * P);
+    }
+  };
+  const QUARTERS = [[(x, y) => x < 5 && y < 5, -1, -1], [(x, y) => x >= 5 && y < 5, 1, -1], [(x, y) => x < 5 && y >= 5, -1, 1], [(x, y) => x >= 5 && y >= 5, 1, 1]];
+  return {
+    reset() { at.on = false; at.nuts.length = 0; },
+    draw(r, o, on, dt) {
+      if (o < 0.01) return false;
+      measure(r);
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      // a cell is one of the picture's pixels on the card, to the nearest pixel of the screen, never under two CSS px
+      P = Math.max(Math.round(2 * dpr), Math.round(card.s * dpr)) / dpr;
+      const left = r.left + card.ox; const top = r.top + card.oy; const [wx, wy] = card.win; const s = card.s;
+      const tick = Math.floor(clock * 15);
+      if (!at.on || at.P !== P || tick !== at.tick) {
+        let px; let py;
+        if (on && inside(r, ptr)) { px = ptr.x; py = ptr.y; } else {
+          for (let i = 0, k = Math.floor(clock / 2.6); i < TOUR.length; i++, k++) {
+            const [lx, ly] = TOUR[mod(k, TOUR.length)];
+            px = left + (lx - wx) * s; py = top + (ly - wy) * s;
+            if (px > r.left + 28 && px < r.right - 28 && py > r.top + card.top + 16 && py < r.bottom - card.foot - 24) break;
+          }
+        }
+        let tx = Math.round(px / P); let ty = Math.round(py / P);
+        if (!at.on || at.P !== P) { at.on = true; at.P = P; at.cx = at.ax = tx; at.cy = at.ay = ty; at.rest = 0; at.split = 0; at.dropped = false; at.nuts.length = 0; }
+        if (!on) { tx = at.cx; ty = at.cy; }
+        if (Math.abs(tx - at.ax) > 1 || Math.abs(ty - at.ay) > 1) { at.ax = tx; at.ay = ty; at.rest = 0; } else at.rest++;
+        const dx = at.ax - at.cx; const dy = at.ay - at.cy;
+        at.cx += Math.sign(dx) * Math.round(Math.abs(dx) / 2 + 0.01); at.cy += Math.sign(dy) * Math.round(Math.abs(dy) / 2 + 0.01);
+        // still for half a second, it splits a cell every other step; moving again, it closes
+        const settled = at.rest >= 7 && at.cx === at.ax && at.cy === at.ay;
+        if (settled && at.rest % 2 === 0) at.split = Math.min(2, at.split + 1);
+        if (!settled) { at.split = Math.max(0, at.split - 1); if (!at.split) at.dropped = false; }
+        if (at.split === 2 && !at.dropped && at.rest >= 13) {
+          at.dropped = true;
+          const floor = Math.floor((r.bottom - card.foot) / P) - 6;
+          at.nuts.push({ x: at.cx - 2, y: at.cy - 2, vx: 0, vy: 0, ground: Math.min(at.cy + 10 + Math.floor(rnd(tick) * 5), floor), turn: 0, age: 0, side: rnd(tick + 7) < 0.5 ? -1 : 1 });
+          if (at.nuts.length > 5) at.nuts.shift();
+        }
+        // the nuts fall, bounce once and roll, a quarter turn for each cell, then lie still
+        for (const n of at.nuts) {
+          n.age++;
+          if (n.y < n.ground || n.vy < 0) {
+            n.vy += 1; n.y = Math.min(n.ground, n.y + n.vy);
+            if (n.y === n.ground && n.vy > 0) { n.vy = n.vy > 3 ? -Math.floor(n.vy / 3) : 0; if (!n.vy && !n.vx) n.vx = 4 * n.side; }
+          } else if (n.vx) {
+            if (n.age % 2 === 0) { n.x += Math.sign(n.vx); n.turn = (n.turn + 1) % 4; n.vx -= Math.sign(n.vx); }
+          }
+        }
+        at.nuts = at.nuts.filter((n) => n.age < 15 * 9);
+        at.tick = tick;
+      }
+      within(r);
+      g.globalAlpha = Math.round(o * 5) / 5;
+      for (const n of at.nuts) {
+        if (n.age > 15 * 8 && (n.age >> 1) % 2) continue;   // a nut left lying blinks out
+        outline(nut, n.x * P, n.y * P, 0, 0, n.turn); put(nut, n.x * P, n.y * P, 0, 0, n.turn);
+      }
+      const bx = (at.cx - 4) * P; const by = (at.cy - 4) * P;
+      if (at.split && !at.dropped) { outline(nut, bx, by, 2, 2); put(nut, bx, by, 2, 2); }
+      for (const [part, sx, sy] of QUARTERS) outline(burr, bx, by, sx * at.split, sy * at.split, 0, part);
+      for (const [part, sx, sy] of QUARTERS) put(burr, bx, by, sx * at.split, sy * at.split, 0, part);
       g.restore();
       return true;
     },

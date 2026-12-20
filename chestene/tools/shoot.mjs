@@ -4,9 +4,11 @@
 //
 //   node chestene/tools/shoot.mjs [out-dir] [viewport …]
 //
-// Serves chestene/ itself (no build needed). Viewports are WIDTHxHEIGHT[@DPR][:season], e.g. 1440x900 or
-// 390x844@3:winter; by default a laptop, a desktop, an ultrawide, a short laptop, a tablet and two phones in the
-// default season, and the laptop in all four seasons. Needs Playwright with Chromium.
+// Serves chestene/ itself (no build needed). Viewports are WIDTHxHEIGHT[@DPR] and then, after colons and in any order,
+// a season, a weather and a theme (light or dark), e.g. 1440x900, 390x844@3:winter, 1440x900:autumn:fog or
+// 1920x1080:dark:winter:snow; by default a laptop, a desktop, an ultrawide, a short laptop, a tablet and two phones in
+// the default season, the laptop in all four seasons, and the laptop and a phone at night. The theme is set with
+// ?theme=, which is not remembered. Needs Playwright with Chromium.
 import http from "node:http";
 import path from "node:path";
 import { promises as fs } from "node:fs";
@@ -28,12 +30,17 @@ const DEFAULT = [
   "390x844@3",
   "360x640@3",
   ...SEASONS.map((s) => `1440x900:${s}`),
+  "1440x900:dark",
+  "390x844@3:dark",
 ];
 const VIEWS = (process.argv.slice(3).length ? process.argv.slice(3) : DEFAULT).map((v) => {
-  const [spec, season] = v.split(":");
+  const [spec, ...rest] = v.split(":");
   const [size, dpr] = spec.split("@");
   const [width, height] = size.split("x").map(Number);
-  return { width, height, dpr: Number(dpr) || 1, season, name: v.replace("@", "_").replace(":", "-") };
+  const season = rest.find((k) => SEASONS.includes(k));
+  const theme = rest.find((k) => k === "light" || k === "dark");
+  const weather = rest.find((k) => k !== season && k !== theme);
+  return { width, height, dpr: Number(dpr) || 1, season, weather, theme, name: v.replace("@", "_").replaceAll(":", "-") };
 });
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png" };
@@ -63,18 +70,24 @@ try {
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     page.on("requestfailed", (r) => errors.push(`failed: ${r.url()}`));
     page.on("response", (r) => r.status() >= 400 && errors.push(`${r.status()}: ${r.url()}`));
-    await page.goto(base + (v.season ? `?season=${v.season}` : ""), { waitUntil: "networkidle" });
+    const query = new URLSearchParams();
+    if (v.season) query.set("season", v.season);
+    if (v.weather) query.set("weather", v.weather);
+    if (v.theme) query.set("theme", v.theme);
+    await page.goto(base + (query.size ? `?${query}` : ""), { waitUntil: "networkidle" });
     await page.waitForFunction(() => document.documentElement.classList.contains("is-drawn"), null, { timeout: 15000 }).catch(() => {});
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(OUT, `hero-${v.name}.png`) });
-    const info = await page.evaluate(() => ({ view: document.querySelector("[data-scene]")?.dataset.view, ms: window.__chestene?.paintMs, season: window.__chestene?.season }));
-    console.log(`hero ${v.name}: ${info.season}, view ${info.view}, painted in ${info.ms} ms${errors.length ? `\n  errors: ${errors.join("\n  ")}` : ""}`);
-    // the whole world at 1:1, once per season
-    if (info.season && !worlds.has(info.season)) {
+    const info = await page.evaluate(() => ({ view: document.querySelector("[data-scene]")?.dataset.view, ms: window.__chestene?.paintMs, night: window.__chestene?.nightMs, season: window.__chestene?.season, theme: document.documentElement.dataset.theme }));
+    const night = info.theme === "dark";
+    console.log(`hero ${v.name}: ${info.season}${night ? " at night" : ""}, view ${info.view}, painted in ${info.ms} ms${night ? `, its night made in ${info.night} ms` : ""}${errors.length ? `\n  errors: ${errors.join("\n  ")}` : ""}`);
+    // the whole world at 1:1, once per season (and once per season at night)
+    const key = `${info.season}${night ? "-night" : ""}`;
+    if (info.season && !worlds.has(key)) {
       const data = await page.evaluate(() => window.__chestene?.world());
-      if (data) await fs.writeFile(path.join(OUT, `world-${info.season}.png`), Buffer.from(data.split(",")[1], "base64"));
-      worlds.add(info.season);
+      if (data) await fs.writeFile(path.join(OUT, `world-${key}.png`), Buffer.from(data.split(",")[1], "base64"));
+      worlds.add(key);
     }
     await page.close();
   }

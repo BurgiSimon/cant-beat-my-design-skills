@@ -36,6 +36,7 @@
  *   chestene/    →  /chestene/   Chestene, a software-care studio in a barn above Kestenholz under a pixel view of the
  *                 village in four seasons, the same way, except that the relative imports in its JavaScript modules get
  *                 ?v={{VERSION}} (see versionImports), so a new deploy never mixes old and new scene modules
+ *                 (its de/ is the same page in German)
  * Mist used to live at the root, so each of its old page URLs gets a small redirect into /mist/.
  *
  * Mist pages live in src/pages/*.html and may include partials from src/partials with
@@ -361,6 +362,7 @@ async function build() {
     `${SITE_URL}/elfwerk/`,
     `${SITE_URL}/elfwerk/de/`,
     `${SITE_URL}/chestene/`,
+    `${SITE_URL}/chestene/de/`,
   ];
   const sitemap =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +

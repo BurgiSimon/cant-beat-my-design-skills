@@ -21,7 +21,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **Shortwave**, an illustrated radio with five original scores performed in the browser | [`/shortwave/`](https://burgisimon.github.io/cant-beat-my-design-skills/shortwave/) |
 | **Wend**, an airship line whose one route runs through seven layered paintings: the page is its timetable, and scrolling it is the flight | [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/) |
 | **Elfwerk**, a software studio in Solothurn under a pixel-art drone view of the town, painted in code and set moving, with the same view at sunset as its footer, a night hero in dark mode and a German page | [`/elfwerk/`](https://burgisimon.github.io/cant-beat-my-design-skills/elfwerk/) |
-| **Chestene**, a software-care studio in a barn above Kestenholz under a pixel-art drone view of the village, painted in code in any of the four seasons | [`/chestene/`](https://burgisimon.github.io/cant-beat-my-design-skills/chestene/) |
+| **Chestene**, a software-care studio in a barn above Kestenholz under a pixel-art drone view of the village, painted in code in any of the four seasons and weathers and set moving, with a sea of fog below the Alps as its footer, a night in dark mode and a German page | [`/chestene/`](https://burgisimon.github.io/cant-beat-my-design-skills/chestene/) |
 
 ## The picker
 
@@ -44,13 +44,15 @@ and [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/).
   far ones lagging behind a move as far planes do, and the lights are on in the last.
   On Shortwave a pulse travels out from the pointer on every beat of the opening station. On Elfwerk the pointer
   is in the drone's viewfinder: pixel brackets step after it at the hero's 15 frames a second, with a readout of
-  where they are looking, and close in on it and lock when it rests, naming the landmark they hold.
+  where they are looking, and close in on it and lock when it rests, naming the landmark they hold. On Chestene
+  the pointer is a chestnut burr that steps after it the same way and, held still, splits and drops a nut that rolls.
 - **Choose one** and the card grows to fill the screen, its still giving way to the colour that site paints
   first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of UnoRouter,
   OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog, Meridian's white paper,
   the dark field Fieldnote's cover is first typed on, the Klein blue of Loggia's threshold sky,
   the orange of Shortwave's desert sunset, the sky, haze and river under Elfwerk's town (by night in dark mode, or
-  when the visitor has chosen the night there).
+  when the visitor has chosen the night there), and the Alps, the hill of houses and the meadows of Chestene's
+  Kestenholz (by night too).
   The site's own entrance then plays from there, so the move from picker to site has no seam.
 - While the cards fit the screen they stand in the middle. With more sites than fit, the line becomes
   endless: it drifts when left alone, and the wheel, a drag or the arrow keys move it.
@@ -354,18 +356,29 @@ und Paul and the chestnut tree the studio is named after stand in the fields at 
 the horizon above the Napf hills. The houses are the village's own: every building in view comes from the federal
 building register and the map's footprints, as large and as tall as it is, with its roof chosen by its age and kind.
 One 1024 × 720 world is painted in code, in layers, and cropped and magnified in whole pixels to fit the screen. It is
-a late-September afternoon by default; `?season=spring`, `summer` or `winter` paints late April, mid July or mid
-January instead, and the Almanac at the bottom right (a dial of the year, the chestnuts, the weather, the systems in
-care) follows.
+the visitor's own season by the date (March to May spring, June to August summer, September to November autumn,
+December to February winter); `?season=spring`, `summer`, `autumn` or `winter` picks late April, mid July, late
+September or mid January for a link, and the Almanac at the bottom right (a dial of the year, the chestnuts, the
+weather, the systems in care) follows.
 
 | Part | What it is |
 | --- | --- |
-| The world | One 1024 × 720 pixel picture painted in code, in layers (sky, clouds, land, a fog overlay, the tower's top and the chestnut's crown as sprites of their own), with a depth, a footing, flags and a hit code for every pixel of the land, and the places of windows, chimneys, orchard trees, roosts, routes and hotspots noted as it is painted, for the weather and the interactive scene to come |
+| The world | One 1024 × 720 pixel picture painted in code, in layers (sky, clouds, land, a fog overlay, the tower's top and the chestnut's crown as sprites of their own), with a depth, a footing, flags and a hit code for every pixel of the land, and the places of windows, chimneys, orchard trees, roosts, routes and hotspots noted as it is painted, for the weather and the interactive scene |
 | The seasons | Four afternoons, each with its own low sun from the west, sky, haze, Alps, forest, meadows, crops, orchards, snow and chestnut tree |
 | The page | The bar, the headline, two buttons with stepped Ründi tops, the Almanac, a scalloped Ründi edge below |
 
-The hero is painted; the living scene, the rest of the page and a picker card come next. No build step to publish: plain HTML, CSS and ES
-modules, copied into `dist/chestene/` by `build.mjs`. See [`chestene/README.md`](chestene/README.md).
+The hero lives: four seasons, eight weathers, a night under the moon (the dark mode), and things to set going (the
+chestnut tree, the bell, a kick-off, the drone, the tractor). Below it the page runs through the studio's year on bands
+laid out like the parcels of the fields: what Chestene does (Adopt, Tend, Graft), its year in four seasons, each a
+window into the same living picture that turns the hero to its season, six of the systems in its care as the tall
+trees of a *Hostet*, the barn with its five people standing in its threshing-floor door as 16 × 24 sprites, five house
+sayings on a white Ründi board dated MMXIV, and a contact form that sends nothing. The footer climbs above the
+*Hochnebel*: a live sea of fog with the Alps behind it, Pilatus and the Napf as islands and jackdaws over it, silver
+under the stars by night. The page is in English and, at
+[`/chestene/de/`](https://burgisimon.github.io/cant-beat-my-design-skills/chestene/de/), in Swiss Standard German.
+
+No build step to publish: plain HTML, CSS and ES modules, copied into `dist/chestene/` by `build.mjs`. See
+[`chestene/README.md`](chestene/README.md).
 
 ## Develop
 

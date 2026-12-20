@@ -12,14 +12,15 @@ import { S } from "./season.js";
 const HORIZON = 246; // the sky's palest band: the foot of the Alps, behind the hills
 const GLOW = { spring: 0.5, summer: 0.45, autumn: 0.7, winter: 0.75 }; // how strongly the low sun warms the haze
 
-/** The season's sky: flat bands from the zenith to the horizon, each dithering into the next over its last third. */
-export function drawSky(L) {
-  const bands = S.sky;
+/**
+ * The season's sky: flat bands from the zenith to the horizon, each dithering into the next over its last third. The
+ * weather (js/live/weather.js) paints its own skies the same way, with its own bands, glow and strength of the glow.
+ */
+export function drawSky(L, bands = S.sky, glow = S.glow, strength = GLOW[S.key]) {
   const n = bands.length - 1;
   const last = Math.min(L.h, HORIZON + 70); // below this the land covers every column
   // every band's colour warmed by the glow in its six steps, worked out once
-  const glowed = bands.map((c) => Array.from({ length: 7 }, (_, k) => mix(c, S.glow, k / 6)));
-  const strength = GLOW[S.key];
+  const glowed = bands.map((c) => Array.from({ length: 7 }, (_, k) => mix(c, glow, k / 6)));
   for (let y = 0; y < last; y++) {
     const ty = y / HORIZON;
     const base = Math.pow(clamp(ty, 0, 1.2), 1.6) - 0.02;
@@ -147,13 +148,16 @@ export function cloudField(c) {
   return { blobs, base, density };
 }
 
-/** Paint one cloud. The sun is low on the right: a heap is lit on its right and its top, greying to its left and its base. */
-export function drawCloud(L, c, ox = 0, oy = 0) {
+/**
+ * Paint one cloud. The sun is low on the right: a heap is lit on its right and its top, greying to its left and its
+ * base. `tones` (five, from the shade to the light) are the season's, unless the weather brings its own.
+ */
+export function drawCloud(L, c, ox = 0, oy = 0, tones5 = S.cloud) {
   const { base, density } = cloudField(c);
   const x0 = Math.floor(c.x - c.w * 0.35);
   const x1 = Math.ceil(c.x + c.w * 1.35);
   const y0 = Math.floor(c.y - c.h * 1.3);
-  const [deep, shadeC, mid, body, lit] = S.cloud;
+  const [deep, shadeC, mid, body, lit] = tones5;
   const tones = [deep, shadeC, mid, body, lit];
   const flat = c.kind === "flat";
   for (let y = y0; y < base; y++) {
@@ -200,16 +204,28 @@ export function drawCloud(L, c, ox = 0, oy = 0) {
   }
 }
 
-/** Each cloud painted once into a sprite of its own; `speed` (world pixels a second) is for the animation, later. */
+/** One cloud painted into a sprite of its own, at its place; `speed` (world pixels a second) is set by the stage. */
+export function cloudSprite(c, tones5 = S.cloud) {
+  const x0 = Math.floor(c.x - c.w * 0.35);
+  const x1 = Math.ceil(c.x + c.w * 1.35);
+  const y0 = Math.floor(c.y - c.h * 1.3);
+  const y1 = Math.ceil(c.y + c.h + (c.kind === "shower" ? 24 : 0));
+  const L = new Layer(x1 - x0 + 1, y1 - y0 + 1);
+  drawCloud(L, c, -x0, -y0, tones5);
+  return { L, x: x0, y: y0, speed: 0, kind: c.kind || "heap" };
+}
+
+/**
+ * The season's clouds, each painted once into a sprite of its own. `speed` is how fast it drifts (world pixels a
+ * second; the stage, js/stage.js, moves them): the flat sheets high up slowly, the heaps a little faster; to the left
+ * on the westerly air of April and July, to the right on January's Bise (from the north-east, behind the drone on
+ * its left), barely at all on a still September afternoon.
+ */
 export function cloudSprites() {
+  const drift = { spring: -1, summer: -0.6, autumn: -0.35, winter: 0.8 }[S.key] ?? -0.5;
   return cloudsFor(S.key).map((c) => {
-    const x0 = Math.floor(c.x - c.w * 0.35);
-    const x1 = Math.ceil(c.x + c.w * 1.35);
-    const y0 = Math.floor(c.y - c.h * 1.3);
-    const y1 = Math.ceil(c.y + c.h + (c.kind === "shower" ? 24 : 0));
-    const L = new Layer(x1 - x0 + 1, y1 - y0 + 1);
-    drawCloud(L, c, -x0, -y0);
-    const speed = c.kind === "flat" ? 0.1 + (c.seed % 5) * 0.02 : 0.25 + ((c.seed * 7) % 10) * 0.03;
-    return { L, x: x0, y: y0, speed, kind: c.kind || "heap" };
+    const s = cloudSprite(c);
+    s.speed = (c.kind === "flat" ? 0.1 + (c.seed % 5) * 0.02 : 0.25 + ((c.seed * 7) % 10) * 0.03) * drift;
+    return s;
   });
 }

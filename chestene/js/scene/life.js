@@ -4,8 +4,9 @@ import { hash2, rng } from "./noise.js";
 import { S } from "./season.js";
 
 // The living things on the scene, as small sprites: a list of [dx, dy, colour] pixels at a place and a distance.
-// compose() hides each pixel behind anything nearer in the land. For the static picture they stand still at their
-// first place; later each will get an at(t) and run, walk, plough, drive or fly along the routes the painters left.
+// compose() hides each pixel behind anything nearer in the land. This is the still picture the worker paints (and the
+// page shows until the stage takes over); on the page, js/live/actors.js makes the same people, dogs, tractor, cars
+// and birds move, from the sprite makers exported here.
 //
 // A late afternoon: the club's evening training on the pitch (a small game in bibs, a keeper in the near goal, the
 // coach on the touchline, every one of them with a long shadow to the left), walkers on the field road to the chapel,
@@ -13,15 +14,15 @@ import { S } from "./season.js";
 // the pitch in July, starlings over the far hills in September, jackdaws round the tower and smoke from the chimneys
 // in January, and in winter, instead of the training, children sledging and a dog on the snowy pitch.
 
-const SKIN = [hex("#e2b48c"), hex("#c8946a"), hex("#a8724e")];
-const HAIR = [hex("#3a2a1e"), hex("#6a4a2a"), hex("#c8a060"), hex("#1e1a18")];
-const BIB = { a: hex("#f08a24"), b: hex("#2a4a8a"), keeper: hex("#c8e03a"), coach: hex("#2c3242") };
+export const SKIN = [hex("#e2b48c"), hex("#c8946a"), hex("#a8724e")];
+export const HAIR = [hex("#3a2a1e"), hex("#6a4a2a"), hex("#c8a060"), hex("#1e1a18")];
+export const BIB = { a: hex("#f08a24"), b: hex("#2a4a8a"), keeper: hex("#c8e03a"), coach: hex("#2c3242") };
 const KITE = { body: hex("#7a3a22"), wing: hex("#5a2c1c"), light: hex("#c27a4a"), tip: hex("#2a1c16") };
-const TRACTOR = { body: hex("#3e7a3a"), dark: hex("#285428"), cab: hex("#2c3242"), wheel: hex("#26211e"), rim: hex("#e0c040") };
-const SMOKE = [hex("#8a8f9c"), hex("#a0a5b2"), hex("#b8bdc8")];
+export const TRACTOR = { body: hex("#3e7a3a"), dark: hex("#285428"), cab: hex("#2c3242"), wheel: hex("#26211e"), rim: hex("#e0c040") };
+export const SMOKE = [hex("#8a8f9c"), hex("#a0a5b2"), hex("#b8bdc8")];
 
 /** A person standing, about four pixels tall: hair, a face, a shirt, shorts or trousers, legs; and a shadow to the left. */
-function person(r, shirt, { shorts = true, run = 0, shadow = 5, legs = hex("#2a2a30") } = {}) {
+export function person(r, shirt, { shorts = true, run = 0, shadow = 5, legs = hex("#2a2a30") } = {}) {
   const skin = SKIN[Math.floor(r() * SKIN.length)];
   const px = [];
   // the long afternoon shadow, on the ground to the left
@@ -36,7 +37,7 @@ function person(r, shirt, { shorts = true, run = 0, shadow = 5, legs = hex("#2a2
   return px;
 }
 
-function kite() {
+export function kite() {
   return [
     [-5, 1, KITE.tip], [-4, 0, KITE.wing], [-3, 0, KITE.wing], [-2, 0, KITE.light], [-1, 0, KITE.body], [0, 0, KITE.body],
     [1, 0, KITE.body], [2, 0, KITE.light], [3, 0, KITE.wing], [4, 0, KITE.wing], [5, 1, KITE.tip], [0, -1, KITE.body],
@@ -44,10 +45,10 @@ function kite() {
   ];
 }
 
-const bird = (up, c) => (up ? [[-1, -1, c], [0, 0, c], [1, -1, c]] : [[-1, 0, c], [0, 0, c], [1, 0, c]]);
+export const bird = (up, c) => (up ? [[-1, -1, c], [0, 0, c], [1, -1, c]] : [[-1, 0, c], [0, 0, c], [1, 0, c]]);
 
 /** A tractor seen from behind and to the side, with its shadow to the left; a plough or a trailer behind. */
-function tractor(tool) {
+export function tractor(tool) {
   const t = TRACTOR;
   const px = [
     [0, -4, t.cab], [1, -4, t.cab], [2, -4, t.cab],
@@ -61,7 +62,7 @@ function tractor(tool) {
   return px;
 }
 
-function car(c) {
+export function car(c) {
   return [[0, -1, c], [1, -1, mix(c, P.glass, 0.5)], [2, -1, c], [0, 0, mix(c, P.ink, 0.35)], [1, 0, mix(c, P.ink, 0.35)], [2, 0, mix(c, P.ink, 0.35)]];
 }
 
@@ -69,7 +70,7 @@ function car(c) {
  * Chimney smoke: soft puffs, rising and drifting with the air (`lean` pixels sideways per row), each a little wider
  * than the last, a lit core and a ragged edge, thinning out towards the end.
  */
-function smoke(lean, h, seed) {
+export function smoke(lean, h, seed) {
   const px = [];
   for (let k = 0; k < h; k += 2) {
     const t = k / h;
@@ -90,8 +91,8 @@ function smoke(lean, h, seed) {
 }
 
 /** A sledge with a child on it, and a dog. */
-const sledge = (r) => [...person(r, hex("#c8352a"), { shorts: false, shadow: 4 }).map(([x, y, c]) => [x, y + 1, c]), [-1, 0, hex("#8a5a32")], [0, 0, hex("#8a5a32")], [1, 0, hex("#8a5a32")], [2, 0, hex("#5a3a22")]];
-const dog = [[0, -2, hex("#3a2a20")], [1, -1, hex("#5a4030")], [2, -1, hex("#5a4030")], [3, -1, hex("#5a4030")], [1, 0, hex("#3a2a20")], [3, 0, hex("#3a2a20")], [-1, 0, hex("#7a8aa8")], [-2, 0, hex("#7a8aa8")]];
+export const sledge = (r) => [...person(r, hex("#c8352a"), { shorts: false, shadow: 4 }).map(([x, y, c]) => [x, y + 1, c]), [-1, 0, hex("#8a5a32")], [0, 0, hex("#8a5a32")], [1, 0, hex("#8a5a32")], [2, 0, hex("#5a3a22")]];
+export const dog = [[0, -2, hex("#3a2a20")], [1, -1, hex("#5a4030")], [2, -1, hex("#5a4030")], [3, -1, hex("#5a4030")], [1, 0, hex("#3a2a20")], [3, 0, hex("#3a2a20")], [-1, 0, hex("#7a8aa8")], [-2, 0, hex("#7a8aa8")]];
 
 export function lifeSprites(marks) {
   const list = [];
@@ -149,12 +150,13 @@ export function lifeSprites(marks) {
   const c = on("peterstrasse", 0.16);
   put(c.u, c.v, car(hex("#c8352a")));
 
-  // smoke: from most chimneys in January, bent left by the Bise; from a few in September, straight up in the still air
+  // smoke: from most chimneys in January, bent right by the Bise (from the north-east: behind the drone, on its
+  // left); from a few in September, straight up in the still air
   const chimneys = marks.chimneys || [];
   chimneys.forEach((c, i) => {
     const h = hash2(c.x, c.y, 60);
     const on = S.snow ? h < 0.7 : S.key === "autumn" ? h < 0.08 : false;
-    if (on) list.push({ x: c.x, y: c.y - 1, d: c.d - 1, px: smoke(S.snow ? -0.45 : 0.05, S.snow ? 9 + Math.round(h * 8) : 8, i) });
+    if (on) list.push({ x: c.x, y: c.y - 1, d: c.d - 1, px: smoke(S.snow ? 0.45 : 0.05, S.snow ? 9 + Math.round(h * 8) : 8, i) });
   });
 
   // a red kite over the fields, all year; swallows over the pitch in July; jackdaws round the tower in winter

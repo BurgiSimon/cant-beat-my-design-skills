@@ -32,9 +32,11 @@ export const SEASONS = {
     shadow: hex("#3c4a6e"),
     almanac: {
       when: "Late April · Week 17 · 17:10",
+      night: "Late April · Week 17 · 21:40", // the same day, after dark (scene/night.js)
       short: "Late Apr",
       nuts: "bud",
       weather: "Showers east · Bise 0 · 16 °C",
+      de: { when: "Ende April · KW 17 · 17:10", night: "Ende April · KW 17 · 21:40", short: "Ende Apr", weather: "Schauer im Osten · Bise 0 · 16 °C" }, // the German page's lines
     },
     sky: ramp([[0, "#3c78bd"], [0.3, "#4a86c8"], [0.62, "#80aedb"], [0.84, "#b2cfe6"], [1, "#d6e6ee"]], 16),
     glow: hex("#fbecc8"), // the sky towards the sun, low on the right
@@ -64,9 +66,11 @@ export const SEASONS = {
     shadow: hex("#3e4c6c"),
     almanac: {
       when: "Mid July · Week 28 · 17:40",
+      night: "Mid July · Week 28 · 22:30", // the same day, after dark (scene/night.js)
       short: "Mid July",
       nuts: "burr",
       weather: "Fog none · Bise 0 · 28 °C",
+      de: { when: "Mitte Juli · KW 28 · 17:40", night: "Mitte Juli · KW 28 · 22:30", short: "Mitte Juli", weather: "Nebel keiner · Bise 0 · 28 °C" }, // the German page's lines
     },
     sky: ramp([[0, "#285fab"], [0.3, "#2f6db8"], [0.6, "#6c9ed0"], [0.82, "#afc8d9"], [1, "#dce4e2"]], 16),
     glow: hex("#fdf1d0"), // the sky towards the sun, low on the right
@@ -88,9 +92,11 @@ export const SEASONS = {
     shadow: hex("#3a4670"),
     almanac: {
       when: "Late September · Week 39 · 16:45",
+      night: "Late September · Week 39 · 21:10", // the same day, after dark (scene/night.js)
       short: "Late Sept",
       nuts: "ripe",
       weather: "Fog none · Bise 0 · 17 °C",
+      de: { when: "Ende September · KW 39 · 16:45", night: "Ende September · KW 39 · 21:10", short: "Ende Sept", weather: "Nebel keiner · Bise 0 · 17 °C" }, // the German page's lines
     },
     sky: ramp([[0, "#2f63ab"], [0.28, "#3d73b8"], [0.6, "#77a5d2"], [0.84, "#b4cddc"], [1, "#dbe4e0"]], 16),
     glow: hex("#fbd99e"), // the sky towards the sun, low on the right
@@ -112,9 +118,11 @@ export const SEASONS = {
     shadow: hex("#4a5a8e"),
     almanac: {
       when: "Mid January · Week 3 · 15:30",
+      night: "Mid January · Week 3 · 18:30", // the same day, after dark (scene/night.js)
       short: "Mid Jan",
       nuts: "empty",
       weather: "Snow 20 cm · Bise 1 · −2 °C",
+      de: { when: "Mitte Januar · KW 3 · 15:30", night: "Mitte Januar · KW 3 · 18:30", short: "Mitte Jan", weather: "Schnee 20 cm · Bise 1 · −2 °C" }, // the German page's lines
     },
     sky: ramp([[0, "#4f7cb2"], [0.3, "#5b86b8"], [0.62, "#93afcf"], [0.85, "#cbd3e2"], [1, "#e8e4ec"]], 16),
     glow: hex("#f7cdb0"), // the sky towards the sun, low on the right
@@ -129,13 +137,11 @@ export const SEASONS = {
   },
 };
 
-SEASONS.default = SEASONS.autumn;
-
 /** The season the painters are working in. */
 export let S = SEASONS.autumn;
 
 export function setSeason(key) {
-  S = SEASONS[key] && key !== "default" ? SEASONS[key] : SEASONS.autumn;
+  S = Object.hasOwn(SEASONS, key) ? SEASONS[key] : SEASONS.autumn;
   return S;
 }
 

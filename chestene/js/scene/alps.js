@@ -324,3 +324,15 @@ export function farTop(x) {
   for (const l of HILL_LAYERS) m = Math.min(m, l.tops[i]);
   return m;
 }
+
+/**
+ * The Alps' crest at a column, in rows above BASE (between columns, read straight across), and the summit that owns
+ * it (an index into PEAKS, or -1 for the chain between): for the footer's view of the same range above the fog
+ * (js/above.js).
+ */
+export function alpsCrest(x) {
+  const f = clamp(x, -PAD, W + PAD - 2) + PAD;
+  const i = Math.floor(f);
+  const t = f - i;
+  return { h: crest[i] * (1 - t) + crest[i + 1] * t, owner: owner[t < 0.5 ? i : i + 1] };
+}
