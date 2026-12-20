@@ -346,22 +346,25 @@ takes on the software a firm already runs, hosts it in Switzerland and tends it 
 the Rain above Kestenholz in the canton of Solothurn. It follows Elfwerk's idea, a pixel-art drone view painted in
 code, with new touches: the view is of a village rather than a town, and it can be painted in any season.
 
-The hero looks north-west over Kestenholz from above the Rain: the Chestene barn with its solar strip and its lit
-threshing-floor gate, the chestnut tree the studio is named after, the church of St. Urs und Viktor with its green
-onions, the Gäustrasse's Ründi farmhouses and the Gasthof zum Kastanienbaum, St. Peter und Paul alone in the fields,
-the Gäu's parcels, the Dünnern and the A1, and the Jura closing the view, Oensingen and Schloss Neu-Bechburg in the
-Klus and the Roggenflue above. One 1024 × 720 world is painted in code, in layers, and cropped and magnified in whole
-pixels to fit the screen. It is late September by default; `?season=spring`, `summer` or `winter` paints late April,
-mid July or mid January instead, and the Almanac at the bottom right (a dial of the year, the chestnuts, the weather,
-the systems in care) follows.
+The hero looks south-south-east over Kestenholz from above the Eigenmatten fields, down the length of the football
+pitch (its lines, goals, nets and floodlights, an evening training under way, the clubhouse and the training field) to
+the church of St. Urs und Viktor with its green onion tower, and behind it the Rain, a hill covered in houses up to the
+Chöpfli, where the Chestene barn stands among the last fruit trees. The Chilchban's forest closes the left, St. Peter
+und Paul and the chestnut tree the studio is named after stand in the fields at the right, and the Bernese Alps line
+the horizon above the Napf hills. The houses are the village's own: every building in view comes from the federal
+building register and the map's footprints, as large and as tall as it is, with its roof chosen by its age and kind.
+One 1024 × 720 world is painted in code, in layers, and cropped and magnified in whole pixels to fit the screen. It is
+a late-September afternoon by default; `?season=spring`, `summer` or `winter` paints late April, mid July or mid
+January instead, and the Almanac at the bottom right (a dial of the year, the chestnuts, the weather, the systems in
+care) follows.
 
 | Part | What it is |
 | --- | --- |
 | The world | One 1024 × 720 pixel picture painted in code, in layers (sky, clouds, land, a fog overlay, the tower's top and the chestnut's crown as sprites of their own), with a depth, a footing, flags and a hit code for every pixel of the land, and the places of windows, chimneys, orchard trees, roosts, routes and hotspots noted as it is painted, for the weather and the interactive scene to come |
-| The seasons | Four days at a quarter past noon, each with its own sun, sky, haze, forest, meadows, crops, orchards, snow and chestnut tree |
+| The seasons | Four afternoons, each with its own low sun from the west, sky, haze, Alps, forest, meadows, crops, orchards, snow and chestnut tree |
 | The page | The bar, the headline, two buttons with stepped Ründi tops, the Almanac, a scalloped Ründi edge below |
 
-The static hero is up for review; there is no picker card yet. No build step to publish: plain HTML, CSS and ES
+The hero is painted; the living scene, the rest of the page and a picker card come next. No build step to publish: plain HTML, CSS and ES
 modules, copied into `dist/chestene/` by `build.mjs`. See [`chestene/README.md`](chestene/README.md).
 
 ## Develop
@@ -486,7 +489,8 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   [Silkscreen](https://github.com/googlefonts/silkscreen) and [Inter Tight](https://github.com/rsms/inter-tight) (SIL
   Open Font License, licences in `elfwerk/assets/fonts/`).
 - Chestene: its view of Kestenholz is painted in code from reference photographs, maps and descriptions, with no
-  images; [Jacquard 24](https://github.com/scfried/soft-type-jacquard), [VT323](https://github.com/phoikoi/VT323) and
+  images; its houses, terrain and skyline follow federal open data (source: Federal Office of Topography swisstopo,
+  VECTOR25, swissALTI3D and SWISSIMAGE; Federal Statistical Office, Register of Buildings and Dwellings GWR); [Jacquard 24](https://github.com/scfried/soft-type-jacquard), [VT323](https://github.com/phoikoi/VT323) and
   [Vollkorn](https://github.com/FAlthausen/Vollkorn-Typeface) (SIL Open Font License, licences in
   `chestene/assets/fonts/`).
 - Mist, its customers, people, quotes and numbers are fictional, and its footer says so. The hero's backers are

@@ -48,7 +48,7 @@
   --font-label: "VT323", ui-monospace, monospace;
   --font-text: "Vollkorn", Georgia, serif;
   --shadow-ink: rgb(46 30 22 / 0.55);
-  /* a one-pixel ring of ink round light words, so they hold on a bright cloud as on the dark Jura */
+  /* a one-pixel ring of ink round light words, so they hold on a bright cloud as on the dark woods */
   --ring: -1px 0 0 var(--ink), 1px 0 0 var(--ink), 0 -1px 0 var(--ink), 0 1px 0 var(--ink);
 }
 
@@ -247,20 +247,37 @@ a {
   min-height: 540px;
   overflow: hidden;
   color: var(--cream);
-  /* what shows for the moment before the picture is painted: the season's sky, the Jura, the meadow */
-  background: linear-gradient(#3d73b8 0 30%, #b4cddc 48%, #6f8a4a 52%, #6a983f 64% 100%);
+  /* what shows for the moment before the picture is painted: the season's sky, the Alps and the hills, the village
+     on the Rain, the fields */
+  background: linear-gradient(#5c8ec8 0 8%, #c4d6e0 13%, #6e8a80 17%, #7e7458 24%, #8a6a52 40%, #6e9a48 56%, #74a646 100%);
 }
 
 [data-season="spring"] .hero {
-  background: linear-gradient(#5b8cc8 0 30%, #c3d6e2 48%, #6e6a5e 52%, #78ad48 64% 100%);
+  background: linear-gradient(#5d93cc 0 8%, #cfe0ea 13%, #78907e 17%, #8a7a62 24%, #92705a 40%, #84b850 56%, #86c052 100%);
 }
 
 [data-season="summer"] .hero {
-  background: linear-gradient(#3a72c0 0 30%, #b8d2e2 48%, #4f7038 52%, #6f9a3c 64% 100%);
+  background: linear-gradient(#4a7fc0 0 8%, #c8d8de 13%, #607c6a 17%, #6e6a4e 24%, #7c624c 40%, #8aa04e 56%, #9cb45a 100%);
 }
 
 [data-season="winter"] .hero {
-  background: linear-gradient(#8fa9c8 0 30%, #d8e0ea 48%, #c9d2dc 52%, #eef1f5 64% 100%);
+  background: linear-gradient(#7c9cc4 0 8%, #dfe2ec 13%, #a6acc0 17%, #9a98a8 24%, #a0a2b4 40%, #e4e9f1 56%, #eef1f5 100%);
+}
+
+/* on a tall screen the headline stands in the sky: the sky reaches down to the middle */
+@media (max-aspect-ratio: 10/11) {
+  .hero {
+    background: linear-gradient(#3d73b8 0 30%, #c4d6e0 42%, #6e8a80 46%, #8a6a52 60%, #74a646 78% 100%);
+  }
+  [data-season="spring"] .hero {
+    background: linear-gradient(#4a86c8 0 30%, #cfe0ea 42%, #78907e 46%, #92705a 60%, #86c052 78% 100%);
+  }
+  [data-season="summer"] .hero {
+    background: linear-gradient(#2f6db8 0 30%, #c8d8de 42%, #607c6a 46%, #7c624c 60%, #9cb45a 78% 100%);
+  }
+  [data-season="winter"] .hero {
+    background: linear-gradient(#5b86b8 0 30%, #dfe2ec 42%, #a6acc0 46%, #a0a2b4 60%, #eef1f5 78% 100%);
+  }
 }
 
 .hero__view {
@@ -299,7 +316,7 @@ a {
   z-index: 2;
   left: var(--pad);
   bottom: clamp(32px, 4vh, 44px);
-  width: min(640px, 52vw);
+  width: min(640px, max(52vw, 500px)); /* never narrower than the two buttons side by side */
 }
 
 .hero__title {
@@ -325,15 +342,16 @@ a {
     0 0 16px rgb(46 30 22 / 0.6);
 }
 
-/* blossom is bright: a deeper shade under the words */
-[data-season="spring"] .hero__view::after {
+/* blossom and ripe wheat are bright: a deeper shade under the words */
+[data-season="spring"] .hero__view::after,
+[data-season="summer"] .hero__view::after {
   background: radial-gradient(120% 75% at 0% 100%, rgb(46 30 22 / 0.52), rgb(46 30 22 / 0) 64%);
 }
 
 /* Snow is brighter than any cream: in January, where the words stand on the snow (a wide screen), they are set in
    ink, on a veil of snow light that calms the twigs under them, and the headline's shadow is the blue of a shadow on
    snow. On a tall screen the words stand in the sky and keep their cream. */
-@media (min-aspect-ratio: 10/11) {
+@media (aspect-ratio > 10/11) {
   [data-season="winter"] .hero__view::after {
     background: radial-gradient(120% 75% at 0% 100%, rgb(244 246 250 / 0.72), rgb(244 246 250 / 0) 64%);
   }
@@ -393,6 +411,10 @@ a {
   text-shadow: 2px 2px 0 var(--ink);
 }
 
+.almanac[hidden] {
+  display: none;
+}
+
 .almanac__row {
   display: flex;
   align-items: center;
@@ -439,7 +461,7 @@ a {
 }
 
 /* Short landscape screens: smaller words, the short lede, so the village stays clear. */
-@media (max-height: 820px) and (min-aspect-ratio: 10/11) {
+@media (max-height: 820px) and (aspect-ratio > 10/11) {
   .hero__copy,
   .almanac {
     bottom: 32px;
@@ -464,9 +486,16 @@ a {
   }
 }
 
-/* Where the words would push the Jura's sky off a short wide screen, main.js asks for fewer of them: the short lede
-   and a smaller headline (fit 1), then no lede (fit 2), then the headline on one line (fit 3). */
-@media (min-aspect-ratio: 10/11) and (min-height: 501px) {
+/* A short wide screen: a slimmer bar, so the sky over the Alps can stay clear of it. */
+@media (max-height: 780px) and (aspect-ratio > 10/11) {
+  .bar {
+    padding-top: 14px;
+  }
+}
+
+/* Where the words would push the sky or the pitch off a short wide screen, main.js asks for fewer of them: the short
+   lede and a smaller headline (fit 1), then no lede (fit 2), then the headline on one line (fit 3). */
+@media (aspect-ratio > 10/11) and (min-height: 501px) {
   .hero[data-fit="1"] .lede--wide,
   .hero[data-fit="2"] .hero__lede,
   .hero[data-fit="3"] .hero__lede,
@@ -475,6 +504,10 @@ a {
   }
   .hero[data-fit="1"] .lede--tall {
     display: inline;
+  }
+  /* and the lede kept narrower, clear of the car park and the clubhouse beside the words */
+  .hero[data-fit="1"] .hero__lede {
+    max-width: 25em;
   }
   .hero[data-fit="1"] .hero__title,
   .hero[data-fit="2"] .hero__title {
@@ -497,7 +530,7 @@ a {
   }
 }
 
-@media (max-width: 860px) and (min-aspect-ratio: 10/11) {
+@media (max-width: 860px) and (aspect-ratio > 10/11) {
   .almanac__row--care,
   .almanac__row--weather {
     display: none;
@@ -576,6 +609,18 @@ a {
     position: static;
     transform: none;
   }
+  /* where the pitch would hide under the buttons, main.js asks for fewer words: no lede (fit 1), then only the first
+     button (fit 2) */
+  .hero[data-fit="1"] .hero__lede,
+  .hero[data-fit="2"] .hero__lede,
+  .hero[data-fit="2"] .btn--secondary {
+    display: none;
+  }
+  /* in January the almanac stands on the snow, or in the pale sky: set in ink */
+  [data-season="winter"] .almanac:not(.is-bar) {
+    color: var(--ink);
+    text-shadow: 1px 1px 0 #f4f6fa, 0 0 6px rgb(244 246 250 / 0.95);
+  }
 }
 
 /* The narrowest phones: the two buttons one above the other. */
@@ -592,14 +637,32 @@ a {
   }
 }
 
-/* Up in the bar (main.js, on small phones): the dial and the chestnuts say the season without the words. */
+/* Up in the bar (main.js: on small phones, or where no patch of the fields is clear): the dial and the chestnuts
+   say the season without the words. */
+.almanac.is-bar {
+  padding-left: 0;
+}
+
+.almanac.is-bar .almanac__row:not(.almanac__row--nuts),
+.almanac.is-bar .almanac__label,
 .almanac.is-bar .almanac__short {
   display: none;
 }
 
+.almanac.is-bar .almanac__row--nuts dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.almanac.is-bar .almanac__dial {
+  position: static;
+  transform: none;
+}
+
 /* Phones on their side: no room for a lede. One line of headline, the buttons beside each other, one line of
    almanac; the picture the height of the screen. */
-@media (max-height: 500px) and (min-aspect-ratio: 10/11) {
+@media (max-height: 500px) and (aspect-ratio > 10/11) {
   .hero {
     min-height: 0;
   }
@@ -627,7 +690,11 @@ a {
     width: auto;
   }
   .hero__title {
-    font-size: clamp(32px, 9vh, 36px);
+    font-size: clamp(26px, 7.6vh, 32px);
+    text-shadow: 2px 2px 0 var(--ink); /* the shadow as heavy as the small headline's strokes, no heavier */
+  }
+  [data-season="winter"] .hero__title {
+    text-shadow: 2px 2px 0 #a9b8cf;
   }
   .hero__title br,
   .hero__lede {

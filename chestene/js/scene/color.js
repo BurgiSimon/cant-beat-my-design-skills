@@ -31,27 +31,19 @@ const LIGHT = hex("#fff6e2");
 const SHADOW = hex("#232a3c");
 export const shade = (c, t) => (t >= 0 ? mix(c, LIGHT, t) : mix(c, SHADOW, -t));
 
-/** Scale a colour's saturation by s (0 grey, 1 unchanged), keeping its brightness. */
-export function saturate(c, s) {
-  const r = red(c);
-  const g = green(c);
-  const b = blue(c);
-  const l = r * 0.3 + g * 0.59 + b * 0.11;
-  const f = (v) => Math.max(0, Math.min(255, Math.round(l + (v - l) * s)));
-  return pack(f(r), f(g), f(b), alpha(c));
-}
-
-export const toCss = (c) => `rgb(${red(c)} ${green(c)} ${blue(c)})`;
-
-// ── The building palette: what does not change with the seasons. The scene's light comes from the south-south-east,
-// behind the drone's left shoulder, so every front that faces the camera is lit, left flanks catch the sun and right
-// flanks stand in a cool shade.
+// ── The building palette: what does not change with the seasons. Ramps run from the shade [0] to the sun [4]; the
+// painters take the middle and shade it with the afternoon light (light.js).
 export const P = {
   // plaster: white farmhouse fronts, cream and pale ochre
   white: hexes(["#8f897c", "#b7b0a1", "#d8d1c0", "#ebe5d6", "#f7f3ea"]),
   cream: hexes(["#8e8269", "#b5a684", "#d6c7a2", "#e9dcb9", "#f5ecd1"]),
   ochre: hexes(["#8c7652", "#b09a6c", "#cfb88a", "#e2cfa0", "#efe1b9"]),
   rose: hexes(["#94594a", "#b9786a", "#d6927e", "#e5a08a", "#f0b8a2"]),
+  // newer render: pale grey, sand, a pale yellow, a pale green
+  grey: hexes(["#7c7e82", "#a2a4a6", "#c4c5c4", "#d8d8d4", "#ecebe6"]),
+  sand: hexes(["#8a7a64", "#ae9c80", "#cdbb9c", "#dfcfb2", "#efe3cc"]),
+  lemon: hexes(["#8e8858", "#b4ac70", "#d6cc8c", "#e8e0a6", "#f4eec4"]),
+  mint: hexes(["#6e8270", "#90a490", "#b0c2ac", "#c6d4c0", "#dce6d6"]),
 
   // tiles: terracotta, red-brown, and weathered brown with moss
   terracotta: hexes(["#5e281e", "#7e3527", "#9c4632", "#b5513a", "#c9684c"]),
@@ -60,6 +52,7 @@ export const P = {
   darkbrown: hexes(["#2b1c15", "#3b281f", "#4a3226", "#5a3a2a", "#6d4a37"]),
   orange: hexes(["#6b2a1a", "#8f3a22", "#b04a2a", "#c4552f", "#d86e46"]),
   fibre: hexes(["#6f7270", "#878a87", "#9da09c", "#b2b4af", "#c6c7c1"]),
+  anthracite: hexes(["#25272c", "#33363c", "#43464d", "#55585f", "#6a6d73"]),
 
   // barn boarding, from the shade to the sun
   wood: hexes(["#2f1f16", "#432c1f", "#57392a", "#6b4a33", "#82603f"]),
@@ -72,8 +65,6 @@ export const P = {
   copperDark: hexes(["#2a3430", "#38443f", "#4a5a50", "#5e6f63"]),
   gold: hex("#e9c35b"),
   goldDark: hex("#b38a33"),
-  shingle: hexes(["#5e2117", "#7c2d20", "#96392a", "#a8432e", "#bd5a40"]),
-  diamond: hex("#d9a440"),
 
   // stone: limestone troughs, walls, the bridges
   stone: hexes(["#6f6b62", "#8e897e", "#aca69a", "#c6c0b3", "#ddd8cc"]),
@@ -83,8 +74,6 @@ export const P = {
   glassSky: hex("#7690ad"),
   glassWarm: hex("#ffd27a"),
   glassWarmLit: hex("#fff0c0"),
-  door: hex("#5a3a24"),
-  doorDark: hex("#3d2618"),
 
   // shutters
   shutterGreen: hexes(["#2b4a33", "#3f6b4a", "#5a8a62"]),
@@ -94,19 +83,14 @@ export const P = {
   // asphalt and gravel
   road: hexes(["#5d5e5c", "#76777a", "#8b8d8e", "#9fa1a0", "#b9bbb8"]),
   gravel: hexes(["#8d8370", "#b0a68e", "#c8bfa6", "#d8cfb6", "#e6dfc9"]),
-  track: hex("#d9cba6"),
 
   // solar panels
   solar: hexes(["#1d2633", "#2f3c4a", "#4a5e74", "#8aa2bc"]),
 
-  // people, flags, cows
+  // ink and flags
   ink: hex("#2e1e16"),
-  cream0: hex("#f6efdf"),
   flagRed: hex("#d63a2f"),
   flagWhite: hex("#fbf8f1"),
-  cowRed: hex("#a2502e"),
-  cowRedDark: hex("#7c3a22"),
-  cowWhite: hex("#f3eee4"),
 
   // snow, for the winter's roofs and fields
   snow: hexes(["#9aa9c2", "#bfcbde", "#d6dfeb", "#eaeff5", "#f8fafc"]),

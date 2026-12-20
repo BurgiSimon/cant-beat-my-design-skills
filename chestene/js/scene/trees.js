@@ -4,9 +4,9 @@ import { bayer, hash2, rng } from "./noise.js";
 import { S, hazeAt } from "./season.js";
 
 // Trees, in every season. The Gäu's Hochstamm orchards (apple, pear, cherry, plum and walnut on tall clear trunks),
-// the big field trees, the planes round the chapel and the horse chestnut in front of the inn. A leafy crown is a few
-// clumps lit on their upper left; the season decides its colour, its blossom or fruit, or takes the leaves away and
-// shows the branches, with snow along their tops in winter.
+// the big field trees, the planes round the chapel, and the spruces and thujas of the gardens. A leafy crown is a few
+// clumps lit on their upper right (the afternoon sun is on the right); the season decides its colour, its blossom or
+// fruit, or takes the leaves away and shows the branches, with snow along their tops in winter.
 
 const BARK = hexes(["#2f2620", "#4a3c32", "#5e4e42", "#7a6858"]);
 const TWIG = hex("#6e625a");
@@ -61,6 +61,9 @@ const SHAPE = {
   poplar: { w: 0.45, h: 1.9, clumps: 5 },
 };
 
+const SPRUCE = hexes(["#16261c", "#1f3426", "#2a4430", "#38563c", "#4a6a48"]);
+const THUJA = hexes(["#1e301c", "#2a4226", "#3a5630", "#4c6a3a", "#5e7c44"]);
+
 /**
  * A tree standing on (x, base): a trunk `trunk` pixels tall and a crown of radius r over it. Hochstamm orchard trees
  * have a long clear trunk; field trees a shorter one. Returns where its crown is, for the marks.
@@ -81,11 +84,13 @@ export function tree(L, x, base, r, opts = {}) {
     if (sh) L.ellipse(x + r * 0.5, base - 0.5, rx * 0.9, Math.max(1, r * 0.22), (px, py) => (bayer(px, py) < 0.8 ? sh(px, py) : L.get(px, py)));
   }
 
-  // the trunk: lit on its left
+  if (species === "spruce" || species === "thuja") return conifer(L, x, base, r, species, z, seed);
+
+  // the trunk: lit on its right
   const tw = r >= 7 ? 2 : 1;
   const prev = L.stamp({ flags: 0 });
   L.rect(Math.round(cx) - (tw > 1 ? 1 : 0), Math.round(base - trunk - (lk.bare ? 0 : 1)), tw, trunk + (lk.bare ? 0 : 1), z(BARK[1]));
-  if (tw > 1) L.vline(Math.round(cx) - 1, Math.round(base - trunk), base - 1, z(BARK[2]));
+  if (tw > 1) L.vline(Math.round(cx), Math.round(base - trunk), base - 1, z(BARK[2]));
   L.restore(prev);
 
   if (lk.bare) {
@@ -106,27 +111,27 @@ function tinyCrown(L, cx, cy, r, ramp, z, seed) {
   const x = Math.round(cx);
   const y = Math.round(cy);
   L.px(x, y, z(ramp[3]));
-  L.px(x - 1, y, z(ramp[3]));
+  L.px(x + 1, y, z(ramp[3]));
   L.px(x, y - 1, z(ramp[4]));
-  L.px(x + 1, y, z(ramp[1]));
+  L.px(x - 1, y, z(ramp[1]));
   if (r >= 1.8) {
-    L.px(x - 1, y - 1, z(ramp[4]));
+    L.px(x + 1, y - 1, z(ramp[4]));
     L.px(x, y + 1, z(ramp[1]));
-    L.px(x - 1, y + 1, z(ramp[2]));
-    L.px(x + 1, y - 1, z(ramp[2]));
+    L.px(x + 1, y + 1, z(ramp[2]));
+    L.px(x - 1, y - 1, z(ramp[2]));
   }
   L.restore(prev);
 }
 
 /**
- * A leafy crown made of clumps. Each clump is lit on its upper left; the crown as a whole is lit on its upper left and
- * front (the sun is behind the drone) and darkens to its lower right. Blossom, fruit and yellowing leaves come last.
+ * A leafy crown made of clumps. Each clump is lit on its upper right; the crown as a whole is lit on its upper right
+ * (the sun is low on the right) and darkens to its lower left. Blossom, fruit and yellowing leaves come last.
  */
 export function leafyCrown(L, cx, cy, rx, ry, o) {
   const r = rng(o.seed * 131 + 7);
   const ramp = o.ramp;
   const z = o.z || ((c) => c);
-  const n = o.clumps || 6;
+  const n = rx < 4.5 ? 3 : o.clumps || 6; // a small crown far off needs fewer clumps
   const big = rx >= 8; // near trees: smoother clumps, then sprays of leaves over them
   const clumps = [{ x: 0, y: 0.05, s: 0.78 }];
   for (let i = 0; i < n; i++) {
@@ -137,6 +142,7 @@ export function leafyCrown(L, cx, cy, rx, ry, o) {
   // back to front: upper clumps first, so the lower ones overlap them
   clumps.sort((a, b) => a.y - b.y);
   const prev = L.stamp({ flags: FLAG.LEAF });
+  const hz = ramp.map(z); // the ramp in the haze, once for the whole crown
   for (const c of clumps) {
     const bx = cx + c.x * rx;
     const by = cy + c.y * ry;
@@ -147,16 +153,15 @@ export function leafyCrown(L, cx, cy, rx, ry, o) {
       const ly = (y + 0.5 - by) / bry;
       const gx = (x + 0.5 - cx) / rx;
       const gy = (y + 0.5 - cy) / ry;
-      let v = 0.55 - lx * 0.32 - ly * 0.42 - gx * 0.22 - gy * 0.3;
+      let v = 0.5 + lx * 0.32 - ly * 0.38 + gx * 0.28 - gy * 0.26;
       v += big ? (hash2(x >> 1, y >> 1, o.seed) - 0.5) * 0.12 + (bayer(x, y) - 0.5) * 0.12 : (hash2(x, y, o.seed) - 0.5) * 0.28 + (bayer(x, y) - 0.5) * 0.2;
       const i = Math.max(0, Math.min(ramp.length - 1, Math.floor(v * ramp.length)));
-      let col = ramp[i];
       // yellowing at the edges of the crown in autumn
-      if (o.yellow && gx * gx + gy * gy > 0.6 && hash2(x, y, o.seed + 3) > 0.62) col = mix(col, o.yellow, 0.55);
-      return z(col);
+      if (o.yellow && gx * gx + gy * gy > 0.6 && hash2(x, y, o.seed + 3) > 0.62) return z(mix(ramp[i], o.yellow, 0.55));
+      return hz[i];
     });
   }
-  // near trees: sprays of leaves, each lit on its upper left, the lower ones over the upper ones
+  // near trees: sprays of leaves, each lit on its upper right, the lower ones over the upper ones
   if (big) {
     const inside = (x, y) =>
       clumps.some((c) => {
@@ -184,8 +189,8 @@ export function leafyCrown(L, cx, cy, rx, ry, o) {
 }
 
 /**
- * Sprays of leaves over a near crown: small lumps, each a tone lighter on its upper left and a tone darker on its lower
- * right than the crown's light at that place, so the crown reads as foliage rather than as a smooth ball.
+ * Sprays of leaves over a near crown: small lumps, each a tone lighter on its upper right and a tone darker on its
+ * lower left than the crown's light at that place, so the crown reads as foliage rather than as a smooth ball.
  */
 export function sprays(L, cx, cy, rx, ry, ramp, z, r, o = {}) {
   const n = Math.round((Math.PI * rx * ry) / (o.density || 9));
@@ -199,7 +204,7 @@ export function sprays(L, cx, cy, rx, ry, ramp, z, r, o = {}) {
   for (const p of list) {
     const gx = (p.x - cx) / rx;
     const gy = (p.y - cy) / ry;
-    const base = 0.56 - gx * 0.3 - gy * 0.42 + (hash2(Math.round(p.x), Math.round(p.y), o.seed || 1) - 0.5) * 0.16;
+    const base = 0.52 + gx * 0.32 - gy * 0.38 + (hash2(Math.round(p.x), Math.round(p.y), o.seed || 1) - 0.5) * 0.16;
     const sy = p.s * 0.8;
     let col = null;
     for (let y = Math.floor(p.y - sy); y <= Math.ceil(p.y + sy); y++) {
@@ -207,7 +212,7 @@ export function sprays(L, cx, cy, rx, ry, ramp, z, r, o = {}) {
         const lx = (x + 0.5 - p.x) / p.s;
         const ly = (y + 0.5 - p.y) / sy;
         if (lx * lx + ly * ly > 1 || !o.inside(x, y)) continue;
-        const v = base + (lx + ly < -0.6 ? 0.18 : lx + ly > 0.7 ? -0.2 : 0);
+        const v = base + (ly - lx < -0.6 ? 0.18 : ly - lx > 0.7 ? -0.2 : 0);
         col = ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(v * ramp.length)))];
         if (o.yellow && gx * gx + gy * gy > 0.55 && hash2(Math.round(p.x), Math.round(p.y), 9) > 0.6) col = mix(col, o.yellow, 0.5);
         L.px(x, y, z(col));
@@ -231,7 +236,7 @@ export function bareCrown(L, cx, top, rx, ry, o) {
     const y1 = y - Math.sin(a) * len * ry * 1.1;
     const col = depth === 0 ? ink : depth === 1 ? z(BARK[2]) : depth === 2 ? twig : twigLit;
     L.line(x, y, x1, y1, col);
-    if (w > 1) L.line(x - 1, y, x1 - 1, y1, depth === 0 ? lit : z(BARK[2]));
+    if (w > 1) L.line(x + 1, y, x1 + 1, y1, depth === 0 ? lit : z(BARK[2]));
     if (depth >= 3 || len < 0.12) {
       tips.push([Math.round(x1), Math.round(y1)]);
       return;
@@ -268,31 +273,38 @@ export function bareCrown(L, cx, top, rx, ry, o) {
   return tips;
 }
 
-/** A small, far-off tree: a few pixels, lit on its upper left. Bare in winter. */
-export function farTree(L, x, y, r, d, species = "field") {
-  const haze = hazeAt(d);
-  const z = (c) => mix(c, S.haze, haze);
-  const lk = look(species, Math.round(x * 7 + y));
-  x = Math.round(x);
-  y = Math.round(y);
+/**
+ * A spruce (a tall dark cone in tiers, lit on its right) or a thuja (a narrow green column), from the gardens; snow on
+ * the tiers in winter.
+ */
+function conifer(L, x, base, r, species, z, seed) {
+  const spruce = species === "spruce";
+  const ramp = spruce ? SPRUCE : THUJA;
+  const h = Math.max(3, Math.round(r * (spruce ? 4.2 : 3.4)));
+  const cx = Math.round(x);
   const prev = L.stamp({ flags: FLAG.LEAF });
-  if (lk.bare) {
-    const c = z(BARK[2]);
-    L.px(x, y, c);
-    L.px(x, y - 1, c);
-    if (r > 1.2) {
-      L.px(x - 1, y - 2, z(TWIG));
-      L.px(x + 1, y - 2, z(TWIG));
-      if (S.snow) L.px(x, y - 2, z(P.snow[3]));
+  if (spruce) L.vline(cx, base - 1, base - 1, z(BARK[1]));
+  for (let k = 0; k < h; k++) {
+    const y = base - 1 - (spruce ? 1 : 0) - k;
+    const t = k / h;
+    // a spruce widens in tiers towards its foot; a thuja is a rounded column
+    let hw = spruce ? (1 - t) * r * 1.05 * (0.82 + 0.18 * (((k + seed) % 3) / 2)) : r * 0.62 * Math.sqrt(Math.max(0, 1 - Math.pow(t * 2 - 1, 4))) * (0.8 + 0.35 * hash2(k, seed, 7)); // a thuja's outline a little ragged
+    hw = Math.max(0.5, hw);
+    const x0 = Math.round(cx - hw);
+    const x1 = Math.round(cx + hw);
+    for (let xx = x0; xx <= x1; xx++) {
+      const side = (xx + 0.5 - cx) / Math.max(0.5, hw); // -1 left, 1 right
+      let tone = side > 0.35 ? 3 : side > -0.2 ? 2 : 1;
+      if (spruce && (k + seed) % 3 === 0) tone = Math.max(0, tone - 1); // the shade under each tier
+      if (hash2(xx, y, seed) > 0.9) tone = Math.max(0, tone - 1);
+      if (t > 0.85 && side > -0.2) tone = Math.min(4, tone + 1);
+      let c = ramp[tone];
+      if (S.snow && spruce && (k + seed) % 3 === 1 && hash2(xx, y, seed + 1) > 0.35) c = side > 0 ? P.snow[4] : P.snow[2];
+      L.px(xx, y, z(c));
     }
-  } else if (r < 1.5) {
-    L.px(x, y, z(lk.ramp[1]));
-    L.px(x, y - 1, z(lk.ramp[3]));
-  } else {
-    tinyCrown(L, x, y - r * 0.8, r, lk.ramp, z, x);
-    L.px(x, y, z(BARK[1]));
   }
   L.restore(prev);
+  return { x: cx, y: base - h / 2, rx: r, ry: h / 2 };
 }
 
 export { BARK, look };

@@ -47,31 +47,34 @@ export function fbm1(x, seed = 0, octaves = 4) {
   return sum / norm;
 }
 
-/** 2D value noise in [0, 1). */
-export function noise2(x, y, seed = 0) {
+/**
+ * 2D value noise in [0, 1), from a table of 256 × 256 hashed values (one table per seed, made on first use), smoothly
+ * interpolated between them: fast enough for the painters that ask for it at every pixel. It repeats every 256 units,
+ * far beyond what any one painter shows.
+ */
+const tables = new Map();
+export function tnoise2(x, y, seed = 0) {
+  let t = tables.get(seed);
+  if (!t) {
+    t = new Float32Array(65536);
+    for (let i = 0; i < 65536; i++) t[i] = hash2(i & 255, i >> 8, seed);
+    tables.set(seed, t);
+  }
   const ix = Math.floor(x);
   const iy = Math.floor(y);
-  const fx = smooth(x - ix);
-  const fy = smooth(y - iy);
-  const a = hash2(ix, iy, seed);
-  const b = hash2(ix + 1, iy, seed);
-  const c = hash2(ix, iy + 1, seed);
-  const d = hash2(ix + 1, iy + 1, seed);
-  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
-}
-
-export function fbm2(x, y, seed = 0, octaves = 4) {
-  let sum = 0;
-  let amp = 0.5;
-  let norm = 0;
-  for (let o = 0; o < octaves; o++) {
-    sum += noise2(x, y, seed + o * 31) * amp;
-    norm += amp;
-    x *= 2.01;
-    y *= 2.01;
-    amp *= 0.5;
-  }
-  return sum / norm;
+  const fx = x - ix;
+  const fy = y - iy;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const x0 = ix & 255;
+  const x1 = (ix + 1) & 255;
+  const y0 = (iy & 255) << 8;
+  const y1 = ((iy + 1) & 255) << 8;
+  const a = t[y0 | x0];
+  const b = t[y0 | x1];
+  const c = t[y1 | x0];
+  const d = t[y1 | x1];
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
 }
 
 /** The 4 × 4 Bayer matrix, for ordered dithering: bayer(x, y) is in [0, 1). */

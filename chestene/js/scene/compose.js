@@ -3,9 +3,9 @@ import { Layer } from "./layer.js";
 // Put the painted layers back together into one picture, back to front:
 //
 //   sky      the bare sky, then each cloud sprite at its place
-//   land     everything from the Jura to the meadow under the drone, transparent where the sky shows
-//   fog      low mist along the Dünnern (an overlay the weather can bring; there is none at noon today)
-//   life     tractors, cows, walkers, birds and cars, each hidden behind whatever stands nearer (the depth plane)
+//   land     everything from the Alps to the fields under the drone, transparent where the sky shows
+//   fog      low mist along the village's foot (an overlay the weather can bring; there is none this afternoon)
+//   life     the players, walkers, a tractor, cars, smoke and birds, each hidden behind whatever stands nearer
 //   tower    the top of the church tower, a sprite of its own so it can sway when the bell rings
 //   crown    the chestnut's crown, a sprite of its own so it can be shaken
 //

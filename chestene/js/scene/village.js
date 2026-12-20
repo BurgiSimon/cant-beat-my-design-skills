@@ -1,245 +1,297 @@
-import { P, hex, mix, shade } from "./color.js";
+import { P, mix, shade } from "./color.js";
 import { FLAG } from "./layer.js";
-import { HIT, ORCHARD, ROUTES, SPOTS } from "./marks.js";
-import { bayer, fbm1, fbm2, hash2, rng } from "./noise.js";
-import { W, clamp, distAt, street } from "./geometry.js";
-import { S, hazeAt } from "./season.js";
-import { house } from "./houses.js";
+import { HIT, HOUSES, ORCHARD } from "./marks.js";
+import { bayer, hash2, rng, tnoise2 } from "./noise.js";
+import { BARN, CARPARK, CHURCH, CLUBHOUSE, GYM, H, HG, KINDERGARTEN, SCHOOL, TRAINING, W, at, clamp, scaleAt, viewV } from "./geometry.js";
+import { BUILDINGS } from "./buildings.js";
+import { building } from "./houses.js";
 import { tree } from "./trees.js";
+import { S, hazeAt } from "./season.js";
 
-// Kestenholz, "the typical Gäu Strassendorf": farmhouses standing fairly densely and regularly along both sides of the
-// dead-straight Gäustrasse, every one of them facing south-east, all of them sunk in their orchards. From the drone the
-// street runs across the view, a little farther away at its north-east end; the church interrupts it right of the
-// middle, and the Chestene barn on the Rain slope hides part of its near side.
+// Kestenholz: the old farms along the Gäustrasse at the foot of the slope, and the Rain behind them, a hill covered
+// in houses from the 1960s to last year, white, cream and pastel under red-brown, dark brown and anthracite roofs,
+// many with solar panels, every one in its garden with a hedge, a fruit tree or a spruce. Every house is one of the
+// federal register's (buildings.js), where it stands and as large as it is, turned as it stands, drawn HG times as
+// large; its kind and its age decide how it looks. Around the church a few are left out, so the church stands free.
 
-const VILLAGE = { x0: 262, x1: 1012 };
-const CHURCH_GAP = [548, 682]; // front row: the church and the Pfarrhof stand here
-const BARN_GAP = [452, 548]; // front row: hidden by the Chestene barn on the slope
-const BACK_GAP = [552, 646]; // back row: the church
-
-const WALLS = () => [P.white, P.white, P.white, P.cream, P.cream, P.ochre];
-const ROOFS = () => [P.terracotta, P.redbrown, P.redbrown, P.mossbrown, P.terracotta];
-const SHUTTERS = () => [P.shutterGreen, P.shutterGreen, P.shutterGreen, P.shutterRed, P.shutterBrown, null];
-
-/** The ground the village stands on: meadows and gardens over the plain, and the street through it. */
-function drawGround(L) {
-  const meadow = S.meadow;
-  for (let x = VILLAGE.x0 - 30; x < W; x++) {
-    const sy = street(x);
-    const y0 = Math.round(sy - 13 - fbm2(x / 30, 1, 7) * 5);
-    const y1 = Math.round(sy + 18);
-    for (let y = y0; y <= y1; y++) {
-      // the west end of the village's gardens: a ragged edge against the fields, stepping every few rows
-      if (x < VILLAGE.x0 - 30 + Math.round(fbm1(Math.floor(y / 3), 13) * 30)) continue;
-      const d = distAt(y);
-      const v = fbm2(x / 14, y / 5, 9) + (bayer(x, y) - 0.5) * 0.25;
-      let c = S.snow ? (v > 0.5 ? P.snow[4] : P.snow[3]) : meadow[v > 0.62 ? 4 : v > 0.42 ? 3 : 2];
-      if (!S.snow && fbm2(x / 9, y / 3, 19) > 0.72) c = shade(meadow[2], -0.1); // a garden, a yard
-      L.stamp({ depth: Math.round(d), foot: y, flags: FLAG.UP, hit: HIT.NONE, obj: 0 });
-      L.px(x, y, mix(c, S.haze, hazeAt(d)));
-    }
-  }
-}
-
-function drawStreet(L) {
-  const asphalt = S.snow ? P.road[2] : P.road[3];
-  for (let x = VILLAGE.x0 - 20; x < W; x++) {
-    const y = Math.round(street(x));
-    const d = distAt(y);
-    const z = (c) => mix(c, S.haze, hazeAt(d));
-    L.stamp({ depth: Math.round(d), foot: y, flags: FLAG.UP | FLAG.WET, hit: HIT.NONE, obj: 0 });
-    L.px(x, y, z(asphalt));
-    L.px(x, y + 1, z(shade(asphalt, -0.08)));
-    L.stamp({ flags: FLAG.EDGE });
-    L.px(x, y - 1, z(S.snow ? P.snow[3] : P.gravel[3]));
-  }
-  ROUTES.gaeustrasse = [[VILLAGE.x0 - 20, Math.round(street(VILLAGE.x0 - 20))], [W, Math.round(street(W))]];
-  SPOTS.busKastanienbaum = { x: 760, y: Math.round(street(760)) };
-}
-
-/** A row of farms, left to right, skipping the gaps. Each farm is a house, sometimes with a barn wing beside it. */
-function planRow(r, from, to, gaps, near) {
-  const farms = [];
-  let x = from + r.int(0, 6);
-  while (x < to) {
-    const gap = gaps.find(([a, b]) => x + 8 > a && x < b);
-    if (gap) {
-      x = gap[1] + r.int(2, 8);
-      continue;
-    }
-    const k = r();
-    const kind = k < 0.4 ? "hip" : k < 0.8 ? "ruendi" : "gable";
-    const w = kind === "hip" ? r.int(near ? 30 : 26, near ? 40 : 34) : r.int(near ? 22 : 18, near ? 27 : 23);
-    const wing = kind !== "hip" && r() < 0.7 ? r.int(near ? 18 : 14, near ? 26 : 22) : 0;
-    const total = w + wing;
-    const room = gaps.find(([a]) => a > x && x + total + 4 > a);
-    if (room || x + total > to) {
-      x += 10;
-      continue;
-    }
-    farms.push({ x, w, wing, wingLeft: r() < 0.35, kind });
-    x += total + r.int(near ? 4 : 3, near ? 11 : 9);
-  }
-  return farms;
-}
-
-function drawFarm(L, f, base, near, r, idx) {
-  const d = distAt(base);
-  const seed = 300 + idx;
-  const scale = near ? 1 : 0.86;
-  const wall = r.pick(WALLS());
-  const roof = r.pick(ROOFS());
-  const shutter = r.pick(SHUTTERS());
-  // broad and low under a huge roof: the roof is two thirds of what shows, and from the drone its back slope too
-  const fh = Math.round((f.kind === "hip" ? r.int(9, 11) : r.int(10, 12)) * scale);
-  const rh = Math.round((f.kind === "hip" ? r.int(17, 21) : r.int(15, 18)) * scale);
-  const hx = f.wing && f.wingLeft ? f.x + f.wing : f.x;
-  if (f.wing) {
-    // the barn wing: eaves to the front, its ridge across the house's (a Kreuzfirst), a little lower
-    const bx = f.wingLeft ? f.x : f.x + f.w;
-    house(L, { kind: "barn", x: bx, w: f.wing, base: base - 1, fh: fh - 1, rh: rh - 4, tiles: roof === P.terracotta ? P.redbrown : roof, d: d + 8, seed: seed + 50, obj: 1000 + idx });
-  }
-  const res = house(L, {
-    kind: f.kind,
-    x: hx,
-    w: f.w,
-    base,
-    fh,
-    rh,
-    wall,
-    tiles: roof,
-    shutter,
-    d,
-    seed,
-    barn: f.kind === "hip" && r() < 0.6 ? r.range(0.35, 0.5) : 0,
-    halfHip: f.kind === "hip" && r() < 0.4,
-    dormers: f.kind === "hip" && r() < 0.3 ? 2 : 0,
-    chimneys: r() < 0.7 ? 1 : 0,
-    back: f.kind === "hip" ? 0 : Math.round(rh * 0.6),
-    winPad: r.int(0, 2), // windows set a little wider apart on some fronts
-    winSkip: r() < 0.3 ? r.int(0, 3) : -1, // and one bay left blind on others
-    obj: 1000 + idx,
-  });
-  return res;
-}
-
-// Every orchard tree of the village goes into the ORCHARD list (marks.js) with an id of its own from 2000 up, and
-// its pixels carry that id and HIT.ORCHARD, as the Rain's trees do (500 up): the seasons, a click and the harvest
-// can find each tree again.
-const TREE_ID0 = 2000;
-let treeId = TREE_ID0;
-
-function orchardTree(L, x, y, rad, species, seed, trunk, where) {
-  const d = distAt(y);
-  const id = treeId++;
-  L.stamp({ depth: Math.round(d), foot: y, flags: FLAG.LEAF, hit: HIT.ORCHARD, obj: id });
-  const crown = tree(L, x, y, rad, { species, seed, d, trunk, shadow: false });
-  ORCHARD.push({ id, x, y, r: Math.round(rad * 10) / 10, species, d: Math.round(d), crown, where });
+/** Houses that stand where the picture needs room: the barn's yard, the training field, in front of the church and the school. */
+function cleared(u, v) {
+  if (Math.abs(u - BARN.u) < 46 && Math.abs(v - BARN.v) < 22) return true; // the Chestene barn's yard
+  if (u > TRAINING.u0 - 12 && u < TRAINING.u1 + 12 && v > TRAINING.v0 - 12 && v < TRAINING.v1 + 12) return true; // the training field
+  if (u > -96 && u < 44 && v > 590 && v < 680) return true; // in front of the church
+  if (Math.hypot((u - CHURCH.u) * 0.8, v - CHURCH.v) < 46) return true;
+  for (const b of [SCHOOL, GYM, KINDERGARTEN]) if (Math.abs(u - b.u) < b.L * 0.5 + 8 && Math.abs(v - b.v) < b.L * 0.5 + 8) return true;
+  return false;
 }
 
 /**
- * Hochstamm trees in the gardens round the farms: a crown as wide as a third of a farmhouse, on a clear trunk, so the
- * village sinks into its orchards the way the old aerial photographs show it.
+ * A deep footprint under one pitched roof would make a slab of tiles as big as the church's: the register draws a farm
+ * and its barns, or a row of houses, as one outline. Those are built as two or three buildings side by side, each with
+ * its own roof, the later ones a little shorter, with a yard between them (ids above 5000 for the later ones).
  */
-function orchard(L, r, x0, x1, baseAt, near, avoid = [], where = "village") {
-  for (let x = x0; x < x1; x += r.int(8, 14)) {
-    if (avoid.some(([a, b]) => x > a && x < b)) continue;
-    if (r() < 0.1) continue;
-    const y = Math.round(baseAt(x) + r.range(-2, 2));
-    const species = r.pick(["apple", "apple", "apple", "pear", "cherry", "plum", "walnut"]);
-    const rad = (near ? r.range(6, 9) : r.range(5, 7)) * (species === "walnut" ? 1.15 : 1);
-    orchardTree(L, x, y, rad, species, x * 7 + y, Math.round(rad * 0.75), where);
-  }
+function pieces(row, st, i) {
+  const Sm = row[3];
+  if (st.roof === "flat" || Sm <= 22) return [st];
+  const n = Math.ceil(Sm / 17);
+  const ca = Math.cos((st.a * Math.PI) / 180);
+  const sa = Math.sin((st.a * Math.PI) / 180);
+  const r = rng(7700 + i);
+  return Array.from({ length: n }, (_, k) => {
+    const Y = (-Sm / 2 + ((k + 0.5) * Sm) / n) * st.g;
+    const L = row[2] * (k === 0 ? 1 : r.range(0.55, 0.9));
+    const X = (row[2] - L) * 0.5 * (r() < 0.5 ? -1 : 1) * st.g;
+    return { ...st, u: st.u + X * ca - Y * sa, v: st.v + X * sa + Y * ca, L, S: (Sm / n) * 0.8, seed: st.seed + k * 17, obj: k === 0 ? i : 5000 + i * 4 + k, chimney: st.chimney && k === 0 };
+  });
 }
 
-export function drawVillage(L) {
-  const r = rng(4703);
-  treeId = TREE_ID0;
-  drawGround(L);
+/** What a house of the register looks like, from its kind, its age and its size; seeded by its row. */
+export function styleOf(row, i) {
+  const [u, v, Lm, Sm, a, storeys, kind, period] = row;
+  const r = rng(9001 + i * 7);
+  const area = Lm * Sm;
+  const per = period || (r() < 0.25 ? 1 : r.int(3, 12));
+  const farm = kind === "f" || (per <= 2 && area > 230) || (kind === "o" && area > 420);
+  const pick = (list) => list[Math.floor(r() * list.length)];
+  // the small houses are drawn larger than the big barns, so a barn does not swallow its street
+  const g = clamp(HG + 0.25 - area / 1600, 1, HG + 0.15) * (farm ? 0.92 : 1) * (Lm > 40 ? 0.85 : 1);
+  const s = { u, v, L: Lm, S: Sm, a, g, seed: 3000 + i, obj: i, hit: HIT.HOUSE, chimney: false };
+  if (kind === "g") {
+    return { ...s, wallH: 2.6, roof: r() < 0.6 ? "flat" : "gable", pitch: 22, ov: 0.3, wall: pick([P.white, P.grey, P.wood]), tiles: pick([P.anthracite, P.darkbrown, P.fibre]), windows: 0 };
+  }
+  if (kind === "i") {
+    return { ...s, wallH: 7, roof: "flat", wall: pick([P.grey, P.white]), tiles: P.fibre, windows: 1, winGap: 5, solar: r() < 0.6 };
+  }
+  if (farm) {
+    // a Gäu farmhouse: plastered house and boarded barn under one huge, steep roof, half-hipped more often than not
+    return {
+      ...s,
+      wallH: r.range(5.6, 7),
+      roof: r() < 0.62 ? "halfhip" : r() < 0.5 ? "hip" : "gable",
+      pitch: r.range(42, 48),
+      ov: 1.2,
+      wall: pick([P.white, P.white, P.cream, P.ochre]),
+      tiles: pick([P.redbrown, P.mossbrown, P.terracotta, P.redbrown]),
+      boards: area > 260 ? r.range(0.35, 0.55) : 0,
+      windows: 2,
+      winGap: 2.6,
+      shutters: pick([P.shutterGreen, P.shutterGreen, P.shutterRed, P.shutterBrown]),
+      ruendi: r() < 0.5,
+      chimney: r() < 0.6,
+    };
+  }
+  if (kind === "b") {
+    const f = storeys || r.int(3, 4);
+    return {
+      ...s,
+      wallH: f * 2.9 + 0.4,
+      roof: per >= 9 ? (r() < 0.7 ? "flat" : "hip") : r() < 0.6 ? "hip" : "gable",
+      pitch: r.range(22, 32),
+      ov: 0.8,
+      wall: pick([P.white, P.cream, P.sand, P.grey, P.lemon, P.rose]),
+      tiles: pick([P.anthracite, P.redbrown, P.darkbrown, P.terracotta]),
+      windows: f,
+      winGap: 2.8,
+      solar: r() < 0.5,
+    };
+  }
+  // a house: the older ones under steep gables in brown tiles, the newer ones lower or flat, often with solar panels
+  const f = storeys || (r() < 0.8 ? 2 : 1);
+  const modern = per >= 10;
+  const flat = modern && r() < 0.42;
+  return {
+    ...s,
+    wallH: f * 2.8 + 0.5,
+    roof: flat ? "flat" : per <= 4 ? (r() < 0.8 ? "gable" : "halfhip") : r() < 0.3 ? "hip" : "gable",
+    pitch: per <= 4 ? r.range(38, 46) : modern ? r.range(22, 32) : r.range(30, 40),
+    ov: 0.7,
+    wall: per <= 2 ? pick([P.white, P.cream, P.ochre]) : pick([P.white, P.white, P.cream, P.sand, P.grey, P.lemon, P.mint, P.rose]),
+    tiles: per <= 4 ? pick([P.redbrown, P.terracotta, P.darkbrown, P.mossbrown]) : pick([P.anthracite, P.anthracite, P.redbrown, P.darkbrown, P.terracotta]),
+    windows: f,
+    winGap: modern ? 3.4 : 2.8,
+    shutters: per <= 5 && r() < 0.6 ? pick([P.shutterGreen, P.shutterBrown, P.shutterRed]) : null,
+    solar: per >= 8 ? r() < 0.55 : r() < 0.2,
+    chimney: !flat && r() < 0.45,
+  };
+}
 
-  // behind the back row: the orchards between the farms and the fields
-  orchard(L, r, VILLAGE.x0 - 10, VILLAGE.x1, (x) => street(x) - 15, false, [BACK_GAP], "behind");
-
-  // the back row, on the far side of the street
-  const back = planRow(r, VILLAGE.x0 + 30, VILLAGE.x1, [BACK_GAP, [656, 746]], false);
-  const backTrees = [];
-  back.forEach((f, i) => {
-    const base = Math.round(street(f.x + f.w / 2) - 7 + r.int(-1, 1));
-    // a tree or two behind each farm
-    for (let k = 0; k < 2; k++) {
-      const tx = f.x + r.int(-4, f.w + (f.wing || 0) + 4);
-      backTrees.push([tx, base - r.int(5, 9)]);
+// ── The built-up ground: a coarse map of where the gardens are, cells of 12 m within reach of a house.
+const CELL = 12;
+const GU0 = -900;
+const GV0 = 300;
+const GNU = 170;
+const GNV = 120;
+const garden = (() => {
+  const grid = new Uint8Array(GNU * GNV);
+  BUILDINGS.forEach(([u, v, Lm, Sm]) => {
+    const reach = Math.max(Lm, Sm) * 0.5 * HG + 12;
+    for (let cu = Math.floor((u - reach - GU0) / CELL); cu <= Math.floor((u + reach - GU0) / CELL); cu++) {
+      for (let cv = Math.floor((v - reach - GV0) / CELL); cv <= Math.floor((v + reach - GV0) / CELL); cv++) {
+        if (cu < 0 || cv < 0 || cu >= GNU || cv >= GNV) continue;
+        const du = GU0 + (cu + 0.5) * CELL - u;
+        const dv = GV0 + (cv + 0.5) * CELL - v;
+        if (Math.hypot(du, dv) < reach) grid[cv * GNU + cu] = 1;
+      }
     }
   });
-  for (const [tx, ty] of backTrees) {
-    const rad = r.range(5, 7);
-    orchardTree(L, tx, ty, rad, r.pick(["apple", "pear", "walnut", "cherry"]), tx, 4, "back row");
-  }
-  back.forEach((f, i) => drawFarm(L, f, Math.round(street(f.x + f.w / 2) - 7 + (i % 3) - 1), false, r, i));
+  return grid;
+})();
 
-  gasthof(L);
-  drawStreet(L);
-
-  // trees in the yards between the street and the front row
-  orchard(L, r, VILLAGE.x0 - 20, VILLAGE.x1, (x) => street(x) + 4, false, [BARN_GAP, CHURCH_GAP, [VILLAGE.x0 - 20, 330]], "yards");
+/** Whether (u, v) lies in the gardens of the village. */
+export function inGardens(u, v) {
+  const cu = Math.floor((u - GU0) / CELL + (hash2(Math.floor(u / 4), Math.floor(v / 4), 701) - 0.5) * 0.6);
+  const cv = Math.floor((v - GV0) / CELL + (hash2(Math.floor(u / 4), Math.floor(v / 4), 702) - 0.5) * 0.6);
+  if (cu < 0 || cv < 0 || cu >= GNU || cv >= GNV) return false;
+  return garden[cv * GNU + cu] === 1;
 }
 
-/** The front row and its gardens, painted after the church's tower so they stand in front of its foot. */
-export function drawFrontRow(L) {
-  const r = rng(4704);
-  const front = planRow(r, VILLAGE.x0 - 10, VILLAGE.x1, [BARN_GAP, CHURCH_GAP], true);
-  const frontTrees = [];
-  front.forEach((f, i) => {
-    const base = Math.round(street(f.x + f.w / 2) + 9 + (i % 2));
-    for (let k = 0; k < 2; k++) frontTrees.push([f.x + r.int(0, f.w + (f.wing || 0)), base + r.int(4, 9)]);
-  });
-  // the three newer houses at the west end
-  const modern = [[270, 10], [287, 12], [306, 11]];
-  modern.forEach(([x, w], i) => {
-    const base = Math.round(street(x) + 9 + i);
-    house(L, { kind: "flat", x, w, base, fh: 8, d: distAt(base), seed: 900 + i, obj: 1100 + i });
-  });
-  front.forEach((f, i) => {
-    if (f.x < 320) return;
-    drawFarm(L, f, Math.round(street(f.x + f.w / 2) + 9 + (i % 2)), true, r, 40 + i);
-  });
-  for (const [tx, ty] of frontTrees) {
-    if (tx > 440 && tx < 700) continue;
-    const rad = r.range(6, 8.5);
-    orchardTree(L, tx, ty, rad, r.pick(["apple", "apple", "pear", "cherry", "walnut"]), tx * 3, 5, "front row");
+/** The gardens: lawns in squares, beds and paving (the hedges between them come after, drawHedges). */
+// the garden each pixel of the gardens lies in, noted as the ground is painted, for the hedges: (column << 8 | row) + 1
+let lots = null;
+
+export function villageGround(u, v, e, x, y, out) {
+  if (v < 380 || !inGardens(u, v)) return false;
+  const m = S.meadow;
+  const jitter = tnoise2(u / 30, v / 30, 711) - 0.5;
+  const pu = Math.floor((u + 1000) / 17 + jitter * 0.8);
+  const pv = Math.floor((v + 1000) / 15 - jitter * 0.8);
+  const lot = hash2(pu, pv, 713);
+  if (!lots) lots = new Uint16Array(W * H);
+  lots[y * W + x] = ((pu << 8) | pv) + 1;
+  out.hit = v > 820 && u > -150 ? HIT.RAIN : HIT.NONE; // the gardens of the hill of houses belong to the Rain
+  if (S.snow) {
+    out.c = lot > 0.8 ? P.snow[3] : m[4 + (bayer(x, y) > 0.7 ? 1 : 0)];
+    return true;
   }
-  // the orchards in front of the village, below the street: a loose band of crowns the front row's roofs rise out of
-  orchard(L, r, VILLAGE.x0 - 40, VILLAGE.x1, (x) => street(x) + 17 + Math.round(hash2(x, 5, 9) * 9), true, [[428, 712]], "front");
+  if (lot < 0.07) {
+    out.c = mix(P.gravel[2], m[3], 0.35); // a forecourt, a drive
+    out.flags = FLAG.UP | FLAG.WET;
+    return true;
+  }
+  const t = tnoise2(u / 7, v / 7, 714) + (bayer(x, y) - 0.5) * 0.15;
+  out.c = lot > 0.8 && t > 0.55 ? m[2] : m[t > 0.6 ? 5 : t > 0.42 ? 4 : 3];
+  if (S.key === "autumn" && lot > 0.9 && hash2(x, y, 715) > 0.85) out.c = mix(P.orange[3], m[3], 0.4); // fallen leaves
+  return true;
 }
 
 /**
- * The Gasthof zum Kastanienbaum: a broad inn in salmon-rose plaster under a half-hipped roof with a big white Ründi,
- * red shutters, a long dark-boarded barn on its left and a round horse chestnut in front. No lettering.
+ * The hedges between the gardens, laid on the painted ground: only those that run across the view (one running away
+ * from the drone would show as a stray post), not round every garden, and each two rows high, its lit top over its
+ * face; in January a cap of snow over a bare brown face. Not on the open ground between the pitch and the church.
  */
-function gasthof(L) {
-  const X = 690;
-  const w = 30;
-  const base = 433;
-  const d = distAt(base);
-  house(L, { kind: "barn", x: X - 26, w: 26, base: base - 1, fh: 10, rh: 13, tiles: P.mossbrown, d: d + 6, seed: 77, obj: 1200 });
-  house(L, {
-    kind: "ruendi",
-    x: X,
-    w,
-    base,
-    fh: 12,
-    rh: 21,
-    wall: P.rose,
-    tiles: P.mossbrown,
-    shutter: P.shutterRed,
-    d,
-    seed: 78,
-    chimneys: 1,
-    back: 10,
-    obj: 1201,
+export function drawHedges(L, ground) {
+  if (!lots) return;
+  const { V, D } = ground;
+  const g = L.g;
+  const top = S.snow ? P.snow[3] : shade(S.hedge, 0.16);
+  const face = S.snow ? mix(S.hedge, S.shadow, 0.35) : S.hedge;
+  const garden = (k) => g.hit[k] === HIT.NONE || g.hit[k] === HIT.RAIN;
+  for (let i = W; i < W * (H - 1); i++) {
+    const a = lots[i];
+    if (!a || !(V[i] > 450)) continue;
+    const b = lots[i + W];
+    if (!b || (a & 255) === (b & 255) || !garden(i)) continue; // no garden's edge between this row and the next
+    const pu = (a - 1) >> 8;
+    const pv = (a - 1) & 255;
+    if (hash2(pu, pv, 713) < 0.35 || hash2(pu, pv, 716) < 0.45) continue;
+    const hz = hazeAt(D[i]);
+    L.d[i] = hz > 0 ? mix(face, S.haze, hz) : face;
+    g.flags[i] = FLAG.LEAF | FLAG.EDGE;
+    if (garden(i - W) && V[i - W] > V[i]) {
+      L.d[i - W] = hz > 0 ? mix(top, S.haze, hz) : top;
+      g.flags[i - W] = FLAG.LEAF;
+    }
+  }
+  lots = null;
+}
+
+// the gardens' trees: mostly fruit trees, some spruces, a thuja here and there
+const SPECIES = ["apple", "apple", "pear", "cherry", "plum", "walnut", "field", "spruce", "spruce", "apple", "pear", "cherry", "field", "spruce", "walnut", "plum", "apple", "cherry", "field", "thuja"];
+
+/** Everything of the village that stands on the ground, for world.js to paint far to near: { d, draw }. */
+export function villageThings() {
+  const things = [];
+  const placed = [];
+  BUILDINGS.forEach((row, i) => {
+    const [u, v] = row;
+    if (cleared(u, v)) return;
+    const base = styleOf(row, i);
+    placed.push([u, v, Math.max(row[2], row[3]) * 0.5 * base.g]);
+    for (const st of pieces(row, base, i)) {
+      const d = viewV(st.u, st.v) - (st.S / 2) * st.g;
+      things.push({
+        d,
+        kind: "house",
+        shape: { u: st.u, v: st.v, L: st.L, S: st.S, a: st.a, h: st.wallH + (st.roof === "flat" ? 0.4 : Math.tan(((st.pitch || 0) * Math.PI) / 180) * st.S * 0.5), g: st.g },
+        draw: (L) => {
+          const res = building(L, st);
+          if (res.box[2] > res.box[0]) HOUSES.push({ id: st.obj, x: Math.round((res.box[0] + res.box[2]) / 2), y: res.foot, box: res.box, d: res.d, kind: row[6], roof: st.roof, rain: v > 820 });
+        },
+      });
+    }
   });
-  // the horse chestnut in front of the inn
-  L.stamp({ depth: Math.round(d) - 20, foot: base + 6, flags: FLAG.LEAF, hit: HIT.NONE, obj: 0 });
-  tree(L, X + w + 9, base + 6, 7.5, { species: "horse", seed: 91, d, trunk: 5, shadow: false });
-  SPOTS.gasthof = { x: X + w / 2, y: base, d: Math.round(d) };
+  // garden trees: in the gardens, clear of the houses
+  const r = rng(7123);
+  let id = 2000;
+  for (let k = 0; k < 2400 && id < 2560; k++) {
+    const u = r.range(-560, 560);
+    const v = r.range(470, 1280);
+    if (!inGardens(u, v) || cleared(u, v)) continue;
+    if (placed.some(([pu, pv, rad]) => Math.abs(pu - u) < rad + 3 && Math.abs(pv - v) < rad + 3)) continue;
+    const species = SPECIES[Math.floor(r() * SPECIES.length)];
+    const rad = species === "spruce" || species === "thuja" ? r.range(1.6, 2.4) : r.range(2.4, 4.2);
+    const tid = id++;
+    placed.push([u, v, rad]);
+    things.push(treeThing(u, v, rad, species, tid, "village"));
+  }
+  return things;
+}
+
+/** A tree standing at (u, v) on the map, its crown rad metres across: a thing, and its id in the orchard marks. */
+export function treeThing(u, v, rad, species, id, where, opts = {}) {
+  const w = viewV(u, v);
+  const conifer = species === "spruce" || species === "thuja";
+  return {
+    d: w,
+    kind: "tree",
+    shape: { u, v, r: rad * HG, h: (conifer ? rad * 4.5 : rad * 2.6) * HG },
+    draw: (L) => {
+      const p = at(u, v);
+      const s = scaleAt(u, v) * HG * (opts.gain || 1);
+      const px = clamp(rad * s, 1.2, 60);
+      L.stamp({ depth: Math.round(w), foot: Math.round(p.y), flags: FLAG.LEAF, hit: opts.hit ?? HIT.ORCHARD, obj: id });
+      const crown = tree(L, Math.round(p.x), Math.round(p.y), px, { species, seed: id, d: w, trunk: Math.max(1, Math.round(px * (opts.trunk ?? 0.8))), shadow: false });
+      ORCHARD.push({ id, x: Math.round(p.x), y: Math.round(p.y), r: Math.round(px * 10) / 10, species, d: Math.round(w), crown, where });
+    },
+  };
+}
+
+
+/**
+ * The lowest row the village's buildings reach in every column, for the page's framing: the words stand on the fields
+ * below it. Worked out from the same houses, the same gains and the same clearings as the painting.
+ */
+export function frontRows(W) {
+  const rows = new Int16Array(W);
+  const add = (u, v, Lm, Sm, a, g) => {
+    const ca = Math.cos((a * Math.PI) / 180);
+    const sa = Math.sin((a * Math.PI) / 180);
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = 0;
+    for (const [X, Y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const p = at(u + ((X * Lm) / 2) * g * ca - ((Y * Sm) / 2) * g * sa, v + ((X * Lm) / 2) * g * sa + ((Y * Sm) / 2) * g * ca);
+      x0 = Math.min(x0, p.x);
+      x1 = Math.max(x1, p.x);
+      y1 = Math.max(y1, p.y);
+    }
+    for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(W - 1, Math.ceil(x1)); x++) rows[x] = Math.max(rows[x], Math.ceil(y1));
+  };
+  BUILDINGS.forEach((row, i) => {
+    if (cleared(row[0], row[1])) return;
+    add(row[0], row[1], row[2], row[3], row[4], styleOf(row, i).g);
+  });
+  for (const b of [SCHOOL, GYM, KINDERGARTEN]) add(b.u, b.v, b.L, b.S, b.a, 1.3);
+  add(CLUBHOUSE.u, CLUBHOUSE.v, CLUBHOUSE.L + 6, CLUBHOUSE.S + 8, 0, 1.4); // the clubhouse, its forecourt and flag
+  add((CARPARK.u0 + CARPARK.u1) / 2, (CARPARK.v0 + CARPARK.v1) / 2, CARPARK.u1 - CARPARK.u0, CARPARK.v1 - CARPARK.v0, 0, 1);
+  return rows;
 }

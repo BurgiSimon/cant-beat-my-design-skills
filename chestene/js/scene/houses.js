@@ -1,340 +1,371 @@
-import { P, hex, mix, shade } from "./color.js";
+import { P, hex, mix } from "./color.js";
 import { FLAG } from "./layer.js";
 import { CHIMNEYS, ROOSTS, WINDOWS } from "./marks.js";
-import { hash2 } from "./noise.js";
-import { VPX, clamp } from "./geometry.js";
+import { bayer, hash2 } from "./noise.js";
+import { elev, rowAt, scaleAt, viewV, xAt } from "./geometry.js";
+import { lambert, tone, toneAt, wallTone } from "./light.js";
 import { S, hazeAt } from "./season.js";
 
-// The Gäu farmhouse. Every house in the village faces south-east, towards the drone, so its front is drawn flat and
-// its depth shows in its roof and, away from the middle of the view, in one flank. Roofs are big, steep and
-// overhanging, two-thirds of a house's height. The signature is the Ründi: under a half-hipped gable, the roof's
-// overhang is boarded into a great round arch, white against the dark soffit, the plastered gable inside it.
+// A building as the drone sees it: a box on its footprint, turned as it stands on the map, under its roof, and
+// projected face by face, so a house on the Rain shows the wall it turns to the drone, the wall it turns to the sun
+// and the slopes of its roof, each in its own light. Only the faces that look towards the drone are painted; walls
+// first, then the roof over them.
 //
-// house(L, h) paints one, by h.kind:
-//   ruendi    gable to the front, half-hipped, with the round Ründi arch
-//   gable     a steep plain gable to the front: the older stone Gäuerhaus
-//   hip       broad and low, eaves to the front, hipped at both ends (often with its barn under the same roof)
-//   barn      a barn or a barn wing, eaves to the front, dark vertical boarding and a big threshing-floor door
-//   flat      a newer house with a flat roof and solar panels
-// Ramps (P.white, P.terracotta, …) run from the shade [0] to the sun [4].
+// building(L, b) takes:
+//   u, v          the middle of the footprint on the map (metres); e its ground (default: the terrain there)
+//   L, S, a       the long side, the short side (metres), and the long side's angle against the line across the view
+//   g             how many times larger than life it is drawn
+//   wallH         the walls' height to the eaves (metres)
+//   roof          "gable", "halfhip", "hip" or "flat"; pitch its slope (degrees), ov the overhang (metres)
+//   wall, tiles   colour ramps (shade to sun) for the render and the roof; boards: the share of the length, from the
+//                 right end, that is a boarded barn (boarding: its ramp, the brown wood unless given)
+//   windows       storeys of windows (0 none), winGap the spacing of the windows (metres), shutters a ramp or null
+//   ruendi        the round Ründi board under the gable that faces the drone; solar: panels on the sunny slope
+//   chimney, hit, obj, seed
+// It returns the building's box on the screen and its eaves' and ridge's rows, for the marks.
 
-/** A wall's plaster: flat, with a faint grain of older patches. */
-const plaster = (c, z, seed) => (x, y) => z(hash2(x, y, seed) > 0.93 ? shade(c, -0.05) : c);
+const EAVE_SNOW = hex("#4e5470");
 
-/** Roof tiles: courses every second row, a weathered tile here and there; `lean` slants the courses for side slopes. */
-function tiles(ramp, tone, z, seed, slope = 0, y0 = 0) {
-  const t = clamp(tone, 1, 4);
-  return (x, y) => {
-    const course = Math.floor(y - y0 + slope * x);
-    let c = course & 1 ? ramp[t] : ramp[t - 1];
-    const h = hash2(x, y, seed);
-    if (h > 0.95) c = ramp[Math.max(0, t - 2)];
-    else if (h > 0.9) c = ramp[Math.min(4, t + 1)];
-    return z(c);
+/**
+ * Where a point of a building (X along its long side, Y across it, Z up, in metres) shows on the screen: proj(X, Y, Z)
+ * → [x, y]. At Z = 0 a point stands on the ground under it where that is lower, so walls reach down a slope.
+ */
+export function framer(b) {
+  const g = b.g ?? 1;
+  const ca = Math.cos((b.a * Math.PI) / 180);
+  const sa = Math.sin((b.a * Math.PI) / 180);
+  const e0 = b.e ?? elev(b.u, b.v);
+  const s0 = scaleAt(b.u, b.v);
+  const ground = new Map();
+  return (X, Y, Z) => {
+    const u = b.u + (X * ca - Y * sa) * g;
+    const v = b.v + (X * sa + Y * ca) * g;
+    let e = e0;
+    if (Z === 0) {
+      const k = X * 1e4 + Y;
+      if (!ground.has(k)) ground.set(k, Math.min(e0, elev(u, v)));
+      e = ground.get(k);
+    }
+    return [xAt(u, v), rowAt(u, v, e) - Z * g * s0];
   };
 }
 
-/** Under the snow, the roof's edge: the tiles' and the boards' thickness, so the roofs do not melt into the fields. */
-const EAVE_DARK = hex("#6e625a");
+/** The colour a face takes: its ramp's middle, in the face's light, and the haze of the distance. */
+function faced(ramp, t, x, y, haze, k = 2) {
+  const c = toneAt(ramp[k], t, x, y);
+  return haze > 0 ? mix(c, S.haze, haze) : c;
+}
 
-/** Snow on a roof: lit or in shade, the odd dark tile showing where it has slid. */
-function snowRoof(tone, z, seed) {
-  return (x, y) => {
-    const h = hash2(x, y, seed);
-    const c = tone >= 3 ? (h > 0.9 ? P.snow[3] : P.snow[4]) : h > 0.9 ? P.snow[1] : P.snow[2];
-    return z(c);
+/**
+ * The same for a whole face at once, a flat plane in one clean tone: the nearer of the two tones toneAt() would dither
+ * between for this light, hazed (dithered(p, x, y) picks it; only where the light lies close to half-way between
+ * two steps does the face keep a dither, so neighbouring faces still differ).
+ */
+function pair(c, t, haze, how = tone) {
+  const f = t * 8;
+  const n = Math.floor(f);
+  const z = (q) => (haze > 0 ? mix(q, S.haze, haze) : q);
+  const up = f - n;
+  return { lo: z(how(c, n / 8)), hi: z(how(c, (n + 1) / 8)), k: up < 0.35 ? 1.01 : up > 0.65 ? 0 : 1 - up };
+}
+
+/** Tiles in the shade keep their red-brown: darker and only a little cooler, not violet. */
+const ROOF_SHADE = hex("#3a2226");
+const roofTone = (c, t) => (t >= 0 ? tone(c, t) : mix(mix(c, ROOF_SHADE, -t * 0.42), S.shadow, -t * 0.14));
+const dithered = (p, x, y) => (bayer(x, y) >= p.k ? p.hi : p.lo);
+
+export function building(L, b) {
+  const g = b.g ?? 1;
+  const ca = Math.cos((b.a * Math.PI) / 180);
+  const sa = Math.sin((b.a * Math.PI) / 180);
+  const s0 = scaleAt(b.u, b.v);
+  const w = viewV(b.u, b.v);
+  const haze = hazeAt(w);
+  const l = b.L / 2;
+  const hw = b.S / 2;
+  const H = b.wallH;
+  const pitch = ((b.pitch ?? 40) * Math.PI) / 180;
+  const ov = b.ov ?? 0.6;
+  const R = b.roof === "flat" ? 0 : Math.tan(pitch) * hw; // the roof's rise to the ridge
+  const He = H - Math.tan(pitch) * ov * (b.roof === "flat" ? 0 : 1);
+  const Hr = H + R;
+  const snow = S.snow;
+  const seed = b.seed ?? 1;
+
+  const proj = framer(b);
+  const nrm = (nx, ny) => [nx * ca - ny * sa, nx * sa + ny * ca]; // a local normal on the map
+  const front = (pts) => {
+    let a = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const [x0, y0] = pts[i];
+      const [x1, y1] = pts[(i + 1) % pts.length];
+      a += x0 * y1 - x1 * y0;
+    }
+    return a < -0.05;
   };
+  const stamp = { depth: Math.max(1, Math.round(w - hw * g)), foot: Math.round(proj(0, -hw, 0)[1]), hit: b.hit || 0, obj: b.obj || 0 };
+
+  const wallRamp = b.wall || P.white;
+  const tileRamp = b.tiles || P.terracotta;
+  let box = [Infinity, Infinity, -Infinity, -Infinity];
+  const grow = (pts) => {
+    for (const [x, y] of pts) {
+      box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)];
+    }
+  };
+
+  // ── the walls: four sides, with gable ends where the roof has gables
+  const gableTop = b.roof === "gable" ? Hr : b.roof === "halfhip" ? H + R * 0.6 : H;
+  const halfAt = b.roof === "halfhip" ? hw * 0.4 : 0; // the half hip cuts the gable's top off here
+  const walls = [
+    { n: [0, -1], pts: [[-l, -hw, 0], [l, -hw, 0], [l, -hw, H], [-l, -hw, H]], len: b.L, along: [1, 0] },
+    { n: [1, 0], pts: gableEnd(l, -hw, hw), len: b.S, along: [0, 1], end: true },
+    { n: [0, 1], pts: [[l, hw, 0], [-l, hw, 0], [-l, hw, H], [l, hw, H]], len: b.L, along: [-1, 0] },
+    { n: [-1, 0], pts: gableEnd(-l, hw, -hw), len: b.S, along: [0, -1], end: true },
+  ];
+  function gableEnd(X, y0, y1) {
+    const pts = [[X, y0, 0], [X, y1, 0], [X, y1, H]];
+    if (gableTop > H) {
+      if (halfAt > 0) pts.push([X, halfAt * Math.sign(y1), gableTop], [X, halfAt * Math.sign(y0), gableTop]);
+      else pts.push([X, 0, gableTop]);
+    }
+    pts.push([X, y0, H]);
+    return pts;
+  }
+  for (const wl of walls) {
+    const scr = wl.pts.map(([X, Y, Z]) => proj(X, Y, Z));
+    if (!front(scr)) continue;
+    grow(scr);
+    const [nu, nv] = nrm(...wl.n);
+    const t = wallTone(nu, nv);
+    const boards = b.boards && !wl.end ? b.boards : 0;
+    L.stamp({ ...stamp, flags: FLAG.WALL });
+    // the render, its grain; the barn's boarding; the plinth
+    const [x0] = proj(...wl.pts[0]);
+    const [x1] = proj(...wl.pts[1]);
+    const span = x1 - x0;
+    // under the snow's glare the walls in the shade show their colour a step deeper, so the houses stand apart
+    const base = snow && t < 0.3 ? wallRamp[2] : wallRamp[3];
+    const render = pair(base, t, haze);
+    const patch = pair(base, t - 0.08, haze);
+    const wood = b.boarding || P.wood;
+    const board = boards ? [pair(wood[2], t, haze), pair(wood[3], t, haze)] : null;
+    L.poly(scr, (x, y) => {
+      if (boards) {
+        const k = span !== 0 ? (x + 0.5 - x0) / span : 0; // 0 at the wall's first corner, 1 at its second
+        if (wl.n[1] === -1 ? k > 1 - boards : k < boards) return dithered(board[(x >> 1) & 1], x, y);
+      }
+      return dithered(hash2(x, y, seed) > 0.94 ? patch : render, x, y);
+    });
+    // the shadow of the eaves along the wall's top
+    if (b.roof !== "flat") {
+      const [tx0, ty0] = proj(wl.pts[0][0], wl.pts[0][1], H);
+      const [tx1, ty1] = proj(wl.pts[1][0], wl.pts[1][1], H);
+      L.line(tx0, ty0 + 1, tx1, ty1 + 1, faced(wallRamp, t - 0.75, tx0, ty0, haze));
+    }
+    // a plinth line along the foot
+    const [bx0, by0] = proj(wl.pts[0][0], wl.pts[0][1], 0);
+    const [bx1, by1] = proj(wl.pts[1][0], wl.pts[1][1], 0);
+    L.line(bx0, by0 - 1, bx1, by1 - 1, faced(P.stone, t - 0.15, bx0, by0, haze));
+    // windows, storey by storey
+    if (b.windows) windowsOn(L, b, wl, proj, t, haze, s0, g, boards);
+    if (b.ruendi && wl.end && t > -0.5) ruendiOn(L, wl, proj, haze, t);
+  }
+
+  // ── the roof
+  L.stamp({ ...stamp, flags: FLAG.UP | FLAG.WET });
+  const planes = roofPlanes(b.roof, l, hw, ov, He, Hr, H, halfAt, gableTop);
+  const ridge = [];
+  for (const pl of planes) {
+    const scr = pl.pts.map(([X, Y, Z]) => proj(X, Y, Z));
+    if (!front(scr)) continue;
+    grow(scr);
+    const [nu, nv] = nrm(pl.n[0], pl.n[1]);
+    const lam = lambert(nu, nv, pl.n[2]);
+    const t = Math.max(-1, Math.min(1, (lam - 1) * 0.75));
+    const ramp = snow ? P.snow : tileRamp;
+    // the tiles: a few darker and lighter ones, and the courses, a shade darker every third row
+    const courses = !snow && b.roof !== "flat";
+    const how = snow ? tone : roofTone;
+    const tiles = [0, -0.14, 0.12].map((d) => [pair(ramp[2], t + d, haze, how), pair(ramp[2], t + d - (courses ? 0.16 : 0), haze, how)]);
+    // under snow, a steep roof here and there has shed it in stripes, and many show a strip of tiles at the eaves
+    const shed = snow && b.roof !== "flat" && seed !== 401 && hash2(seed, 11, 3) < 0.14 ? pair(mix(tileRamp[2], P.snow[2], 0.35), t - 0.1, haze) : null;
+    const strip = snow && b.roof !== "flat" && hash2(seed, 12, 3) < 0.7 && pl.eave ? pair(tileRamp[1], t, haze) : null;
+    const eaveY = strip ? Math.min(...pl.eave.map(([X, Y, Z]) => proj(X, Y, Z)[1])) : 0;
+    L.poly(scr, (x, y) => {
+      if (shed && y % 4 === 0) return dithered(shed, x, y);
+      if (strip && y >= eaveY - 1) return dithered(strip, x, y);
+      const h = hash2(x, y, seed + 7);
+      return dithered(tiles[h > 0.93 ? 1 : h < 0.05 ? 2 : 0][y % 3 === 0 ? 1 : 0], x, y);
+    });
+    // the eave's shadow edge
+    if (pl.eave) {
+      const [a0, a1] = pl.eave.map(([X, Y, Z]) => proj(X, Y, Z));
+      L.line(a0[0], a0[1], a1[0], a1[1], snow ? mix(EAVE_SNOW, S.haze, haze) : faced(tileRamp, t - 0.5, a0[0], a0[1], haze));
+    }
+    if (pl.solar && b.solar && !snow) solarOn(L, pl, proj, haze);
+    if (pl.ridge && !ridge.length) ridge.push(pl.ridge.map(([X, Y, Z]) => proj(X, Y, Z))); // the ridge, whichever slope shows
+    // the verges and hips: the roof's sloping edges, lit on the sunny side and dark on the other
+    if (b.roof !== "flat" && scr.length >= 3) {
+      for (let k = 0; k < scr.length; k++) {
+        const [p0, p1] = [scr[k], scr[(k + 1) % scr.length]];
+        const steep = Math.abs(p1[1] - p0[1]) > Math.abs(p1[0] - p0[0]) * 0.35;
+        if (!steep) continue;
+        const right = (p0[0] + p1[0]) / 2 > (box[0] + box[2]) / 2;
+        const edge = (snow ? tone : roofTone)((snow ? P.snow : tileRamp)[2], Math.round((right ? t + 0.35 : t - 0.45) * 8) / 8); // one tone, not dithered
+        L.line(p0[0], p0[1], p1[0], p1[1], haze > 0 ? mix(edge, S.haze, haze) : edge);
+      }
+    }
+  }
+  // the ridge: a line of light
+  for (const [[rx0, ry0], [rx1, ry1]] of ridge) {
+    L.line(rx0, ry0, rx1, ry1, faced(snow ? P.snow : tileRamp, 0.9, rx0, ry0, haze));
+    ROOSTS.push([Math.round(Math.min(rx0, rx1)), Math.round(Math.min(ry0, ry1)), Math.round(Math.max(rx0, rx1))]);
+  }
+  if (b.roof === "flat") {
+    // a parapet and, mostly, solar panels or gravel on the flat roof
+    const top = [[-l, -hw, H], [l, -hw, H], [l, hw, H], [-l, hw, H]].map(([X, Y, Z]) => proj(X, Y, Z));
+    L.line(top[0][0], top[0][1], top[1][0], top[1][1], faced(wallRamp, 0.6, top[0][0], top[0][1], haze));
+    if (b.solar && !snow) {
+      L.stamp({ ...stamp, flags: FLAG.GLASS | FLAG.UP });
+      const inset = [[-l * 0.7, -hw * 0.5, H + 0.4], [l * 0.7, -hw * 0.5, H + 0.4], [l * 0.7, hw * 0.6, H + 0.9], [-l * 0.7, hw * 0.6, H + 0.9]].map(([X, Y, Z]) => proj(X, Y, Z));
+      L.poly(inset, (x, y) => mix((x + y) % 4 === 0 ? P.solar[2] : P.solar[1], S.haze, haze));
+    }
+  }
+  // the chimney, on the ridge's far half
+  if (b.chimney && b.roof !== "flat") {
+    const cx = l * (hash2(seed, 3, 9) - 0.5) * 0.9;
+    const [px, py] = proj(cx, hw * 0.1, Hr - 0.6);
+    const ch = Math.max(2, Math.round(1.4 * g * s0));
+    const cw = Math.max(1, Math.round(0.8 * g * s0));
+    L.stamp({ ...stamp, flags: FLAG.WALL });
+    L.rect(Math.round(px), Math.round(py) - ch, cw, ch, faced(P.white, 0.2, px, py, haze));
+    if (cw > 1) L.vline(Math.round(px), Math.round(py) - ch, Math.round(py) - 1, faced(P.white, -0.4, px, py, haze));
+    L.hline(Math.round(px), Math.round(px) + cw - 1, Math.round(py) - ch, faced(snow ? P.snow : P.stone, 0.3, px, py, haze));
+    CHIMNEYS.push({ x: Math.round(px) + (cw >> 1), y: Math.round(py) - ch - 1, d: stamp.depth });
+  }
+  return { box: box.map(Math.round), foot: stamp.foot, d: stamp.depth };
 }
 
-function setup(h) {
-  const d = h.d || 700;
-  const haze = h.haze ?? hazeAt(d);
-  const z = (c) => (haze > 0 ? mix(c, S.haze, haze) : c);
-  const big = h.w >= 22;
-  return { d, z, big };
+/** The roof's planes in the building's own frame, each with its outward normal; eave: the edge along its foot. */
+function roofPlanes(kind, l, hw, ov, He, Hr, H, halfAt, gableTop) {
+  const L0 = l + ov;
+  const W0 = hw + ov;
+  const sl = (Hr - He) / W0; // the slope, rise over run
+  const n = 1 / Math.hypot(1, sl);
+  if (kind === "flat") return [{ n: [0, 0, 1], pts: [[-l, -hw, H], [l, -hw, H], [l, hw, H], [-l, hw, H]] }];
+  if (kind === "hip") {
+    const rx = Math.max(0, l - hw);
+    const sx = (Hr - He) / Math.max(0.5, L0 - rx);
+    const nx = 1 / Math.hypot(1, sx);
+    return [
+      { n: [0, -sl * n, n], pts: [[-L0, -W0, He], [L0, -W0, He], [rx, 0, Hr], [-rx, 0, Hr]], eave: [[-L0, -W0, He], [L0, -W0, He]], ridge: [[-rx, 0, Hr], [rx, 0, Hr]], solar: true },
+      { n: [0, sl * n, n], pts: [[L0, W0, He], [-L0, W0, He], [-rx, 0, Hr], [rx, 0, Hr]], ridge: [[-rx, 0, Hr], [rx, 0, Hr]] },
+      { n: [sx * nx, 0, nx], pts: [[L0, -W0, He], [L0, W0, He], [rx, 0, Hr]], solar: true },
+      { n: [-sx * nx, 0, nx], pts: [[-L0, W0, He], [-L0, -W0, He], [-rx, 0, Hr]] },
+    ];
+  }
+  if (kind === "halfhip") {
+    const d = hw * 0.3; // how far the little hips run in from the gables
+    const kx = L0 - ov * 0.4;
+    const sx = (Hr - gableTop) / Math.max(0.3, d + ov * 0.6);
+    const nx = 1 / Math.hypot(1, sx);
+    return [
+      { n: [0, -sl * n, n], pts: [[-L0, -W0, He], [L0, -W0, He], [kx, -halfAt, gableTop], [l - d, 0, Hr], [-(l - d), 0, Hr], [-kx, -halfAt, gableTop]], eave: [[-L0, -W0, He], [L0, -W0, He]], ridge: [[-(l - d), 0, Hr], [l - d, 0, Hr]], solar: true },
+      { n: [0, sl * n, n], pts: [[L0, W0, He], [-L0, W0, He], [-kx, halfAt, gableTop], [-(l - d), 0, Hr], [l - d, 0, Hr], [kx, halfAt, gableTop]], ridge: [[-(l - d), 0, Hr], [l - d, 0, Hr]] },
+      { n: [sx * nx, 0, nx], pts: [[kx, -halfAt, gableTop], [kx, halfAt, gableTop], [l - d, 0, Hr]] },
+      { n: [-sx * nx, 0, nx], pts: [[-kx, halfAt, gableTop], [-kx, -halfAt, gableTop], [-(l - d), 0, Hr]] },
+    ];
+  }
+  // a plain gable, the ridge along the long side, the verges overhanging the gable ends
+  return [
+    { n: [0, -sl * n, n], pts: [[-L0, -W0, He], [L0, -W0, He], [L0, 0, Hr], [-L0, 0, Hr]], eave: [[-L0, -W0, He], [L0, -W0, He]], ridge: [[-L0, 0, Hr], [L0, 0, Hr]], solar: true },
+    { n: [0, sl * n, n], pts: [[L0, W0, He], [-L0, W0, He], [-L0, 0, Hr], [L0, 0, Hr]], ridge: [[-L0, 0, Hr], [L0, 0, Hr]], solar: true },
+  ];
 }
 
-/** Windows in rows across a front, with shutters; they go into the marks for the night. */
-function windows(L, h, z, x0, x1, top, bottom, opts = {}) {
-  const big = opts.big ?? h.w >= 22;
-  const ww = big ? 2 : 1;
-  const wh = big ? 3 : 2;
-  const shut = opts.noShutter ? null : h.shutter;
-  const pitch = ww + (shut ? 2 : 0) + 2 + (opts.noShutter ? 0 : h.winPad || 0);
-  const span = x1 - x0 + 1;
-  const n = Math.max(1, Math.floor((span - 1) / pitch));
-  const used = n * pitch - 2;
-  const left = x0 + Math.floor((span - used) / 2) + (shut ? 1 : 0);
-  const floorH = big ? 5 : 4;
-  const glass = z(P.glass);
-  const sky = z(P.glassSky);
-  const prev = L.stamp({ flags: FLAG.GLASS | FLAG.WALL });
-  for (let fy = top; fy + wh <= bottom; fy += floorH) {
+/** Windows on a wall: rows of small dark panes, a fleck of sky in the lit ones, shutters on the old houses. */
+function windowsOn(L, b, wl, proj, t, haze, s0, g, boards) {
+  const rows = b.windows;
+  const gap = b.winGap ?? 3;
+  const n = Math.max(1, Math.floor((wl.len - 1.5) / gap));
+  const pxW = Math.max(1, Math.round(1.1 * g * s0 * Math.abs(foreshort(wl, proj))));
+  const pxH = Math.max(1, Math.round(1.3 * g * s0));
+  if (pxW < 1) return;
+  const [A, B] = [wl.pts[0], wl.pts[1]];
+  const storey = (b.wallH - 0.6) / rows;
+  L.stamp({ flags: FLAG.GLASS | FLAG.WALL });
+  for (let r = 0; r < rows; r++) {
     for (let i = 0; i < n; i++) {
-      const wx = left + i * pitch;
-      if (opts.door && fy + wh + floorH > bottom && i === Math.floor(n / 2)) {
-        // the door, on the ground floor
-        L.rect(wx, fy, ww, bottom - fy, z(P.door));
-        continue;
+      const k = (i + 0.5) / n;
+      if (boards && (wl.n[1] === -1 ? k > 1 - boards : k < boards)) continue;
+      if (hash2(i, r, b.seed) > 0.86) continue; // a blind bay here and there
+      const X = A[0] + (B[0] - A[0]) * k;
+      const Y = A[1] + (B[1] - A[1]) * k;
+      const [x, y] = proj(X, Y, 0.6 + storey * (r + 0.42));
+      const wx = Math.round(x - pxW / 2);
+      const wy = Math.round(y - pxH / 2);
+      const glass = t > 0.2 ? mix(P.glassSky, S.light, 0.2) : P.glass;
+      L.rect(wx, wy, pxW, pxH, haze > 0 ? mix(glass, S.haze, haze) : glass);
+      if (pxW >= 2 && pxH >= 2) L.px(wx + pxW - 1, wy, mix(P.glassSky, S.haze, haze));
+      if (b.shutters && pxW >= 1 && pxH >= 2) {
+        const sc = mix(toneAt(b.shutters[1], t, wx, wy), S.haze, haze);
+        L.vline(wx - 1, wy, wy + pxH - 1, sc);
+        L.vline(wx + pxW, wy, wy + pxH - 1, sc);
       }
-      if (!opts.noShutter && i === h.winSkip && n > 2) continue; // a blind bay
-      L.rect(wx, fy, ww, wh, hash2(wx, fy, h.seed) > 0.78 ? sky : glass);
-      if (big) L.px(wx + 1, fy, z(P.glassSky));
-      WINDOWS.push({ x: wx, y: fy, w: ww, h: wh, d: Math.round(h.d) });
-      if (shut) {
-        L.stamp({ flags: FLAG.WALL });
-        L.vline(wx - 1, fy, fy + wh - 1, z(shut[1]));
-        L.vline(wx + ww, fy, fy + wh - 1, z(shut[0]));
-        L.stamp({ flags: FLAG.GLASS | FLAG.WALL });
-      }
+      WINDOWS.push({ x: wx, y: wy, w: pxW, h: pxH, d: L.g ? L.g.s.depth : 0 });
     }
   }
-  L.restore(prev);
+  L.stamp({ flags: FLAG.WALL });
 }
 
-function chimney(L, x, y, z, d) {
-  const prev = L.stamp({ flags: FLAG.WALL });
-  L.rect(x, y - 3, 2, 3, z(P.white[2]));
-  L.px(x, y - 3, z(P.white[3]));
-  L.hline(x, x + 1, y - 4, z(S.snow ? P.snow[4] : P.stone[0]));
-  L.restore(prev);
-  CHIMNEYS.push({ x: x + 1, y: y - 4, d: Math.round(d) });
+/** How much of a wall's true width shows across the screen (1 square on, 0 edge on). */
+function foreshort(wl, proj) {
+  const [x0] = proj(...wl.pts[0]);
+  const [x1] = proj(...wl.pts[1]);
+  const [x2] = proj(wl.pts[0][0] + wl.along[0], wl.pts[0][1] + wl.along[1], 0);
+  const per = Math.abs(x2 - x0);
+  return per > 0 ? Math.min(1, Math.abs(x1 - x0) / (per * wl.len)) : 0;
 }
 
-/** The sloping outline of a gable's verge, from the hip corner (s = 0) to the eave (s = 1), flaring at the foot. */
-function verge(cx, halfTop, halfEave, yTop, yEave, flare) {
-  const pts = [];
-  const n = Math.max(2, Math.round(yEave - yTop));
-  for (let i = 0; i <= n; i++) {
-    const s = i / n;
-    pts.push([halfTop + (halfEave - halfTop) * Math.pow(s, flare), yTop + (yEave - yTop) * s]);
-  }
-  return pts.map(([hx, y]) => [cx + hx, y]);
-}
-
-export function house(L, h) {
-  switch (h.kind) {
-    case "hip":
-      return hipHouse(L, h);
-    case "barn":
-      return barn(L, h);
-    case "flat":
-      return flatHouse(L, h);
-    default:
-      return gableHouse(L, h);
-  }
-}
-
-/** A gable to the front, with or without the Ründi arch. */
-function gableHouse(L, h) {
-  const { d, z, big } = setup(h);
-  const { x, w, base, fh, rh } = h;
-  const wall = h.wall || P.white;
-  const ramp = h.tiles || P.terracotta;
-  const ruendi = h.kind === "ruendi";
-  const ye = base - fh; // the eave
-  const cx = x + (w - 1) / 2;
-  const ov = Math.max(2, Math.round(w * (ruendi ? 0.14 : 0.08)));
-  const halfE = (w - 1) / 2 + ov;
-  const hipH = ruendi ? Math.max(2, Math.round(rh * 0.24)) : 0;
-  const hipW = ruendi ? Math.max(2, w * 0.2) : 0.5;
-  const yp = ye - rh;
-  const back = h.back ?? Math.max(3, Math.round(rh * 0.36));
-  const lean = clamp(Math.round((VPX - cx) * back * 0.0032), -4, 4);
-  const stamp = { depth: Math.round(d), foot: base, hit: h.hit || 0, obj: h.obj || 0 };
-  const snow = S.snow;
-
-  // the flank that shows on the side towards the middle of the view (right flanks in shade, left flanks in the sun)
-  if (lean !== 0) {
-    L.stamp({ ...stamp, flags: FLAG.WALL });
-    const fx = lean > 0 ? x + w : x - 1;
-    const tone = lean > 0 ? 1 : 2; // the sun is behind the drone and a little to the left: fronts brightest
-    const k = Math.abs(lean) * 0.5;
-    L.poly([[fx + (lean > 0 ? 0 : 1), ye], [fx + lean + (lean > 0 ? 0 : 1), ye - k], [fx + lean + (lean > 0 ? 0 : 1), base - k], [fx + (lean > 0 ? 0 : 1), base]], z(wall[tone]));
-  }
-
-  // the roof, seen from above: the two slopes running back from the gable
-  const flare = h.flare ?? (ruendi ? 1.6 : 1);
-  const left = verge(cx, -hipW, -halfE, yp + hipH, ye, flare);
-  const right = verge(cx, hipW, halfE, yp + hipH, ye, flare);
-  const outline = [...left.slice().reverse(), ...right];
-  const shifted = outline.map(([px, py]) => [px + lean, py - back]);
-  const last = outline[outline.length - 1];
-  const band = [...outline, [last[0] + lean, last[1] - back], ...shifted.slice().reverse()];
-  L.stamp({ ...stamp, flags: FLAG.UP | FLAG.WET });
-  const lit = snow ? snowRoof(4, z, h.seed) : tiles(ramp, 4, z, h.seed, 0.5, yp);
-  const dark = snow ? snowRoof(1, z, h.seed + 1) : tiles(ramp, 2, z, h.seed + 1, -0.5, yp);
-  const ridgeX = (y) => cx + lean * clamp((yp + hipH - y) / Math.max(1, back), 0, 1);
-  L.poly(band, (px, py) => (px < ridgeX(py) ? lit(px, py) : dark(px, py)));
-  // the half hip's face at the front, and the ridge running back from it, catching the sun
-  if (ruendi) {
-    L.poly([[cx - hipW - 0.5, yp + hipH + 0.6], [cx - hipW * 0.35 + lean * 0.4, yp - back * 0.4], [cx + hipW * 0.35 + lean * 0.4, yp - back * 0.4], [cx + hipW + 1.5, yp + hipH + 0.6]], z(snow ? P.snow[3] : ramp[3]));
-  }
-  L.line(cx + lean * 0.4, yp - back * 0.4, cx + lean, yp + hipH - back, z(snow ? P.snow[4] : ramp[4]));
-  ROOSTS.push([Math.round(cx + Math.min(0, lean)), Math.round(yp - back), Math.round(cx + Math.max(0, lean))]);
-
-  // the gable: the soffit under the overhang, the Ründi board, the plastered gable inside the arch
-  L.stamp({ ...stamp, flags: FLAG.WALL });
-  const archH = ruendi ? Math.max(5, Math.round(rh * 0.66)) : 0;
-  const halfW = (w - 1) / 2 + 0.5;
-  const board = h.ruendi || P.trim;
-  const gable = plaster(wall[3], z, h.seed);
-  const face = h.gableFill ? h.gableFill(z, cx, ye) : gable;
-  L.poly(outline, (px, py) => {
-    if (!ruendi) return face(px, py);
-    const ux = (px + 0.5 - cx) / halfW;
-    const ay = ux * ux < 1 ? ye - archH * Math.pow(1 - ux * ux, 0.5) : ye + 1;
-    const yy = py + 0.5;
-    if (yy >= ay + 1) return gable(px, py);
-    if (yy >= ay) return z(wall[1]); // the board's shadow on the gable
-    if (yy >= ay - 2.2) return z(board[ux < 0.15 ? 4 : 3]);
-    return z(P.wood[1]);
-  });
-  // the verges: the tiles' edge, lit on the left, in shade on the right
-  L.stamp({ ...stamp, flags: FLAG.UP | FLAG.EDGE });
-  for (let i = 0; i < left.length; i++) {
-    const [px, py] = left[i];
-    L.px(Math.round(px), Math.round(py), z(snow ? P.snow[4] : ramp[4]));
-  }
-  for (const [px, py] of right) L.px(Math.round(px), Math.round(py), z(snow ? P.snow[2] : ramp[1]));
-  if (snow) {
-    // in winter the verge is a white edge over a dark line: the snow's thickness on the tiles
-    for (const [px, py] of [...left, ...right]) if (Math.round(py) + 1 < ye) L.px(Math.round(px), Math.round(py) + 1, z(EAVE_DARK));
-  }
-  // attic windows in the gable
-  L.stamp({ ...stamp, flags: FLAG.WALL });
-  const attic = ruendi ? ye - Math.round(archH * 0.5) : ye - Math.round(rh * 0.42);
-  if (w >= 15) {
-    const ax = Math.round(cx);
-    windows(L, h, z, ax - (big ? 4 : 3), ax + (big ? 4 : 3), attic, attic + (big ? 3 : 2), { big, noShutter: true });
-  } else {
-    L.px(Math.round(cx), attic, z(P.glass));
-  }
-
-  // the front wall: plaster, lit; its base in a line of shade; windows in two rows and a door
-  L.rect(x, ye, w, fh, gable);
-  L.vline(x, ye, base - 1, z(wall[4]));
-  L.vline(x + w - 1, ye, base - 1, z(wall[2]));
-  L.hline(x, x + w - 1, ye, z(wall[1])); // the shadow under the eave
-  L.hline(x, x + w - 1, base - 1, z(P.stone[2]));
-  windows(L, h, z, x + 1, x + w - 2, ye + 2, base - 1, { big, door: true });
-
-  if (h.chimneys) for (let i = 0; i < h.chimneys; i++) chimney(L, Math.round(cx + lean * 0.7 + (i ? 4 : -3) + (lean < 0 ? 2 : -2)), Math.round(yp - back * 0.7 + 2), z, d);
-  return { top: yp - back, cx };
-}
-
-/** Broad and low, eaves to the front, hipped at both ends; part of it may be the barn, under the same roof. */
-function hipHouse(L, h) {
-  const { d, z, big } = setup(h);
-  const { x, w, base, fh, rh } = h;
-  const wall = h.wall || P.white;
-  const ramp = h.tiles || P.redbrown;
-  const ye = base - fh;
-  const ov = 2;
-  const inset = Math.round(rh * (h.halfHip ? 0.35 : 0.8));
-  const yr = ye - rh;
-  const stamp = { depth: Math.round(d), foot: base, hit: h.hit || 0, obj: h.obj || 0 };
-  const barnFrom = h.barn ? x + Math.round(w * (1 - h.barn)) : x + w; // the barn part, on the right
-
-  // walls: the house part in plaster, the barn part in dark boarding with its threshing-floor door
-  L.stamp({ ...stamp, flags: FLAG.WALL });
-  L.rect(x, ye, barnFrom - x, fh, plaster(wall[3], z, h.seed));
-  L.vline(x, ye, base - 1, z(wall[4]));
-  if (barnFrom < x + w) boarding(L, barnFrom, ye, x + w - barnFrom, fh, z, h.seed, d);
-  L.hline(x, x + w - 1, ye, z(P.darkbrown[1]));
-  L.hline(x, barnFrom - 1, base - 1, z(P.stone[2]));
-  windows(L, h, z, x + 1, barnFrom - 2, ye + 2, base - 1, { big, door: true });
-
-  // the roof: the front plane, and the hips at both ends (the left one in the sun)
-  const snow = S.snow;
-  L.stamp({ ...stamp, flags: FLAG.UP | FLAG.WET });
-  L.poly([[x - ov, ye + 0.5], [x + w + ov, ye + 0.5], [x + w - inset, yr], [x + inset, yr]], snow ? snowRoof(3, z, h.seed) : tiles(ramp, 3, z, h.seed, 0, yr));
-  if (snow) L.poly([[x + w + ov, ye + 0.5], [x + w - inset, yr], [x + w - inset - 3, yr], [x + w + ov - 4, ye + 0.5]], snowRoof(1, z, h.seed + 2)); // the right hip, in shade
-  L.hline(x - ov, x + w + ov - 1, ye, z(snow ? EAVE_DARK : ramp[0]));
-  L.hline(x + inset, x + w - inset - 1, yr, z(snow ? P.snow[4] : ramp[4]));
-  L.line(x - ov, ye, x + inset, yr, z(snow ? P.snow[4] : ramp[4]));
-  L.line(x + w + ov - 1, ye, x + w - inset - 1, yr, z(snow ? P.snow[1] : ramp[1]));
-  if (h.halfHip) {
-    // a half hip: the gable end shows as a little triangle of boarding under the hip
-    L.stamp({ ...stamp, flags: FLAG.WALL });
-    L.poly([[x - ov + 1, ye], [x + inset - 1, yr + Math.round(rh * 0.35)], [x + 1, ye]], z(P.wood[3]));
-  }
-  ROOSTS.push([x + inset, yr, x + w - inset - 1]);
-  if (h.dormers) {
-    L.stamp({ ...stamp, flags: FLAG.WALL });
-    for (let i = 0; i < h.dormers; i++) {
-      const dx = Math.round(x + w * (0.3 + 0.4 * (i / Math.max(1, h.dormers - 1))) - 2);
-      const dy = Math.round(ye - rh * 0.55);
-      L.rect(dx, dy, 4, 3, z(wall[3]));
-      L.rect(dx + 1, dy + 1, 2, 2, z(P.glass));
-      L.hline(dx - 1, dx + 4, dy - 1, z(snow ? P.snow[4] : ramp[4]));
+/** The Ründi: under the gable that faces the drone, the overhang boarded into a round arch, white on the dark soffit. */
+function ruendiOn(L, wl, proj, haze, t) {
+  const pts = wl.pts;
+  const apex = pts.find((p) => p[2] === Math.max(...pts.map((q) => q[2])));
+  const eaveA = pts[2];
+  const eaveB = pts[pts.length - 1];
+  const steps = 18;
+  const board = mix(toneAt(P.trim[3], t + 0.3, 0, 0), S.haze, haze);
+  const soffit = mix(P.wood[0], S.haze, haze);
+  let prev = null;
+  for (let i = 0; i <= steps; i++) {
+    const k = i / steps;
+    // the arch from one eave corner up under the gable and down to the other
+    const Y = eaveA[1] + (eaveB[1] - eaveA[1]) * k;
+    const lift = Math.sin(k * Math.PI) ** 0.6;
+    const Z = eaveA[2] + (apex[2] - eaveA[2]) * 0.72 * lift;
+    const [x, y] = proj(apex[0], Y, Z);
+    if (prev) {
+      // the soffit above the arch, up to the verge
+      const [, ya] = proj(apex[0], Y, apex[2] - Math.abs(k - 0.5) * 2 * (apex[2] - eaveA[2]));
+      for (let yy = Math.round(ya) + 1; yy < Math.round(y); yy++) L.px(Math.round(x), yy, soffit);
+      L.line(prev[0], prev[1], x, y, board);
     }
+    prev = [x, y];
   }
-  if (h.chimneys) for (let i = 0; i < h.chimneys; i++) chimney(L, Math.round(x + inset + 2 + i * Math.max(4, (barnFrom - x - inset) * 0.5)), yr + 2, z, d);
-  return { top: yr };
 }
 
-/** Vertical boarding, weathered: lit on the left of each board, a dark seam on its right. */
-function boarding(L, x, y, w, h, z, seed, d) {
-  const prev = L.stamp({ flags: FLAG.WALL });
-  const wood = P.wood;
-  L.rect(x, y, w, h, (px, py) => {
-    const seam = (px - x) % 3 === 2;
-    const v = hash2(px, py >> 2, seed);
-    return z(seam ? wood[1] : v > 0.85 ? wood[2] : wood[3]);
-  });
-  // the threshing-floor door: a big double door in lighter planks, with its dark gap
-  if (w >= 10) {
-    const dw = Math.max(5, Math.round(w * 0.38));
-    const dx = x + Math.round((w - dw) / 2);
-    L.rect(dx, y + Math.max(2, h - 9), dw, Math.min(h - 2, 9), z(wood[4]));
-    L.vline(dx + Math.floor(dw / 2), y + Math.max(2, h - 9), y + h - 1, z(wood[1]));
-    L.hline(dx, dx + dw - 1, y + Math.max(2, h - 9), z(wood[2]));
-  }
+/** Solar panels on a sunny roof slope: a dark blue field inset from the edges, with a pale frame. */
+function solarOn(L, pl, proj, haze) {
+  const q = pl.pts;
+  const [a, bb, c, d] = q.length === 3 ? [q[0], q[1], q[2], q[2]] : q.length === 6 ? [q[0], q[1], q[3], q[4]] : q;
+  const lerp = (p, q, k) => p.map((v, i) => v + (q[i] - v) * k);
+  const A = lerp(lerp(a, bb, 0.18), lerp(d, c, 0.18), 0.2);
+  const B = lerp(lerp(a, bb, 0.72), lerp(d, c, 0.72), 0.2);
+  const C = lerp(lerp(a, bb, 0.72), lerp(d, c, 0.72), 0.75);
+  const D = lerp(lerp(a, bb, 0.18), lerp(d, c, 0.18), 0.75);
+  const scr = [A, B, C, D].map(([X, Y, Z]) => proj(X, Y, Z + 0.15));
+  const prev = L.stamp({ flags: FLAG.GLASS | FLAG.UP });
+  L.poly(scr, (x, y) => mix((x + 2 * y) % 5 === 0 ? P.solar[2] : P.solar[1], S.haze, haze));
   L.restore(prev);
-}
-
-/** A barn, or a barn wing: eaves to the front, a half hip at each end. */
-function barn(L, h) {
-  const { d, z } = setup(h);
-  const { x, w, base, fh, rh } = h;
-  const ramp = h.tiles || P.mossbrown;
-  const ye = base - fh;
-  const ov = 2;
-  const inset = Math.max(2, Math.round(rh * 0.4));
-  const yr = ye - rh;
-  const stamp = { depth: Math.round(d), foot: base, hit: h.hit || 0, obj: h.obj || 0 };
-  L.stamp({ ...stamp, flags: FLAG.WALL });
-  boarding(L, x, ye, w, fh, z, h.seed, d);
-  L.hline(x, x + w - 1, ye, z(P.wood[0]));
-  L.stamp({ ...stamp, flags: FLAG.UP | FLAG.WET });
-  const snow = S.snow;
-  L.poly([[x - ov, ye + 0.5], [x + w + ov, ye + 0.5], [x + w - inset, yr], [x + inset, yr]], snow ? snowRoof(3, z, h.seed) : tiles(ramp, 3, z, h.seed, 0, yr));
-  if (snow) L.poly([[x + w + ov, ye + 0.5], [x + w - inset, yr], [x + w - inset - 3, yr], [x + w + ov - 4, ye + 0.5]], snowRoof(1, z, h.seed + 2));
-  L.hline(x - ov, x + w + ov - 1, ye, z(snow ? EAVE_DARK : ramp[0]));
-  L.hline(x + inset, x + w - inset - 1, yr, z(snow ? P.snow[4] : ramp[4]));
-  L.line(x - ov, ye, x + inset, yr, z(snow ? P.snow[4] : ramp[4]));
-  L.line(x + w + ov - 1, ye, x + w - inset - 1, yr, z(snow ? P.snow[1] : ramp[1]));
-  ROOSTS.push([x + inset, yr, x + w - inset - 1]);
-  return { top: yr };
-}
-
-/** A newer house: white walls, big windows, a flat roof with solar panels. */
-function flatHouse(L, h) {
-  const { d, z } = setup(h);
-  const { x, w, base, fh } = h;
-  const ye = base - fh;
-  const stamp = { depth: Math.round(d), foot: base, hit: h.hit || 0, obj: h.obj || 0 };
-  L.stamp({ ...stamp, flags: FLAG.WALL });
-  L.rect(x, ye, w, fh, z(P.white[4]));
-  L.vline(x + w - 1, ye, base - 1, z(P.white[2]));
-  for (let i = x + 2; i < x + w - 3; i += 5) {
-    L.rect(i, ye + 2, 3, 2, z(P.glass));
-    L.rect(i, ye + 5, 3, 2, z(P.glassSky));
-  }
-  L.stamp({ ...stamp, flags: FLAG.UP | FLAG.WET });
-  L.rect(x - 1, ye - 3, w + 2, 3, z(S.snow ? P.snow[4] : P.fibre[2]));
-  L.hline(x - 1, x + w, ye - 1, z(S.snow ? EAVE_DARK : P.fibre[0]));
-  if (!S.snow) for (let i = x + 1; i < x + w - 2; i += 4) L.rect(i, ye - 3, 3, 1, z(P.solar[1]));
-  return { top: ye - 3 };
 }

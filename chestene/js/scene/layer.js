@@ -9,6 +9,11 @@
 // and frost can come and go by a threshold and always settle on the same pixels first. The weather, the night and
 // the life on the scene will read these, so none of them has to paint the world again. They do not hold the colours
 // before the light: the colours are baked, so a new season is a new paint (see README.md).
+//
+// A layer with planes can also hide what it paints behind what is already there: with zt set (metres), a pixel is
+// only written where nothing nearer than the stamp's depth by more than zt has been painted. world.js paints the
+// ground first and then everything that stands on it from far to near this way, so the crest of the Rain hides the
+// houses behind it and the slope in front of a house hides its foot.
 
 export const FLAG = {
   UP: 1, // faces the sky: snow lies here, rain shines here
@@ -63,6 +68,14 @@ export class Layer {
     this.buffer = new ArrayBuffer(w * h * 4);
     this.d = new Uint32Array(this.buffer);
     this.g = planes ? new Planes(w * h, w) : null;
+    this.zt = 0; // the depth test's tolerance in metres; 0 is off
+  }
+
+  /** Whether pixel i may be painted: always, unless the depth test is on and something nearer is there. */
+  open(i) {
+    if (!this.zt) return true;
+    const d = this.g.depth[i];
+    return d === 0 || d + this.zt >= this.g.s.depth;
   }
 
   /** Write one plane at a pixel directly, outside the stamp (for the shadow plane). */
@@ -74,8 +87,13 @@ export class Layer {
   /** Set part of the stamp every following pixel records; returns the previous stamp, for restore(). */
   stamp(values) {
     if (!this.g) return null;
-    const before = { ...this.g.s };
-    Object.assign(this.g.s, values);
+    const s = this.g.s;
+    const before = { depth: s.depth, foot: s.foot, flags: s.flags, hit: s.hit, obj: s.obj };
+    if (values.depth !== undefined) s.depth = values.depth;
+    if (values.foot !== undefined) s.foot = values.foot;
+    if (values.flags !== undefined) s.flags = values.flags;
+    if (values.hit !== undefined) s.hit = values.hit;
+    if (values.obj !== undefined) s.obj = values.obj;
     return before;
   }
 
@@ -99,6 +117,7 @@ export class Layer {
     y = Math.floor(y);
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     const i = y * this.w + x;
+    if (this.zt && !this.open(i)) return;
     this.d[i] = typeof c === "function" ? c(x, y) : c;
     if (this.g) this.g.put(i);
   }
@@ -112,6 +131,7 @@ export class Layer {
     for (let yy = y0; yy < y1; yy++) {
       const row = yy * this.w;
       for (let xx = x0; xx < x1; xx++) {
+        if (this.zt && !this.open(row + xx)) continue;
         this.d[row + xx] = fn ? c(xx, yy) : c;
         if (this.g) this.g.put(row + xx);
       }
@@ -180,6 +200,7 @@ export class Layer {
         const xb = Math.min(this.w - 1, Math.ceil(xs[k + 1] - 0.5) - 1);
         const row = y * this.w;
         for (let x = xa; x <= xb; x++) {
+          if (this.zt && !this.open(row + x)) continue;
           this.d[row + x] = fn ? c(x, y) : c;
           if (this.g) this.g.put(row + x);
         }
