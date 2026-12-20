@@ -21,6 +21,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **Shortwave**, an illustrated radio with five original scores performed in the browser | [`/shortwave/`](https://burgisimon.github.io/cant-beat-my-design-skills/shortwave/) |
 | **Wend**, an airship line whose one route runs through seven layered paintings: the page is its timetable, and scrolling it is the flight | [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/) |
 | **Elfwerk**, a software studio in Solothurn under a pixel-art drone view of the town, painted in code and set moving, with the same view at sunset as its footer, a night hero in dark mode and a German page | [`/elfwerk/`](https://burgisimon.github.io/cant-beat-my-design-skills/elfwerk/) |
+| **Chestene**, a software-care studio in a barn above Kestenholz under a pixel-art drone view of the village, painted in code in any of the four seasons | [`/chestene/`](https://burgisimon.github.io/cant-beat-my-design-skills/chestene/) |
 
 ## The picker
 
@@ -338,6 +339,31 @@ The static hero was approved; the animation, the rest of the site, the dark mode
 up for review. No build step to publish: plain HTML, CSS and ES modules, copied into `dist/elfwerk/` by `build.mjs`.
 See [`elfwerk/README.md`](elfwerk/README.md).
 
+## Chestene
+
+The sixteenth project, in [`chestene/`](chestene/), is the site of **Chestene**, a (fictional) studio of five that
+takes on the software a firm already runs, hosts it in Switzerland and tends it through the year, from an old barn on
+the Rain above Kestenholz in the canton of Solothurn. It follows Elfwerk's idea, a pixel-art drone view painted in
+code, with new touches: the view is of a village rather than a town, and it can be painted in any season.
+
+The hero looks north-west over Kestenholz from above the Rain: the Chestene barn with its solar strip and its lit
+threshing-floor gate, the chestnut tree the studio is named after, the church of St. Urs und Viktor with its green
+onions, the Gäustrasse's Ründi farmhouses and the Gasthof zum Kastanienbaum, St. Peter und Paul alone in the fields,
+the Gäu's parcels, the Dünnern and the A1, and the Jura closing the view, Oensingen and Schloss Neu-Bechburg in the
+Klus and the Roggenflue above. One 1024 × 720 world is painted in code, in layers, and cropped and magnified in whole
+pixels to fit the screen. It is late September by default; `?season=spring`, `summer` or `winter` paints late April,
+mid July or mid January instead, and the Almanac at the bottom right (a dial of the year, the chestnuts, the weather,
+the systems in care) follows.
+
+| Part | What it is |
+| --- | --- |
+| The world | One 1024 × 720 pixel picture painted in code, in layers (sky, clouds, land, a fog overlay, the tower's top and the chestnut's crown as sprites of their own), with a depth, a footing, flags and a hit code for every pixel of the land, and the places of windows, chimneys, orchard trees, roosts, routes and hotspots noted as it is painted, for the weather and the interactive scene to come |
+| The seasons | Four days at a quarter past noon, each with its own sun, sky, haze, forest, meadows, crops, orchards, snow and chestnut tree |
+| The page | The bar, the headline, two buttons with stepped Ründi tops, the Almanac, a scalloped Ründi edge below |
+
+The static hero is up for review; there is no picker card yet. No build step to publish: plain HTML, CSS and ES
+modules, copied into `dist/chestene/` by `build.mjs`. See [`chestene/README.md`](chestene/README.md).
+
 ## Develop
 
 Requires Node 20+. No dependencies to install.
@@ -385,6 +411,7 @@ loggia/                separate project, published under /loggia/ (its README, s
 shortwave/             separate project, published under /shortwave/ (its README and tools/ stay behind)
 wend/                  separate project, published under /wend/ without a picker card (its README, src/ and tools/ stay behind)
 elfwerk/               separate project, published under /elfwerk/ (its README and tools/ stay behind)
+chestene/              separate project, published under /chestene/ (its README and tools/ stay behind)
 ```
 
 ## Deploy
@@ -458,6 +485,10 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
 - Elfwerk: its view of Solothurn is painted in code from reference photographs, with no images; [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans),
   [Silkscreen](https://github.com/googlefonts/silkscreen) and [Inter Tight](https://github.com/rsms/inter-tight) (SIL
   Open Font License, licences in `elfwerk/assets/fonts/`).
+- Chestene: its view of Kestenholz is painted in code from reference photographs, maps and descriptions, with no
+  images; [Jacquard 24](https://github.com/scfried/soft-type-jacquard), [VT323](https://github.com/phoikoi/VT323) and
+  [Vollkorn](https://github.com/FAlthausen/Vollkorn-Typeface) (SIL Open Font License, licences in
+  `chestene/assets/fonts/`).
 - Mist, its customers, people, quotes and numbers are fictional, and its footer says so. The hero's backers are
   two of the other fictional sites here, UnoRouter and AsterPay, linked to theirs. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are
@@ -467,4 +498,5 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   people, issues and prices (the weather, the sky and the science in it are real), and Loggia, its curator, conservator
   and edition (the planes, and the share of each never seen from the front, are measured from the files). Wend, its
   ship, crew, timetable, fares and passengers are fictional too, and so are Elfwerk, its engineers and its clients (Solothurn
-  is real).
+  is real), and Chestene, its five people, its barn and the systems in its care (Kestenholz, its church, chapel, inn and
+  chestnut trees are real).

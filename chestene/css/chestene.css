@@ -1,0 +1,695 @@
+@font-face {
+  font-family: "Jacquard 24";
+  src: url("../assets/fonts/jacquard-24-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "VT323";
+  src: url("../assets/fonts/vt323-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vollkorn";
+  src: url("../assets/fonts/vollkorn-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vollkorn";
+  src: url("../assets/fonts/vollkorn-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vollkorn";
+  src: url("../assets/fonts/vollkorn-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root {
+  --cream: #f6efdf;
+  --ink: #2e1e16;
+  --muted: #5e5048;
+  --rule: #d9cdb4;
+  --chestnut: #7a3b1e;
+  --chestnut-hover: #8f4a26;
+  --mahogany: #6b3418;
+  --highlight: #a0582a;
+  --pale: #e8d7b0;
+  --burr: #c9a23e;
+  --px: 2px; /* one pixel of the picture, set by main.js */
+  --npx: 3px; /* one pixel of the almanac's glyphs, set by main.js: whole device pixels */
+  --pad: clamp(18px, 3.2vw, 46px);
+  --font-display: "Jacquard 24", "VT323", serif;
+  --font-label: "VT323", ui-monospace, monospace;
+  --font-text: "Vollkorn", Georgia, serif;
+  --shadow-ink: rgb(46 30 22 / 0.55);
+  /* a one-pixel ring of ink round light words, so they hold on a bright cloud as on the dark Jura */
+  --ring: -1px 0 0 var(--ink), 1px 0 0 var(--ink), 0 -1px 0 var(--ink), 0 1px 0 var(--ink);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── the bar ── */
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: var(--pad);
+  padding-top: clamp(16px, 2.6vw, 34px);
+  padding-bottom: 0;
+  color: var(--cream);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+
+.brand__mark {
+  width: 36px;
+  height: 36px;
+  filter: drop-shadow(3px 3px 0 var(--shadow-ink));
+}
+
+.brand__name {
+  font-family: var(--font-display);
+  font-size: 38px;
+  line-height: 1;
+  text-shadow: var(--ring), 3px 3px 0 var(--shadow-ink);
+}
+
+.bar__tag {
+  margin: 0 auto 0 4px;
+  padding-left: 16px;
+  border-left: 2px solid rgb(246 239 223 / 0.45);
+  font-family: var(--font-label);
+  font-size: 21px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-shadow: var(--ring), 2px 2px 0 var(--shadow-ink);
+  white-space: nowrap;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.2vw, 30px);
+  margin-left: auto;
+  font-family: var(--font-label);
+  font-size: 22px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.nav a {
+  text-decoration: none;
+  text-shadow: var(--ring), 2px 2px 0 var(--shadow-ink);
+}
+
+.nav a:not(.nav__cta):hover {
+  color: var(--burr);
+}
+
+/* ── buttons with a Ründi top: the corners stepped like the arch of a gable's boarding ── */
+.btn,
+.nav__cta {
+  --step-a: 8px;
+  --step-b: 4px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  text-decoration: none;
+  white-space: nowrap;
+  filter: drop-shadow(4px 4px 0 var(--ink));
+  transition: transform 0.14s, filter 0.14s;
+}
+
+.btn::before,
+.nav__cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--fill);
+  /* two steps up at each corner: the first var(--step-b) wide and high, the second twice as wide */
+  clip-path: polygon(
+    0 var(--step-a),
+    var(--step-b) var(--step-a),
+    var(--step-b) var(--step-b),
+    calc(var(--step-b) * 3) var(--step-b),
+    calc(var(--step-b) * 3) 0,
+    calc(100% - var(--step-b) * 3) 0,
+    calc(100% - var(--step-b) * 3) var(--step-b),
+    calc(100% - var(--step-b)) var(--step-b),
+    calc(100% - var(--step-b)) var(--step-a),
+    100% var(--step-a),
+    100% 100%,
+    0 100%
+  );
+}
+
+.nav__cta {
+  --step-a: 4px;
+  --step-b: 2px;
+  --fill: var(--cream);
+  min-height: 36px;
+  padding: 4px 14px 0;
+  color: var(--ink);
+  text-shadow: none !important;
+  filter: drop-shadow(3px 3px 0 var(--shadow-ink));
+}
+
+.nav__cta:hover {
+  --fill: var(--pale);
+}
+
+.btn {
+  min-height: 52px;
+  padding: 6px 22px 0;
+  font-family: var(--font-label);
+  font-size: 25px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.btn--primary {
+  --fill: var(--cream);
+  color: var(--ink);
+}
+
+.btn--primary:hover {
+  --fill: var(--pale);
+}
+
+.btn--secondary {
+  --fill: var(--chestnut);
+  color: var(--cream);
+}
+
+.btn--secondary:hover {
+  --fill: var(--chestnut-hover);
+}
+
+.btn:hover {
+  transform: translate(-2px, -2px);
+  filter: drop-shadow(6px 6px 0 var(--ink));
+}
+
+.btn:active {
+  transform: translate(2px, 2px);
+  filter: drop-shadow(2px 2px 0 var(--ink));
+}
+
+/* ── the hero ── */
+.hero {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 540px;
+  overflow: hidden;
+  color: var(--cream);
+  /* what shows for the moment before the picture is painted: the season's sky, the Jura, the meadow */
+  background: linear-gradient(#3d73b8 0 30%, #b4cddc 48%, #6f8a4a 52%, #6a983f 64% 100%);
+}
+
+[data-season="spring"] .hero {
+  background: linear-gradient(#5b8cc8 0 30%, #c3d6e2 48%, #6e6a5e 52%, #78ad48 64% 100%);
+}
+
+[data-season="summer"] .hero {
+  background: linear-gradient(#3a72c0 0 30%, #b8d2e2 48%, #4f7038 52%, #6f9a3c 64% 100%);
+}
+
+[data-season="winter"] .hero {
+  background: linear-gradient(#8fa9c8 0 30%, #d8e0ea 48%, #c9d2dc 52%, #eef1f5 64% 100%);
+}
+
+.hero__view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.hero__scene {
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* a little shade low on the left, under the words, so they read on the meadow */
+.hero__view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 70% at 0% 100%, rgb(46 30 22 / 0.45), rgb(46 30 22 / 0) 62%);
+  pointer-events: none;
+}
+
+/* the scalloped foot of the hero: a row of small cream arches, stepped like the pixels above them */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: 6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='6' shape-rendering='crispEdges'%3E%3Cpath fill='%23f6efdf' d='M0 5h2v1H0zM2 3h2v3H2zM4 2h2v4H4zM6 1h2v5H6zM8 0h8v6H8zM16 1h2v5h-2zM18 2h2v4h-2zM20 3h2v3h-2zM22 5h2v1h-2z'/%3E%3C/svg%3E") repeat-x 0 0 / 24px 6px;
+}
+
+/* On a wide screen the words stand on the quiet meadow, bottom left. */
+.hero__copy {
+  position: absolute;
+  z-index: 2;
+  left: var(--pad);
+  bottom: clamp(32px, 4vh, 44px);
+  width: min(640px, 52vw);
+}
+
+.hero__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(44px, min(4.6vw, 7.2vh), 84px);
+  line-height: 0.92;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  text-shadow: 4px 4px 0 var(--ink);
+}
+
+.hero__lede {
+  margin: clamp(12px, 2vh, 20px) 0 0;
+  max-width: 560px;
+  font-size: clamp(18px, 1.35vw, 20px);
+  line-height: 1.42;
+  color: var(--cream);
+  text-shadow:
+    1px 1px 0 var(--ink),
+    0 0 3px rgb(46 30 22 / 0.7),
+    0 0 16px rgb(46 30 22 / 0.6);
+}
+
+/* blossom is bright: a deeper shade under the words */
+[data-season="spring"] .hero__view::after {
+  background: radial-gradient(120% 75% at 0% 100%, rgb(46 30 22 / 0.52), rgb(46 30 22 / 0) 64%);
+}
+
+/* Snow is brighter than any cream: in January, where the words stand on the snow (a wide screen), they are set in
+   ink, on a veil of snow light that calms the twigs under them, and the headline's shadow is the blue of a shadow on
+   snow. On a tall screen the words stand in the sky and keep their cream. */
+@media (min-aspect-ratio: 10/11) {
+  [data-season="winter"] .hero__view::after {
+    background: radial-gradient(120% 75% at 0% 100%, rgb(244 246 250 / 0.72), rgb(244 246 250 / 0) 64%);
+  }
+
+  [data-season="winter"] .hero__title {
+    color: var(--ink);
+    text-shadow: 4px 4px 0 #a9b8cf;
+  }
+
+  [data-season="winter"] .hero__lede {
+    color: var(--ink);
+    text-shadow:
+      0 0 2px #f4f6fa,
+      0 0 6px #f4f6fa,
+      0 0 14px rgb(244 246 250 / 0.9);
+  }
+
+  [data-season="winter"] .almanac {
+    color: var(--ink);
+    text-shadow: 1px 1px 0 #f4f6fa, 0 0 6px rgb(244 246 250 / 0.95);
+  }
+}
+
+.hero__lede i {
+  font-style: italic;
+}
+
+.lede--tall {
+  display: none;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: clamp(16px, 2.6vh, 26px);
+}
+
+/* ── the almanac, bottom right: the dial, the date, the chestnuts, the weather, the systems ── */
+.almanac {
+  position: absolute;
+  z-index: 2;
+  right: var(--pad);
+  bottom: clamp(32px, 4vh, 44px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 0;
+  padding-left: calc(var(--npx) * 15 + 16px);
+  font-family: var(--font-label);
+  font-size: 24px;
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--cream);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+.almanac__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.almanac dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.almanac__dial {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: calc(var(--npx) * 15);
+  height: calc(var(--npx) * 15);
+  transform: translateY(-50%);
+  filter: drop-shadow(2px 2px 0 var(--ink));
+}
+
+.almanac__nuts {
+  width: calc(var(--npx) * 31);
+  height: calc(var(--npx) * 7);
+  filter: drop-shadow(var(--npx) var(--npx) 0 var(--shadow-ink));
+}
+
+.almanac__short {
+  display: none;
+}
+
+.almanac__pip {
+  width: 6px;
+  height: 6px;
+  background: #7fd36a;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--burr);
+  outline-offset: 4px;
+}
+
+/* Short landscape screens: smaller words, the short lede, so the village stays clear. */
+@media (max-height: 820px) and (min-aspect-ratio: 10/11) {
+  .hero__copy,
+  .almanac {
+    bottom: 32px;
+  }
+  .hero__title {
+    font-size: clamp(40px, min(4.2vw, 7.2vh), 64px);
+  }
+  .lede--wide {
+    display: none;
+  }
+  .lede--tall {
+    display: inline;
+  }
+  .btn {
+    min-height: 46px;
+    font-size: 23px;
+  }
+  /* the almanac keeps to the day and the chestnuts, so it fits under the chestnut's trunk */
+  .almanac__row--care,
+  .almanac__row--weather {
+    display: none;
+  }
+}
+
+/* Where the words would push the Jura's sky off a short wide screen, main.js asks for fewer of them: the short lede
+   and a smaller headline (fit 1), then no lede (fit 2), then the headline on one line (fit 3). */
+@media (min-aspect-ratio: 10/11) and (min-height: 501px) {
+  .hero[data-fit="1"] .lede--wide,
+  .hero[data-fit="2"] .hero__lede,
+  .hero[data-fit="3"] .hero__lede,
+  .hero[data-fit="3"] .hero__title br {
+    display: none;
+  }
+  .hero[data-fit="1"] .lede--tall {
+    display: inline;
+  }
+  .hero[data-fit="1"] .hero__title,
+  .hero[data-fit="2"] .hero__title {
+    font-size: clamp(38px, min(4.2vw, 6.2vh), 64px);
+  }
+  .hero[data-fit="3"] .hero__title {
+    font-size: clamp(34px, min(3.2vw, 6.2vh), 52px);
+  }
+}
+
+/* Where four lines find no clear patch of meadow, main.js keeps the almanac to the day and the chestnuts. */
+.almanac.is-short .almanac__row--care,
+.almanac.is-short .almanac__row--weather {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .bar__tag {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) and (min-aspect-ratio: 10/11) {
+  .almanac__row--care,
+  .almanac__row--weather {
+    display: none;
+  }
+}
+
+/* Tall screens: the headline in the sky, the buttons on the meadow, the dial and the chestnuts just above them. */
+@media (max-aspect-ratio: 10/11) {
+  .nav a:not(.nav__cta) {
+    display: none;
+  }
+  .hero__copy {
+    inset: 0;
+    width: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12vh var(--pad) var(--pad);
+  }
+  .hero__head {
+    max-width: 620px;
+  }
+  .hero__copy {
+    padding-top: 12svh;
+  }
+  .hero__title {
+    font-size: clamp(36px, 10.6vw, 76px);
+    white-space: normal;
+  }
+  .hero__lede {
+    font-size: clamp(16px, 4.3vw, 22px);
+    line-height: 1.4;
+    max-width: 30em;
+  }
+  .lede--wide {
+    display: none;
+  }
+  .lede--tall {
+    display: inline;
+  }
+  .hero__actions {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  /* each label on one line: the buttons as wide as their words, the spare width shared out */
+  .btn {
+    flex: 1 1 auto;
+    min-height: 56px;
+    padding: 6px 10px 2px;
+    font-size: clamp(16px, 4.5vw, 25px);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .almanac {
+    /* main.js moves it up into the sky, under the lede */
+    right: var(--pad);
+    bottom: calc(var(--pad) + 58px + 18px);
+    padding-left: 0;
+  }
+  .almanac__row:not(.almanac__row--nuts) {
+    display: none;
+  }
+  .almanac__label {
+    display: none;
+  }
+  .almanac__short {
+    display: inline;
+  }
+  .almanac__row--nuts dt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .almanac__dial {
+    position: static;
+    transform: none;
+  }
+}
+
+/* The narrowest phones: the two buttons one above the other. */
+@media (max-aspect-ratio: 10/11) and (max-width: 339px) {
+  .hero__actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .btn {
+    min-height: 48px;
+  }
+  .almanac {
+    bottom: calc(var(--pad) + 48px * 2 + 10px + 16px);
+  }
+}
+
+/* Up in the bar (main.js, on small phones): the dial and the chestnuts say the season without the words. */
+.almanac.is-bar .almanac__short {
+  display: none;
+}
+
+/* Phones on their side: no room for a lede. One line of headline, the buttons beside each other, one line of
+   almanac; the picture the height of the screen. */
+@media (max-height: 500px) and (min-aspect-ratio: 10/11) {
+  .hero {
+    min-height: 0;
+  }
+  .bar {
+    padding-top: 12px;
+  }
+  .brand__mark {
+    width: 28px;
+    height: 28px;
+  }
+  .brand__name {
+    font-size: 30px;
+  }
+  .bar__tag,
+  .nav a:not(.nav__cta) {
+    display: none;
+  }
+  .nav__cta {
+    min-height: 32px;
+    padding: 3px 10px 0;
+    font-size: 18px;
+  }
+  .hero__copy {
+    bottom: 22px;
+    width: auto;
+  }
+  .hero__title {
+    font-size: clamp(32px, 9vh, 36px);
+  }
+  .hero__title br,
+  .hero__lede {
+    display: none;
+  }
+  .hero__actions {
+    flex-wrap: nowrap;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .btn {
+    min-height: 40px;
+    padding: 5px 14px 0;
+    font-size: 20px;
+  }
+  .almanac {
+    bottom: 22px;
+    padding-left: 0;
+  }
+  .almanac__row:not(.almanac__row--nuts),
+  .almanac__label {
+    display: none;
+  }
+  .almanac__short {
+    display: inline;
+  }
+  .almanac__row--nuts dt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .almanac__dial {
+    position: static;
+    transform: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .brand__mark {
+    width: 30px;
+    height: 30px;
+  }
+  .brand__name {
+    font-size: 32px;
+  }
+  .nav__cta {
+    min-height: 32px;
+    padding: 3px 10px 0;
+    font-size: 18px;
+  }
+}
+
+/* the smallest phones: the hero's own button is enough */
+@media (max-width: 380px) {
+  .nav__cta {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .nav__cta {
+    transition: none;
+  }
+}
