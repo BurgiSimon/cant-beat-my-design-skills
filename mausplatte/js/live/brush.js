@@ -1,8 +1,7 @@
 // What the living layer draws with: single pixels and small sprites, tested against the distances in the picture and
 // lit like everything else in it.
 
-import { code } from "../scene/world.js";
-import { BAYER } from "../scene/noise.js";
+import { code } from "../scene/span.js";
 
 const lin = (v) => (v / 255) ** 2.2;
 const out8 = (v) => 255 * Math.min(1, v > 0.8 ? (0.8 + (1 - Math.exp(-(v - 0.8) * 2.2)) * 0.2) ** 0.4545 : Math.max(0, v) ** 0.4545);
@@ -55,11 +54,6 @@ export class Brush {
     if (d && this.dep[i] < code(Math.max(0, d - slack))) return;
     const o = this.out[i], b = 1 - a;
     this.out[i] = 0xff000000 | ((((o >> 16) & 255) * b + ((c >> 16) & 255) * a) << 16) | ((((o >> 8) & 255) * b + ((c >> 8) & 255) * a) << 8) | ((o & 255) * b + (c & 255) * a);
-  }
-
-  /** The same, all or nothing, by the dither pattern. */
-  veil(x, y, c, a, d = 0, slack = 0) {
-    if (a > BAYER[((y & 3) << 2) | (x & 3)]) this.px(x, y, c, d, slack);
   }
 
   /** A sprite with its foot's middle at (x, y). turn: 0 upright, 1 climbing (nose up), 3 falling. */

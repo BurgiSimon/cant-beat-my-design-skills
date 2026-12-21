@@ -29,7 +29,7 @@ const STAFF = [
   },
   {
     id: "tenzin", name: ["Tenzin", "Lhamo"], role: L("Listening", "Zuhören"),
-    text: L("Listens to the control networks at night, when they have the least to say and mean all of it. Taught Ida nothing.", "Hört nachts den Steuerungsnetzen zu. Dann sagen sie am wenigsten und meinen jedes Wort. Hat Ida nichts beigebracht."),
+    text: L("Listens to the control networks at night, when they have the least to say and mean all of it. Taught Ida nothing.", "Hört nachts den Steuerungsnetzen zu. Dann sagen sie am wenigsten und meinen jedes Wort ernst. Hat Ida nichts beigebracht."),
     look: L("black hair, headphones with a small green light, a plum fleece", "schwarzes Haar, Kopfhörer mit grünem Lämpchen, pflaumenblaue Fleecejacke"),
   },
   {
@@ -38,8 +38,8 @@ const STAFF = [
     look: L("short hair going grey, thin gold glasses, a moustache, a green quilted waistcoat", "kurzes, grau werdendes Haar, dünne Goldbrille, Schnauz, grünes Steppgilet"),
   },
   {
-    id: "samira", name: ["Samira", "Zumtaugwald"], role: L("The door", "Die Türe"),
-    text: L("Everybody who wants in from afar goes past her. She asks who, what for and until when, and writes it down.", "Wer aus der Ferne hineinwill, kommt an ihr vorbei. Sie fragt wer, wozu und bis wann, und schreibt es auf."),
+    id: "samira", name: ["Samira", "Zumtaugwald"], role: L("The door", "Die Tür"),
+    text: L("Nobody gets in from afar without her. She asks who, what for and until when, and writes it down.", "Aus der Ferne kommt niemand ohne sie hinein. Sie fragt wer, wozu und bis wann, und schreibt es auf."),
     look: L("a great head of dark curls, one eyebrow raised, a key on a chain", "eine Menge dunkler Locken, eine Augenbraue oben, ein Schlüssel an der Kette"),
   },
   {
@@ -96,7 +96,7 @@ const stateOf = (p, now) => {
     const h = hhmm(on.to);
     if (p.id === "ida") return { on, text: L(`Up until ${h}, in fits and starts`, `Wach bis ${h}, mit Unterbrüchen`) };
     if (p.id === "joel") return { on, text: L(`Here until ${h}, together with Ruth`, `Da bis ${h}, zusammen mit Ruth`) };
-    return { on, duty: true, text: L(`On duty until ${h}`, `Im Pikett bis ${h}`) };
+    return { on, duty: true, text: L(`On duty until ${h}`, `Hat Pikett bis ${h}`) };
   }
   const wait = Math.min(...SPANS[p.id].map((s) => (s.from - now.t + WEEK) % WEEK)), days = Math.floor((now.min + wait) / DAY), h = hhmm(now.min + wait);
   const date = new Date(+now.date + days * 864e5), long = days === 0 ? L("today", "heute") : days === 1 ? L("tomorrow", "morgen") : say(date, { weekday: "long" });
@@ -276,7 +276,7 @@ const make = (tag, cls, text) => {
   return el;
 };
 const put = (el, t) => el.textContent !== t && (el.textContent = t);
-const PHONE = ["+41 27 000 44 78", "tel:+41270004478"];
+const PHONE = ["+41\u00a027 000 44\u00a078", "tel:+41270004478"]; // with enlarged text it may break, but only at the plain spaces
 
 export function mount(app, root) {
   if (root.childElementCount) return;
@@ -313,7 +313,7 @@ export function mount(app, root) {
     face.setAttribute("aria-hidden", "true");
     lane.setAttribute("aria-hidden", "true");
     when.setAttribute("aria-hidden", "true");
-    r.append(make("i"), trade, make("span", "duty__on", L("on duty", "im Pikett")), when);
+    r.append(make("i"), trade, make("span", "duty__on", L("on duty", "hat Pikett")), when);
     const who = make("span", "duty__who");
     who.append(n, r);
     b.append(face, who);
@@ -493,7 +493,7 @@ export function mount(app, root) {
     put(text, p.text);
     put(whose, p === d ? L("The phone is in this jacket.", "Das Telefon steckt in dieser Jacke.") : L(`The phone is with ${d.name[0]} just now.`, `Das Telefon hat gerade ${d.name[0]}.`));
     cv.setAttribute("aria-label", L(`Portrait of ${p.name[0]}: ${p.look}${p === d ? "; over it the orange jacket" : ""}.`, `Porträt von ${p.name[0]}: ${p.look}${p === d ? "; darüber die orange Jacke" : ""}.`));
-    put(title, `${L("Duty board", "Pikett-Plan")}, ${say(now.date, { weekday: "long", day: "numeric", month: "long" })}`);
+    put(title, `${L("Duty board", "Pikettplan")}, ${say(now.date, { weekday: "long", day: "numeric", month: "long" })}`);
     for (const r of rows) {
       const s = stateOf(r.p, now);
       r.b.setAttribute("aria-pressed", String(r.p === p));
@@ -596,6 +596,7 @@ export function mount(app, root) {
   colours();
   show();
   rows.forEach(drawFace);
+  size(); // at once, so that the section has its full height when mount() returns
   new ResizeObserver(size).observe(root);
   document.fonts?.ready.then(() => drawLanes());
   app.addEventListener("theme", () => {

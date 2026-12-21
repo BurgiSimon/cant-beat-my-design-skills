@@ -29,10 +29,12 @@ export class Fore {
     this.spots.push({ id, x: box[0] - 2, y: box[1] - 2, w: box[2] + 4, h: box[3] + 4, ref });
   }
 
-  /** Sends another mouse; near: it starts at the barn. */
+  /** Sends another mouse. */
   send() {
     const leg = pick(this.m.legs.filter((l) => l.front)), side = Math.random() < 0.5 ? -1 : 1;
-    this.mice.push({ leg, s: "run", x: side < 0 ? -8 : 236, y: this.floor + Math.random() * 6, dir: -side, t: 0, sp: 34 + Math.random() * 16 });
+    const m = { leg, s: "run", x: side < 0 ? -8 : 236, y: this.floor + Math.random() * 6, dir: -side, t: 0, sp: 34 + Math.random() * 16 };
+    this.mice.push(m);
+    return m;
   }
 
   mouse(b, fx, fy, s) {
@@ -98,7 +100,7 @@ export class Fore {
     m.t = 0;
     m.dir = Math.random() < 0.5 ? -1 : 1;
     this.tries++;
-    this.tell("mouse", { tries: this.tries });
+    this.tell("mouse", { tries: this.tries, mouse: m });
     return true;
   }
 

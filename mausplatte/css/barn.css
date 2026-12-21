@@ -89,7 +89,8 @@ html:not(.js) .entry { grid-column: 1; }
 /* a telephone lying on its side: the small drawing beside the list */
 @media (min-width: 780px) and (max-width: 1239px) and (max-height: 519px) { .barn { --k: 1; --note: 0px; column-gap: 32px; } .barn__view { top: var(--bar); } .barn__tell { display: none; } }
 @media (max-width: 1239px) and (min-height: 520px) and (max-height: 699px) { .barn { --peek: 208px; --zoom: 2; } }
-@media (max-width: 779px) and (max-height: 519px) { .barn { --peek: 0px; } .barn__view { position: static; } }
+/* too narrow for that: the small drawing goes by like any other picture; it still holds the canvas and its line of text */
+@media (max-width: 779px) and (max-height: 519px) { .barn { --k: 1; --peek: 0px; } .barn__view { position: relative; top: 0; } }
 @media (forced-colors: active) {
   .parts [aria-pressed="true"] b { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
   .parts li:has([aria-pressed="true"]) { outline: 3px solid Highlight; outline-offset: -3px; }

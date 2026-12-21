@@ -2,8 +2,6 @@
 .day { --d0: var(--ink); --d1: var(--soft); --d2: var(--line); --d3: var(--panel); --on-day: var(--ink); --on-night: var(--panel); }
 :root[data-theme="dark"] .day { --d0: var(--well); --d1: var(--panel); --d2: #2a3342; --d3: #404c61; --on-day: var(--ink); --on-night: var(--ink); }
 
-/* a link to the day lands on its heading, so that the whole sheet is in view */
-.day { scroll-margin-top: calc(8px - var(--gap)); }
 @media (min-width: 1200px) {
   .day__head { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 36em); gap: 0 48px; align-items: end; }
   .day__head h2 { max-width: 9em; }
@@ -12,9 +10,11 @@
 
 /* ── the sheet; until the script has drawn it, its room is kept */
 .day__chart { position: relative; margin: 36px calc(-1 * var(--gut)) 0; }
-.js .day__chart:empty { min-height: 2900px; }
-@media (min-width: 600px) { .js .day__chart:empty { min-height: 2200px; } }
-@media (min-width: 1000px) { .js .day__chart:empty { min-height: 750px; } }
+.js .day__chart:empty { min-height: 3000px; }
+@media (min-width: 400px) { .js .day__chart:empty { min-height: 2650px; } }
+@media (min-width: 600px) { .js .day__chart:empty { min-height: 2350px; } }
+@media (min-width: 700px) { .js .day__chart:empty { min-height: 2080px; } }
+@media (min-width: 1000px) { .day__chart { margin-top: 44px; } .js .day__chart:empty { min-height: calc(clamp(378px, 47vh - 14px, 462px) + 304px); } }
 .day__sheet { position: absolute; left: 0; top: 0; display: block; }
 .day__names span { position: absolute; font: 400 20px/20px var(--label); white-space: nowrap; pointer-events: none; }
 .day__names :is(.is-name, .is-metres) { color: var(--on-night); }
@@ -42,12 +42,13 @@
 .day__step:focus-visible { position: relative; z-index: 1; }
 .day__key { margin: 28px var(--gut) 0; max-width: 46em; color: var(--soft); font-size: 15px; }
 
-/* ── wide: time runs across, and one moment is read below the sheet */
+/* ── wide: time runs across, and one moment is read below the sheet; the flag stands on its upper edge */
+.is-wide .day__flag { top: -28px; }
 .is-wide .day__grip { position: absolute; left: 0; top: 0; width: 100%; height: var(--h); }
-.is-wide .day__scrub { left: calc(var(--x0) - 12px); width: calc(var(--x1) - var(--x0) + 24px); cursor: ew-resize; touch-action: pan-y; }
+.is-wide .day__scrub { left: calc(var(--x0) - 12px); top: -28px; width: calc(var(--x1) - var(--x0) + 24px); height: calc(100% + 28px); cursor: ew-resize; touch-action: pan-y; }
 .is-wide .day__mark { margin: -32px 0 0 -18px; pointer-events: auto; }
 .is-wide .day__moments { display: grid; padding: calc(var(--h) + 28px) var(--gut) 0; pointer-events: none; }
-.is-wide .day__moments li { grid-area: 1 / 1; }
+.is-wide .day__moments li { grid-area: 1 / 1; scroll-margin-bottom: 16px; }
 .is-wide .day__tale { display: grid; grid-template-columns: 200px minmax(0, 38em); grid-template-rows: auto 1fr; gap: 6px 32px; visibility: hidden; }
 .is-wide .is-on .day__tale { visibility: visible; pointer-events: auto; }
 .is-wide .day__time { grid-row: 1 / 3; font: 700 60px/52px var(--display); }

@@ -3,7 +3,7 @@
 
 import { hhmm, sunTimes } from "./clock.js";
 import { UP, DOWN, along, trainsAt, STOPS } from "./timetable.js";
-import { nowText, liftText, STOP, FIRST } from "./words.js";
+import { nowText, liftText, STOP, STARTS } from "./words.js";
 import { L } from "./lang.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -81,69 +81,102 @@ export function mountDesk(app) {
   }).observe(strip);
   size();
 
-  // ── the clock
+  // ── a finger that lands on a slider and then scrolls the page has not meant the slider: the browser moves it first and
+  // gives the touch away afterwards, and what it moved goes back
+  const spare = (input, read, write) => {
+    let old = null;
+    input.addEventListener("pointerdown", () => (old = [read()]));
+    input.addEventListener("pointercancel", () => {
+      if (old) write(old[0]);
+      old = null;
+      app.nudge();
+    });
+  };
+
+  // ── the clock. While the slider has the focus its own value stays as it was set, or a screen reader would read out
+  // every minute that passes; a key starts from the minute it is by then
+  const tellTime = () => {
+    scrub.value = Math.floor(clock.min);
+    scrub.setAttribute("aria-valuetext", `${hhmm(clock.min)}. ${nowText(clock.season, Math.floor(clock.min))}`);
+  };
   const showTime = () => {
-    const t = hhmm(clock.min), m = Math.floor(clock.min);
-    put(time, t);
-    put(now, nowText(clock.season, m));
-    if (document.activeElement !== scrub || +scrub.value !== m) scrub.value = m;
-    scrub.setAttribute("aria-valuetext", `${t}. ${now.textContent}`);
+    put(time, hhmm(clock.min));
+    put(now, nowText(clock.season, Math.floor(clock.min)));
+    if (document.activeElement !== scrub) tellTime();
     draw();
+  };
+  const setTime = (min) => {
+    clock.set(min);
+    tellTime();
+    app.nudge();
   };
   let last = -1;
   clock.addEventListener("tick", () => {
     const m = Math.floor(clock.min);
     if (m !== last) (last = m), showTime();
   });
-  scrub.addEventListener("input", () => {
-    clock.set(+scrub.value);
-    app.nudge();
-  });
+  for (const e of ["focus", "pointerdown"]) scrub.addEventListener(e, tellTime);
+  scrub.addEventListener("input", () => setTime(+scrub.value));
   scrub.addEventListener("keydown", (e) => {
     // the arrows move a minute; with Page up and down an hour
     const d = { PageUp: 60, PageDown: -60 }[e.key];
-    if (!d) return;
-    e.preventDefault();
-    clock.set(clock.min + d);
-    app.nudge();
+    if (d) {
+      e.preventDefault();
+      setTime(clock.min + d);
+    } else if (e.key.startsWith("Arrow")) scrub.value = Math.floor(clock.min);
   });
+  spare(scrub, () => clock.min, setTime);
 
   // ── the wind and the gondola
+  let own = null; // the wind that was set here
+  const tellWind = () => {
+    wind.value = Math.round(plant.set ?? plant.wind);
+    wind.setAttribute("aria-valuetext", L(`${wind.value} kilometres an hour`, `${wind.value} Kilometer pro Stunde`));
+  };
+  for (const e of ["focus", "pointerdown"]) wind.addEventListener(e, tellWind);
   wind.addEventListener("input", () => {
-    plant.set = +wind.value;
+    plant.set = own = +wind.value;
+    tellWind();
     app.nudge();
   });
+  spare(wind, () => plant.set, (v) => {
+    plant.set = v;
+    tellWind();
+  });
   const showLift = () => {
+    const step = plant.pressed ? "release" : plant.latched || (plant.blown && plant.calm) ? "start" : "press";
     lift.dataset.state = plant.state;
     lift.toggleAttribute("data-hand", plant.needsHand);
     put(said, liftText(plant));
-    const step = plant.pressed ? "release" : plant.latched ? "start" : "press";
+    if (stop.dataset.step === step) return;
     stop.dataset.step = step;
-    stop.setAttribute("aria-pressed", String(plant.pressed));
-    put(stopText, STOP[step]);
+    stopText.textContent = STOP[step][0];
+    stop.setAttribute("aria-label", STOP[step][1]);
   };
   stop.setAttribute("aria-describedby", "lift-state");
+  // the desk says aloud what was done here, by the button or the wind; what others do to the gondola they say themselves,
+  // and its ordinary opening and closing nobody does
+  let pushed = false;
   stop.addEventListener("click", () => {
     if (plant.pressed) plant.release();
-    else if (plant.latched) plant.start();
+    else if (stop.dataset.step === "start") plant.start();
     else plant.press();
+    pushed = true;
     plant.tick(0, app.stage.t, clock.min);
+    pushed = false;
     showLift();
     app.nudge();
   });
-  plant.addEventListener("state", ({ detail }) => {
+  plant.addEventListener("state", ({ detail: { was, now } }) => {
     showLift();
-    // said aloud when it matters: not the gondola's ordinary opening and closing, unless that ends a stop
-    if (detail.now === "run" && detail.was === "closed") return;
-    app.say(liftText(plant));
+    if (!pushed && (own === null || plant.set !== own || clock.lapse || now === "closed" || was === "closed")) return;
+    app.say(pushed && (now === "run" || now === "warn") ? STARTS : liftText(plant));
   });
   let beat = 0;
   app.stage.addEventListener("frame", () => {
     if (++beat % 5) return;
-    const v = String(Math.max(0, Math.round(plant.wind)));
-    put(out, v);
-    if (plant.set === null && document.activeElement !== wind) wind.value = v;
-    wind.setAttribute("aria-valuetext", L(`${wind.value} kilometres an hour`, `${wind.value} Kilometer pro Stunde`));
+    put(out, String(Math.max(0, Math.round(plant.wind))));
+    if (document.activeElement !== wind) tellWind();
     showLift();
   });
 
@@ -153,5 +186,4 @@ export function mountDesk(app) {
   });
   showTime();
   showLift();
-  return { redraw: () => ((back = null), draw()) };
 }

@@ -18,7 +18,7 @@ village has to wait until 11:06, because that is what the mountains allow. Nothi
 | Part | What it is |
 | --- | --- |
 | The picture | The barn on its stone plates, the rack railway past its door, the village with St. Mauritius, the gondola, the Hörnli ridge and the Matterhorn, lit for the minute on the clock. One simulated minute a second. Everything can be clicked, the names can be switched on, and *Send a mouse* sends a mouse |
-| The desk | What the picture is run from: the clock with a line for the hour, the day's graphic timetable to drag through, the wind, the gondola's state and an emergency stop that behaves like one. From 60 km/h the gondola slows down, from 70 it is cleared and stopped; the stop must be released before anything starts, and starting is a third step, because releasing an emergency stop must never start a machine |
+| The desk | What the picture is run from: the clock with a line for the hour, the day's graphic timetable to drag through, the wind, the gondola's state and an emergency stop that behaves like one. From 40 km/h the gondola slows down, from 60 it is cleared and stopped. The emergency stop must be released before anything starts, and starting is a third step, because releasing an emergency stop must never start a machine. After a stop for the wind, too, somebody has to start it |
 | The barn | The five services as the five parts of the barn, cut open: the foot (know what you have), the plates (keep things apart), the door (one way in), the cat (somebody listens), the roof (practise the bad day) |
 | One day | The graphic timetable large, time against height, with the moments that kept the firm busy. It shares its clock with the picture |
 | The grey screen | A control room's screen after ISA-101: grey while all is well, colour only for what needs a hand, with a fault to start and to clear |
@@ -53,6 +53,9 @@ For links: `?season=spring|summer|autumn|winter` (otherwise the visitor's own se
 The picture is shown in whole device pixels, so it stays sharp at any size. It stops when it is out of sight, when the
 tab is hidden, on *Pause*, and for `prefers-reduced-motion` it stands still until it is asked to move.
 
+The words on it take the darker or the lighter ink, whichever reads better on the pixels behind them. Between day and
+night neither would do, so the sky gets a little deeper or paler in those rows until small text has about 5:1.
+
 ## Files
 
 ```text
@@ -65,14 +68,15 @@ js/timetable.js             the rack railway's day, used by the picture, the des
 js/barn.js, day.js, mimic.js, people.js, foot.js, sound.js   one module per section, and the sound
 js/scene/, js/live/         the world that is painted once, and what moves on it
 tools/                      stays out of the published site
-  dev.mjs                   a server for work on this site alone
+  dev.mjs                   helpers for painting the scene in Node, without a browser: a PNG writer, the map
   shoot.mjs                 screenshots: node mausplatte/tools/shoot.mjs "name|1440x900|season=winter&at=08:20"
   make_font.py              draws Platte Display and Platte Label, the site's two pixel faces
   map/                      fetch.py, mosaic.py, classes.py, pack.py: from open data to zermatt.bin.gz
 ```
 
 No build step to publish: plain HTML, CSS and ES modules, copied into `dist/mausplatte/` by the root's `build.mjs`,
-which fills in the site's address and puts a version on every import.
+which fills in the site's address, puts a version on every import and names the modules of the first view in the page's
+head (`modulepreload`), so that the browser fetches them together and not one after the other.
 
 ## What is real
 
@@ -83,7 +87,7 @@ which fills in the site's address and puts a version on every import.
 - The 48 and 10 of 100 faults seen before the alarm come from the study at an ethylene plant that is usually quoted for
   such screens (Abnormal Situation Management Consortium; quoted in *PTQ* Q3 2025). They belong to whole redesigned
   displays, not to the colour grey alone.
-- The 24-hour duty to report is Swiss law since 1 April 2025 (Information Security Act, art. 74a ff.); the page says
+- The 24-hour duty to report has been Swiss law since 1 April 2025 (Information Security Act, art. 74a ff.); the page says
   where the exceptions for smaller operators stand.
 - The firm, its people, its prices and its cat are made up, and the footer says so. No operator is named as a client.
 

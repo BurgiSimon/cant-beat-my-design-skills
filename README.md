@@ -389,7 +389,7 @@ The seventeenth project, in [`mausplatte/`](mausplatte/), is the site of **Mausp
 people and a cat in an old larch barn above Zermatt that looks after the controls of lifts, railways, power stations
 and waterworks (OT, operational technology) and keeps them secure. The name is the flat round stone between the leg of
 a Valais barn and its floor, which no mouse gets past. It is the third pixel-art place after Solothurn and Kestenholz,
-and works in another way than both.
+and works differently from both.
 
 The hero looks from the knoll above the Findelbach over the village to the Matterhorn. Its world is small but true: the
 terrain, 1495 houses, the rack railway and the lifts come from open federal data and are painted once per season, in a

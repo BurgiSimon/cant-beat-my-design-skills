@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Mausplatte — Steuerungen und ihre Sicherheit, Zermatt</title>
+  <title>Mausplatte: Steuerungen und ihre Sicherheit, Zermatt</title>
   <meta name="description" content="Zermatts Stadel stehen auf Steinplatten, damit keine Maus ans Korn kommt. Mausplatte macht dasselbe für die Steuerungen von Bahnen, Kraftwerken und Wasserversorgungen." />
   <link rel="canonical" href="{{SITE_URL}}/de/" />
   <link rel="alternate" hreflang="en" href="{{SITE_URL}}/" />
@@ -88,16 +88,16 @@
           <input type="range" data-scrub min="0" max="1439" step="1" value="372" aria-label="Tageszeit" />
         </div>
         <div class="desk__plant">
-          <label class="gauge" for="wind"><span>Wind</span> <output data-wind-out for="wind">14</output> <small>km/h</small></label>
+          <label class="gauge" for="wind"><span>Wind</span> <b data-wind-out aria-hidden="true">14</b> <small aria-hidden="true">km/h</small></label>
           <input id="wind" type="range" data-wind min="0" max="110" step="1" value="14" aria-describedby="lift-state" />
-          <p class="lift" id="lift-state" data-lift data-state="run"><i aria-hidden="true"></i><span data-lift-text>Gondel fährt, 6.0 m/s</span></p>
+          <p class="lift" id="lift-state" data-lift data-state="run"><i aria-hidden="true"></i><span data-lift-text>Gondelbahn fährt, 6.0 m/s</span></p>
         </div>
         <div class="desk__stop">
-          <button class="estop" type="button" data-estop aria-pressed="false"><i aria-hidden="true"></i><span>Halt</span></button>
+          <button class="estop" type="button" data-estop data-step="press" aria-label="Halt, Not-Halt der Gondelbahn"><i aria-hidden="true"></i><span>Halt</span></button>
         </div>
         <div class="desk__tools">
           <p data-count hidden></p>
-          <button type="button" data-pause aria-pressed="false"><span>Pause</span></button>
+          <button type="button" data-pause aria-pressed="false" aria-label="Pause für alles, was sich auf der Seite bewegt"><span>Pause</span></button>
           <button type="button" data-names aria-pressed="false"><span>Namen</span></button>
           <button type="button" data-mouse><span>Maus schicken</span></button>
           <button type="button" data-sound aria-pressed="false"><span>Ton</span></button>
@@ -110,7 +110,7 @@
     <section class="barn" id="barn" aria-labelledby="barn-title">
       <div class="barn__head">
         <h2 id="barn-title">Fünf Teile schützen das Korn.</h2>
-        <p>Der älteste bekannte Stadel dieser Art steht oberhalb des Dorfs. Seine Balken wurden im Winter 1260 geschlagen. Kein Schloss, kein Wächter, kein Update, und er funktioniert heute noch, weil jedes Teil genau eine Sache macht. So bauen wir auch Anlagen.</p>
+        <p>Der älteste bekannte Stadel dieser Art steht oberhalb des Dorfs. Das Holz für seine Balken wurde im Winter 1260/61 geschlagen. Kein Schloss, kein Wächter, kein Update, und er funktioniert heute noch, weil jedes Teil genau eine Sache macht. So richten wir auch Steuerungen ein.</p>
       </div>
       <div class="barn__stage" data-barn>
         <canvas data-barn-view role="img" aria-label="Der Stadel aufgeschnitten: Gestelle im gemauerten Fuss, vier Beine mit Steinplatten, Schaltschränke auf dem Tenn, ein Nachtpult unter dem Dach und eine Katze."></canvas>
@@ -137,12 +137,12 @@
         <li data-part="cat">
           <h3><button type="button" aria-pressed="false"><b>4</b> Die Katze</button></h3>
           <p class="parts__what">Jemand hört zu</p>
-          <p>Eine stille Box hört im Steuerungsnetz mit und lernt, wie ein normaler Dienstag klingt. Meldet sich etwas Neues, klingelt das Pikett-Telefon. Unsere heisst Ida.</p>
+          <p>Eine stille Box hört im Steuerungsnetz mit und lernt, wie ein normaler Dienstag klingt. Meldet sich etwas Neues, klingelt das Pikett-Telefon. Unsere Katze heisst Ida.</p>
           <p class="parts__price">CHF 1’450 im Monat, Nächte inbegriffen</p>
         </li>
         <li data-part="roof">
           <h3><button type="button" aria-pressed="false"><b>5</b> Das Dach</button></h3>
-          <p class="parts__what">Den schlechten Tag üben</p>
+          <p class="parts__what">Den Ernstfall üben</p>
           <p>Lärchenholz hält Jahrhunderte, wenn jemand zum Dach schaut. Zweimal im Jahr schalten wir Ihre Bildschirme aus, und Ihre Leute fahren die Anlage von Hand. Beim ersten Mal dauert das den ganzen Morgen.</p>
           <p class="parts__price">CHF 4’200 pro Übung, Kaffee von Ihnen</p>
         </li>
@@ -159,44 +159,73 @@
     <section class="day" id="day" aria-labelledby="day-title">
       <div class="day__head">
         <h2 id="day-title">Ein Tag am Berg</h2>
-        <p>So zeichnen Bahnen ihren Fahrplan: Die Zeit läuft in die eine Richtung, die Höhe in die andere, und jede schräge Linie ist ein Zug. Die Nummern sind die Momente, die uns beschäftigt haben. Wählen Sie einen oder ziehen Sie die orange Linie. Das Bild ganz oben macht mit.</p>
+        <p>So zeichnen Bahnen ihren Fahrplan: Die Zeit läuft in die eine Richtung, die Höhe in die andere, und jede schräge Linie ist ein Zug. Die Nummern sind die Momente, die uns beschäftigt haben. <span class="alive">Wählen Sie einen oder ziehen Sie die orange Linie. Das Bild ganz oben macht mit.</span></p>
       </div>
       <div class="day__chart" data-day></div>
+      <noscript>
+        <ol class="bare">
+          <li><b>02:40</b> Eine Uhr geht falsch</li>
+          <li><b>04:10</b> Lampen am Grat</li>
+          <li><b>06:30</b> Angeblich minus 40</li>
+          <li><b>07:00</b> Der erste Zug</li>
+          <li><b>08:45</b> Es klopft</li>
+          <li><b>10:20</b> Der Stick in der Schleuse</li>
+          <li><b>13:05</b> Jemand ruft das Modem an</li>
+          <li><b>15:10</b> 43 km/h</li>
+          <li><b>17:30</b> Bildschirme aus</li>
+          <li><b>20:13</b> Der letzte Zug talwärts</li>
+          <li><b>22:50</b> Eine echte Maus</li>
+        </ol>
+      </noscript>
     </section>
 
     <!-- 4. The grey screen -->
     <section class="grey" id="grey" aria-labelledby="grey-title">
       <div class="grey__head">
         <h2 id="grey-title">Grau heisst gut</h2>
-        <p>Eine Leitstelle ist keine Filmkulisse. Wenn alles stimmt, sind unsere Bildschirme grau und eher langweilig. Farbe bekommt nur, was eine Hand braucht. In einem Versuch in einem Chemiewerk erkannten die Leute mit solchen Bildschirmen 48 von 100 Störungen, bevor ein Alarm kam. Mit den bunten waren es 10.</p>
+        <p>Eine Leitstelle ist keine Filmkulisse. Wenn alles stimmt, sind unsere Bildschirme grau und eher langweilig. Farbe bekommt nur, was eine Hand braucht. In einem Versuch in einem Chemiewerk erkannten die Leute mit solchen Bildschirmen 48 von 100 Störungen, bevor ein Alarm kam. Mit den alten, bunten waren es 10. Neu war dort allerdings der ganze Aufbau, nicht nur die Farbe.</p>
         <p>Auch diese Seite hält sich daran: Orange ist, wo es Sie braucht.</p>
       </div>
       <div class="grey__screen" data-mimic></div>
+      <noscript><p class="bare">Der Bildschirm selbst braucht JavaScript. Solange alles gut ist, verpassen Sie wenig: Er ist grau.</p></noscript>
     </section>
 
     <!-- 5. The people -->
     <section class="people" id="people" aria-labelledby="people-title">
       <div class="people__head">
         <h2 id="people-title">Wer Pikett hat</h2>
-        <p>Jemand von uns ist immer im Dienst und wohnt so nah, dass es zu Fuss zum Bahnhof reicht. Kein Callcenter: Wer abnimmt, ist schon unter Ihrem Antriebsrad gelegen.</p>
+        <p>Jemand von uns ist immer im Dienst, und so nah, dass es zu Fuss zum Bahnhof reicht. Kein Callcenter: Wer abnimmt, ist schon unter Ihrer Antriebsscheibe gelegen.</p>
       </div>
       <div class="people__roster" data-people></div>
+      <noscript>
+        <ul class="bare">
+          <li><b>Noëlle Biner</b> Gründerin</li>
+          <li><b>Dragan Ilić</b> Netze</li>
+          <li><b>Ruth Kalbermatten</b> Wasser</li>
+          <li><b>Tenzin Lhamo</b> Zuhören</li>
+          <li><b>Fabrice Rey</b> Strom</li>
+          <li><b>Samira Zumtaugwald</b> Die Tür</li>
+          <li><b>Joel Schnydrig</b> Die Leiter</li>
+          <li><b>Ida</b> Die Katze</li>
+        </ul>
+      </noscript>
     </section>
 
     <!-- 6. Contact -->
     <section class="contact" id="contact" aria-labelledby="contact-title">
       <div class="contact__now">
         <h2 id="contact-title">Stimmt gerade etwas nicht?</h2>
-        <p class="contact__call"><a href="tel:+41270004478">+41 27 000 44 78</a></p>
+        <p class="contact__call"><a href="tel:+41270004478">+41&nbsp;27 000&nbsp;44&nbsp;78</a></p>
+        <p class="contact__first">Zuerst die Leute: Halten Sie die Anlage an, wie Sie es immer tun. Danach:</p>
         <ol>
-          <li><b>Nicht ausschalten.</b> Was das Gerät noch weiss, hilft uns.</li>
-          <li><b>Netzwerkkabel ziehen.</b> Bei unseren Kunden trägt es ein oranges Schild.</li>
+          <li><b>Den Computer eingeschaltet lassen.</b> Was er noch weiss, hilft uns.</li>
+          <li><b>Sein Netzwerkkabel ziehen.</b> Bei unseren Kunden trägt es ein oranges Schild.</li>
           <li><b>Zeit aufschreiben.</b> Auf die Minute, auf Papier.</li>
           <li><b>Anrufen.</b> Wir kommen mit dem nächsten Zug oder zu Fuss.</li>
         </ol>
-        <p class="contact__law">Gemeinden und ihre Wasserversorgungen müssen einen Cyberangriff innert 24 Stunden dem Bundesamt melden. Ob das auch für eine Bahn gilt, steht in Artikel 12 der Verordnung. Die Meldung schreiben wir so oder so mit Ihnen.</p>
+        <p class="contact__law">Gemeinden und ihre Wasserversorgungen müssen einen Cyberangriff innert 24 Stunden nach der Entdeckung dem Bundesamt für Cybersicherheit (BACS) melden. Grössere Stromversorger auch. Ob das für Ihre Bahn gilt, steht in Artikel 12 der Cybersicherheitsverordnung. Die Meldung schreiben wir so oder so mit Ihnen.</p>
       </div>
-      <form class="contact__form" data-form novalidate data-and="und" data-missing="Es fehlt noch: {list}." data-sent="Danke, {name}. Diese Firma ist erfunden, darum wurde nichts verschickt. Die Stadel gibt es aber wirklich. Kommen Sie sie anschauen.">
+      <form class="contact__form" data-form method="dialog" data-and="und" data-name="full" data-missing="Noch offen: {list}." data-sent="Danke, {name}. Diese Firma ist erfunden, darum wurde nichts verschickt. Die Stadel gibt es aber wirklich. Ein Besuch lohnt sich.">
         <h3>Sonst: Begehung buchen</h3>
         <p>Wir kommen einen Tag, schauen alles an und sagen Ihnen, was wir so lassen würden. Der Tag ist gratis. Die Leiter tragen Sie.</p>
         <p class="field"><label for="f-name">Ihr Name</label><input id="f-name" name="name" type="text" autocomplete="name" required data-need="Ihr Name" /></p>
@@ -213,6 +242,7 @@
         <p class="field"><label for="f-text">Was lässt Sie nicht schlafen?</label><textarea id="f-text" name="text" rows="4"></textarea></p>
         <p class="field field--send"><button class="btn btn--hand" type="submit">Begehung anfragen</button></p>
         <p class="contact__note" id="form-note" data-form-note role="status" hidden></p>
+        <noscript><p>Diese Firma ist erfunden, darum gibt es nichts zu buchen. Die Stadel gibt es aber wirklich. Ein Besuch lohnt sich.</p></noscript>
       </form>
     </section>
   </main>
@@ -233,9 +263,10 @@
         <a href="#main">Nach oben</a>
         <a href="../" hreflang="en" lang="en">English</a>
         <a href="../../" data-all-sites>Alle Seiten</a>
+        <button type="button" data-pause aria-pressed="false" aria-label="Pause für alles, was sich auf der Seite bewegt">Pause</button>
       </nav>
     </div>
   </footer>
-  <noscript><style>.hero__view,.foot__view,.desk,.barn__stage{display:none}</style></noscript>
+  <noscript><style>.hero__view,.foot__view,.desk,.barn__stage,.shift,.alive,.contact__form .field,.foot__nav button{display:none}</style></noscript>
 </body>
 </html>

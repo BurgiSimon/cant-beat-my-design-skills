@@ -1094,7 +1094,7 @@ const TELL = {
   cat: L("Something in the second cabinet is new. Ida heard it first.", "Im zweiten Schrank ist etwas neu. Ida hat’s als Erste gehört."),
   roof: L("Screens off, hand on the lever. The plant runs on.", "Bildschirme aus, Hand an den Hebel. Die Anlage läuft weiter."),
 };
-const HINT = L("Press a number, or the part itself.", "Drücken Sie eine Nummer oder direkt das Teil.");
+const HINT = L("Press a number, or the part itself.", "Drücken Sie auf eine Nummer oder direkt auf das Teil.");
 const STILL = [3, 5.2, 3.1, 8.2, 3.1, 7.6]; // the second of each act that makes the best picture when nothing may move
 const FOCUS = [null, [190, 266], [250, 222], [98, 172], [214, 168], [190, 92]]; // the middle of each part, for a close view
 
@@ -1178,7 +1178,7 @@ export function mount(app, stage) {
   const wake = () => { if (!raf && seen && lit) raf = requestAnimationFrame(loop); };
   const loop = (t) => {
     raf = 0;
-    const dt = Math.min(0.1, (t - last) / 1000);
+    const dt = clamp((t - last) / 1000, 0, 0.1); // a frame's time can lie just before the moment that woke the loop
     last = t;
     const moving = !app.paused;
     let quick = false;

@@ -1,4 +1,4 @@
-// The time on the mountain. It runs a minute every second, it can be held, set, or run fast to another hour.
+// The time on the mountain. It runs a minute every second, it can be stopped, set, or run fast to another hour.
 
 import { SEASONS, seasonOf, sunTimes, DAYS } from "./scene/sun.js";
 
@@ -29,10 +29,7 @@ export class Clock extends EventTarget {
       l.t = Math.min(1, l.t + dt / l.dur);
       const k = l.t * l.t * (3 - 2 * l.t);
       this.min = wrap(l.from + l.way * k);
-      if (l.t >= 1) {
-        this.lapse = null;
-        this.dispatchEvent(new Event("arrive"));
-      }
+      if (l.t >= 1) this.lapse = null;
     } else if (this.running) this.min = wrap(this.min + dt);
     if (this.min !== was) this.dispatchEvent(new Event("tick"));
   }
@@ -47,11 +44,6 @@ export class Clock extends EventTarget {
   runTo(min, dur = 4) {
     if (dur <= 0) return this.set(min);
     this.lapse = { from: this.min, way: wrap(min - this.min), t: 0, dur };
-  }
-
-  hold(on = !this.running) {
-    this.running = on;
-    this.dispatchEvent(new Event("hold"));
   }
 }
 

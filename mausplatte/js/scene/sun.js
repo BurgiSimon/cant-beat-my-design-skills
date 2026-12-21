@@ -10,7 +10,7 @@ export const DAYS = {
   autumn: { doy: 285, tz: 2, month: 10, day: 12 },
 };
 export const SEASONS = ["spring", "summer", "autumn", "winter"];
-export const seasonOf = (month) => SEASONS[Math.floor(((month + 9) % 12) / 3)]; // month 0..11: March starts spring
+export const seasonOf = (month) => SEASONS[Math.floor(((month + 10) % 12) / 3)]; // month 0..11: March starts spring
 
 /** { az, el } in degrees at `min` minutes after midnight, local time. */
 export const sunAt = (season, min) => {

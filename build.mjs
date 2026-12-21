@@ -38,8 +38,8 @@
  *                 ?v={{VERSION}} (see versionImports), so a new deploy never mixes old and new scene modules
  *                 (its de/ is the same page in German)
  *   mausplatte/  →  /mausplatte/ Mausplatte, control systems and their security in a barn above Zermatt, under a pixel
- *                 view of the Matterhorn lit by the real sun, the same way as Chestene (its de/ is the same page in
- *                 German)
+ *                 view of the Matterhorn lit by the real sun, the same way as Chestene, and its pages name the modules
+ *                 their script imports as modulepreload links (see preloads) (its de/ is the same page in German)
  * Mist used to live at the root, so each of its old page URLs gets a small redirect into /mist/.
  *
  * Mist pages live in src/pages/*.html and may include partials from src/partials with
@@ -124,7 +124,7 @@ const PLAIN_SITES = [
   { dir: WEND, name: "wend", private: WEND_PRIVATE },
   { dir: ELFWERK, name: "elfwerk", private: ELFWERK_PRIVATE },
   { dir: CHESTENE, name: "chestene", private: CHESTENE_PRIVATE, versionImports: true },
-  { dir: MAUSPLATTE, name: "mausplatte", private: MAUSPLATTE_PRIVATE, versionImports: true },
+  { dir: MAUSPLATTE, name: "mausplatte", private: MAUSPLATTE_PRIVATE, versionImports: true, preload: true },
 ];
 
 // For a site of ES modules (versionImports: true): every relative module specifier in its .js files, static
@@ -132,6 +132,25 @@ const PLAIN_SITES = [
 // tags do. Without it the browser may keep a cached module from the last deploy next to the new ones that import it.
 const IMPORT_RE = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.{1,2}\/[^"'?#\s]+\.m?js)\2/g;
 const versionImports = (code, version) => code.replace(IMPORT_RE, (_, lead, q, spec) => `${lead}${q}${spec}?v=${version}${q}`);
+
+// For a site with preload: true: a modulepreload link, before the page's module script, for everything that script imports
+// statically, at any depth. The browser then fetches those modules side by side and not one level after the other.
+// Modules imported later (`import()`) and workers stay out.
+const STATIC_RE = /^\s*(?:import|export)\b[^"';(]*["'](\.{1,2}\/[^"'?#\s]+\.m?js)["']/gm;
+const SCRIPT_RE = /^([ \t]*)<script type="module" src="([^"?]+)(\?[^"]*)?"><\/script>/m;
+async function preloads(html, page) {
+  const tag = html.match(SCRIPT_RE);
+  if (!tag) return html;
+  const [line, indent, src, query = ""] = tag, dir = path.dirname(page), found = new Set();
+  const follow = async (file) => {
+    if (found.has(file)) return;
+    found.add(file);
+    for (const [, spec] of (await fs.readFile(file, "utf8")).matchAll(STATIC_RE)) await follow(path.join(path.dirname(file), spec));
+  };
+  await follow(path.join(dir, src));
+  const links = [...found].slice(1).map((f) => `${indent}<link rel="modulepreload" href="${path.relative(dir, f).split(path.sep).join("/")}${query}" />\n`);
+  return html.replace(line, () => links.join("") + line);
+}
 
 const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(name);
@@ -329,8 +348,10 @@ async function build() {
     for (const file of files) {
       const dest = path.join(OUT, site.name, path.relative(site.dir, file));
       await fs.mkdir(path.dirname(dest), { recursive: true });
-      if (file.endsWith(".html")) await fs.writeFile(dest, withLiveReload(replaceTokens(await fs.readFile(file, "utf8"), tokens)));
-      else if (TEXT_EXT.has(path.extname(file))) await fs.writeFile(dest, replaceTokens(await fs.readFile(file, "utf8"), tokens));
+      if (file.endsWith(".html")) {
+        const html = await fs.readFile(file, "utf8");
+        await fs.writeFile(dest, withLiveReload(replaceTokens(site.preload ? await preloads(html, file) : html, tokens)));
+      } else if (TEXT_EXT.has(path.extname(file))) await fs.writeFile(dest, replaceTokens(await fs.readFile(file, "utf8"), tokens));
       else if (site.versionImports && /\.m?js$/.test(file)) await fs.writeFile(dest, versionImports(await fs.readFile(file, "utf8"), tokens.VERSION));
       else await fs.copyFile(file, dest);
     }

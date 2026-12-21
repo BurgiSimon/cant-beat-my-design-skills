@@ -1,4 +1,4 @@
-// Paints the scene in Node, without a browser, for looking at it: node dev.mjs out.png season minute [x y w h scale]
+// For painting the scene in Node, without a browser: png() writes a picture, readMap() reads assets/zermatt.bin.gz.
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";

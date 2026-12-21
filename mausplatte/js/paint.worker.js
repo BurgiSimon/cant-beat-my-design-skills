@@ -8,10 +8,13 @@ const MAP = new URL("../assets/zermatt.bin.gz", import.meta.url);
 MAP.search = new URL(import.meta.url).search; // the same version as this script
 let map = null, world = null, turn = 0, want = null;
 
+const load = () => (map ??= loadMap(MAP).catch((e) => {
+  map = null;
+  throw e;
+}));
+
 const paint = async (season) => {
-  const mine = ++turn;
-  map ??= loadMap(MAP);
-  const w = new World(await map, season), steps = w.paint();
+  const mine = ++turn, w = new World(await load().catch(load), season), steps = w.paint(); // a map that did not come is asked for once more
   for (;;) {
     const s = steps.next();
     if (mine !== turn) return;
@@ -27,9 +30,9 @@ const paint = async (season) => {
 const frame = (q) => {
   want = { ...q, buf: null };
   if (!world?.R) return;
-  const { id, min, X, Y, W, H, fx, fy, buf, dep } = q;
+  const { id, min, X, Y, W, H, fx, fy, high, buf, dep } = q;
   const px = buf && buf.byteLength === W * H * 4 ? new Uint32Array(buf) : new Uint32Array(W * H);
-  const L = world.light(min), sun = world.frame(px, X, Y, W, H, fx, fy);
+  const L = world.light(min), sun = world.frame(px, X, Y, W, H, fx, fy, high);
   const m = { t: "frame", id, min, W, H, px: px.buffer, L, sun }, send = [px.buffer];
   if (dep) send.push((m.dep = world.depth(X, Y, W, H, fx, fy).buffer));
   postMessage(m, send);

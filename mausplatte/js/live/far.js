@@ -121,9 +121,10 @@ export class Far {
         const a = s.t * 0.16 + f, x = x0 + Math.cos(a) * 62 - v.X, y = y0 + Math.sin(a * 0.7) * 20 + Math.sin(a * 2) * 5 - v.Y;
         this.mark("glider", ...b.sprite(S[0], x, y, 2100, { lit: 0.8, flip: Math.sin(a) > 0 }));
       });
-    // choughs round the barn
+    // choughs over the barn, but never behind the words, where they would look like accents
+    const cx = 160 - v.Y < v.words.y ? Math.max(455 - v.X, v.words.x + 94) : 455 - v.X;
     for (let i = 0; i < 5; i++) {
-      const a = s.t * (0.34 + i * 0.03) + i * 1.3, x = 455 + Math.cos(a) * (70 + i * 14) - v.X, y = 190 + Math.sin(a) * 26 + i * 7 - v.Y;
+      const a = s.t * (0.34 + i * 0.03) + i * 1.3, x = cx + Math.cos(a) * (48 + i * 10), y = 190 + Math.sin(a) * 26 + i * 7 - v.Y;
       b.sprite(CHOUGH[(s.t * 6 + i) & 1 && Math.sin(a * 1.7) > -0.2 ? 1 : 0], x, y, 230, { lit: 0.3 });
     }
   }

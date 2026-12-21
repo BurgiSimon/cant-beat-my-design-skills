@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Mausplatte — Control systems and their security, Zermatt</title>
+  <title>Mausplatte: control systems and their security, Zermatt</title>
   <meta name="description" content="Zermatt's barns stand on stone plates, so no mouse gets at the grain. Mausplatte does the same for the controls of lifts, power stations and waterworks." />
   <link rel="canonical" href="{{SITE_URL}}/" />
   <link rel="alternate" hreflang="en" href="{{SITE_URL}}/" />
@@ -88,16 +88,16 @@
           <input type="range" data-scrub min="0" max="1439" step="1" value="372" aria-label="Time of day" />
         </div>
         <div class="desk__plant">
-          <label class="gauge" for="wind"><span>Wind</span> <output data-wind-out for="wind">14</output> <small>km/h</small></label>
+          <label class="gauge" for="wind"><span>Wind</span> <b data-wind-out aria-hidden="true">14</b> <small aria-hidden="true">km/h</small></label>
           <input id="wind" type="range" data-wind min="0" max="110" step="1" value="14" aria-describedby="lift-state" />
           <p class="lift" id="lift-state" data-lift data-state="run"><i aria-hidden="true"></i><span data-lift-text>Gondola runs, 6.0 m/s</span></p>
         </div>
         <div class="desk__stop">
-          <button class="estop" type="button" data-estop aria-pressed="false"><i aria-hidden="true"></i><span>Stop</span></button>
+          <button class="estop" type="button" data-estop data-step="press" aria-label="Stop, emergency stop of the gondola"><i aria-hidden="true"></i><span>Stop</span></button>
         </div>
         <div class="desk__tools">
           <p data-count hidden></p>
-          <button type="button" data-pause aria-pressed="false"><span>Pause</span></button>
+          <button type="button" data-pause aria-pressed="false" aria-label="Pause everything that moves on this page"><span>Pause</span></button>
           <button type="button" data-names aria-pressed="false"><span>Names</span></button>
           <button type="button" data-mouse><span>Send a mouse</span></button>
           <button type="button" data-sound aria-pressed="false"><span>Sound</span></button>
@@ -110,7 +110,7 @@
     <section class="barn" id="barn" aria-labelledby="barn-title">
       <div class="barn__head">
         <h2 id="barn-title">Five parts keep the grain safe.</h2>
-        <p>The oldest barn known to stand like this is above the village. Its beams were felled in the winter of 1260. No lock, no guard, no updates, and it still works, because every part does one thing. We build plants the same way.</p>
+        <p>The oldest barn known to stand like this is above the village. The trees for its beams were felled in the winter of 1260/61. No lock, no guard, no updates, and it still works, because every part does one thing. We set up control systems the same way.</p>
       </div>
       <div class="barn__stage" data-barn>
         <canvas data-barn-view role="img" aria-label="The barn cut open: shelves in the stone foot, four legs with stone plates, control cabinets on the threshing floor, a night desk under the roof, and a cat."></canvas>
@@ -125,7 +125,7 @@
         <li data-part="plate">
           <h3><button type="button" aria-pressed="false"><b>2</b> The plates</button></h3>
           <p class="parts__what">Keep things apart</p>
-          <p>The lift drive, the ticket office and the guests’ Wi-Fi stop sharing a network: zones and conduits, after IEC 62443. Where data only has to go out, we fit a diode. You can’t talk a stone into anything.</p>
+          <p>The lift drive, the ticket office and the guests’ <span class="nb">Wi-Fi</span> stop sharing a network: zones and conduits, after IEC 62443. Where data only has to go out, we fit a diode. You can’t talk a stone into anything.</p>
           <p class="parts__price">from CHF 28’000 per station</p>
         </li>
         <li data-part="door">
@@ -137,7 +137,7 @@
         <li data-part="cat">
           <h3><button type="button" aria-pressed="false"><b>4</b> The cat</button></h3>
           <p class="parts__what">Somebody listens</p>
-          <p>A quiet box listens to the control network and learns what a normal Tuesday sounds like. When something new speaks up, the phone of whoever is on duty rings. Ours is called Ida.</p>
+          <p>A quiet box listens to the control network and learns what a normal Tuesday sounds like. When something new speaks up, the phone of whoever is on duty rings. Our own cat is called Ida.</p>
           <p class="parts__price">CHF 1’450 a month, nights included</p>
         </li>
         <li data-part="roof">
@@ -148,7 +148,7 @@
         </li>
       </ol>
       <dl class="entry">
-        <dt><b>Mausplatte</b>, <i>die</i></dt>
+        <dt lang="de"><b>Mausplatte</b>, <i>die</i></dt>
         <dd><b>1</b> Flat round stone between a barn’s leg and its floor. Mice climb the leg, meet the stone and go home.</dd>
         <dd><b>2</b> In computer magazines of the 1990s: the mat under a mouse.</dd>
         <dd><b>3</b> Seven people and a cat in Zermatt. See below.</dd>
@@ -159,44 +159,73 @@
     <section class="day" id="day" aria-labelledby="day-title">
       <div class="day__head">
         <h2 id="day-title">One day on the mountain</h2>
-        <p>Railways draw their timetables like this: time runs one way, height the other, and every slanted line is a train. The numbers are the moments that kept us busy. Pick one, or drag the orange line. The picture at the top follows.</p>
+        <p>Railways draw their timetables like this: time runs one way, height the other, and every slanted line is a train. The numbers are the moments that kept us busy. <span class="alive">Pick one, or drag the orange line. The picture at the top follows.</span></p>
       </div>
       <div class="day__chart" data-day></div>
+      <noscript>
+        <ol class="bare">
+          <li><b>02:40</b> A clock runs wrong</li>
+          <li><b>04:10</b> Lamps on the ridge</li>
+          <li><b>06:30</b> Minus 40, supposedly</li>
+          <li><b>07:00</b> The first train</li>
+          <li><b>08:45</b> A knock at the door</li>
+          <li><b>10:20</b> The stick in the airlock</li>
+          <li><b>13:05</b> Somebody rings the modem</li>
+          <li><b>15:10</b> 43 km/h</li>
+          <li><b>17:30</b> Screens off</li>
+          <li><b>20:13</b> The last train down</li>
+          <li><b>22:50</b> A real mouse</li>
+        </ol>
+      </noscript>
     </section>
 
     <!-- 4. The grey screen -->
     <section class="grey" id="grey" aria-labelledby="grey-title">
       <div class="grey__head">
         <h2 id="grey-title">Grey means good</h2>
-        <p>A control room isn’t a film set. When all is well, our screens are grey and rather dull. Colour is kept for the one thing that needs a hand. In a study at a chemical plant, operators with screens like these saw 48 of 100 faults coming before any alarm. With the colourful ones it had been 10.</p>
+        <p>A control room isn’t a film set. When all is well, our screens are grey and rather dull. Colour is kept for the one thing that needs a hand. In a study at a chemical plant, operators with screens like these saw 48 of 100 faults coming before any alarm. With the old, colourful ones it had been 10. The whole layout was new, though, not just the colours.</p>
         <p>This page keeps to the rule too: orange is where we need you.</p>
       </div>
       <div class="grey__screen" data-mimic></div>
+      <noscript><p class="bare">The screen itself needs JavaScript. While all is well you would miss little: it is grey.</p></noscript>
     </section>
 
     <!-- 5. The people -->
     <section class="people" id="people" aria-labelledby="people-title">
       <div class="people__head">
         <h2 id="people-title">Who has the watch</h2>
-        <p>One of us is always on duty, and lives close enough to walk to the station. Not a call centre: the person who picks up has crawled under your drive wheel.</p>
+        <p>One of us is always on duty, and close enough to walk to the station. Not a call centre: the person who picks up has crawled under your drive wheel.</p>
       </div>
       <div class="people__roster" data-people></div>
+      <noscript>
+        <ul class="bare">
+          <li><b>Noëlle Biner</b> Founder</li>
+          <li><b>Dragan Ilić</b> Networks</li>
+          <li><b>Ruth Kalbermatten</b> Water</li>
+          <li><b>Tenzin Lhamo</b> Listening</li>
+          <li><b>Fabrice Rey</b> Power</li>
+          <li><b>Samira Zumtaugwald</b> The door</li>
+          <li><b>Joel Schnydrig</b> The ladder</li>
+          <li><b>Ida</b> The cat</li>
+        </ul>
+      </noscript>
     </section>
 
     <!-- 6. Contact -->
     <section class="contact" id="contact" aria-labelledby="contact-title">
       <div class="contact__now">
         <h2 id="contact-title">Something wrong right now?</h2>
-        <p class="contact__call"><a href="tel:+41270004478">+41 27 000 44 78</a></p>
+        <p class="contact__call"><a href="tel:+41270004478">+41&nbsp;27 000&nbsp;44&nbsp;78</a></p>
+        <p class="contact__first">People first: stop the plant the way you always do. Then:</p>
         <ol>
-          <li><b>Leave it switched on.</b> What it remembers helps us.</li>
-          <li><b>Pull the network cable.</b> At our customers it has an orange tag.</li>
+          <li><b>Leave the computer switched on.</b> What it remembers helps us.</li>
+          <li><b>Pull its network cable.</b> At our customers it has an orange tag.</li>
           <li><b>Write down the time.</b> To the minute, on paper.</li>
           <li><b>Ring us.</b> We come on the next train, or on foot.</li>
         </ol>
-        <p class="contact__law">Municipalities and their waterworks have 24 hours to report a cyberattack to the federal office. Whether a lift must, article 12 of the ordinance says. We write the report with you either way.</p>
+        <p class="contact__law">Municipalities and their waterworks must report a cyberattack to the National Cyber Security Centre (NCSC) within 24 hours of finding it. So must the larger electricity suppliers. Whether your lift has to is in article 12 of the Cybersecurity Ordinance. We write the report with you either way.</p>
       </div>
-      <form class="contact__form" data-form novalidate data-and="and" data-missing="Still missing: {list}." data-sent="Thank you, {name}. This firm is made up, so nothing was sent. The barns are real, though. Come and see them.">
+      <form class="contact__form" data-form method="dialog" data-and="and" data-missing="Still missing: {list}." data-sent="Thank you, {name}. This firm is made up, so nothing was sent. The barns are real, though. Come and see them.">
         <h3>Otherwise, book a visit</h3>
         <p>We come for a day, look at everything and tell you what we’d leave alone. That day is free. You carry the ladder.</p>
         <p class="field"><label for="f-name">Your name</label><input id="f-name" name="name" type="text" autocomplete="name" required data-need="your name" /></p>
@@ -213,6 +242,7 @@
         <p class="field"><label for="f-text">What keeps you up at night?</label><textarea id="f-text" name="text" rows="4"></textarea></p>
         <p class="field field--send"><button class="btn btn--hand" type="submit">Ask for a visit</button></p>
         <p class="contact__note" id="form-note" data-form-note role="status" hidden></p>
+        <noscript><p>This firm is made up, so there is nothing to book. The barns are real, though. Come and see them.</p></noscript>
       </form>
     </section>
   </main>
@@ -233,9 +263,10 @@
         <a href="#main">Back up</a>
         <a href="de/" hreflang="de" lang="de">Deutsch</a>
         <a href="../" data-all-sites>All sites</a>
+        <button type="button" data-pause aria-pressed="false" aria-label="Pause everything that moves on this page">Pause</button>
       </nav>
     </div>
   </footer>
-  <noscript><style>.hero__view,.foot__view,.desk,.barn__stage{display:none}</style></noscript>
+  <noscript><style>.hero__view,.foot__view,.desk,.barn__stage,.shift,.alive,.contact__form .field,.foot__nav button{display:none}</style></noscript>
 </body>
 </html>

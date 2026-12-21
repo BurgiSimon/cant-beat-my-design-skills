@@ -282,7 +282,13 @@ const ripples = () => {
 // the Shield, the Eagle, Sagittarius, Hercules. Right ascension in hours, declination in degrees, magnitude.
 const STARS = [[17.58, 12.6, 2.1], [17.73, 4.6, 2.8], [17.8, 2.7, 3.7], [17.17, -15.7, 2.4], [16.62, -10.6, 2.6], [16.24, -3.7, 2.7], [16.31, -4.7, 3.2], [16.96, 9.4, 3.2], [17.98, -9.8, 3.3], [18.36, -2.9, 3.3], [18.94, 4.2, 4], [17.63, -15.4, 3.5], [18.59, -8.2, 3.9], [19.1, -4.9, 3.4], [19.43, 3.1, 3.4], [19.09, 13.9, 3], [19.77, 10.6, 2.7], [19.85, 8.9, 0.8], [19.92, 6.4, 3.7], [19.87, 1, 3.9], [20.19, -0.8, 3.2], [18.92, -26.3, 2.1], [18.47, -25.4, 2.8], [18.35, -29.8, 2.7], [19.16, -21, 2.9], [17.24, 14.4, 3.1], [17.25, 24.8, 3.1], [17.77, 27.7, 3.4], [20.3, -12.5, 3.6], [20.35, -14.8, 3.1]];
 
-const rift = (l) => 1.6 + Math.sin(l / 7) * 1.4; // the dark lane along the Milky Way, in degrees off its middle
+/** The dark clouds before the Milky Way, 0 … 1, l along it and b across, in degrees: a ragged lane near its middle that
+ *  opens in places, softer on one side than on the other, and an arm that leaves it. */
+const dust = (l, b) => {
+  const n = fbm(l / 2.4 + 90, b / 2.4 + 90, 7, 4) - 0.5, d = b - 1.6 - Math.sin(l / 7) * 1.4 + 11 * n;
+  const lane = Math.exp(-((d / (d < 0 ? 3 : 2)) ** 2)), arm = Math.exp(-(((d + 1.3 * (l - 17)) / 1.2) ** 2)) * smooth(-10, -2, d);
+  return Math.max(lane, 0.7 * arm) * smooth(0.3, 0.6, fbm(l / 1.8 + 90, b / 1.3 + 90, 8, 3));
+};
 
 /** The star time over the lake, in radians, at a minute after midnight. */
 const starTime = (min) => ((19.45 + (min / 60 - 2) * 1.00274) * 15 + 7.79) * D;
@@ -305,9 +311,9 @@ export class Night {
     this.stars = STARS.map(([ra, dec, mag], i) => [ra * 15 * D, dec * D, mag, hash(i, 5, 9)]);
     for (let i = 0; i < 700; i++) this.stars.push([(14 + hash(i, 1, 8) * 8) * 15 * D, Math.asin(hash(i, 2, 8) * 1.3 - 0.6), 3.9 + 2.2 * hash(i, 3, 8) ** 0.6, hash(i, 4, 8)]);
     // the Milky Way stands upright on the ridge at this hour, left of the mountain
-    for (let i = 0; i < 2100; i++) {
+    for (let i = 0; i < 3200; i++) {
       const l = -8 + hash(i, 4, 6) * 62, b = (hash(i, 1, 6) + hash(i, 2, 6) + hash(i, 3, 6) - 1.5) * 10;
-      if (Math.abs(b - rift(l)) < 1.4 && hash(i, 7, 6) < 0.85) continue;
+      if (hash(i, 7, 6) < 0.7 * dust(l, b)) continue;
       this.stars.push([...galactic(l, b), 4.6 + 1.3 * hash(i, 5, 6) ** 0.5, hash(i, 6, 6)]);
     }
     this.stars = this.stars.map(([ra, dec, mag, k]) => ({ ra, sd: Math.sin(dec), cd: Math.cos(dec), mag, k }));
@@ -317,8 +323,7 @@ export class Night {
       for (let m = 246; m < 338; m += 4) if (this.place(q, starTime(m), p) && p[0] > -30 && p[0] < P.W + 30 && p[1] > -30 && p[1] < P.wl) return true;
       return false;
     });
-    this.gw = Math.ceil(P.W / 4);
-    this.glow = new Float32Array(this.gw * Math.ceil(P.wl / 4));
+    this.glow = new Float32Array(P.W * P.wl);
     this.dy = new Int16Array(P.W * (P.H - P.wl));
   }
 
@@ -353,7 +358,7 @@ export class Night {
   }
 
   water(out, base, { t, L, wind = 10 }) {
-    const { P: { W, H, wl, xc }, tile, dy, glow, gw, sky, m } = this, milk = m > 0, F = H - wl, rough = 0.7 + wind / 40, deep = L.amb.map((v, i) => out8(v * [0.05, 0.1, 0.09][i]));
+    const { P: { W, H, wl, xc }, tile, dy, glow, sky, m } = this, milk = m > 0, F = H - wl, rough = 0.7 + wind / 40, deep = L.amb.map((v, i) => out8(v * [0.05, 0.1, 0.09][i]));
     for (let r = 0; r < F; r++) {
       const v = r / F, z = 1 / (r + 13), ky = 5200 * z, kx = 15 * z, y1 = (((ky + t * 1.7) | 0) & (TH - 1)) * TW, y2 = (((ky * 1.7 - t * 2.4 + 60) | 0) & (TH - 1)) * TW;
       const y3 = (((ky * 0.2 + t * 0.35 + 20) | 0) & (TH - 1)) * TW, a1 = 2048 + t * 1.1, a2 = 2048 - ((t * 0.8) % 256), a3 = 2048 + t * 0.12;
@@ -374,7 +379,7 @@ export class Night {
         const R = ((c & 255) * kr + dr) * f + 3072 * g, G = (((c >> 8) & 255) * kg + dg) * f + 4864 * g, B = (((c >> 16) & 255) * kb + db) * f + 12288 * g;
         out[row + x] = 0xff000000 | ((B & 0xff00) << 8) | (G & 0xff00) | (R >> 8);
         if (milk) {
-          const u = (glow[(q >> 2) * gw + (x >> 2)] * m * (1 - v) * (1 - g) + BAYER[((r & 3) << 2) | (x & 3)]) | 0;
+          const u = (glow[q * W + x] * m * (1 - v) * (1 - g) + BAYER[((r & 3) << 2) | (x & 3)]) | 0;
           if (u && sky[q * W + x]) out[row + x] += u * 0x060505;
         }
       }
@@ -414,27 +419,32 @@ export class Night {
     return true;
   }
 
-  /** How bright the Milky Way is in every cell of the sky. */
+  /** How bright the Milky Way is everywhere in the sky: reckoned at every fourth pixel, and smoothly between them. */
   milk(lst) {
-    const { h, gw, glow } = this, sg = Math.sin(27.13 * D), cg = Math.cos(27.13 * D);
-    for (let i = 0; i < glow.length; i++) {
-      const x = (i % gw) * 4 + 2, y = Math.floor(i / gw) * 4 + 2, u = (x - h.xc) / h.fh, az = h.az * D + Math.atan(u), t = (h.yh - y) / h.fv, sa = t / Math.sqrt(1 + t * t), ca = 1 / Math.sqrt(1 + t * t);
+    const { h, glow, P: { W, wl } } = this, sg = Math.sin(27.13 * D), cg = Math.cos(27.13 * D), gw = Math.ceil(W / 4) + 1, grid = new Float32Array(gw * (Math.ceil(wl / 4) + 1));
+    for (let i = 0; i < grid.length; i++) {
+      const x = (i % gw) * 4, y = Math.floor(i / gw) * 4, u = (x - h.xc) / h.fh, az = h.az * D + Math.atan(u), t = (h.yh - y) / h.fv, sa = t / Math.sqrt(1 + t * t), ca = 1 / Math.sqrt(1 + t * t);
       const sd = sa * SL + ca * CL * Math.cos(az), ra = lst - Math.atan2(-ca * Math.sin(az), sa * CL - ca * SL * Math.cos(az)) - 192.86 * D, cd = Math.sqrt(1 - sd * sd);
       const b = Math.asin(sd * sg + cd * cg * Math.cos(ra)) / D, l = 122.93 - Math.atan2(cd * Math.sin(ra), sd * cg - cd * sg * Math.cos(ra)) / D, w = b / 5.6;
       const f = Math.exp(-w * w) * (0.35 + 1.1 * vnoise(l / 5 + 90, b / 4 + 90, 3) + 0.5 * vnoise(l / 1.7 + 90, b / 1.7 + 90, 4));
-      glow[i] = Math.max(0, 3.8 * f * (1 - 0.85 * Math.exp(-(((b - rift(l) - 5 * vnoise(l / 3.2 + 90, b / 5 + 90, 7) + 2.5) / (0.7 + 1.8 * vnoise(l / 4 + 90, 3, 8))) ** 2))) - 0.4);
+      grid[i] = Math.max(0, 3.8 * f * (1 - 0.85 * dust(l, b)) - 0.4);
     }
+    for (let y = 0, i = 0; y < wl; y++)
+      for (let x = 0, v = (y & 3) / 4; x < W; x++, i++) {
+        const g = (y >> 2) * gw + (x >> 2), u = (x & 3) / 4;
+        glow[i] = (grid[g] * (1 - u) + grid[g + 1] * u) * (1 - v) + (grid[g + gw] * (1 - u) + grid[g + gw + 1] * u) * v;
+      }
   }
 
   starlight(out, base, s, k) {
     const { sky, glow, P: { W, wl } } = this, lst = starTime(s.min), p = [0, 0];
-    // the Milky Way's own light, a few steps of it, dithered in cells of 4 × 4
+    // the Milky Way's own light, a few steps of it, dithered
     const m = (this.m = smooth(-9.4, -12, s.L.dawn.el));
     if (m > 0) {
       if (!(Math.abs(this.lit - s.min) < 0.45)) this.milk(lst, (this.lit = s.min));
       for (let y = 0, i = 0; y < wl; y++)
-        for (let x = 0, g = (y >> 2) * this.gw; x < W; x++, i++) {
-          const v = (glow[g + (x >> 2)] * m + BAYER[((y & 3) << 2) | (x & 3)]) | 0;
+        for (let x = 0; x < W; x++, i++) {
+          const v = (glow[i] * m + BAYER[((y & 3) << 2) | (x & 3)]) | 0;
           if (v && sky[i]) out[i] += v * 0x0a0908;
         }
     }

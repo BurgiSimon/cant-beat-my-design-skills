@@ -40,8 +40,9 @@ const railway = (m) => {
     const next = trainsAt(m + 0.3).find((o) => o.up === t.up && o.dep === t.dep), rate = next ? Math.abs(next.at - t.at) / 0.3 : 0;
     return { ...t, kw: t.up ? 45 + rate * 11.4 : rate * 7.2 };
   });
-  const sum = (up) => list.reduce((a, t) => a + (t.up === up ? t.kw : 0), 0), draw = sum(true), feed = sum(false);
-  return { list, up: list.filter((t) => t.up).length, down: list.filter((t) => !t.up).length, draw, feed, net: draw - feed + 34 };
+  // in tens already here, so that the three figures on the screen add up
+  const sum = (up) => Math.round(list.reduce((a, t) => a + (t.up === up ? t.kw : 0), 0) / 10) * 10, draw = sum(true), feed = sum(false);
+  return { list, up: list.filter((t) => t.up).length, down: list.filter((t) => !t.up).length, draw, feed, net: draw - feed };
 };
 
 // ── the four plants: names, and three scales each. lo to hi is the normal range, `marks` are limits beyond it
@@ -60,7 +61,7 @@ const DIALS = {
   air: { name: L("Air, top", "Luft oben"), unit: "°C", lo: -25, hi: 15, digits: 1 },
 };
 const PLANTS = [
-  { id: "gondola", name: L("Gondola to Furi", "Gondel nach Furi"), unit: L("m/s on the rope", "m/s am Seil"), dials: ["wind", "drive", "gear"], tags: [["Furi", "nw"], ["Zermatt", "se"]] },
+  { id: "gondola", name: L("Gondola to Furi", "Gondelbahn nach Furi"), unit: L("m/s on the rope", "m/s am Seil"), dials: ["wind", "drive", "gear"], tags: [["Furi", "nw"], ["Zermatt", "se"]] },
   { id: "rail", name: L("Rack railway", "Zahnradbahn"), unit: L("kW from the grid", "kW aus dem Netz"), dials: ["volts", "late", "brakes"], tags: [["Gornergrat", "e"]] },
   { id: "power", name: L("Power station", "Kraftwerk"), unit: L("MW to the grid", "MW ins Netz"), dials: ["needles", "press", "hertz"], tags: [[L("Intake", "Fassung"), "w"], [L("Grid, 6 h", "Netz, 6 h"), "ne"]] },
   { id: "water", name: L("Waterworks", "Wasserversorgung"), unit: L("% in the reservoir", "% im Reservoir"), dials: ["springs", "demand", "air"], tags: [["0", "h0"], ["12", "h12"], ["24", "h24"]] },
@@ -70,10 +71,10 @@ const PLANTS = [
 const GONDOLA = {
   run: L("Runs as it should", "Fährt, wie sie soll"),
   warn: L("Wind warning. Runs slower", "Windwarnung. Fährt langsamer"),
-  alarm: L("Wind alarm. Clearing the rope", "Windalarm. Fährt das Seil leer"),
+  alarm: L("Wind alarm. Clearing the rope", "Windalarm. Wird leergefahren"),
   windstop: L("Stopped for wind. Nobody on it", "Steht wegen Wind. Niemand drin"),
   estop: L("Emergency stop", "Not-Halt"),
-  held: L("Released. Nothing starts by itself", "Entriegelt. Von selbst startet nichts"),
+  held: L("Released. Nothing starts by itself", "Gelöst. Von selbst startet nichts"),
   closed: L(`Closed until ${hhmm(LIFT.from)}`, `Geschlossen bis ${hhmm(LIFT.from)}`),
 };
 const trainText = ({ up, down }, m) => {
@@ -93,7 +94,7 @@ const waterText = (m, season) => {
 
 // ── the alarms. prio 1 is worst; each says what is wrong and what to do, and its first button does it
 const ALARM = {
-  stop: { prio: 1, tag: L("ES_1 TRIPPED GONDOLA", "NH_1 AUSGELOEST GONDEL") },
+  stop: { prio: 1, tag: L("ES_1 TRIPPED GONDOLA", "NH_1 AUSGELOEST GONDELBAHN") },
   wind: { prio: 2, tag: L("ANEMO_1 HH 66.0 KM/H", "ANEMO_1 HH 66.0 KM/H") },
   knock: { prio: 2, tag: L("RAS REQ LINE 2 DRV", "RAS ANFR LINIE 2 ANTR") },
   wire: { prio: 3, tag: L("TT_3089 -40.0 DEGC", "TT_3089 -40.0 GRADC") },
@@ -167,7 +168,7 @@ export function mount(app, root) {
       draw.append(s);
     }
     const dials = def.dials.map((id) => {
-      const d = DIALS[id], dt = el("dt", "", d.name), v = el("b"), dd = el("dd", "", v, " ", el("small", "", d.unit)), last = el("span"), note = el("dd", "dial__note", el("span", "sr", L("Not to be believed: ", "Nicht zu glauben: ")), last), div = el("div", "dial", dt, dd, note);
+      const d = DIALS[id], dt = el("dt", "", d.name), v = el("b"), dd = el("dd", "", v, " ", el("small", "", d.unit)), last = el("span"), note = el("dd", "dial__note", el("span", "sr", L("Not to be believed: ", "Wert unplausibel: ")), last), div = el("div", "dial", dt, dd, note);
       const edge = d.edge ?? ((x) => num(x, d.digits === 2 ? 2 : Number.isInteger(x) ? 0 : 1));
       dd.append(el("span", "sr", L(`, normal from ${edge(d.lo)} to ${edge(d.hi)}`, `, normal von ${edge(d.lo)} bis ${edge(d.hi)}`) + (d.marks ? L(`, alarm at ${d.marks[0]}`, `, Alarm bei ${d.marks[0]}`) : "")));
       div.dataset.dial = id;
@@ -194,7 +195,7 @@ export function mount(app, root) {
     return { ...def, art, canvas, ctx: canvas.getContext("2d"), big, unit, state, draw, dl, dials, W: 0, H: 0, key: "" };
   });
 
-  const trouble = el("div", "trouble", el("h3", "", L("Make trouble", "Störung machen")));
+  const trouble = el("div", "trouble", el("h3", "", L("Make trouble", "Störung auslösen")));
   const buttons = {};
   for (const [id, t] of [["wind", L("Let it blow", "Wind machen")], ["wire", L("Cut a wire", "Draht kappen")], ["knock", L("Knock from outside", "Von aussen anklopfen")]]) {
     const b = (buttons[id] = el("button", "", t));
@@ -204,7 +205,7 @@ export function mount(app, root) {
     trouble.append(b);
   }
   trouble.setAttribute("role", "group");
-  trouble.setAttribute("aria-label", L("Make trouble", "Störung machen"));
+  trouble.setAttribute("aria-label", L("Make trouble", "Störung auslösen"));
   const list = el("ol", "alarms__list"), quiet = el("div", "alarms__quiet"), calm = el("p", "alarms__calm"), log = el("p", "alarms__log");
   const cat = el("canvas", "alarms__cat"), naps = cat.getContext("2d");
   cat.setAttribute("aria-hidden", "true");
@@ -228,6 +229,10 @@ export function mount(app, root) {
   const lines = Array.from({ length: 8 }, (_, i) => i);
   let lastLog = "", until = -1, wire = null, going = "";
   const isOld = () => box.dataset.look === "old";
+  let here = false; // whether the screen is in sight; else the desk under the picture does the talking
+  const say = (text) => (here || box.contains(document.activeElement)) && app.say(text);
+  /** Stopped by the wind, and the wind has dropped: it waits for somebody. */
+  const waits = () => plant.state === "windstop" && plant.calm;
 
   const raise = (id, more = {}) => {
     if (open.has(id)) return;
@@ -235,7 +240,7 @@ export function mount(app, root) {
     going = "";
     showAlarms();
     const a = words(id);
-    app.say(L(`Alarm, priority ${ALARM[id].prio}. ${a.what}. ${a.why}`, `Alarm, Priorität ${ALARM[id].prio}. ${a.what}. ${a.why}`));
+    say(L(`Alarm, priority ${ALARM[id].prio}. ${a.what}. ${a.why}`, `Alarm, Priorität ${ALARM[id].prio}. ${a.what}. ${a.why}`));
   };
   const drop = (id, text) => {
     const a = open.get(id);
@@ -252,7 +257,7 @@ export function mount(app, root) {
     const { grey, old } = found, s = found[box.dataset.look];
     lastLog = `${hhmm(clock.min)} ${text}`;
     if (timed) lastLog += ` ${grey && old ? L(`Found after ${grey} s in grey, after ${old} s in colour.`, `Gefunden nach ${grey} s in Grau, nach ${old} s in Bunt.`) : L(`Found after ${s} s.`, `Gefunden nach ${s} s.`)}`;
-    app.say(text);
+    say(text);
   };
 
   /** The three buttons; a second press takes it back. */
@@ -267,7 +272,7 @@ export function mount(app, root) {
     } else if (id === "wire") {
       if (wire) (wire = null), drop("wire");
       else {
-        wire = { good: airAt(clock.min, clock.season), at: hhmm(clock.min) };
+        wire = { good: airAt(clock.min - 1, clock.season), at: hhmm(clock.min - 1) };
         raise("wire");
       }
     } else if (open.has("knock")) drop("knock");
@@ -277,31 +282,40 @@ export function mount(app, root) {
 
   /** What an alarm says, and its buttons: [text, what it does]. */
   const words = (id) => {
+    const start = [L("Start the gondola", "Gondelbahn starten"), () => (plant.start(), plant.tick(0, stage.t, clock.min))];
     if (id === "stop") {
       const held = plant.state === "held";
       return {
-        what: L("Emergency stop on the gondola", "Not-Halt an der Gondel"),
-        why: held ? L("Released, and still standing: nothing starts by itself. Is the rope clear?", "Entriegelt, und sie steht noch: Von selbst startet nichts. Ist das Seil frei?") : L("Somebody pressed the red button. Look along the rope first, then release it.", "Jemand hat den roten Knopf gedrückt. Zuerst dem Seil nachschauen, dann entriegeln."),
-        acts: [held ? [L("Start the gondola", "Gondel starten"), () => (plant.start(), plant.tick(0, stage.t, clock.min))] : [L("Release the button", "Knopf entriegeln"), () => (plant.release(), plant.tick(0, stage.t, clock.min))]],
+        what: L("Emergency stop on the gondola", "Not-Halt an der Gondelbahn"),
+        why: held ? L("Released, and still standing: nothing starts by itself. Is the rope clear?", "Gelöst, und sie steht noch: Von selbst startet nichts. Ist die Strecke frei?") : L("Somebody pressed the red button. Look along the rope first, then release it.", "Jemand hat den roten Knopf gedrückt. Zuerst die Strecke kontrollieren, dann den Knopf lösen."),
+        acts: [held ? start : [L("Release the button", "Knopf lösen"), () => (plant.release(), plant.tick(0, stage.t, clock.min))]],
       };
     }
-    if (id === "wind")
+    if (id === "wind") {
+      const close = [L("Close the gondola for today", "Gondelbahn für heute schliessen"), () => {
+        drop("wind", L("Gondola closed for today. It may blow now.", "Gondelbahn für heute geschlossen. Jetzt darf es winden."));
+        app.goTo(LIFT.to + 3, 2.5);
+        jobs.push(() => (plant.set = null));
+      }];
+      if (waits())
+        return {
+          what: L("The wind has dropped", "Der Wind hat nachgelassen"),
+          why: L("The gondola stays where it is: nothing starts by itself. Is the rope clear?", "Die Bahn steht noch: Von selbst startet nichts. Ist die Strecke frei?"),
+          acts: [start, close],
+        };
       return {
         what: L("Wind above 60\u00a0km/h on the rope", "Wind über 60\u00a0km/h am Seil"),
-        why: L("The gondola empties the rope and stops by itself. Whether it runs again today is up to a person.", "Die Gondel fährt das Seil von selbst leer und steht dann. Ob sie heute noch einmal fährt, entscheidet ein Mensch."),
-        acts: [[L("Close the gondola for today", "Gondel für heute schliessen"), () => {
-          drop("wind", L("Gondola closed for today. It may blow now.", "Gondel für heute geschlossen. Jetzt darf es winden."));
-          app.goTo(LIFT.to + 3, 2.5);
-          jobs.push(() => (plant.set = null));
-        }]],
+        why: L("The gondola empties the rope and stops by itself. Whether it runs again today is up to a person.", "Die Bahn wird von selbst leergefahren und steht dann. Ob sie heute noch einmal fährt, entscheidet ein Mensch."),
+        acts: [close],
       };
+    }
     if (id === "wire") {
       const dep = UP.find((d) => d > clock.min + 1) ?? UP[0], up = dep + STOPS[STOPS.length - 1].up, t = num(wire.good, 1);
       return {
         what: L("The top station reads −40.0\u00a0°C", "Die Bergstation meldet −40.0\u00a0°C"),
-        why: L(`A minute ago it was ${t}. That’s a broken wire, not the weather. We go on with the last good value.`, `Vor einer Minute waren es ${t}. Das ist ein Drahtbruch, nicht das Wetter. Wir rechnen mit dem letzten guten Wert weiter.`),
+        why: L(`At ${wire.at} it was still ${t}. That’s a broken wire, not the weather. We go on with the last good value.`, `Um ${wire.at} waren es noch ${t}. Das ist ein Drahtbruch, nicht das Wetter. Wir rechnen mit dem letzten guten Wert weiter.`),
         acts: [[L("Send somebody up with the ladder", "Jemanden mit der Leiter hochschicken"), () => {
-          going = L(`Somebody is on the ${hhmm(dep)}, ladder and all.`, `Jemand sitzt im Zug um ${hhmm(dep)}, samt Leiter.`);
+          going = L(`Somebody is on the ${hhmm(dep)}, ladder and all.`, `Jemand nimmt den Zug um ${hhmm(dep)}, samt Leiter.`);
           drop("wire", going);
           app.goTo(up + 7, 4);
           jobs.push(() => {
@@ -314,13 +328,13 @@ export function mount(app, root) {
       };
     }
     return {
-      what: L("Somebody wants to get at the gondola’s drive", "Jemand möchte an den Antrieb der Gondel"),
-      why: L("Says it’s the drive maker, for remote service. No visit was announced. Ring them back, on the number you know.", "Sagt, es sei der Antriebsbauer, Fernwartung. Angemeldet war nichts. Rufen Sie zurück, auf die Nummer, die Sie kennen."),
+      what: L("Somebody wants to get at the gondola’s drive", "Jemand möchte an den Antrieb der Gondelbahn"),
+      why: L("Says it’s the drive maker, for remote service. No visit was announced. Ring them back, on the number you know.", "Sagt, er sei vom Hersteller und wolle zur Fernwartung hinein. Angemeldet war nichts. Rufen Sie zurück, unter der Nummer, die Sie schon haben."),
       acts: [
         [L("Let them knock", "Klopfen lassen"), () => drop("knock", L("They knocked. We stayed seated.", "Es hat geklopft. Wir sind sitzen geblieben."))],
-        [L("Open for 30 minutes", "30 Minuten öffnen"), () => {
+        [L("Ring back, then open for 30 minutes", "Zurückrufen, dann 30 Minuten öffnen"), () => {
           until = wrap(Math.floor(clock.min) + 30);
-          drop("knock", L(`The door is open until ${hhmm(until)}. Every step is recorded.`, `Die Tür ist offen bis ${hhmm(until)}. Jeder Schritt wird aufgezeichnet.`));
+          drop("knock", L(`Rang back, it was them. The door is open until ${hhmm(until)}. Every step is recorded.`, `Zurückgerufen, sie sind es. Die Tür ist offen bis ${hhmm(until)}. Jeder Schritt wird aufgezeichnet.`));
         }],
       ],
     };
@@ -335,11 +349,19 @@ export function mount(app, root) {
     fn();
     beat(0, true);
   };
-  /** Writes the list anew. If the button that had the focus is gone, the next one has it, or the list itself. */
+  /** Writes the list anew. The button that had the focus keeps it; if it is gone, the list has it, never another button. */
   const showAlarms = () => {
-    const had = list.contains(document.activeElement);
+    const had = list.contains(document.activeElement) && document.activeElement.dataset.act;
     fillAlarms();
-    if (had) (list.querySelector("button") ?? alarms).focus({ preventScroll: true });
+    if (had) ([...list.querySelectorAll("button")].find((b) => b.dataset.act === had) ?? alarms).focus({ preventScroll: true });
+  };
+  /** A button in the list; `act` tells it from the others when the list is written anew. */
+  const button = (text, act, fn) => {
+    const b = el("button", "", text);
+    b.type = "button";
+    b.dataset.act = act;
+    b.addEventListener("click", fn);
+    return b;
   };
   const fillAlarms = () => {
     const ids = [...open.keys()].sort((a, b) => ALARM[a].prio - ALARM[b].prio), old = isOld();
@@ -348,7 +370,7 @@ export function mount(app, root) {
       showOld(ids);
       quiet.hidden = false;
       cat.hidden = true;
-      put(calm, going || (ids.length ? L("Something is wrong. Find it.", "Etwas stimmt nicht. Suchen Sie es.") : L("Nothing needs you. Can you tell?", "Nichts braucht Sie. Sieht man es?")));
+      put(calm, going || (ids.length ? L("Something is wrong. Find it.", "Etwas stimmt nicht. Suchen Sie es.") : L("Nothing needs you. Can you tell?", "Es braucht Sie gerade nicht. Sieht man das?")));
       put(log, going ? "" : lastLog);
       return;
     }
@@ -357,25 +379,18 @@ export function mount(app, root) {
       mark.innerHTML = shape(p);
       mark.append(el("b", "", String(p)));
       mark.prepend(el("span", "sr", L("Priority", "Priorität")));
-      const acts = el("div", "alarm__acts", ...a.acts.map(([t, fn]) => {
-        const b = el("button", "", t);
-        b.type = "button";
-        b.addEventListener("click", () => act(fn));
-        return b;
-      }));
+      const acts = el("div", "alarm__acts", ...a.acts.map(([t, fn]) => button(t, `${id} ${t}`, () => act(fn))));
       li.append(mark, el("p", "alarm__time", open.get(id).at), el("div", "alarm__text", el("h4", "", a.what), el("p", "", a.why)), acts);
       return li;
     });
     if (until >= 0) {
-      const b = el("button", "", L("Shut it now", "Jetzt schliessen"));
-      b.type = "button";
-      b.addEventListener("click", () => act(shut));
+      const b = button(L("Shut it now", "Jetzt schliessen"), "shut", () => act(shut));
       items.push(el("li", "alarm alarm--calm", el("div", "alarm__text", el("h4", "", L(`The door is open until ${hhmm(until)}`, `Die Tür ist offen bis ${hhmm(until)}`)), el("p", "", L("One visitor, every step recorded. It shuts by itself.", "Ein Besuch, jeder Schritt wird aufgezeichnet. Sie geht von selbst zu."))), el("div", "alarm__acts", b)));
     }
     list.replaceChildren(...items);
     list.hidden = !items.length;
     quiet.hidden = cat.hidden = !!items.length;
-    put(calm, going || L("Nothing needs you.", "Nichts braucht Sie."));
+    put(calm, going || L("Nothing needs you.", "Es braucht Sie gerade nicht."));
     put(log, going ? "" : lastLog);
   };
 
@@ -385,10 +400,7 @@ export function mount(app, root) {
     for (const id of ids) rows[HIDE[id]] = { text: ALARM[id].tag, fn: words(id).acts[0] };
     list.hidden = false;
     list.replaceChildren(...rows.map((q, i) => {
-      const b = el("button", "", L("ACK", "QUIT")), text = el("span", "", q.text);
-      b.type = "button";
-      b.setAttribute("aria-label", `${b.textContent} ${q.text}${q.fn ? `: ${q.fn[0]}` : ""}`);
-      b.addEventListener("click", () => {
+      const text = el("span", "", q.text), b = button(L("ACK", "QUIT"), `${i} ${q.text}`, () => {
         acked++;
         if (q.fn) {
           act(q.fn[1]);
@@ -399,6 +411,7 @@ export function mount(app, root) {
         showAlarms();
         list.querySelectorAll("button")[i].focus({ preventScroll: true });
       });
+      b.setAttribute("aria-label", `${b.textContent} ${q.text}${q.fn ? `: ${q.fn[0]}` : ""}`);
       return el("li", "", el("time", "", hhmm(m - i * i - i)), text, b);
     }));
   };
@@ -451,14 +464,14 @@ export function mount(app, root) {
     };
   };
 
-  const alarmed = (id) => (id === "wind" && open.has("wind") ? "wind" : id === "air" && wire && open.has("wire") ? "wire" : id === "drive" && open.has("stop") ? "stop" : null);
+  const alarmed = (id) => (id === "wind" && open.has("wind") && !waits() ? "wind" : id === "air" && wire && open.has("wire") ? "wire" : id === "drive" && (open.has("stop") || waits()) ? "stop" : null);
   let roll = 0, spin = 0, S = null;
   const showText = () => {
     put(time, hhmm(S.m));
     put(name, isOld() ? "SCADA 2.1 - [OVERVIEW.BMP]" : L("Level 1: the whole valley", "Ebene 1: das ganze Tal"));
     put(under, isOld()
       ? L("Same values, same minute. Somebody was proud of this once.", "Dieselben Werte, dieselbe Minute. Jemand war einmal stolz darauf.")
-      : L("The band is what’s normal, and one line joins all twelve pointers. While it’s nearly flat, you can have a coffee. Every value here is made up.", "Das Band ist der Normalbereich, und eine Linie verbindet alle zwölf Zeiger. Solange sie fast flach ist, dürfen Sie einen Kaffee holen. Die Werte sind alle erfunden."));
+      : L("The band is what’s normal, and one line joins all twelve pointers. While it’s nearly flat, you can have a coffee. Every value here is made up.", "Das Band ist der Normalbereich, und eine Linie verbindet alle zwölf Zeiger. Solange sie fast flach ist, dürfen Sie sich einen Kaffee holen. Die Werte sind alle erfunden."));
     const busy = S.st === "closed" && !clock.lapse;
     if (skip.hidden === busy) skip.hidden = !busy;
     const knock = open.has("knock");
@@ -467,17 +480,17 @@ export function mount(app, root) {
     put(doorIs, isOld() ? (knock ? "RING" : until >= 0 ? "CONNECT 9600" : "OK") : knock ? L("somebody knocks", "jemand klopft") : until >= 0 ? L(`open until ${hhmm(until)}`, `offen bis ${hhmm(until)}`) : L("shut", "zu"));
     const [g, r, h, w] = P;
     put(g.big, plant.v.toFixed(1));
-    put(g.state, GONDOLA[S.st]);
-    g.state.toggleAttribute("data-hand", open.has("stop"));
+    put(g.state, waits() ? L("Wind has dropped. Ready to start", "Wind hat nachgelassen. Startbereit") : GONDOLA[S.st]);
+    g.state.toggleAttribute("data-hand", open.has("stop") || waits());
     put(g.people, S.st === "closed" ? "" : L(`${aboard()} people on the way`, `${aboard()} Leute unterwegs`));
-    put(r.big, num(Math.round(Math.abs(S.r.net) / 10) * 10));
+    put(r.big, num(Math.abs(S.r.net)));
     put(r.unit, S.r.net < 0 ? L("kW back to the grid", "kW zurück ins Netz") : PLANTS[1].unit);
     put(r.state, trainText(S.r, S.m));
-    for (const [i, c, kw, t] of [[0, S.r.up, S.r.draw, L("Up, drawing", "Bergwärts, zieht")], [1, S.r.down, S.r.feed, L("Down, feeding", "Talwärts, speist")]]) {
+    for (const [i, c, kw, t] of [[0, S.r.up, S.r.draw, L("Up, drawing", "Bergwärts, braucht")], [1, S.r.down, S.r.feed, L("Down, feeding", "Talwärts, liefert")]]) {
       const b = r.balance[i];
       put(b.text, t);
-      put(b.kw, `${num(c ? Math.round(kw / 10) * 10 : 0)} kW`);
-      b.bar.style.width = `${Math.round((c ? kw : 0) / 14) * k}px`;
+      put(b.kw, `${num(kw)} kW`);
+      b.bar.style.width = `${Math.round(kw / 14) * k}px`;
       b.bar.style.visibility = c ? "" : "hidden";
     }
     put(h.big, S.mw.toFixed(1));
@@ -552,17 +565,20 @@ export function mount(app, root) {
     paint();
     nap();
   };
-  const watch = () => {
-    const s = plant.state;
+  const watch = (was) => {
+    const s = plant.state, runs = s === "run" || s === "warn";
     if (s === "estop" || s === "held") {
-      if (open.has("stop")) showAlarms();
+      if (open.has("stop")) showAlarms(), say(words("stop").why);
       else raise("stop");
-    } else drop("stop", s === "closed" ? L("Emergency stop cleared.", "Not-Halt behoben.") : L("Emergency stop cleared. The gondola runs again.", "Not-Halt behoben. Die Gondel fährt wieder."));
-    if (s === "alarm" || s === "windstop") !jobs.length && raise("wind");
-    else drop("wind");
+    } else drop("stop", runs ? L("Emergency stop cleared. The gondola runs again.", "Not-Halt aufgehoben. Die Bahn fährt wieder.") : L("Emergency stop cleared.", "Not-Halt aufgehoben."));
+    if (s === "alarm" || s === "windstop") {
+      if (jobs.length) return; // it is being closed for today
+      if (open.has("wind")) showAlarms(), say(waits() ? `${words("wind").what}. ${words("wind").why}` : GONDOLA[s]);
+      else raise("wind");
+    } else drop("wind", runs && was === "windstop" ? L("The gondola runs again.", "Die Bahn fährt wieder.") : "");
   };
-  plant.addEventListener("state", () => {
-    watch();
+  plant.addEventListener("state", ({ detail }) => {
+    watch(detail.was);
     beat(0, true);
   });
 
@@ -574,9 +590,10 @@ export function mount(app, root) {
     last = now;
     beat(dt);
   };
-  new IntersectionObserver(([e]) => {
+  new IntersectionObserver((seen) => {
+    here = seen.at(-1).isIntersecting;
     cancelAnimationFrame(raf);
-    if (!e.isIntersecting) return;
+    if (!here) return;
     last = performance.now();
     beat(0, true);
     raf = requestAnimationFrame(loop);

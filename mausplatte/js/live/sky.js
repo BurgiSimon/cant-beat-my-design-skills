@@ -1,9 +1,9 @@
 // Everything above the land that moves: the stars, turning as they really do; the sun's disc; the clouds; and the
 // Matterhorn's banner, the cloud that forms in the lee of the summit when the wind is up.
 
-import { hash, vnoise, clamp, smooth, BAYER } from "../scene/noise.js";
+import { hash, clamp, smooth, BAYER } from "../scene/noise.js";
 import { pack } from "./brush.js";
-import { SKY } from "../scene/world.js";
+import { SKY } from "../scene/span.js";
 
 const TW = 512, TH = 128, D = Math.PI / 180, LAT = 46.02 * D;
 
@@ -139,4 +139,3 @@ export class Sky {
     }
   }
 }
-export { vnoise };

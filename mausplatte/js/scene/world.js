@@ -8,7 +8,8 @@ import { paintGround } from "./ground.js";
 import { paintWood } from "./wood.js";
 import { paintVillage, Roofs } from "./village.js";
 import { paintLandmarks, railWay, corridor, skip } from "./landmarks.js";
-import { paintFore, FORE, AT } from "./stadel.js";
+import { paintFore, AT } from "./stadel.js";
+import { FORE, SKY, code } from "./span.js";
 import { Pen } from "./raster.js";
 import { Relight } from "./relight.js";
 import { ShadowGrid } from "./shadow.js";
@@ -19,8 +20,6 @@ import { paintSky } from "./sky.js";
 import { Lamps } from "./lamps.js";
 import { Way, STREET, RIDGE, STOPS } from "./lines.js";
 import { hash, clamp } from "./noise.js";
-
-export const SKY = 65535;
 
 /** A line through the picture for the living layer: [column, row, metres away, metres along] for each step. */
 const trace = (cam, pts, lift = 0) => Float32Array.from(pts.flatMap((p) => {
@@ -128,8 +127,8 @@ export class World {
     return L;
   }
 
-  /** A finished frame of the window (X, Y, W, H); the barn's knoll goes to (fx, fy) in it. */
-  frame(out, X, Y, W, H, fx, fy) {
+  /** A finished frame of the window (X, Y, W, H); the barn's knoll goes to (fx, fy) in it. high: see sky.js. */
+  frame(out, X, Y, W, H, fx, fy, high) {
     const { L, min, routes } = this, h = this.horizon ?? (this.horizon = { xc: this.cam.xc, az: VILLAGE.az, fh: this.cam.at(this.cam.FH, 20000), fv: this.cam.at(this.cam.FV, 20000), yh: this.cam.at(this.cam.YH, 20000) });
     let sunX = null, sunY = 0;
     const da = ((L.az - h.az + 540) % 360) - 180;
@@ -137,7 +136,7 @@ export class World {
       sunX = h.xc + Math.tan((da * Math.PI) / 180) * h.fh;
       sunY = h.yh - Math.tan((L.el * Math.PI) / 180) * h.fv;
     }
-    paintSky(out, X, Y, W, H, L, { sunX, sunY });
+    paintSky(out, X, Y, W, H, L, { sunX, sunY, high });
     this.R.draw(out, X, Y, W, H);
     this.lamps?.draw(out, X, Y, W, H, min, L.night);
     if (this.F) {
@@ -153,6 +152,3 @@ export class World {
     return { own: G.own[i], win: G.win[i], mat: G.mat[i], z: Math.round(G.z[i]) };
   }
 }
-
-/** Metres to the 16-bit distance the living layer compares with, and back. */
-export const code = (d) => Math.min(SKY - 1, d < 200 ? d * 4 : 800 + (d - 200) * 2.6);

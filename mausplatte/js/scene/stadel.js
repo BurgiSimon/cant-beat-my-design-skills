@@ -9,7 +9,6 @@ import { tree } from "./wood.js";
 import { Pen } from "./raster.js";
 import { hash, vnoise, fbm, clamp, smooth } from "./noise.js";
 
-export const FORE = { W: 400, H: 212 };
 export const AT = { e: 2624080, n: 1095520, z: 1772, az: 236.4 }; // by the Findelbach, where the railway really passes
 const F = 655, HC = 9.4, Y0 = 46, XC = 104, YH = 40;
 const flat = Array(4).fill(F), S = Math.sin((AT.az * Math.PI) / 180), C = Math.cos((AT.az * Math.PI) / 180);
@@ -300,12 +299,12 @@ export const paintFore = (G, season) => {
     if (k) wall(-0.6, b + 0.02, 0.6, b + 0.02, z - 0.5, z - 0.14, () => [M.woodDark, -3]);
   }
   for (const a of [-0.68, 0.68]) for (let k = 0; k < 4; k++) pen.line(P(a, -hl - 3, 0.1 - k * 0.06), P(a, -hl - 0.6, 2.75 - k * 0.06), M.wood, k ? -2 : 3, { push: 0.3, nrm: a < 0 ? fn : sn });
-  // the lamp over the door, the mast with the wind gauge, the cabinet by the wall with its one cable
+  // the lamp over the door, the mast with the wind gauge at the far eaves, the cabinet by the wall with its one cable
   const lampAt = at(...loc(0.95, -hl - 0.35), Z.mid - 0.32);
   for (const [dx, dy, m] of [[0, 0, M.white], [1, 0, M.white], [0, -1, M.iron], [1, -1, M.iron], [-1, -1, M.iron], [2, -1, M.iron]]) pen.put(lampAt[0] + dx, lampAt[1] + dy, m, fn, 3, 38, ...B(0.9, -hl - 0.8, 3), 0);
-  const mast = loc(0, 0.4);
-  post(mast[0], mast[1], zr - 0.2, zr + 1.3, 0.05, M.steel, 2);
-  const cups = at(mast[0], mast[1], zr + 1.4);
+  const mast = loc(hw + 0.9, hl - 0.2);
+  post(mast[0], mast[1], Z.eave - 0.5, zr - 0.7, 0.05, M.steel, 2);
+  const cups = at(mast[0], mast[1], zr - 0.6);
   const [cx, cy] = loc(-hw - 0.7, -hl + 0.9);
   post(cx, cy, -0.1, 1.25, 0.36, M.steel, 2);
   const led = at(cx, cy - 0.4, 1.02);

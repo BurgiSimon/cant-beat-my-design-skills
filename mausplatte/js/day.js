@@ -34,21 +34,21 @@ const read = {}, sunOf = (season) => (read[season] ??= SUN[season].map((s) => s.
 // The moments: the minute, the height its leg stands at, the title and the text.
 const MOMENTS = [
   [160, 1740, L("A clock runs wrong", "Eine Uhr geht falsch"),
-    L("According to the reservoir it is only 02:29. We set its clock from the desk, write a line in the log, and that is all.", "Laut Reservoir ist es erst 02:29. Wir richten die Uhr vom Pult aus, schreiben eine Zeile ins Journal, und das war es.")],
+    L("According to the reservoir it is only 02:29. We set its clock from the desk, write a line in the log, and that is all.", "Laut Reservoir ist es erst 02:29. Wir richten die Uhr vom Pult aus, schreiben eine Zeile ins Journal, und das wars.")],
   [250, HUT, L("Lamps on the ridge", "Lampen am Grat"),
     L("In summer the door of the Hörnli hut opens about now and a chain of lamps starts up the ridge. Nothing for us to do. We look anyway.", "Im Sommer geht um diese Zeit die Tür der Hörnlihütte auf, und eine Kette von Lampen steigt den Grat hoch. Für uns gibt es nichts zu tun. Wir schauen trotzdem.")],
   [390, Z1, L("Minus 40, supposedly", "Angeblich minus 40"),
-    L("The gauge at the top station reads −40 °C. That is the lowest figure it knows, so it means: broken wire. Ladder, ten minutes.", "Der Fühler an der Bergstation zeigt −40 °C. Das ist der tiefste Wert, den er kennt, also heisst das: Drahtbruch. Leiter, zehn Minuten.")],
+    L("The gauge at the top station reads −40 °C. That is the lowest figure it knows, so it means: broken wire. The ladder goes up on the first train.", "Der Fühler an der Bergstation zeigt −40 °C. Das ist der tiefste Wert, den er kennt, also heisst das: Drahtbruch. Die Leiter fährt mit dem ersten Zug hinauf.")],
   [420, Z0, L("The first train", "Der erste Zug"),
-    L("From now on there is always one on the line. Going down they brake with their motors: three of them supply the power for one to two going up.", "Ab jetzt ist immer einer auf der Strecke. Talwärts bremsen sie mit den Motoren: Drei liefern den Strom für ein bis zwei bergwärts.")],
+    L("Until nine tonight there is nearly always one on the line. Going down they brake with their motors: three of them supply the power for one to two going up.", "Bis neun Uhr abends ist jetzt fast immer einer auf der Strecke. Talwärts bremsen sie mit den Motoren: Drei liefern den Strom für ein bis zwei bergwärts.")],
   [525, Z1, L("A knock at the door", "Es klopft"),
-    L("The maker of a lift drive wants to look at its settings from afar. Samira opens for thirty minutes, watches, closes. All of it is recorded.", "Der Hersteller eines Seilbahnantriebs möchte aus der Ferne die Einstellungen ansehen. Samira macht für dreissig Minuten auf, schaut zu, macht zu. Alles ist aufgezeichnet.")],
-  [620, Z1, L("The stick in the sluice", "Der Stick in der Schleuse"),
-    L("A technician brings an update on a USB stick. Before it goes near a controller it goes through our sluice, a computer that is connected to nothing. Clean. This time too.", "Eine Technikerin bringt ein Update auf einem USB-Stick. Bevor er in die Nähe einer Steuerung kommt, geht er durch unsere Schleuse, einen Rechner, der mit nichts verbunden ist. Sauber. Auch diesmal.")],
+    L("The maker of a lift drive wants to look at its settings from afar. Samira opens for thirty minutes, watches, closes. All of it is recorded.", "Der Hersteller eines Seilbahnantriebs möchte aus der Ferne die Einstellungen ansehen. Samira macht für dreissig Minuten auf, schaut zu, macht zu. Alles wird aufgezeichnet.")],
+  [620, Z1, L("The stick in the airlock", "Der Stick in der Schleuse"),
+    L("A technician brings an update on a USB stick. Before it goes near a controller it goes through our airlock, a computer that is connected to nothing. Clean. This time too.", "Eine Technikerin bringt ein Update auf einem USB-Stick. Bevor er in die Nähe einer Steuerung kommt, geht er durch unsere Schleuse, einen Rechner, der mit nichts verbunden ist. Sauber. Auch diesmal.")],
   [785, Z1, L("Somebody rings the modem", "Jemand ruft das Modem an"),
     L("The old maintenance number of a pumping station rings. There has been no modem on it since 2019. We kept the number to see who still tries.", "Es klingelt auf der alten Wartungsnummer eines Pumpwerks. Seit 2019 hängt dort kein Modem mehr. Die Nummer haben wir behalten, um zu sehen, wer es noch versucht.")],
   [910, Z1, L("43 km/h", "43 km/h"),
-    L("The wind crosses the warning mark and the gondola slows down by itself. Whether it stops is decided by a person in the control room, not by us and not by a computer.", "Der Wind überschreitet die Warngrenze, und die Gondel wird von selbst langsamer. Ob sie stehen bleibt, entscheidet ein Mensch in der Leitstelle, nicht wir und kein Computer.")],
+    L("The wind crosses the warning mark and the gondola slows down by itself. At 60 it would empty the rope and stop. Starting it again is up to a person in the control room, not to us and not to a computer.", "Der Wind überschreitet die Warngrenze, und die Gondelbahn wird von selbst langsamer. Bei 60 würde sie leergefahren und bliebe stehen. Wieder anfahren lässt sie dann ein Mensch in der Leitstelle, nicht wir und kein Computer.")],
   [1050, Z1, L("Screens off", "Bildschirme aus"),
     L("A drill at a small power station: we switch the screens off and the crew runs the turbine by hand. Steady after fourteen minutes. In spring it took forty.", "Übung in einem kleinen Kraftwerk: Wir schalten die Bildschirme aus, die Leute fahren die Turbine von Hand. Nach vierzehn Minuten läuft sie ruhig. Im Frühling waren es vierzig.")],
   [1213, Z1, L("The last train down", "Der letzte Zug talwärts"),
@@ -95,7 +95,7 @@ export function mount(app, el) {
   sheet.setAttribute("role", "img");
   sheet.setAttribute("aria-label", L(
     `Graphic timetable of the rack railway: ${STOPS.length} stations from Zermatt, ${Z0} m, to the Gornergrat, ${Z1} m. ${UP.length} trains go up between ${hhmm(UP[0])} and ${hhmm(UP.at(-1))}, ${DOWN.length} come down between ${hhmm(DOWN[0])} and ${hhmm(DOWN.at(-1))}, by day one every 24 minutes. The gondola runs from ${hhmm(LIFT.from)} to ${hhmm(LIFT.to)}.`,
-    `Grafischer Fahrplan der Zahnradbahn: ${STOPS.length} Stationen von Zermatt, ${Z0} m, bis Gornergrat, ${Z1} m. ${UP.length} Züge fahren zwischen ${hhmm(UP[0])} und ${hhmm(UP.at(-1))} hinauf, ${DOWN.length} zwischen ${hhmm(DOWN[0])} und ${hhmm(DOWN.at(-1))} hinunter, tagsüber alle 24 Minuten einer. Die Gondel fährt von ${hhmm(LIFT.from)} bis ${hhmm(LIFT.to)}.`));
+    `Grafischer Fahrplan der Zahnradbahn: ${STOPS.length} Stationen von Zermatt, ${Z0} m, bis Gornergrat, ${Z1} m. ${UP.length} Züge fahren zwischen ${hhmm(UP[0])} und ${hhmm(UP.at(-1))} hinauf, ${DOWN.length} zwischen ${hhmm(DOWN[0])} und ${hhmm(DOWN.at(-1))} hinunter, tagsüber alle 24 Minuten einer. Die Gondelbahn fährt von ${hhmm(LIFT.from)} bis ${hhmm(LIFT.to)}.`));
   words.setAttribute("aria-hidden", "true");
   flag.setAttribute("aria-hidden", "true");
   grip.append(scrub, flag);
@@ -151,7 +151,7 @@ export function mount(app, el) {
     for (const it of items) it.li.style.minHeight = "";
     // the names of the stations stand in the night before the first moment; where that is too short the day starts later
     const x1 = cw - Math.max(gut, 60), need = 124, k0 = (x1 - gut) / 1440, x0 = gut + Math.max(0, (need - 160 * k0) / (1 - 160 / 1440)), k = (x1 - x0) / 1440 / S;
-    const A = clamp(Math.round(innerHeight * 0.235), 196, 238), head = 21, T = Math.ceil(cw / S), foot = 34;
+    const A = clamp(Math.round(innerHeight * 0.235) - 7, 189, 231), head = 14, T = Math.ceil(cw / S), foot = 34;
     const ka = (A - head) / (TOP - Z0), tOf = (m) => x0 / S + m * k, aOf = (z) => 1 + (z - Z0) * ka;
     for (const [k, v] of [["--h", (A + foot) * S], ["--x0", x0], ["--x1", x1]]) el.style.setProperty(k, `${v}px`);
     return {
@@ -339,7 +339,7 @@ export function mount(app, el) {
       }
       put("is-note", `${hhmm(FIRST[clock.season])} ${L("first light", "erstes Licht")}`, Math.round(tOf(FIRST[clock.season])) * S + 10, y(TOP) - 24);
       if (tOf(LAST[clock.season]) - tOf(FIRST[clock.season]) > 200) put("is-note is-last", `${hhmm(LAST[clock.season])} ${L("last light", "letztes Licht")}`, Math.round(tOf(LAST[clock.season])) * S - 14, y(TOP) - 24);
-      put("is-rope", L(`Gondola ${hhmm(LIFT.from)} to ${hhmm(LIFT.to)}`, `Gondel ${hhmm(LIFT.from)} bis ${hhmm(LIFT.to)}`), tOf(LIFT.from) * S - 14, (A + 23) * S - 11);
+      put("is-rope", L(`Gondola ${hhmm(LIFT.from)} to ${hhmm(LIFT.to)}`, `Gondelbahn ${hhmm(LIFT.from)} bis ${hhmm(LIFT.to)}`), tOf(LIFT.from) * S - 14, (A + 23) * S - 11);
     } else {
       // the hours in the margin of the strip, on the tone of their minute
       const [rise, set] = sunny(Z0), tint = (m) => (m >= rise && m < set ? 3 : shade(high(m)));
@@ -355,7 +355,7 @@ export function mount(app, el) {
     const dots = !narrow && clock.season === "summer";
     key.textContent = L(
       `${UP.length} trains up, ${DOWN.length} down. It has to come out even. ${dots ? "The dots above them are climbers, who keep no timetable. " : ""}The light is that of ${date()}, height by height: it touches the summit at ${hhmm(FIRST[clock.season])} and reaches the village at ${hhmm(VILLAGE_SUN[clock.season])}.${narrow ? ` The beads along the edge are the gondola, ${hhmm(LIFT.from)} to ${hhmm(LIFT.to)}.` : ""}`,
-      `${UP.length} Züge hinauf, ${DOWN.length} hinunter. Das muss aufgehen. ${dots ? "Die Punkte darüber sind Seilschaften, die haben keinen Fahrplan. " : ""}Das Licht ist das vom ${date()}, Höhe um Höhe: Um ${hhmm(FIRST[clock.season])} trifft es den Gipfel, um ${hhmm(VILLAGE_SUN[clock.season])} ist es im Dorf.${narrow ? ` Die Perlen am Rand sind die Gondel, ${hhmm(LIFT.from)} bis ${hhmm(LIFT.to)}.` : ""}`);
+      `${UP.length} Züge hinauf, ${DOWN.length} hinunter. Das muss aufgehen. ${dots ? "Die Punkte darüber sind Seilschaften, die haben keinen Fahrplan. " : ""}Das Licht ist das vom ${date()}, Höhe um Höhe: Um ${hhmm(FIRST[clock.season])} trifft es den Gipfel, um ${hhmm(VILLAGE_SUN[clock.season])} ist es im Dorf.${narrow ? ` Die Perlen am Rand sind die Kabinen der Gondelbahn, ${hhmm(LIFT.from)} bis ${hhmm(LIFT.to)}.` : ""}`);
   };
 
   // ── the playhead, and the trains on the line now
@@ -408,7 +408,7 @@ export function mount(app, el) {
     } else {
       grip.style.transform = "";
       const half = flag.offsetWidth / 2 || 38;
-      flag.style.transform = `translate(${clamp(t * S + 1, half, g.W * S - half) - half}px, 0)`;
+      flag.style.transform = `translate(${Math.round(clamp(t * S + 1, half, g.W * S - half) - half)}px, 0)`;
     }
   };
 
@@ -434,6 +434,7 @@ export function mount(app, el) {
     const it = items[now];
     app.goTo(it.min);
     app.say(`${hhmm(it.min)}. ${it.title}. ${it.text}`);
+    if (!g?.narrow) it.li.scrollIntoView({ block: "nearest" }); // in a low window the text lies below its edge
   };
   items.forEach((it, i) => it.b.addEventListener("click", () => go(i)));
   back.addEventListener("click", () => go(now - 1));
@@ -456,6 +457,20 @@ export function mount(app, el) {
       set(clock.min + d);
       scrub.value = Math.floor(clock.min);
     } else if (e.key.startsWith("Arrow")) scrub.value = Math.floor(clock.min);
+  });
+
+  // a finger that wants to scroll sets the time before the browser takes the gesture for itself: then all is put back
+  let touched = null;
+  scrub.addEventListener("pointerdown", () => (touched = { min: clock.min, lapse: clock.lapse, moment: now, wind: plant.set }));
+  scrub.addEventListener("pointercancel", () => {
+    if (!touched) return;
+    clock.set(touched.min);
+    clock.lapse = touched.lapse;
+    pick(touched.moment);
+    plant.set = touched.wind;
+    scrub.value = Math.floor(clock.min);
+    say();
+    app.nudge();
   });
 
   // the strip on a narrow page: the playhead is held by its flag, so that a finger anywhere else still scrolls; a tap

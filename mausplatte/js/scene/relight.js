@@ -6,7 +6,6 @@ import { COUNT } from "./materials.js";
 import { BAYER, clamp } from "./noise.js";
 
 const SUN = 8, AMB = 7; // steps of sunlight and of skylight
-const SIN = 65; // table size for the gamma
 
 const gamma = (v) => Math.pow(v < 0 ? 0 : v, 1 / 2.2);
 const shoulder = (v) => (v > 0.8 ? 0.8 + (1 - Math.exp(-(v - 0.8) * 2.2)) * 0.2 : v);
@@ -41,7 +40,6 @@ export class Relight {
       const thin = Math.exp(-Math.max(0, G.z[i] - 1700) / 5200);
       this.hz[i] = 255 * max * (1 - Math.exp((-Math.max(0, G.dep[i] - from) / length) * thin));
     }
-    this.key = "";
   }
 
   /** Sets the light: L from light.js. */

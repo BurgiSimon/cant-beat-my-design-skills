@@ -4,8 +4,11 @@ import { BAYER, hash, clamp, lerp } from "./noise.js";
 
 const BANDS = 46;
 
-/** Paints the sky into the window (every pixel; the land goes over it). base: the row of the horizon in the world. */
-export const paintSky = (out, X, Y, W, H, L, { base = 250, high = 470, sunX = null, sunY = 0 } = {}) => {
+/** The row of the world at which the sky ends, and how many rows over it the blue has reached its deepest. */
+export const BASE = 250, HIGH = 470;
+
+/** Paints the sky into the window (every pixel; the land goes over it). */
+export const paintSky = (out, X, Y, W, H, L, { high = HIGH, sunX = null, sunY = 0 } = {}) => {
   const c = L.sky, stops = [0, 0.16, 0.45, 1], cols = new Uint32Array(BANDS + 2); // c: top … horizon
   const ramp = [c[3], c[2], c[1], c[0]];
   for (let b = 0; b < cols.length; b++) {
@@ -16,7 +19,7 @@ export const paintSky = (out, X, Y, W, H, L, { base = 250, high = 470, sunX = nu
     cols[b] = 0xff000000 | (lerp(p[2], q[2], k) << 16) | (lerp(p[1], q[1], k) << 8) | lerp(p[0], q[0], k);
   }
   for (let y = 0; y < H; y++) {
-    const wy = Y + y, t = clamp((base - wy) / high) * BANDS;
+    const wy = Y + y, t = clamp((BASE - wy) / high) * BANDS;
     for (let x = 0; x < W; x++) {
       const wx = X + x;
       let v = t;

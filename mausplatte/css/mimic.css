@@ -9,6 +9,12 @@
 }
 @media (min-width: 2200px) { .grey__head p + p { padding-left: 30px; } }
 
+/* until the script has built the screen, its room is kept */
+.js .grey__screen:empty { margin-top: 48px; min-height: 3140px; }
+@media (min-width: 700px) { .js .grey__screen:empty { min-height: 1660px; } }
+@media (min-width: 1280px) { .js .grey__screen:empty { min-height: 956px; } }
+@media (min-width: 2200px) { .js .grey__screen:empty { min-height: 1298px; } }
+
 .mimic { --k: 2; --pad: calc(10px * var(--k)); --plate: var(--well); --band: var(--panel); --shade: var(--line); --lit: #f3f5f7; margin-top: 48px; background: var(--plate); box-shadow: 0 0 0 2px var(--line); }
 :root[data-theme="dark"] .mimic { --plate: var(--panel); --band: var(--well); }
 .mimic h3 { font-size: 20px; line-height: 24px; }
@@ -38,9 +44,9 @@
 .plant > :not(canvas) { position: relative; }
 .plant h3, .plant__big, .plant__state { padding: 0 var(--pad); }
 .plant h3 { padding-top: 20px; }
-.plant__big { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; height: 44px; color: var(--soft); font-size: 15px; white-space: nowrap; }
+.plant__big { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; min-height: 44px; color: var(--soft); font-size: 15px; white-space: nowrap; }
 .plant__big b { color: var(--ink); font: 700 40px/44px var(--display); }
-.plant__state { height: 24px; font-size: 15px; line-height: 24px; white-space: nowrap; }
+.plant__state { min-height: 24px; font-size: 15px; line-height: 24px; white-space: nowrap; }
 .plant__state[data-hand] { width: max-content; margin: 0 calc(var(--pad) - 6px); padding: 0 6px; background: var(--hand); color: var(--hand-ink); font-weight: 700; }
 .plant__draw { position: relative; height: calc(110px * var(--k)); margin-top: 12px; }
 .plant__draw > span { position: absolute; padding: 0 4px; background: var(--plate); color: var(--soft); font: 400 20px/20px var(--label); white-space: nowrap; }
@@ -143,10 +149,10 @@
   .mimic__strip { min-height: 72px; }
   .mimic__door { margin-left: calc(var(--pad) + 130px) !important; }
   .plant h3 { padding-top: 30px; }
-  .plant__big { height: 64px; margin-top: 6px; font-size: 17px; }
+  .plant__big { min-height: 64px; margin-top: 6px; font-size: 17px; }
   .plant__big b { font-size: 60px; line-height: 64px; }
   .plant__state, .dial dt, .dial small, .aboard, .balance, .mimic :is(.mimic__strip, .mimic__skip, .dial__note, .trouble button, .alarms__log, .alarm p) { font-size: 17px; }
-  .plant__state { height: 28px; line-height: 28px; }
+  .plant__state { min-height: 28px; line-height: 28px; }
   .plant__draw { margin-top: 18px; }
   .dial dd b { font-size: 40px; line-height: 44px; }
   .dial dd { height: 44px; }
@@ -168,9 +174,9 @@
 [data-look="old"] .mimic__plants { background: #000; }
 [data-look="old"] :is(.plant h3, .trouble h3, .plant__state, .dial dt, .balance, .aboard, .alarms__calm, .alarms__log) { font-family: "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue", "Trebuchet MS", "Verdana", sans-serif; }
 [data-look="old"] .plant h3 { color: #ff0; font-weight: 700; }
-[data-look="old"] .plant__big { height: 40px; margin-top: 8px; color: #ff0; }
+[data-look="old"] .plant__big { min-height: 40px; margin-top: 8px; color: #ff0; }
 [data-look="old"] .plant__big b { color: var(--lcd); font: 700 34px/40px "Courier New", "Liberation Mono", monospace; }
-[data-look="old"] .plant__state { background: none; font-weight: 400; margin-top: -5px; padding-bottom: 5px; height: 29px; color: #0ff; }
+[data-look="old"] .plant__state { background: none; font-weight: 400; margin-top: -5px; padding-bottom: 5px; min-height: 29px; line-height: 24px; color: #0ff; }
 [data-look="old"] .plant__draw > span { background: #ff0; color: #00f; font: 700 15px/20px "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue", "Trebuchet MS", "Verdana", sans-serif; }
 [data-look="old"] .plant__draw [data-at^="h"] { display: none; }
 [data-look="old"] :is(.balance, .aboard) { width: max-content; padding: 0 6px; background: #000; color: #fff; }
@@ -198,7 +204,7 @@
 @media (min-width: 2200px) {
   .mimic[data-look="old"] .plant h3 { padding: 24px var(--pad) 6px; font-size: 30px; line-height: 44px; }
   .mimic[data-look="old"] .trouble h3 { font-size: 26px; }
-  .mimic[data-look="old"] .plant__big { height: 60px; margin-top: 10px; }
+  .mimic[data-look="old"] .plant__big { min-height: 60px; margin-top: 10px; }
   .mimic[data-look="old"] .plant__big b { font-size: 50px; line-height: 60px; }
   .mimic[data-look="old"] .dial dd b { font-size: 26px; }
 }
