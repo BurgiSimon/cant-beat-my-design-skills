@@ -1,0 +1,218 @@
+/* The grey screen. One faceplate, a strict grid of four columns, two lines through all of it; --k is how many CSS pixels
+   one art pixel measures, and every height is a whole number of art pixels. */
+
+/* the heading stands on the instrument's own columns */
+@media (min-width: 1100px) {
+  .grey__head { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; max-width: none; }
+  .grey__head h2 { grid-column: 1 / -1; }
+  .grey__head p + p { padding-left: 20px; }
+}
+@media (min-width: 2200px) { .grey__head p + p { padding-left: 30px; } }
+
+/* until the script has built the screen, its room is kept */
+.js .grey__screen:empty { margin-top: 48px; min-height: 3140px; }
+@media (min-width: 700px) { .js .grey__screen:empty { min-height: 1660px; } }
+@media (min-width: 1280px) { .js .grey__screen:empty { min-height: 956px; } }
+@media (min-width: 2200px) { .js .grey__screen:empty { min-height: 1298px; } }
+
+.mimic { --k: 2; --pad: calc(10px * var(--k)); --plate: var(--well); --band: var(--panel); --shade: var(--line); --lit: #f3f5f7; margin-top: 48px; background: var(--plate); box-shadow: 0 0 0 2px var(--line); }
+:root[data-theme="dark"] .mimic { --plate: var(--panel); --band: var(--well); }
+.mimic h3 { font-size: 20px; line-height: 24px; }
+
+.mimic__strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; min-height: 60px; padding: 8px 8px 8px var(--pad); border-bottom: 2px solid var(--line); font-size: 15px; }
+.mimic__time { font: 700 20px/24px var(--display); min-width: 3em; }
+.mimic__skip { min-height: 44px; margin-left: -16px; padding: 0 14px; border: 2px solid var(--soft); background: none; font-size: 15px; }
+.mimic__skip:hover { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.mimic__door { color: var(--soft); }
+.mimic__door b { color: var(--ink); }
+.mimic__door[data-hand] { padding: 4px 10px; margin: 0 -10px; background: var(--hand); color: var(--hand-ink); }
+.mimic__door[data-hand] b { color: inherit; }
+.look { display: flex; margin-left: auto; border: 0; }
+.look label { position: relative; }
+.look input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.look span { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid var(--soft); }
+.look label + label span { border-left: 0; }
+.look input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.look input:hover:not(:checked) + span { box-shadow: inset 0 -4px 0 var(--ink); }
+.look input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.mimic__under { margin-top: 16px; max-width: 38em; color: var(--soft); font-size: 15px; }
+
+.mimic__plants { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; background: var(--line); }
+.plant { position: relative; overflow: hidden; background: var(--plate); }
+.plant > canvas { position: absolute; left: 0; top: 0; }
+.plant > :not(canvas) { position: relative; }
+.plant h3, .plant__big, .plant__state { padding: 0 var(--pad); }
+.plant h3 { padding-top: 20px; }
+.plant__big { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; min-height: 44px; color: var(--soft); font-size: 15px; white-space: nowrap; }
+.plant__big b { color: var(--ink); font: 700 40px/44px var(--display); }
+.plant__state { min-height: 24px; font-size: 15px; line-height: 24px; white-space: nowrap; }
+.plant__state[data-hand] { width: max-content; margin: 0 calc(var(--pad) - 6px); padding: 0 6px; background: var(--hand); color: var(--hand-ink); font-weight: 700; }
+.plant__draw { position: relative; height: calc(110px * var(--k)); margin-top: 12px; }
+.plant__draw > span { position: absolute; padding: 0 4px; background: var(--plate); color: var(--soft); font: 400 20px/20px var(--label); white-space: nowrap; }
+.plant__draw [data-at="nw"] { left: calc(var(--pad) - 4px); top: calc(13px * var(--k)); }
+.plant__draw [data-at="se"] { right: calc(var(--pad) - 4px); top: calc(95px * var(--k)); }
+.plant__draw [data-at="e"] { right: calc(var(--pad) - 4px); top: calc(54px * var(--k)); }
+.plant__draw [data-at="w"] { left: calc(var(--pad) - 4px); top: calc(54px * var(--k)); }
+.plant__draw [data-at="ne"] { right: calc(var(--pad) - 4px); top: 0; }
+.plant__draw [data-at^="h"] { top: calc(40px * var(--k)); padding: 0; background: none; transform: translateX(-50%); }
+.plant__draw [data-at="h0"] { transform: none; }
+.aboard { position: absolute; right: var(--pad); top: 0; text-align: right; font-size: 15px; line-height: 20px; color: var(--soft); }
+.balance { padding-left: var(--pad); font-size: 15px; line-height: 20px; white-space: nowrap; }
+.balance + .balance { margin-top: 10px; }
+.balance i { display: block; height: 8px; margin-top: 4px; border: 2px solid var(--ink); }
+.balance--up i { background: var(--ink); }
+
+.plant__dials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-right: calc(6px * var(--k)); height: calc(130px * var(--k)); }
+.dial { position: relative; padding-left: var(--pad); white-space: nowrap; }
+.dial dt { font-size: 15px; line-height: 24px; }
+.dial dd { position: absolute; left: var(--pad); top: calc(96px * var(--k)); display: flex; align-items: baseline; gap: 5px; height: 28px; }
+.dial dd b { font: 700 20px/28px var(--display); }
+.dial small { font-size: 15px; color: var(--soft); }
+.dial__edge { position: absolute; left: calc(21px * var(--k)); top: calc(var(--y) * 1px * var(--k)); padding: 0 2px; background: var(--plate); font: 400 20px/24px var(--label); color: var(--soft); }
+.dial .dial__note { left: auto; right: var(--pad); top: calc(96px * var(--k) + 36px); height: 20px; font-size: 15px; line-height: 20px; color: var(--ink); }
+.dial[data-idle] dd b { color: var(--soft); }
+.dial[data-hand] dd:not(.dial__note) { background: var(--hand); color: var(--hand-ink); box-shadow: 0 0 0 6px var(--hand); }
+.dial[data-hand] small { color: inherit; }
+.dial[data-bad] b { text-decoration: line-through 2px; }
+
+.mimic__foot { display: grid; }
+.trouble { padding: 20px var(--pad); display: grid; align-content: start; gap: 8px; }
+.trouble button { min-height: 44px; padding: 8px 14px; border: 2px solid var(--soft); background: none; text-align: left; font-size: 15px; }
+.trouble button:hover { border-color: var(--ink); box-shadow: inset 0 -4px 0 var(--ink); }
+.trouble button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.alarms { position: relative; padding: 20px var(--pad); min-width: 0; }
+.alarms__cat { position: absolute; right: 32px; bottom: 0; width: calc(43px * var(--k)); }
+.alarms:focus-visible { outline-offset: -8px; }
+.alarms__calm { font: 700 40px/44px var(--display); margin-top: 8px; }
+.alarms__log { margin-top: 8px; color: var(--soft); font-size: 15px; }
+.alarms__list { display: grid; gap: 8px; margin-top: 12px; }
+.alarm { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: start; gap: 8px 16px; padding: 14px 16px; background: var(--hand); color: var(--hand-ink); }
+.alarm h4 { margin: 0; font: 700 20px/24px var(--display); }
+.alarm p { font-size: 15px; line-height: 1.5; max-width: 38em; }
+.alarm__time { font: 700 20px/36px var(--display) !important; }
+.mark { position: relative; display: grid; place-items: center; width: 36px; height: 36px; }
+.mark svg { position: absolute; inset: 0; width: 36px; height: 36px; fill: var(--hand-ink); }
+.mark b { position: relative; font: 700 20px/24px var(--display); color: var(--hand); }
+.alarm__acts { display: grid; gap: 8px; }
+.alarm button { min-height: 44px; padding: 8px 16px; border: 2px solid var(--hand-ink); background: var(--hand-ink); color: var(--lit); font: 700 20px/24px var(--display); text-align: left; }
+.alarm button + button { background: none; color: var(--hand-ink); }
+.alarm--calm { background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); grid-template-columns: minmax(0, 1fr) auto; }
+
+/* below four columns the buttons and the alarms stand above the plants, so that cause and effect are seen together */
+@media (max-width: 1279px) {
+  .mimic { display: grid; }
+  .mimic__plants { order: 1; border-top: 2px solid var(--line); }
+  .alarms { border-top: 2px solid var(--line); min-height: 196px; }
+}
+@media (max-width: 899px) { .mimic__name { display: none; } }
+@media (max-width: 1099px) {
+  .alarm { grid-template-columns: auto auto minmax(0, 1fr); }
+  .alarm__acts { grid-column: 3; justify-items: start; }
+}
+@media (max-width: 699px) {
+  .mimic__strip { gap: 4px 16px; padding: 12px 20px; }
+  .mimic__time { min-width: 0; }
+  .mimic__skip { margin: 0; order: 1; }
+  .look { width: 100%; margin: 4px 0 0; }
+  .look label { flex: 1 1 auto; }
+  .look span { justify-content: center; padding: 0 8px; }
+  .alarms { min-height: 240px; }
+  .alarm { grid-template-columns: auto 1fr; }
+  .alarm__acts { justify-items: stretch; }
+  .alarm > :nth-child(n + 3), .alarm--calm > * { grid-column: 1 / -1; }
+}
+@media (min-width: 700px) {
+  .mimic__plants { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trouble { grid-template-columns: repeat(3, auto) 1fr; }
+  .trouble h3 { grid-column: 1 / -1; }
+}
+@media (min-width: 1280px) {
+  .mimic__plants { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mimic__foot { grid-template-columns: calc((100% - 6px) / 4) minmax(0, 1fr); border-top: 2px solid var(--line); }
+  .trouble { grid-template-columns: minmax(0, 1fr); }
+  /* the strip stands on the same four columns */
+  .mimic__strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 8px 0; }
+  .mimic__strip > * { grid-row: 1; justify-self: start; margin-left: var(--pad); }
+  .mimic__time { grid-column: 2; }
+  .mimic__door { grid-column: 2 / 4; margin-left: calc(var(--pad) + 84px); }
+  .mimic__door[data-hand] { margin: 0 0 0 calc(var(--pad) + 74px); }
+  .mimic__skip { grid-column: 3; justify-self: end; margin-right: var(--pad); }
+  .look { grid-column: 4; justify-self: end; margin-right: 8px; }
+  .alarms { border-left: 2px solid var(--line); }
+}
+
+/* a wall of screens: everything one size up */
+@media (min-width: 2200px) {
+  .mimic { --k: 3; }
+  .mimic h3, .mimic__time { font-size: 40px; line-height: 44px; }
+  .mimic__strip { min-height: 72px; }
+  .mimic__door { margin-left: calc(var(--pad) + 130px) !important; }
+  .plant h3 { padding-top: 30px; }
+  .plant__big { min-height: 64px; margin-top: 6px; font-size: 17px; }
+  .plant__big b { font-size: 60px; line-height: 64px; }
+  .plant__state, .dial dt, .dial small, .aboard, .balance, .mimic :is(.mimic__strip, .mimic__skip, .dial__note, .trouble button, .alarms__log, .alarm p) { font-size: 17px; }
+  .plant__state { min-height: 28px; line-height: 28px; }
+  .plant__draw { margin-top: 18px; }
+  .dial dd b { font-size: 40px; line-height: 44px; }
+  .dial dd { height: 44px; }
+  .dial .dial__note { top: calc(96px * var(--k) + 50px); }
+  .plant__draw > span, .dial__edge { font-size: 30px; line-height: 36px; }
+  .balance i { height: 12px; border-width: 3px; }
+  .alarms__calm { font-size: 60px; line-height: 64px; }
+}
+
+/* ── how it used to look. The orange rule is off in here: this is a quotation */
+.mimic[data-look="old"] { --lcd: #00ff00; --focus: #000; background: #c0c0c0; color: #000; box-shadow: 0 0 0 2px #000, inset 2px 2px 0 #fff; }
+[data-look="old"] :is(.mimic__strip, .mimic__foot) { background: #c0c0c0; border-color: #000; box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #808080; }
+[data-look="old"] .mimic__name { padding: 6px 12px; background: #000080; color: #fff; font-weight: 700; }
+[data-look="old"] .mimic__door { color: #000; }
+[data-look="old"] .mimic__door b { color: #000; }
+[data-look="old"] :is(.mimic__skip, .look span, .trouble button, .alarms__list button) { border: 2px solid; border-color: #fff #404040 #404040 #fff; background: #c0c0c0; color: #000; box-shadow: 0 0 0 1px #000; }
+[data-look="old"] :is(.mimic__skip, .trouble button, .alarms__list button):hover { background: #dfdfdf; box-shadow: 0 0 0 1px #000; }
+[data-look="old"] :is(.look input:checked + span, .trouble button[aria-pressed="true"]) { border-color: #404040 #fff #fff #404040; background: #dfdfdf; color: #000; font-weight: 700; }
+[data-look="old"] .mimic__plants { background: #000; }
+[data-look="old"] :is(.plant h3, .trouble h3, .plant__state, .dial dt, .balance, .aboard, .alarms__calm, .alarms__log) { font-family: "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue", "Trebuchet MS", "Verdana", sans-serif; }
+[data-look="old"] .plant h3 { color: #ff0; font-weight: 700; }
+[data-look="old"] .plant__big { min-height: 40px; margin-top: 8px; color: #ff0; }
+[data-look="old"] .plant__big b { color: var(--lcd); font: 700 34px/40px "Courier New", "Liberation Mono", monospace; }
+[data-look="old"] .plant__state { background: none; font-weight: 400; margin-top: -5px; padding-bottom: 5px; min-height: 29px; line-height: 24px; color: #0ff; }
+[data-look="old"] .plant__draw > span { background: #ff0; color: #00f; font: 700 15px/20px "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue", "Trebuchet MS", "Verdana", sans-serif; }
+[data-look="old"] .plant__draw [data-at^="h"] { display: none; }
+[data-look="old"] :is(.balance, .aboard) { width: max-content; padding: 0 6px; background: #000; color: #fff; }
+[data-look="old"] .balance { margin-left: var(--pad); }
+[data-look="old"] .balance + .balance { margin-top: calc(24px * var(--k) - 20px); }
+[data-look="old"] .balance i { display: none; }
+[data-look="old"] .dial dt { color: #fff; font-weight: 700; }
+[data-look="old"] .dial__edge, [data-look="old"] .dial__note { display: none; }
+[data-look="old"] .dial dd { background: none !important; box-shadow: none !important; }
+[data-look="old"] .dial dd b { color: var(--lcd); font: 700 17px/28px "Courier New", "Liberation Mono", monospace; text-decoration: none; }
+[data-look="old"] .dial small { color: #ff0; }
+[data-look="old"] .alarms { background: #000; color: #fff; border-color: #000; }
+[data-look="old"] .alarms h3 { display: inline-block; padding: 4px 10px; background: #c00000; color: #fff; font: 700 17px/24px "Courier New", "Liberation Mono", monospace; }
+[data-look="old"] .alarms__calm { font-size: 20px; line-height: 28px; color: #ff0; }
+[data-look="old"] .alarms__log { color: #0ff; margin-top: 4px; }
+[data-look="old"] .alarms__list { gap: 2px 12px; }
+[data-look="old"] .alarms__list li { display: flex; align-items: center; gap: 12px; padding: 0 2px 0 10px; background: #c00000; color: #fff; font: 700 15px/18px "Courier New", "Liberation Mono", monospace; min-height: 28px; }
+[data-look="old"] .alarms__list li:nth-child(4n + 2) { background: #ff0; color: #000; }
+[data-look="old"] .alarms__list li:nth-child(4n + 3) { background: #f0f; color: #000; }
+[data-look="old"] .alarms__list li:nth-child(4n + 4) { background: #0ff; color: #000; }
+[data-look="old"] .alarms__list button { margin-left: auto; min-height: 24px; padding: 0 10px; font: 700 15px/20px "Courier New", "Liberation Mono", monospace; }
+[data-look="old"] .alarms :focus-visible { outline-color: #fff; }
+@media (max-width: 1279px), (pointer: coarse) { [data-look="old"] .alarms__list button { min-height: 44px; } }
+@media (min-width: 900px) { [data-look="old"] .alarms__list { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 2200px) {
+  .mimic[data-look="old"] .plant h3 { padding: 24px var(--pad) 6px; font-size: 30px; line-height: 44px; }
+  .mimic[data-look="old"] .trouble h3 { font-size: 26px; }
+  .mimic[data-look="old"] .plant__big { min-height: 60px; margin-top: 10px; }
+  .mimic[data-look="old"] .plant__big b { font-size: 50px; line-height: 60px; }
+  .mimic[data-look="old"] .dial dd b { font-size: 26px; }
+}
+
+@media (forced-colors: active) {
+  .mimic, .alarm { border: 2px solid; }
+  .mark { forced-color-adjust: none; }
+  :is(.mimic__door, .plant__state, .dial)[data-hand] { outline: 2px solid; }
+  .mimic :is(.look input:checked + span, .trouble button[aria-pressed="true"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .balance--up i { forced-color-adjust: none; background: CanvasText; }
+}

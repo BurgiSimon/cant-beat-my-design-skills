@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Mausplatte: control systems and their security, Zermatt</title>
+  <meta name="description" content="Zermatt's barns stand on stone plates, so no mouse gets at the grain. Mausplatte does the same for the controls of lifts, power stations and waterworks." />
+  <link rel="canonical" href="{{SITE_URL}}/" />
+  <link rel="alternate" hreflang="en" href="{{SITE_URL}}/" />
+  <link rel="alternate" hreflang="de" href="{{SITE_URL}}/de/" />
+  <link rel="alternate" hreflang="x-default" href="{{SITE_URL}}/" />
+  <meta name="theme-color" content="#dfe3e6" />
+  <script>
+    // Day or night shift before the first paint: ?theme= for a link, else the visitor's own choice if they made one
+    // here, else their system's (js/main.js keeps it in step afterwards).
+    (() => {
+      let t = new URLSearchParams(location.search).get("theme");
+      if (t !== "light" && t !== "dark") {
+        try { t = localStorage.getItem("mausplatte-theme"); } catch {}
+      }
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+      document.documentElement.classList.add("js");
+      if (t === "dark") document.querySelector('meta[name="theme-color"]').content = "#12161f";
+    })();
+  </script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/platte-display.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/platte-label.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/b612-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/mausplatte.css?v={{VERSION}}" />
+  <link rel="stylesheet" href="css/barn.css?v={{VERSION}}" />
+  <link rel="stylesheet" href="css/day.css?v={{VERSION}}" />
+  <link rel="stylesheet" href="css/mimic.css?v={{VERSION}}" />
+  <link rel="stylesheet" href="css/people.css?v={{VERSION}}" />
+  <script type="module" src="js/main.js?v={{VERSION}}"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#barn">Skip the picture</a>
+
+  <header class="bar" data-bar>
+    <a class="brand" href="./" aria-label="Mausplatte, home">
+      <svg class="brand__mark" viewBox="0 0 16 15" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 0h12v4H2zM0 5h16v3H0zM6 9h4v6H6z" /></svg>
+      <span>Mausplatte</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#barn">Services</a>
+      <a href="#day">One day</a>
+      <a href="#grey">Our screens</a>
+      <a href="#people">People</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="bar__end">
+      <nav class="lang" aria-label="Language">
+        <a href="./" hreflang="en" lang="en" aria-label="EN, English" aria-current="page">EN</a>
+        <a href="de/" hreflang="de" lang="de" aria-label="DE, Deutsch">DE</a>
+      </nav>
+      <button class="shift" type="button" data-theme-toggle>
+        <svg viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path class="shift__sun" fill="currentColor" d="M5 0h2v1H5zM1 1h1v1H1zM10 1h1v1h-1zM4 3h4v1H4zM3 4h6v4H3zM0 5h2v2H0zM10 5h2v2h-2zM4 8h4v1H4zM1 10h1v1H1zM10 10h1v1h-1zM5 11h2v1H5z" /><path class="shift__moon" fill="currentColor" d="M4 0h2v1H4zM2 1h3v1H2zM1 2h3v1H1zM1 3h3v1H1zM0 4h4v3H0zM0 7h5v1H0zM1 8h6v1H1zM1 9h10v1H1zM2 10h8v1H2zM4 11h4v1H4z" /></svg>
+        <span class="shift__night">Night shift</span><span class="shift__day">Day shift</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- 1. The picture, and the desk it is run from -->
+    <section class="hero" data-hero data-sky="light" aria-labelledby="hero-title">
+      <canvas class="hero__view" data-view role="img" aria-label="Pixel view over Zermatt to the Matterhorn. In front, an old larch barn stands on stone plates beside the rack railway."></canvas>
+      <div class="hero__text" data-hero-text>
+        <h1 id="hero-title">The mice <br />stay out.</h1>
+        <p>Zermatt’s barns stand on stone plates, so no mouse gets at the grain. We do the same for the controls of lifts, power stations and waterworks.</p>
+        <p class="hero__cta">
+          <a class="btn btn--hand" href="#contact">Book a site visit</a>
+          <a class="btn btn--ghost" href="#day">See one day up here</a>
+        </p>
+      </div>
+      <div class="tags" data-tags role="group" aria-label="Places in the picture" hidden></div>
+      <p class="tell" data-tell hidden></p>
+      <div class="desk" data-desk role="group" aria-label="Control desk for the picture">
+        <div class="desk__clock">
+          <p class="desk__time" data-time>06:12</p>
+          <p class="desk__now" data-now>First light on the summit</p>
+        </div>
+        <div class="desk__chart">
+          <canvas data-strip aria-hidden="true"></canvas>
+          <div class="desk__hours" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+          <input type="range" data-scrub min="0" max="1439" step="1" value="372" aria-label="Time of day" />
+        </div>
+        <div class="desk__plant">
+          <label class="gauge" for="wind"><span>Wind</span> <b data-wind-out aria-hidden="true">14</b> <small aria-hidden="true">km/h</small></label>
+          <input id="wind" type="range" data-wind min="0" max="110" step="1" value="14" aria-describedby="lift-state" />
+          <p class="lift" id="lift-state" data-lift data-state="run"><i aria-hidden="true"></i><span data-lift-text>Gondola runs, 6.0 m/s</span></p>
+        </div>
+        <div class="desk__stop">
+          <button class="estop" type="button" data-estop data-step="press" aria-label="Stop, emergency stop of the gondola"><i aria-hidden="true"></i><span>Stop</span></button>
+        </div>
+        <div class="desk__tools">
+          <p data-count hidden></p>
+          <button type="button" data-pause aria-pressed="false" aria-label="Pause everything that moves on this page"><span>Pause</span></button>
+          <button type="button" data-names aria-pressed="false"><span>Names</span></button>
+          <button type="button" data-mouse><span>Send a mouse</span></button>
+          <button type="button" data-sound aria-pressed="false"><span>Sound</span></button>
+        </div>
+      </div>
+      <p class="sr" aria-live="polite" data-live></p>
+    </section>
+
+    <!-- 2. The barn as a service diagram -->
+    <section class="barn" id="barn" aria-labelledby="barn-title">
+      <div class="barn__head">
+        <h2 id="barn-title">Five parts keep the grain safe.</h2>
+        <p>The oldest barn known to stand like this is above the village. The trees for its beams were felled in the winter of 1260/61. No lock, no guard, no updates, and it still works, because every part does one thing. We set up control systems the same way.</p>
+      </div>
+      <div class="barn__stage" data-barn>
+        <canvas data-barn-view role="img" aria-label="The barn cut open: shelves in the stone foot, four legs with stone plates, control cabinets on the threshing floor, a night desk under the roof, and a cat."></canvas>
+      </div>
+      <ol class="parts" data-parts>
+        <li data-part="foot">
+          <h3><button type="button" aria-pressed="false"><b>1</b> The foot</button></h3>
+          <p class="parts__what">Know what you have</p>
+          <p>We walk your plant and write down every controller, modem and cable that talks. The lists we are shown are usually two years old. Yours will be from this week.</p>
+          <p class="parts__price">from CHF 9’800, two weeks on site</p>
+        </li>
+        <li data-part="plate">
+          <h3><button type="button" aria-pressed="false"><b>2</b> The plates</button></h3>
+          <p class="parts__what">Keep things apart</p>
+          <p>The lift drive, the ticket office and the guests’ <span class="nb">Wi-Fi</span> stop sharing a network: zones and conduits, after IEC 62443. Where data only has to go out, we fit a diode. You can’t talk a stone into anything.</p>
+          <p class="parts__price">from CHF 28’000 per station</p>
+        </li>
+        <li data-part="door">
+          <h3><button type="button" aria-pressed="false"><b>3</b> The door</button></h3>
+          <p class="parts__what">One way in</p>
+          <p>Your drive maker wants to look at something from afar. They knock, somebody up here opens, the visit is recorded and ends on time. Barn doors had no lock. This one does.</p>
+          <p class="parts__price">CHF 640 a month</p>
+        </li>
+        <li data-part="cat">
+          <h3><button type="button" aria-pressed="false"><b>4</b> The cat</button></h3>
+          <p class="parts__what">Somebody listens</p>
+          <p>A quiet box listens to the control network and learns what a normal Tuesday sounds like. When something new speaks up, the phone of whoever is on duty rings. Our own cat is called Ida.</p>
+          <p class="parts__price">CHF 1’450 a month, nights included</p>
+        </li>
+        <li data-part="roof">
+          <h3><button type="button" aria-pressed="false"><b>5</b> The roof</button></h3>
+          <p class="parts__what">Practise the bad day</p>
+          <p>Larch lasts for centuries if somebody looks after the roof. Twice a year we switch your screens off, and your people run the plant by hand. The first time takes all morning.</p>
+          <p class="parts__price">CHF 4’200 a drill, coffee from you</p>
+        </li>
+      </ol>
+      <dl class="entry">
+        <dt lang="de"><b>Mausplatte</b>, <i>die</i></dt>
+        <dd><b>1</b> Flat round stone between a barn’s leg and its floor. Mice climb the leg, meet the stone and go home.</dd>
+        <dd><b>2</b> In computer magazines of the 1990s: the mat under a mouse.</dd>
+        <dd><b>3</b> Seven people and a cat in Zermatt. See below.</dd>
+      </dl>
+    </section>
+
+    <!-- 3. The day as a graphic timetable -->
+    <section class="day" id="day" aria-labelledby="day-title">
+      <div class="day__head">
+        <h2 id="day-title">One day on the mountain</h2>
+        <p>Railways draw their timetables like this: time runs one way, height the other, and every slanted line is a train. The numbers are the moments that kept us busy. <span class="alive">Pick one, or drag the orange line. The picture at the top follows.</span></p>
+      </div>
+      <div class="day__chart" data-day></div>
+      <noscript>
+        <ol class="bare">
+          <li><b>02:40</b> A clock runs wrong</li>
+          <li><b>04:10</b> Lamps on the ridge</li>
+          <li><b>06:30</b> Minus 40, supposedly</li>
+          <li><b>07:00</b> The first train</li>
+          <li><b>08:45</b> A knock at the door</li>
+          <li><b>10:20</b> The stick in the airlock</li>
+          <li><b>13:05</b> Somebody rings the modem</li>
+          <li><b>15:10</b> 43 km/h</li>
+          <li><b>17:30</b> Screens off</li>
+          <li><b>20:13</b> The last train down</li>
+          <li><b>22:50</b> A real mouse</li>
+        </ol>
+      </noscript>
+    </section>
+
+    <!-- 4. The grey screen -->
+    <section class="grey" id="grey" aria-labelledby="grey-title">
+      <div class="grey__head">
+        <h2 id="grey-title">Grey means good</h2>
+        <p>A control room isn’t a film set. When all is well, our screens are grey and rather dull. Colour is kept for the one thing that needs a hand. In a study at a chemical plant, operators with screens like these saw 48 of 100 faults coming before any alarm. With the old, colourful ones it had been 10. The whole layout was new, though, not just the colours.</p>
+        <p>This page keeps to the rule too: orange is where we need you.</p>
+      </div>
+      <div class="grey__screen" data-mimic></div>
+      <noscript><p class="bare">The screen itself needs JavaScript. While all is well you would miss little: it is grey.</p></noscript>
+    </section>
+
+    <!-- 5. The people -->
+    <section class="people" id="people" aria-labelledby="people-title">
+      <div class="people__head">
+        <h2 id="people-title">Who has the watch</h2>
+        <p>One of us is always on duty, and close enough to walk to the station. Not a call centre: the person who picks up has crawled under your drive wheel.</p>
+      </div>
+      <div class="people__roster" data-people></div>
+      <noscript>
+        <ul class="bare">
+          <li><b>Noëlle Biner</b> Founder</li>
+          <li><b>Dragan Ilić</b> Networks</li>
+          <li><b>Ruth Kalbermatten</b> Water</li>
+          <li><b>Tenzin Lhamo</b> Listening</li>
+          <li><b>Fabrice Rey</b> Power</li>
+          <li><b>Samira Zumtaugwald</b> The door</li>
+          <li><b>Joel Schnydrig</b> The ladder</li>
+          <li><b>Ida</b> The cat</li>
+        </ul>
+      </noscript>
+    </section>
+
+    <!-- 6. Contact -->
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <div class="contact__now">
+        <h2 id="contact-title">Something wrong right now?</h2>
+        <p class="contact__call"><a href="tel:+41270004478">+41&nbsp;27 000&nbsp;44&nbsp;78</a></p>
+        <p class="contact__first">People first: stop the plant the way you always do. Then:</p>
+        <ol>
+          <li><b>Leave the computer switched on.</b> What it remembers helps us.</li>
+          <li><b>Pull its network cable.</b> At our customers it has an orange tag.</li>
+          <li><b>Write down the time.</b> To the minute, on paper.</li>
+          <li><b>Ring us.</b> We come on the next train, or on foot.</li>
+        </ol>
+        <p class="contact__law">Municipalities and their waterworks must report a cyberattack to the National Cyber Security Centre (NCSC) within 24 hours of finding it. So must the larger electricity suppliers. Whether your lift has to is in article 12 of the Cybersecurity Ordinance. We write the report with you either way.</p>
+      </div>
+      <form class="contact__form" data-form method="dialog" data-and="and" data-missing="Still missing: {list}." data-sent="Thank you, {name}. This firm is made up, so nothing was sent. The barns are real, though. Come and see them.">
+        <h3>Otherwise, book a visit</h3>
+        <p>We come for a day, look at everything and tell you what we’d leave alone. That day is free. You carry the ladder.</p>
+        <p class="field"><label for="f-name">Your name</label><input id="f-name" name="name" type="text" autocomplete="name" required data-need="your name" /></p>
+        <p class="field"><label for="f-mail">E-mail</label><input id="f-mail" name="email" type="email" autocomplete="email" required data-need="a valid e-mail address" /></p>
+        <fieldset class="field field--chips">
+          <legend>What do you run?</legend>
+          <label><input type="checkbox" name="plant" value="lift" /><span>Lift</span></label>
+          <label><input type="checkbox" name="plant" value="railway" /><span>Railway</span></label>
+          <label><input type="checkbox" name="plant" value="power" /><span>Power station</span></label>
+          <label><input type="checkbox" name="plant" value="water" /><span>Waterworks</span></label>
+          <label><input type="checkbox" name="plant" value="snow" /><span>Snowmaking</span></label>
+          <label><input type="checkbox" name="plant" value="other" /><span>Something else</span></label>
+        </fieldset>
+        <p class="field"><label for="f-text">What keeps you up at night?</label><textarea id="f-text" name="text" rows="4"></textarea></p>
+        <p class="field field--send"><button class="btn btn--hand" type="submit">Ask for a visit</button></p>
+        <p class="contact__note" id="form-note" data-form-note role="status" hidden></p>
+        <noscript><p>This firm is made up, so there is nothing to book. The barns are real, though. Come and see them.</p></noscript>
+      </form>
+    </section>
+  </main>
+
+  <!-- 7. The lake before sunrise -->
+  <footer class="foot" data-foot aria-label="Imprint">
+    <canvas class="foot__view" data-lake role="img" aria-label="The Matterhorn before sunrise, mirrored in the Stellisee. On its ridge a chain of small lamps climbs towards the summit."></canvas>
+    <div class="foot__text">
+      <p class="foot__line">Someone is always up.</p>
+      <address>
+        Mausplatte<br />
+        The barn by the Findelbach<br />
+        3920 Zermatt<br />
+        <a href="mailto:hello@mausplatte.example">hello@mausplatte.example</a>
+      </address>
+      <p class="foot__small">Mausplatte is a made-up firm. Zermatt, its barns, its mountains and its light are real: terrain, houses and railway lines are drawn from open data of <a href="https://www.swisstopo.admin.ch/">swisstopo</a> and the Federal Statistical Office. We have no connection with any lift, railway or utility in Zermatt.</p>
+      <nav class="foot__nav" aria-label="More">
+        <a href="#main">Back up</a>
+        <a href="de/" hreflang="de" lang="de">Deutsch</a>
+        <a href="../" data-all-sites>All sites</a>
+        <button type="button" data-pause aria-pressed="false" aria-label="Pause everything that moves on this page">Pause</button>
+      </nav>
+    </div>
+  </footer>
+  <noscript><style>.hero__view,.foot__view,.desk,.barn__stage,.shift,.alive,.contact__form .field,.foot__nav button{display:none}</style></noscript>
+</body>
+</html>

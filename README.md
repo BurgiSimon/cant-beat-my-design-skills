@@ -22,6 +22,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **Wend**, an airship line whose one route runs through seven layered paintings: the page is its timetable, and scrolling it is the flight | [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/) |
 | **Elfwerk**, a software studio in Solothurn under a pixel-art drone view of the town, painted in code and set moving, with the same view at sunset as its footer, a night hero in dark mode and a German page | [`/elfwerk/`](https://burgisimon.github.io/cant-beat-my-design-skills/elfwerk/) |
 | **Chestene**, a software-care studio in a barn above Kestenholz under a pixel-art drone view of the village, painted in code in any of the four seasons and weathers and set moving, with a sea of fog below the Alps as its footer, a night in dark mode and a German page | [`/chestene/`](https://burgisimon.github.io/cant-beat-my-design-skills/chestene/) |
+| **Mausplatte**, a firm for the security of control systems in a barn above Zermatt, under a pixel-art view to the Matterhorn that is lit by the real sun for any minute of the day in four seasons, with a control desk to run it from, a graphic timetable, a cut-open barn, a night shift and a German page | [`/mausplatte/`](https://burgisimon.github.io/cant-beat-my-design-skills/mausplatte/) |
 
 ## The picker
 
@@ -46,13 +47,15 @@ and [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/).
   is in the drone's viewfinder: pixel brackets step after it at the hero's 15 frames a second, with a readout of
   where they are looking, and close in on it and lock when it rests, naming the landmark they hold. On Chestene
   the pointer is a chestnut burr that steps after it the same way and, held still, splits and drops a nut that rolls.
+  On Mausplatte a barn's leg with its stone plate stands on the card's name up to the pointer, and a mouse runs in,
+  climbs it, meets the stone, falls off and runs home.
 - **Choose one** and the card grows to fill the screen, its still giving way to the colour that site paints
   first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of UnoRouter,
   OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog, Meridian's white paper,
   the dark field Fieldnote's cover is first typed on, the Klein blue of Loggia's threshold sky,
   the orange of Shortwave's desert sunset, the sky, haze and river under Elfwerk's town (by night in dark mode, or
-  when the visitor has chosen the night there), and the Alps, the hill of houses and the meadows of Chestene's
-  Kestenholz (by night too).
+  when the visitor has chosen the night there), the Alps, the hill of houses and the meadows of Chestene's
+  Kestenholz (by night too), and the sky, the Matterhorn and the dark valley of Mausplatte's Zermatt (by night too).
   The site's own entrance then plays from there, so the move from picker to site has no seam.
 - While the cards fit the screen they stand in the middle. With more sites than fit, the line becomes
   endless: it drifts when left alone, and the wheel, a drag or the arrow keys move it.
@@ -380,6 +383,33 @@ under the stars by night. The page is in English and, at
 No build step to publish: plain HTML, CSS and ES modules, copied into `dist/chestene/` by `build.mjs`. See
 [`chestene/README.md`](chestene/README.md).
 
+## Mausplatte
+
+The seventeenth project, in [`mausplatte/`](mausplatte/), is the site of **Mausplatte**, a (fictional) firm of seven
+people and a cat in an old larch barn above Zermatt that looks after the controls of lifts, railways, power stations
+and waterworks (OT, operational technology) and keeps them secure. The name is the flat round stone between the leg of
+a Valais barn and its floor, which no mouse gets past. It is the third pixel-art place after Solothurn and Kestenholz,
+and works differently from both.
+
+The hero looks from the knoll above the Findelbach over the village to the Matterhorn. Its world is small but true: the
+terrain, 1495 houses, the rack railway and the lifts come from open federal data and are painted once per season, in a
+worker, into buffers of colour, height, normal and depth. The real sun then lights them for any minute of the day, one
+day in each season, shadows and first light on the summit included. A train goes up every 24 minutes, and one simulated minute
+takes a second.
+
+| Part | What it is |
+| --- | --- |
+| The picture | Any minute of the day in spring, summer, autumn or winter, in whole device pixels, with trains, gondolas, smoke, stars, lit windows, goats and climbers' lamps; everything in it can be clicked |
+| The desk | The clock and the day's timetable to drag through, the wind, an emergency stop that has to be released before anything starts again, names on the picture, a mouse to send, sound |
+| The page | The services as the five parts of a barn cut open; one day on the mountain as a graphic timetable; a control room's screen that is grey while all is well; who has the watch; what to do first when something is wrong; the Matterhorn before sunrise in the Stellisee |
+| The rule | Orange has one meaning: here something needs your hand |
+| Night shift | The dark mode runs the clock to the evening or to first light in four seconds, and the page goes with it |
+
+The page is in English and, at
+[`/mausplatte/de/`](https://burgisimon.github.io/cant-beat-my-design-skills/mausplatte/de/), in Swiss Standard German.
+`?season=winter&at=08:20` links to a season and a minute. No build step to publish: plain HTML, CSS and ES modules,
+copied into `dist/mausplatte/` by `build.mjs`. See [`mausplatte/README.md`](mausplatte/README.md).
+
 ## Develop
 
 Requires Node 20+. No dependencies to install.
@@ -428,6 +458,7 @@ shortwave/             separate project, published under /shortwave/ (its README
 wend/                  separate project, published under /wend/ without a picker card (its README, src/ and tools/ stay behind)
 elfwerk/               separate project, published under /elfwerk/ (its README and tools/ stay behind)
 chestene/              separate project, published under /chestene/ (its README and tools/ stay behind)
+mausplatte/            separate project, published under /mausplatte/ (its README and tools/ stay behind)
 ```
 
 ## Deploy
@@ -506,6 +537,11 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   VECTOR25, swissALTI3D and SWISSIMAGE; Federal Statistical Office, Register of Buildings and Dwellings GWR); [Jacquard 24](https://github.com/scfried/soft-type-jacquard), [VT323](https://github.com/phoikoi/VT323) and
   [Vollkorn](https://github.com/FAlthausen/Vollkorn-Typeface) (SIL Open Font License, licences in
   `chestene/assets/fonts/`).
+- Mausplatte: its view of Zermatt is painted in code, with no images, from federal open data (source: Federal Office of
+  Topography swisstopo, swissALTI3D, SWISSIMAGE, swissTLM3D and VECTOR25; Federal Statistical Office, Register of
+  Buildings and Dwellings GWR) and NASA's SRTM beyond the border; [B612](https://github.com/polarsys/b612) and B612 Mono
+  (SIL Open Font License, licences in `mausplatte/assets/fonts/`); its two pixel faces, Platte Display and Platte Label,
+  are drawn for it.
 - Mist, its customers, people, quotes and numbers are fictional, and its footer says so. The hero's backers are
   two of the other fictional sites here, UnoRouter and AsterPay, linked to theirs. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are
@@ -515,5 +551,6 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   people, issues and prices (the weather, the sky and the science in it are real), and Loggia, its curator, conservator
   and edition (the planes, and the share of each never seen from the front, are measured from the files). Wend, its
   ship, crew, timetable, fares and passengers are fictional too, and so are Elfwerk, its engineers and its clients (Solothurn
-  is real), and Chestene, its five people, its barn and the systems in its care (Kestenholz, its church, chapel, inn and
-  chestnut trees are real).
+  is real), Chestene, its five people, its barn and the systems in its care (Kestenholz, its church, chapel, inn and
+  chestnut trees are real), and Mausplatte, its seven people, its cat and its prices (Zermatt, its mountains, its houses
+  and its sun are real).

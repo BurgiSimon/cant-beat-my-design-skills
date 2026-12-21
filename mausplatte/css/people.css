@@ -1,0 +1,93 @@
+/* Who has the watch: whoever is shown large, and the duty board beside it (js/people.js). */
+
+.people__roster { margin-top: 48px; display: grid; gap: 56px; }
+/* until the script has filled it, its room is kept, so that a link to what follows finds its target */
+.js .people__roster:empty { min-height: 1654px; }
+@media (min-width: 700px) { .js .people__roster:empty { min-height: 1290px; } }
+@media (min-width: 1200px) { .js .people__roster:empty { min-height: 878px; } }
+
+/* ── the large one: the head stands a little over the wall */
+.watch { min-width: 0; scroll-margin-top: -32px; }
+.watch__pic { overflow: hidden; }
+.watch__pic canvas { display: block; }
+.watch h3 { margin-top: 20px; font-size: 40px; line-height: 44px; }
+.watch h3 span { display: block; }
+.watch__state { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; }
+.watch__state i, .duty__role i { flex: none; width: 12px; height: 12px; border: 2px solid var(--soft); }
+.watch__state i { margin: 8px 0 0 2px; }
+.watch__state[data-on] i { background: var(--soft); }
+.watch__state[data-hand] { font-weight: 700; }
+.watch__state[data-hand] i, [data-hand] .duty__role i { background: var(--hand); border: 0; outline: 2px solid var(--ink); }
+.watch__text { margin-top: 10px; max-width: 34em; min-height: 6.4em; }
+.watch__call { margin-top: 18px; padding-top: 14px; border-top: 2px solid var(--line); }
+.watch__call span { display: block; color: var(--soft); font-size: 15px; }
+.watch__call a { display: inline-block; margin-top: 2px; font: 700 40px/48px var(--display); text-decoration: none; box-shadow: 0 6px 0 var(--hand); }
+.watch__call a:hover { box-shadow: 0 10px 0 var(--hand); }
+
+/* ── the board: a face, a name, and a lane of 24 hours */
+.duty { --face: 112px; --who: 224px; --row: 96px; min-width: 0; }
+.duty__head h3 { padding-bottom: 16px; }
+.duty__axis { position: relative; height: 28px; margin-left: calc(var(--face) + var(--who)); font: 400 20px/28px var(--label); color: var(--soft); }
+.duty__axis span { position: absolute; top: 0; transform: translateX(-50%); }
+.duty__axis span[data-end="a"] { transform: none; }
+.duty__axis span[data-end="z"] { transform: translateX(-100%); }
+.duty__now { position: absolute; z-index: 1; top: 0; padding: 0 8px; background: var(--hand); color: var(--hand-ink); font: 700 20px/28px var(--display); }
+.duty__rows { border-top: 2px solid var(--line); }
+.duty__rows li { position: relative; display: grid; grid-template-columns: calc(var(--face) + var(--who)) minmax(0, 1fr); height: var(--row); border-bottom: 2px solid var(--line); background: var(--panel); }
+.duty button { display: grid; grid-template-columns: var(--face) minmax(0, 1fr); min-width: 0; height: 100%; padding: 0; border: 0; background: none; text-align: left; }
+.duty button::after { content: ""; position: absolute; z-index: 2; inset: 0; }
+.duty button:focus-visible { outline: none; }
+.duty button:focus-visible::after { outline: 3px solid var(--focus); outline-offset: 1px; z-index: 4; }
+.duty button canvas { align-self: end; width: 112px; height: 108px; margin-top: -40px; pointer-events: none; position: relative; z-index: 1; }
+.duty__who { display: grid; align-content: center; gap: 2px; padding: 0 12px; }
+.duty__name { font: 700 20px/24px var(--display); }
+.duty__role { display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 20px; color: var(--soft); }
+.duty__role i, .duty__on, .duty__when { display: none; }
+[data-hand] .duty__role i { display: block; margin-left: 2px; }
+[data-hand] .duty__role { color: var(--ink); font-weight: 700; }
+[data-hand] .duty__on { display: block; }
+[data-hand] .duty__trade::after { content: ","; }
+[data-hand] .duty__trade { margin-right: -5px; }
+.duty button:hover .duty__name { box-shadow: 0 2px 0 var(--ink); justify-self: start; }
+.duty button[aria-pressed="true"] .duty__who { background: var(--ink); color: var(--page); }
+.duty button[aria-pressed="true"] .duty__role { color: inherit; }
+.duty button[aria-pressed="true"] .duty__name { box-shadow: none; }
+.duty [data-hand] button[aria-pressed="true"] .duty__role i { outline-color: var(--page); }
+.duty__lane { position: relative; overflow: hidden; }
+.duty__lane canvas { position: absolute; left: 0; top: 0; }
+.duty__lane span { position: absolute; top: 50%; font: 400 20px/24px var(--label); white-space: nowrap; transform: translateY(-50%); padding: 0 4px; margin-left: -4px; background: var(--panel); color: var(--ink); }
+.duty__lane .on { background: none; color: var(--page); }
+.duty__lane .on--joel { background: var(--soft); }
+.duty__foot { margin-top: 16px; max-width: 34em; color: var(--soft); font-size: 15px; }
+
+@media (max-width: 699px) {
+  .people__roster { margin-top: 32px; }
+  .watch h3 { display: grid; align-content: end; min-height: 88px; }
+  .duty { --face: 88px; --who: 0px; --lane: 40px; }
+  .duty__rows li { display: block; height: auto; }
+  .duty button { width: 100%; height: auto; align-items: start; }
+  .duty button canvas { margin: -40px -12px 0; clip-path: inset(0 12px); align-self: end; }
+  .duty__who { min-height: 58px; padding-block: 6px; margin-bottom: var(--lane); }
+  .duty__role { flex-wrap: wrap; gap: 0 10px; }
+  .duty__when { display: block; margin-left: auto; font: 400 20px/20px var(--label); white-space: nowrap; }
+  [data-hand] .duty__trade { display: none; }
+  .duty__lane { position: absolute; left: var(--face); right: 0; bottom: 0; height: var(--lane); }
+}
+@media (min-width: 700px) and (max-width: 1199px) {
+  .watch { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; align-items: end; scroll-margin-top: 0; } /* here the name is as high up as the head */
+  .watch h3 { margin-top: 0; }
+}
+@media (min-width: 960px) and (max-width: 1199px) { .watch { grid-template-columns: 400px minmax(0, 1fr); gap: 48px; } }
+@media (min-width: 1200px) { .people__roster { grid-template-columns: 320px minmax(0, 1fr); gap: 40px; margin-top: 56px; } }
+@media (min-width: 1360px) {
+  .people__roster { grid-template-columns: 400px minmax(0, 1fr); gap: 64px; }
+  .watch h3 { font-size: 60px; line-height: 60px; margin-left: -2px; }
+}
+
+@media (forced-colors: active) {
+  .watch__state i, .duty__role i, .duty__lane, .duty__now, .duty button[aria-pressed="true"] .duty__who { forced-color-adjust: none; }
+  .watch__call a { text-decoration: underline; }
+}
+
+/* 320 px: the number in the smaller face, so that it stays in one line */
+@media (max-width: 349px) { .watch__call a { font: 30px/40px var(--label); } }

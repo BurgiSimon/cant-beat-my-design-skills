@@ -37,6 +37,9 @@
  *                 village in four seasons, the same way, except that the relative imports in its JavaScript modules get
  *                 ?v={{VERSION}} (see versionImports), so a new deploy never mixes old and new scene modules
  *                 (its de/ is the same page in German)
+ *   mausplatte/  →  /mausplatte/ Mausplatte, control systems and their security in a barn above Zermatt, under a pixel
+ *                 view of the Matterhorn lit by the real sun, the same way as Chestene, and its pages name the modules
+ *                 their script imports as modulepreload links (see preloads) (its de/ is the same page in German)
  * Mist used to live at the root, so each of its old page URLs gets a small redirect into /mist/.
  *
  * Mist pages live in src/pages/*.html and may include partials from src/partials with
@@ -50,7 +53,8 @@
  *                 + /oquro for OQURO, + /crestora for Crestora, + /lansen for Lansen, + /meridian for Meridian,
  *                 + /meridian-refined for the refined Meridian, + /meridian-impeccable for the Impeccable Meridian,
  *                 + /fieldnote for Fieldnote, + /loggia for Loggia, + /shortwave for Shortwave, + /wend for Wend,
- *                 + /elfwerk for Elfwerk, + /chestene for Chestene)
+ *                 + /elfwerk for Elfwerk, + /chestene for Chestene,
+ *                 + /mausplatte for Mausplatte)
  *   {{BASE}}      URL path that site is served under, with trailing slash (env BASE_PATH, + mist/ for Mist)
  *   {{VERSION}}   content hash of that site's CSS + JS, for cache-busting
  *   {{YEAR}}      current year
@@ -100,6 +104,8 @@ const ELFWERK = path.join(ROOT, "elfwerk");
 const ELFWERK_PRIVATE = new Set(["README.md", "tools"]); // kept in the repo, not published
 const CHESTENE = path.join(ROOT, "chestene");
 const CHESTENE_PRIVATE = new Set(["README.md", "tools"]); // kept in the repo, not published
+const MAUSPLATTE = path.join(ROOT, "mausplatte");
+const MAUSPLATTE_PRIVATE = new Set(["README.md", "tools"]); // kept in the repo, not published
 // Sites with no build step, published as written under /<name>/ (their README and tools stay behind).
 const PLAIN_SITES = [
   { dir: ASTERPAY, name: "asterpay", private: ASTERPAY_PRIVATE },
@@ -118,6 +124,7 @@ const PLAIN_SITES = [
   { dir: WEND, name: "wend", private: WEND_PRIVATE },
   { dir: ELFWERK, name: "elfwerk", private: ELFWERK_PRIVATE },
   { dir: CHESTENE, name: "chestene", private: CHESTENE_PRIVATE, versionImports: true },
+  { dir: MAUSPLATTE, name: "mausplatte", private: MAUSPLATTE_PRIVATE, versionImports: true, preload: true },
 ];
 
 // For a site of ES modules (versionImports: true): every relative module specifier in its .js files, static
@@ -125,6 +132,25 @@ const PLAIN_SITES = [
 // tags do. Without it the browser may keep a cached module from the last deploy next to the new ones that import it.
 const IMPORT_RE = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.{1,2}\/[^"'?#\s]+\.m?js)\2/g;
 const versionImports = (code, version) => code.replace(IMPORT_RE, (_, lead, q, spec) => `${lead}${q}${spec}?v=${version}${q}`);
+
+// For a site with preload: true: a modulepreload link, before the page's module script, for everything that script imports
+// statically, at any depth. The browser then fetches those modules side by side and not one level after the other.
+// Modules imported later (`import()`) and workers stay out.
+const STATIC_RE = /^\s*(?:import|export)\b[^"';(]*["'](\.{1,2}\/[^"'?#\s]+\.m?js)["']/gm;
+const SCRIPT_RE = /^([ \t]*)<script type="module" src="([^"?]+)(\?[^"]*)?"><\/script>/m;
+async function preloads(html, page) {
+  const tag = html.match(SCRIPT_RE);
+  if (!tag) return html;
+  const [line, indent, src, query = ""] = tag, dir = path.dirname(page), found = new Set();
+  const follow = async (file) => {
+    if (found.has(file)) return;
+    found.add(file);
+    for (const [, spec] of (await fs.readFile(file, "utf8")).matchAll(STATIC_RE)) await follow(path.join(path.dirname(file), spec));
+  };
+  await follow(path.join(dir, src));
+  const links = [...found].slice(1).map((f) => `${indent}<link rel="modulepreload" href="${path.relative(dir, f).split(path.sep).join("/")}${query}" />\n`);
+  return html.replace(line, () => links.join("") + line);
+}
 
 const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(name);
@@ -311,7 +337,7 @@ async function build() {
     }
   }
 
-  // ── AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk and Chestene, each under /<name>/ ──
+  // ── AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk, Chestene and Mausplatte, each under /<name>/ ──
   // Plain files, published as they are; their pages get the tokens, with a version hash of their own CSS and JS.
   for (const site of PLAIN_SITES) {
     const files = (await listFiles(site.dir)).filter((f) => !site.private.has(path.relative(site.dir, f).split(path.sep)[0]));
@@ -322,8 +348,10 @@ async function build() {
     for (const file of files) {
       const dest = path.join(OUT, site.name, path.relative(site.dir, file));
       await fs.mkdir(path.dirname(dest), { recursive: true });
-      if (file.endsWith(".html")) await fs.writeFile(dest, withLiveReload(replaceTokens(await fs.readFile(file, "utf8"), tokens)));
-      else if (TEXT_EXT.has(path.extname(file))) await fs.writeFile(dest, replaceTokens(await fs.readFile(file, "utf8"), tokens));
+      if (file.endsWith(".html")) {
+        const html = await fs.readFile(file, "utf8");
+        await fs.writeFile(dest, withLiveReload(replaceTokens(site.preload ? await preloads(html, file) : html, tokens)));
+      } else if (TEXT_EXT.has(path.extname(file))) await fs.writeFile(dest, replaceTokens(await fs.readFile(file, "utf8"), tokens));
       else if (site.versionImports && /\.m?js$/.test(file)) await fs.writeFile(dest, versionImports(await fs.readFile(file, "utf8"), tokens.VERSION));
       else await fs.copyFile(file, dest);
     }
@@ -363,6 +391,8 @@ async function build() {
     `${SITE_URL}/elfwerk/de/`,
     `${SITE_URL}/chestene/`,
     `${SITE_URL}/chestene/de/`,
+    `${SITE_URL}/mausplatte/`,
+    `${SITE_URL}/mausplatte/de/`,
   ];
   const sitemap =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
@@ -373,7 +403,7 @@ async function build() {
   await fs.writeFile(path.join(OUT, ".nojekyll"), "");
 
   for (const w of warnings) console.warn(`  ⚠ ${w}`);
-  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian, the Impeccable Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk and Chestene → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
+  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian, the Impeccable Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk, Chestene and Mausplatte → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
 }
 
 const MIME = {
