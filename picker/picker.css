@@ -48,6 +48,7 @@
   --shortwave: url("assets/stills/shortwave-wide.jpg");
   --elfwerk: url("assets/stills/elfwerk-wide.jpg");
   --chestene: url("assets/stills/chestene-wide.jpg");
+  --mausplatte: url("assets/stills/mausplatte-wide.jpg");
 }
 @media (orientation: portrait) {
   :root {
@@ -65,6 +66,7 @@
     --shortwave: url("assets/stills/shortwave-tall.jpg");
     --elfwerk: url("assets/stills/elfwerk-tall.jpg");
     --chestene: url("assets/stills/chestene-tall.jpg");
+    --mausplatte: url("assets/stills/mausplatte-tall.jpg");
   }
 }
 /* Mist opens on its bare sky (the peaks and the copy rise into it); Nelson on the white of its preloader; AsterPay on
@@ -176,6 +178,18 @@
 .opener[data-id="chestene"][data-theme="light"][data-season="summer"] { --arrive: linear-gradient(#4a7fc0 0 8%, #c8d8de 13%, #607c6a 17%, #6e6a4e 24%, #7c624c 40%, #8aa04e 56%, #9cb45a 100%); }
 .opener[data-id="chestene"][data-theme="light"][data-season="winter"] { --arrive: linear-gradient(#7c9cc4 0 8%, #dfe2ec 13%, #a6acc0 17%, #9a98a8 24%, #a0a2b4 40%, #e4e9f1 56%, #eef1f5 100%); }
 .opener[data-id="chestene"][data-theme="dark"][data-season="winter"] { --arrive: linear-gradient(#090d25 0 8%, #2a2f58 13%, #59628c 16%, #2a2e44 22%, #343448 40%, #3c4a72 56%, #44527c 100%); }
+/* Mausplatte opens on the sky its hero shows before the mountain is painted: by day the hour when the sun has just
+   reached the summit, by night the hour when the village is lit; the control desk lies across the foot of both */
+[data-id="mausplatte"] {
+  --still: var(--mausplatte);
+  --arrive: linear-gradient(#5583b8 0 6%, #8fa9cc 28%, #c9c3d2 48%, #e6cdc4 55%, #4f5f58 57% 86%, #eceff1 86.5% 100%);
+  --at: 60% 40%;
+}
+@media (prefers-color-scheme: dark) {
+  [data-id="mausplatte"] { --arrive: linear-gradient(#0e1636 0 6%, #18224a 28%, #24305c 52%, #1b2440 57% 86%, #1a202c 86.5% 100%); }
+}
+.opener[data-id="mausplatte"][data-theme="light"] { --arrive: linear-gradient(#5583b8 0 6%, #8fa9cc 28%, #c9c3d2 48%, #e6cdc4 55%, #4f5f58 57% 86%, #eceff1 86.5% 100%); }
+.opener[data-id="mausplatte"][data-theme="dark"] { --arrive: linear-gradient(#0e1636 0 6%, #18224a 28%, #24305c 52%, #1b2440 57% 86%, #1a202c 86.5% 100%); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: #07080a; color: #f4f2ec; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }

@@ -1094,6 +1094,92 @@ TRACES.chestene = (() => {
   };
 })();
 
+TRACES.mausplatte = (() => {
+  // The barn's own trick, in the picture's pixels and fifteen steps a second: a leg stands on the name of the card and
+  // reaches up to the pointer, a round stone on its top. A mouse runs in, climbs the leg, meets the stone, tries it
+  // left and right, falls off and runs away; then the next one. With no pointer to follow the leg stands by itself.
+  const C = { k: '#161b26', w: '#6b4530', W: '#8a5c3c', d: '#472c1f', s: '#aeb6bd', S: '#d3d9dd', D: '#7c858e', g: '#9a959b', G: '#bdb7ba', p: '#e0a09c', e: '#1c1a20' };
+  const RUN = [['....pG..', '..gggGe.', 'pggggggk', '.pg..gp.'], ['....pG..', '..gggGe.', 'pggggggk', '..pggp..']];
+  const STONE = ['.SSSSSSSSSSSSS.', 'SsssssssssssssD', '.DDDDDDDDDDDDD.'];
+  const cells = (rows) => { const out = []; rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] !== '.') out.push(x, y, row[x]); }); return out; };
+  const run = RUN.map(cells); const stone = cells(STONE);
+  let P = 2;
+  // turn: 0 on its feet, 1 head up on the leg, 3 head down; flip: looking left. (x, y): the middle of its feet
+  const mouse = (frame, x, y, turn, flip, grow) => {
+    const list = run[frame];
+    for (let i = 0; i < list.length; i += 3) {
+      const a = (flip ? 7 - list[i] : list[i]) - 4; const b = list[i + 1] - 4;
+      const [cx, cy] = turn === 1 ? [b + 1, -a - 1] : turn === 3 ? [-b, a] : [a, b];
+      g.fillStyle = grow ? C.k : C[list[i + 2]];
+      g.fillRect((x + cx - grow) * P, (y + cy - grow) * P, (1 + 2 * grow) * P, (1 + 2 * grow) * P);
+    }
+  };
+  const at = { on: false, P: 0, tick: 0, x: 0, y: 0, floor: 0, m: null };
+  const name = document.createRange(); const card = { w: 0, h: 0, foot: 0 };   // foot: from the top of the name's letters to the card's
+  document.fonts?.ready.then(() => { card.w = 0; });
+  const send = (r) => { const left = rnd(at.tick) < 0.5; at.m = { s: 'run', x: left ? -6 : Math.round(r.width / P) + 6, y: at.floor, dir: left ? 1 : -1, vy: 0, t: 0 }; };
+  return {
+    reset() { at.on = false; at.m = null; },
+    draw(r, o, on) {
+      if (o < 0.01) return false;
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      P = Math.max(2, Math.round((r.width / 150) * dpr) / dpr);
+      if (r.width !== card.w || r.height !== card.h) {
+        name.selectNode(spot[ids.indexOf('mausplatte')].firstChild);
+        const n = name.getBoundingClientRect(); Object.assign(card, { w: r.width, h: r.height, foot: r.bottom - n.top - n.height * 0.22 });
+      }
+      const tick = Math.floor(clock * 15);
+      if (!at.on || at.P !== P || tick !== at.tick) {
+        const follow = on && inside(r, ptr); const lowest = Math.floor((r.bottom - card.foot) / P);
+        const px = follow ? ptr.x : r.left + r.width * 0.68; const py = follow ? ptr.y : r.top + r.height * 0.5;
+        const tx = Math.round(clamp(px - r.left, 9 * P, r.width - 9 * P) / P); const ty = Math.min(Math.round(py / P) + 4, lowest - 15);
+        if (!at.on || at.P !== P) { Object.assign(at, { on: true, P, x: tx, y: lowest, m: null }); }
+        at.floor = lowest; at.tick = tick;
+        // the leg follows a step behind, half the way at a time
+        const dx = tx - at.x; const dy = ty - at.y;
+        at.x += Math.sign(dx) * Math.ceil(Math.abs(dx) / 2); at.y += Math.sign(dy) * Math.ceil(Math.abs(dy) / 2);
+        if (!at.m && on) send(r);
+        const m = at.m;
+        if (m) {
+          m.t++;
+          const shaken = Math.abs(dx) > 5 && (m.s === 'climb' || m.s === 'try');
+          if (shaken) Object.assign(m, { s: 'fall', vy: -2, dir: dx > 0 ? -1 : 1 });
+          if (m.s === 'run') {
+            m.y = at.floor; m.dir = Math.sign(at.x - m.x) || m.dir;
+            if (Math.abs(at.x - m.x) <= 3) Object.assign(m, { s: 'climb', x: at.x, t: 0 }); else m.x += 3 * m.dir;
+          } else if (m.s === 'climb') {
+            m.x = at.x; m.y -= 2;
+            if (m.y <= at.y + 8) Object.assign(m, { s: 'try', t: 0 });
+          } else if (m.s === 'try') {
+            m.y = at.y + 8; m.x = at.x + [0, 1, 2, 3, 3, 2, 0, -1, -2, -3, -3, -2, 0][m.t % 13];
+            if (m.t > 18) Object.assign(m, { s: 'fall', vy: -2, dir: rnd(tick) < 0.5 ? -1 : 1 });
+          } else if (m.s === 'fall') {
+            m.vy += 1; m.x += m.dir; m.y = Math.min(at.floor, m.y + m.vy);
+            if (m.y === at.floor) Object.assign(m, { s: 'off', t: 0 });
+          } else if (m.t > 6) {
+            m.x += 4 * m.dir;
+            if (m.x < -8 || m.x * P > r.width + 8 * P) at.m = null;
+          }
+        }
+      }
+      within(r);
+      g.globalAlpha = Math.round(o * 5) / 5;
+      g.translate(r.left, 0);   // across, everything is counted from the card's edge: the line of cards may be moving
+      const X = at.x * P; const Y = at.y * P; const foot = (at.floor + 1) * P - Y;
+      g.fillStyle = C.k; g.fillRect(X - 3 * P, Y, 6 * P, foot);
+      for (const [i, c] of [[-2, C.d], [-1, C.w], [0, C.W], [1, C.w]]) { g.fillStyle = c; g.fillRect(X + i * P, Y, P, foot); }
+      const m = at.m;
+      if (m) for (const grow of [1, 0]) mouse(m.s === 'try' || (m.s === 'off' && m.t < 7) ? 0 : tick & 1, m.x, m.y, m.s === 'climb' || m.s === 'try' ? 1 : m.s === 'fall' ? 3 : 0, m.dir < 0 && (m.s === 'run' || m.s === 'off'), grow);
+      for (const grow of [1, 0]) for (let i = 0; i < stone.length; i += 3) {
+        g.fillStyle = grow ? C.k : C[stone[i + 2]];
+        g.fillRect(X + (stone[i] - 7.5 - grow) * P, Y + (stone[i + 1] - 1 - grow) * P, (1 + 2 * grow) * P, (1 + 2 * grow) * P);
+      }
+      g.restore();
+      return true;
+    },
+  };
+})();
+
 function within(r) { g.save(); g.beginPath(); g.roundRect(r.left, r.top, r.width, r.height, 14); g.clip(); }
 
 function draw(dt) {

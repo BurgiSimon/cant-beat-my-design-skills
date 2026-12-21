@@ -1,0 +1,79 @@
+/* One day on the mountain: the graphic timetable (js/day.js). --d0 … --d3 are its light, from night to full sun. */
+.day { --d0: var(--ink); --d1: var(--soft); --d2: var(--line); --d3: var(--panel); --on-day: var(--ink); --on-night: var(--panel); }
+:root[data-theme="dark"] .day { --d0: var(--well); --d1: var(--panel); --d2: #2a3342; --d3: #404c61; --on-day: var(--ink); --on-night: var(--ink); }
+
+/* a link to the day lands on its heading, so that the whole sheet is in view */
+.day { scroll-margin-top: calc(8px - var(--gap)); }
+@media (min-width: 1200px) {
+  .day__head { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 36em); gap: 0 48px; align-items: end; }
+  .day__head h2 { max-width: 9em; }
+  .day__head p { margin: 0 0 4px; }
+}
+
+/* ── the sheet; until the script has drawn it, its room is kept */
+.day__chart { position: relative; margin: 36px calc(-1 * var(--gut)) 0; }
+.js .day__chart:empty { min-height: 2900px; }
+@media (min-width: 600px) { .js .day__chart:empty { min-height: 2200px; } }
+@media (min-width: 1000px) { .js .day__chart:empty { min-height: 750px; } }
+.day__sheet { position: absolute; left: 0; top: 0; display: block; }
+.day__names span { position: absolute; font: 400 20px/20px var(--label); white-space: nowrap; pointer-events: none; }
+.day__names :is(.is-name, .is-metres) { color: var(--on-night); }
+.day__names .is-hour { transform: translateX(-50%); }
+.day__names :is(.is-rope, .is-last) { transform: translateX(-100%); }
+.day__names .is-rope { color: var(--soft); }
+.day__flag { position: absolute; left: 0; top: 0; padding: 2px 8px; background: var(--hand); color: var(--hand-ink); font: 700 20px/24px var(--display); pointer-events: none; }
+.day__flag b { font-weight: 700; }
+.day__scrub { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; appearance: none; background: none; opacity: 0; }
+.day__scrub::-webkit-slider-thumb { appearance: none; width: 24px; height: 100px; }
+.day__scrub::-moz-range-thumb { width: 24px; height: 100px; border: 0; }
+.day__scrub:focus-visible + .day__flag { outline: 3px solid var(--ink); box-shadow: 0 0 0 6px var(--panel); }
+
+/* ── a moment's number; the plate and the leg below it are drawn on the sheet */
+.day__mark { position: absolute; z-index: 1; width: 36px; height: 32px; padding: 0; border: 2px solid var(--ink); background: var(--panel); color: var(--ink); font: 700 20px/28px var(--display); }
+.day__mark::after { content: ""; position: absolute; inset: -8px -6px; }
+.day__mark:hover, .is-on .day__mark { background: var(--ink); color: var(--panel); }
+.is-on .day__mark { border-color: var(--panel); box-shadow: 0 0 0 2px var(--ink); }
+.day__mark:focus-visible { outline-offset: 0; box-shadow: 0 0 0 6px var(--panel); }
+.day__steps { position: absolute; right: var(--gut); top: calc(var(--h) + 28px); display: flex; }
+.day__step { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border: 2px solid var(--ink); background: none; font: 700 20px/24px var(--display); }
+.day__step + .day__step { margin-left: -2px; }
+.day__step i { font-style: normal; }
+.day__step:hover { background: var(--ink); color: var(--page); }
+.day__step:focus-visible { position: relative; z-index: 1; }
+.day__key { margin: 28px var(--gut) 0; max-width: 46em; color: var(--soft); font-size: 15px; }
+
+/* ── wide: time runs across, and one moment is read below the sheet */
+.is-wide .day__grip { position: absolute; left: 0; top: 0; width: 100%; height: var(--h); }
+.is-wide .day__scrub { left: calc(var(--x0) - 12px); width: calc(var(--x1) - var(--x0) + 24px); cursor: ew-resize; touch-action: pan-y; }
+.is-wide .day__mark { margin: -32px 0 0 -18px; pointer-events: auto; }
+.is-wide .day__moments { display: grid; padding: calc(var(--h) + 28px) var(--gut) 0; pointer-events: none; }
+.is-wide .day__moments li { grid-area: 1 / 1; }
+.is-wide .day__tale { display: grid; grid-template-columns: 200px minmax(0, 38em); grid-template-rows: auto 1fr; gap: 6px 32px; visibility: hidden; }
+.is-wide .is-on .day__tale { visibility: visible; pointer-events: auto; }
+.is-wide .day__time { grid-row: 1 / 3; font: 700 60px/52px var(--display); }
+.is-wide .day__tale h3 { font-size: 40px; line-height: 44px; }
+.is-wide .day__key { margin-left: calc(var(--gut) + 232px); }
+
+/* ── narrow: time runs down, and the moments stand beside it */
+.is-tall { padding-top: 52px; }
+.is-tall .day__sheet { top: 52px; }
+.is-tall .day__steps { display: none; }
+.is-tall .day__grip { position: absolute; z-index: 2; left: 0; top: -24px; width: var(--strip); height: 48px; touch-action: none; cursor: ns-resize; }
+.is-tall :is(.day__grip, .day__sheet) { user-select: none; -webkit-user-select: none; }
+.is-tall .day__scrub { pointer-events: none; }
+.is-tall .day__flag { top: -14px; }
+.is-tall .day__flag::after { content: ""; position: absolute; left: 0; top: 100%; width: 34px; height: 10px; background: inherit; }
+.is-tall .day__names .is-hour { transform: translateY(-50%); padding: 0 2px; background: var(--d3); color: var(--on-day); }
+.is-tall .day__names .is-hour.is-night { background: var(--d0); color: var(--on-night); }
+.is-tall .day__names :is(.is-foot, .is-end) { padding-left: 6px; border-left: 2px solid; }
+.is-tall .day__names .is-foot { height: 48px; }
+.is-tall .day__names .is-end { height: 24px; }
+.is-tall .day__moments { padding: 64px var(--gut) 0 calc(var(--strip) + 28px); }
+.is-tall .day__moments li { position: relative; padding-bottom: 28px; }
+.is-tall .day__mark { left: 0; top: 0; }
+.is-tall .day__mark::after { inset: -8px -148px -8px -28px; }
+.is-tall .day__time { display: block; padding-left: 48px; font: 700 20px/32px var(--display); }
+.is-tall .day__tale h3 { margin-top: 8px; }
+.is-tall .day__tale p { margin-top: 4px; max-width: 34em; font-size: 16px; line-height: 1.5; }
+
+@media (forced-colors: active) { .day__sheet { forced-color-adjust: none; } .day__flag { border: 1px solid; } .is-on .day__mark { forced-color-adjust: none; border-color: Canvas; background: Highlight; color: HighlightText; box-shadow: 0 0 0 2px Highlight; } }

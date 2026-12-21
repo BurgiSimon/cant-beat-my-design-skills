@@ -23,7 +23,8 @@
  * from the drone over the Aare without the bar, the copy or the readouts, from larger renders cut round St. Ursen and
  * Palais Besenval, and kept at a higher quality than the rest so its pixels stay hard-edged. Chestene's is its hero by
  * day in autumn, the village from above the Rain without the bar, the copy or the almanac, cut likewise round the
- * church, the pitch and the hill of houses, and kept as sharp.
+ * church, the pitch and the hill of houses, and kept as sharp. Mausplatte's is its hero on a winter morning, the sun
+ * on the Matterhorn's east face and the barn on its stone plates in front, framed for the still and kept as sharp.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
 import { promises as fs } from "node:fs";
@@ -43,7 +44,7 @@ const TALL = { width: 900, height: 1600 };
 const QUALITY = 80;
 // Pixel art needs less compression to keep its edges: at 80 the JPEG smears Elfwerk's red roofs into the cream
 // stone beside them, at 90 they stay as sharp as the hero draws them.
-const SHARP = { elfwerk: 90, chestene: 90 };
+const SHARP = { elfwerk: 90, chestene: 90, mausplatte: 90 };
 
 // A fresh build, served over http (fonts and module scripts do not load from file://).
 const out = await fs.mkdtemp(path.join(os.tmpdir(), "picker-stills-"));
@@ -249,7 +250,19 @@ const chestene = async (page, viewport) => {
   return { x: left + (WIN[0] - vx) * scale, y: top + (WIN[1] - vy) * scale, width: WIN[2] * scale, height: WIN[3] * scale };
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave, elfwerk, chestene })) {
+// Mausplatte: its hero on a winter morning, when the first sun lies on the east face, without the bar, the words or the
+// desk. ?debug hands over the page's app, so the picture is framed for the still itself, three pixels to one.
+const mausplatte = async (page, viewport) => {
+  const tall = viewport.height > viewport.width;
+  await page.goto(`${site}/mausplatte/?season=winter&at=08:20&theme=light&debug`, { waitUntil: "load" });
+  await page.waitForFunction(() => window.app?.stage.ready, null, { timeout: 40000 });
+  await page.addStyleTag({ content: ".skip, .bar, .hero__text, .desk, .tags { visibility: hidden !important; } .hero { height: 100vh !important; min-height: 0 !important; }" });
+  await page.waitForTimeout(300);
+  await page.evaluate(([w, h, head]) => window.app.stage.fit(w, h, 0, head, 3), [viewport.width, viewport.height, tall ? 300 : 0]);
+  await page.waitForTimeout(1200);
+};
+
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave, elfwerk, chestene, mausplatte })) {
   if (only.length && !only.includes(name)) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go, SHARP[name]);
   await shoot(TALL, `stills/${name}-tall.jpg`, go, SHARP[name]);

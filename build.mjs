@@ -37,6 +37,9 @@
  *                 village in four seasons, the same way, except that the relative imports in its JavaScript modules get
  *                 ?v={{VERSION}} (see versionImports), so a new deploy never mixes old and new scene modules
  *                 (its de/ is the same page in German)
+ *   mausplatte/  →  /mausplatte/ Mausplatte, control systems and their security in a barn above Zermatt, under a pixel
+ *                 view of the Matterhorn lit by the real sun, the same way as Chestene (its de/ is the same page in
+ *                 German)
  * Mist used to live at the root, so each of its old page URLs gets a small redirect into /mist/.
  *
  * Mist pages live in src/pages/*.html and may include partials from src/partials with
@@ -50,7 +53,8 @@
  *                 + /oquro for OQURO, + /crestora for Crestora, + /lansen for Lansen, + /meridian for Meridian,
  *                 + /meridian-refined for the refined Meridian, + /meridian-impeccable for the Impeccable Meridian,
  *                 + /fieldnote for Fieldnote, + /loggia for Loggia, + /shortwave for Shortwave, + /wend for Wend,
- *                 + /elfwerk for Elfwerk, + /chestene for Chestene)
+ *                 + /elfwerk for Elfwerk, + /chestene for Chestene,
+ *                 + /mausplatte for Mausplatte)
  *   {{BASE}}      URL path that site is served under, with trailing slash (env BASE_PATH, + mist/ for Mist)
  *   {{VERSION}}   content hash of that site's CSS + JS, for cache-busting
  *   {{YEAR}}      current year
@@ -100,6 +104,8 @@ const ELFWERK = path.join(ROOT, "elfwerk");
 const ELFWERK_PRIVATE = new Set(["README.md", "tools"]); // kept in the repo, not published
 const CHESTENE = path.join(ROOT, "chestene");
 const CHESTENE_PRIVATE = new Set(["README.md", "tools"]); // kept in the repo, not published
+const MAUSPLATTE = path.join(ROOT, "mausplatte");
+const MAUSPLATTE_PRIVATE = new Set(["README.md", "tools"]); // kept in the repo, not published
 // Sites with no build step, published as written under /<name>/ (their README and tools stay behind).
 const PLAIN_SITES = [
   { dir: ASTERPAY, name: "asterpay", private: ASTERPAY_PRIVATE },
@@ -118,6 +124,7 @@ const PLAIN_SITES = [
   { dir: WEND, name: "wend", private: WEND_PRIVATE },
   { dir: ELFWERK, name: "elfwerk", private: ELFWERK_PRIVATE },
   { dir: CHESTENE, name: "chestene", private: CHESTENE_PRIVATE, versionImports: true },
+  { dir: MAUSPLATTE, name: "mausplatte", private: MAUSPLATTE_PRIVATE, versionImports: true },
 ];
 
 // For a site of ES modules (versionImports: true): every relative module specifier in its .js files, static
@@ -311,7 +318,7 @@ async function build() {
     }
   }
 
-  // ── AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk and Chestene, each under /<name>/ ──
+  // ── AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk, Chestene and Mausplatte, each under /<name>/ ──
   // Plain files, published as they are; their pages get the tokens, with a version hash of their own CSS and JS.
   for (const site of PLAIN_SITES) {
     const files = (await listFiles(site.dir)).filter((f) => !site.private.has(path.relative(site.dir, f).split(path.sep)[0]));
@@ -363,6 +370,8 @@ async function build() {
     `${SITE_URL}/elfwerk/de/`,
     `${SITE_URL}/chestene/`,
     `${SITE_URL}/chestene/de/`,
+    `${SITE_URL}/mausplatte/`,
+    `${SITE_URL}/mausplatte/de/`,
   ];
   const sitemap =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
@@ -373,7 +382,7 @@ async function build() {
   await fs.writeFile(path.join(OUT, ".nojekyll"), "");
 
   for (const w of warnings) console.warn(`  ⚠ ${w}`);
-  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian, the Impeccable Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk and Chestene → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
+  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian, the Impeccable Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk, Chestene and Mausplatte → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
 }
 
 const MIME = {
