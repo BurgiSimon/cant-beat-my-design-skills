@@ -1,0 +1,1 @@
+function n(h,s=38){let t=2166136261;for(const o of h)t^=o.charCodeAt(0),t=Math.imul(t,16777619);const a=[];let r=0;for(let o=0;o<s;o++){t^=t<<13,t^=t>>>17,t^=t<<5;const c=t>>>0,e=1+c%3;a.push({x:r,width:e}),r+=e+1+(c>>>8)%2}return{bars:a,width:r}}export{n as b};

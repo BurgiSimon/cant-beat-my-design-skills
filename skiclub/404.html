@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Abseits der Piste (404) – Skiclub Kestenholz</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0b1838" />
+    <!-- GitHub Pages shows this file for every unknown address, at any depth: root links only,
+         and everything but the font is in here. -->
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="./fonts/archivo-404.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* Archivo with only the letters on this page, because the site's own font files have a hash in
+         their name. A new letter falls back to the system font. To add it (needs fonttools, brotli):
+         fonttools varLib.instancer archivo-latin-wdth-normal.woff2 wght=400:900 wdth=100:125 -o a.ttf
+         pyftsubset a.ttf --text="…" --flavor=woff2 --layout-features=kern --output-file=… */
+      @font-face {
+        font-family: 'Archivo 404';
+        font-weight: 400 900;
+        font-stretch: 100% 125%;
+        font-display: swap;
+        src: url('./fonts/archivo-404.woff2') format('woff2');
+      }
+
+      *,
+      *::before {
+        box-sizing: border-box;
+      }
+
+      body {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        min-height: 100svh;
+        margin: 0;
+        overflow-x: hidden;
+        background: linear-gradient(#0b1838, #13244e 70%);
+        color: #fff;
+        font-family:
+          'Archivo 404',
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          'Helvetica Neue',
+          Arial,
+          sans-serif;
+        font-size: 1.125rem;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      header,
+      main {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        /* the site's grid */
+        padding-inline: max(
+          clamp(1rem, 4vw, 2.5rem),
+          (100% - 1240px) / 2,
+          env(safe-area-inset-left, 0px),
+          env(safe-area-inset-right, 0px)
+        );
+      }
+
+      header {
+        padding-top: 1rem;
+      }
+
+      .home {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        min-height: 44px;
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 750;
+        text-decoration: none;
+      }
+
+      .home svg {
+        width: 2rem;
+        height: 2rem;
+      }
+
+      main {
+        flex: 1;
+        padding-top: clamp(1.5rem, 7vh, 6rem);
+        /* room for the sign standing in the snow */
+        padding-bottom: 20rem;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(2.9rem, 9.4vw, 8rem);
+        font-stretch: 125%;
+        font-weight: 900;
+        line-height: 0.94;
+        letter-spacing: -0.045em;
+      }
+
+      h1 span {
+        display: block;
+        white-space: nowrap;
+      }
+
+      p {
+        max-width: 31rem;
+        margin: 1.4rem 0 0;
+        color: #d3def1;
+        text-wrap: pretty;
+      }
+
+      p strong {
+        color: #fff;
+      }
+
+      .ways {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.9rem 1.75rem;
+        align-items: center;
+        margin-top: 1.9rem;
+      }
+
+      a:focus-visible {
+        outline: 3px solid #ffcf1a;
+        outline-offset: 4px;
+      }
+
+      /* A sign-post that points back to where you came from */
+      .back {
+        position: relative;
+        isolation: isolate;
+        display: inline-flex;
+        align-items: center;
+        min-height: 52px;
+        padding: 0.8em 1.4em 0.8em 2.2em;
+        color: #fff;
+        font-weight: 750;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .back::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: #e1231a;
+        clip-path: polygon(1.1em 0, 100% 0, 100% 100%, 1.1em 100%, 0 50%);
+        transition: inset 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+
+      .back:hover::before {
+        inset: 0 0 0 -0.6em;
+      }
+
+      .agenda {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: #fff;
+        font-weight: 650;
+        text-underline-offset: 0.3em;
+      }
+
+      .scene {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: max(100%, 780px);
+        height: auto;
+        pointer-events: none;
+      }
+
+      .track {
+        stroke-dasharray: 100;
+        animation: ski 2.2s cubic-bezier(0.45, 0.05, 0.75, 0.6) backwards;
+      }
+
+      .wreck {
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+        animation: plumps 0.7s 2.1s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+      }
+
+      @keyframes ski {
+        from {
+          stroke-dashoffset: 100;
+        }
+      }
+
+      @keyframes plumps {
+        from {
+          transform: scaleY(0);
+        }
+      }
+
+      @media (min-width: 700px) {
+        main {
+          padding-bottom: clamp(14.5rem, 22vw, 24rem);
+        }
+
+        .scene {
+          width: max(100%, 960px);
+        }
+      }
+
+      @media (min-width: 900px) and (max-height: 700px) {
+        h1 {
+          font-size: clamp(2.9rem, 8vw, 5.5rem);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .track,
+        .wreck {
+          animation: none;
+        }
+
+        .back::before {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="home" href="./">
+        <svg viewBox="5 6 173 173" fill="currentColor" aria-hidden="true">
+          <path
+            id="boot"
+            d="m173.2 160.4c0.77-9.06-2.21-16.48-10.28-21.62l-17.49-9.81 2.17-3.82c0.93-1.67 0.24-3.44-1.27-4.25l-12.64-8c-1.86-1.19-3.67-0.7-4.65 1.05l-2.12 3.87-7.42-4.42 1.69-3c0.87-1.57 0.33-3.49-1.43-4.08l-12.64-8c-1.7-0.92-3.67-0.29-4.55 1.33l-1.81 3.05-7.37-7.95 0.54-5.19 2.87 0.34c1.86 0.25 2.93-1.09 3.27-2.56l3.38-14.12c0.54-2.12-0.73-3.54-2.6-3.98l-1.91-0.49 0.54-4.94 2.62 0.44c1.7 0.34 2.98-0.73 3.37-2.35l3.07-15.17c0.44-1.81-0.74-3.33-2.44-3.67l-2.26-0.49 3.67-17.59c0.69-2.17-0.59-3.41-2.45-3.65l-21.29-4.07c-4.48-0.49-7.1 0.24-9.46 3.01-2.36 2.68-3.19 3.32-6.36 2.59l-11.93-2.49c-2.36-0.54-3.64-1.46-4.23-4.47-1.47-5.96-5.66-7.72-14.52-9.48-2.16-0.49-3.24 0.88-3.68 2.64l-25.35 99.04-0.39 1.86-0.05 0.05c-1.03 4.37-1.42 8.79-1.37 13.27l-0.15 0.59 0.05 0.44c-0.2 2.36-0.3 4.77-0.4 7.19 0.4 9.5 1.23 18.41 5.56 28.1-3.69 0.25-5.9 3.17-5.9 6.33v9.15c0 1.97 1.13 3.15 3.09 3.15h55.04c1.91 0 2.7-0.54 3.98-1.62 4.43-3.31 8.52-4.69 13.69-4.69 10.34 0 19.91 2.02 30.54 5.18 1.81 0.64 3.33 0.98 4.99 0.98h57.79c1.96 0 3.09-1.33 3.09-3.1v-7.71c0-3.4-1.71-5.87-4.6-6.87zm-41.27-38.49 1.61-2.77 8.21 5.71-15.96 26.2c-1.37 2.41-5.46 2.36-7.57 0.35-2.12-1.87-2.02-4.39-0.5-6.8l14.21-22.69zm-25.4-17.01 8.8 5.06-15.61 26.2c-1.61 2.86-4.02 2.57-6.38 1.29-2.61-1.33-3.3-4.25-2.02-6.71l15.21-25.84zm-8.81-30.5-2.26 9.55-39.64-8.35c-3.28-0.79-4.26-3.25-3.77-5.77 0.59-2.91 2.25-4.78 6.18-3.99l39.49 8.56zm4.77-26.79-2.37 10.04-39.05-8.85c-3.48-0.94-4.27-3.3-3.72-5.77 0.59-2.71 2.9-4.24 5.87-3.7l39.27 8.28zm-64.04-35.6 2.51 0.49c3.27 0.84 4.69 2.26 5.23 5.18 1.03 4.93 3.95 7.54 10.27 8.77l10.74 2.17c5.02 1.03 8.19-1.08 10.76-4.09 1.17-1.38 3.03-1.77 5.5-1.43l18.04 3.11-3.13 14.94-33.57-7.22c-6.82-1.57-12.08 2.2-13.4 8.21-1.57 6.8 2.76 11.83 8.7 12.91l33.83 7.95-0.74 4.42-33.87-7.31c-6.84-1.57-12.1 3.17-12.94 8.64-1.17 6.61 2.86 11.18 9.19 12.36l33.57 7.12-0.98 5.18-29.04 13.65c-4.97 2.26-7.68 6.04-9.1 11.32-2.87 8.7-11.57 13.53-20.9 11.82-9.62-1.87-16.4-10.37-14.79-19.96l24.12-98.23zm133.9 160.6-55.47-0.1c-1.08 0-1.77-0.19-2.99-0.64-10.73-3.51-21.61-5.52-32.59-5.52-6.58 0-12.27 2.51-17.18 6.21h-53.11v-7.41l1.76-0.2c2.16 0 3.92 0.39 5.88 0.39h40.77c2.47 0 3.3-1.42 3.3-2.7 0-1.67-1.13-2.75-3.3-2.75h-41.64c-4.03-6.66-5.69-15.57-5.69-23.77v-10.82c4.53 6.56 10.95 10.43 19.46 10.67 11.33 0.25 21.33-7.4 24.15-17.65 0.88-3.16 2.89-5.32 5.76-6.65l27.8-12.91 9.06 8.75-11.74 21.55c-3.07 5.47 0.1 12.69 7.32 14.6 4.97 1.08 8.9-1.33 11.12-5.71l11.48-19.79 7.82 5.03-11.94 20.67c-3.28 5.61 0.3 12.02 6.82 14.24 4.87 1.52 9.25-0.94 11.11-4.96l11.89-19.49 0.44 0.2 17.39 9.7c6.13 3.56 8.35 10.22 7.95 16.33h-26.82c-2.46 0-3.15 1.23-3.15 2.51 0 1.67 1.37 2.85 4.24 2.85h20.19c3.28 0 6.45-0.49 9.87-0.29l0.04 7.66z"
+          />
+        </svg>
+        Skiclub Kestenholz
+      </a>
+    </header>
+
+    <main>
+      <h1><span>Abseits</span> <span>der Piste.</span></h1>
+      <p>
+        <strong>Kei Spur? Kei Problem.</strong> Diese Seite gibt es nicht (mehr). Auf 404 Metern
+        über Meer bist du 46 Meter tiefer als Kestenholz – und schon dort gibt es keinen Lift.
+      </p>
+      <div class="ways">
+        <a class="back" href="./">Zurück auf die Piste</a>
+        <a class="agenda" href="./#agenda">Direkt zur Agenda</a>
+      </div>
+    </main>
+
+    <svg class="scene" viewBox="0 0 1200 560" aria-hidden="true">
+      <defs>
+        <linearGradient id="snow" x2="0" y2="1">
+          <stop stop-color="#e6eff9" />
+          <stop offset="1" stop-color="#a9c6e3" />
+        </linearGradient>
+        <clipPath id="piste">
+          <path d="M0 318C120 296 250 304 404 326 384 372 300 470 170 560H0Z" />
+        </clipPath>
+        <pattern
+          id="groomed"
+          width="13"
+          height="13"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(28)"
+        >
+          <path d="M0 0V13" stroke="#8fb0d4" stroke-width="5" />
+        </pattern>
+      </defs>
+
+      <path
+        d="M0 236C150 150 290 190 420 214S700 120 860 160s230 74 340 40v360H0Z"
+        fill="#1c3268"
+      />
+      <!-- firs -->
+      <path
+        fill="#0f2150"
+        d="M520 281.4L530.2 304.2H525.6L536.5 332H503.5L514.4 304.2H509.8ZM548 293.2L555.4 309.8H552.1L560 330H536L543.9 309.8H540.6ZM574 273.9L586.6 301.8H580.9L594.3 336H553.8L567.1 301.8H561.4ZM604 289.6L612.4 308.2H608.6L617.5 331H590.5L599.4 308.2H595.6ZM700 280L709.3 300.7H705.1L715 326H685L694.9 300.7H690.7ZM728 270.2L740.1 297.1H734.6L747.5 330H708.5L721.4 297.1H715.9ZM756 284.9L763.9 302.5H760.3L768.8 324H743.3L751.7 302.5H748.1ZM846 261.4L856.2 284.2H851.6L862.5 312H829.5L840.4 284.2H835.8ZM872 279.2L879.4 295.8H876.1L884 316H860L867.9 295.8H864.6ZM1158 254.8L1169.2 279.6H1164.1L1176 310H1140L1151.9 279.6H1146.8ZM1184 270.6L1192.4 289.2H1188.6L1197.5 312H1170.5L1179.4 289.2H1175.6ZM430 285.8L436.5 300.3H433.6L440.5 318H419.5L426.4 300.3H423.5Z"
+      />
+      <path d="M0 318C180 282 360 330 560 322S980 268 1200 306V560H0Z" fill="url(#snow)" />
+
+      <!-- the groomed part, on the left, where you should be -->
+      <g clip-path="url(#piste)">
+        <rect y="280" width="420" height="280" fill="url(#groomed)" opacity="0.55" />
+      </g>
+
+      <!-- two skis, one idea -->
+      <g fill="none" stroke="#6f93bd" stroke-width="6" stroke-linecap="round">
+        <path
+          class="track"
+          pathLength="100"
+          d="M-10 470C130 420 240 416 340 446S520 516 640 468 780 404 874 420"
+        />
+        <path
+          class="track"
+          pathLength="100"
+          d="M-10 490C130 440 240 434 340 464S526 536 650 486 786 420 874 434"
+        />
+      </g>
+
+      <!-- boundary rope with pennants – obviously ignored -->
+      <g fill="none" stroke="#0b1020" stroke-linecap="round">
+        <path d="M408 366V284.8M284 452V316.5M84 600V377.4" stroke-width="7" />
+        <path
+          d="M408 300.8V284.8M284 341.5V316.5M84 415.4V377.4"
+          stroke="#ff6a2b"
+          stroke-width="7"
+        />
+        <path d="M408 296Q346 367 284 334Q184 465 84 404" stroke-width="2.5" />
+      </g>
+      <path
+        fill="#0b1020"
+        d="M401.8 302.8L387.3 316.8 394.5 329.6ZM364.6 333L350.1 339.6 357.3 359.3ZM327.4 344.4L312.9 343.7 320.1 370.3ZM274 346.6L250.6 372.4 262.3 390.3ZM214 402.2L190.6 414.5 202.3 443.8ZM154 423.2L130.6 422 142.3 462.7Z"
+      />
+      <path
+        fill="#ffcf1a"
+        d="M383.2 320.2L368.7 330.6 375.9 346.8ZM346 341L331.5 344 338.7 367.1ZM308.8 343L294.3 338.8 301.5 368.7ZM244 378.7L220.6 397.8 232.3 421.4ZM184 417L160.6 422.6 172.3 457.6ZM124 420.7L100.6 412.8 112.3 459.2Z"
+      />
+
+      <!-- sign -->
+      <ellipse cx="1060" cy="470" rx="58" ry="10" fill="#7f9fc4" />
+      <path d="M1052 60h16v408h-16z" fill="#5b4a3c" />
+      <path
+        d="M1060 18 1172 212H948Z"
+        fill="#ffcf1a"
+        stroke="#ffcf1a"
+        stroke-width="26"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M1060 24 1166 208H954Z"
+        fill="none"
+        stroke="#0b1020"
+        stroke-width="11"
+        stroke-linejoin="round"
+      />
+      <use
+        href="#boot"
+        fill="#0b1020"
+        transform="translate(1060 146) rotate(157) scale(0.52) translate(-91 -92)"
+      />
+      <path
+        d="M1009 202q14-15 27-3 9-14 25-7 16-10 27 5 14-9 24 5"
+        fill="none"
+        stroke="#0b1020"
+        stroke-width="6"
+        stroke-linecap="round"
+      />
+      <rect x="958" y="246" width="204" height="62" rx="5" fill="#ffcf1a" />
+      <rect
+        x="964"
+        y="252"
+        width="192"
+        height="50"
+        rx="2"
+        fill="none"
+        stroke="#0b1020"
+        stroke-width="3"
+      />
+      <text
+        x="1060"
+        y="288"
+        text-anchor="middle"
+        fill="#0b1020"
+        font-size="29"
+        font-weight="900"
+        letter-spacing="-0.5"
+      >
+        404 m ü. M.
+      </text>
+      <path d="M1022 474q18-22 38-18 26-6 40 18z" fill="#f4f8fc" />
+
+      <!-- where the idea ended -->
+      <ellipse cx="884" cy="430" rx="54" ry="15" fill="#7f9fc4" />
+      <g class="wreck">
+        <path d="M868 432 838 282q-3-17 9-19 10-1 13 15L886 430z" fill="#e1231a" />
+        <path d="M890 432 924 296q4-17 15-14 11 3 7 19L908 434z" fill="#e1231a" />
+        <path d="m850 340 13-3 5 28-13 3zM912 344l13 4-7 27-13-4z" fill="#0b1020" />
+      </g>
+      <path d="M826 440q10-20 30-14 10-14 28-4 20-10 30 4 20-4 30 14-60 18-118 0z" fill="#f4f8fc" />
+    </svg>
+  </body>
+</html>

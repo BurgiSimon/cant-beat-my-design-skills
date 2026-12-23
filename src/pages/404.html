@@ -4,9 +4,10 @@
   <base href="{{BASE}}" />
   <script>
     // Pages has one 404 for the whole site. A lost address under /fieldnote/
-    // goes to Fieldnote's own page, which shows the path it was sent from.
+    // goes to Fieldnote's own page, which shows the path it was sent from;
+    // one under /skiclub/ goes to the Skiclub's.
     (() => {
-      const p = location.pathname, m = p.match(/^(.*\/fieldnote\/)(.+)$/);
+      const p = location.pathname, m = p.match(/^(.*\/(?:fieldnote|skiclub)\/)(.+)$/);
       if (m && m[2] !== "404.html") location.replace(m[1] + "404.html?from=" + encodeURIComponent(p));
     })();
   </script>

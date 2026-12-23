@@ -49,6 +49,7 @@
   --elfwerk: url("assets/stills/elfwerk-wide.jpg");
   --chestene: url("assets/stills/chestene-wide.jpg");
   --mausplatte: url("assets/stills/mausplatte-wide.jpg");
+  --skiclub: url("assets/stills/skiclub-wide.jpg");
 }
 @media (orientation: portrait) {
   :root {
@@ -67,6 +68,7 @@
     --elfwerk: url("assets/stills/elfwerk-tall.jpg");
     --chestene: url("assets/stills/chestene-tall.jpg");
     --mausplatte: url("assets/stills/mausplatte-tall.jpg");
+    --skiclub: url("assets/stills/skiclub-tall.jpg");
   }
 }
 /* Mist opens on its bare sky (the peaks and the copy rise into it); Nelson on the white of its preloader; AsterPay on
@@ -190,6 +192,25 @@
 }
 .opener[data-id="mausplatte"][data-theme="light"] { --arrive: linear-gradient(#5583b8 0 6%, #8fa9cc 28%, #c9c3d2 48%, #e6cdc4 55%, #4f5f58 57% 86%, #eceff1 86.5% 100%); }
 .opener[data-id="mausplatte"][data-theme="dark"] { --arrive: linear-gradient(#0e1636 0 6%, #18224a 28%, #24305c 52%, #1b2440 57% 86%, #1a202c 86.5% 100%); }
+/* The Skiclub opens on the dawn over its summit, before the mountain rises into it: the sky, the sun's glow behind the
+   ridge on the right and the fog its words stand on. Held upright the blue reaches further down, and on a phone,
+   either way up, the fog comes sooner. */
+[data-id="skiclub"] {
+  --still: var(--skiclub);
+  --arrive: linear-gradient(rgb(244 248 252 / 0) 47%, rgb(244 248 252 / 0.42) 60%, rgb(244 248 252 / 0.9) 69%, #f4f8fc 85%),
+    radial-gradient(60% 42% at 88% 62%, rgb(255 214 160 / 0.95), rgb(255 176 138 / 0) 70%),
+    linear-gradient(#10275a 0%, #2b4c93 26%, #8d7cab 46%, #f2a78f 62%, #ffd9b8 76%);
+  --at: 50% 50%;
+}
+@media (orientation: portrait) {
+  [data-id="skiclub"] { --arrive: linear-gradient(#10275a 0%, #2b4c93 32%, #5c5f9f 50%, #88709e 54%, #d09cac 60%, #eacbc8 66%, #f8eee7 72%, #f4f5f6 78%, #f4f8fc 90%); }
+}
+@media (orientation: portrait) and (max-width: 767px) {
+  [data-id="skiclub"] { --arrive: linear-gradient(#10275a 0%, #2b4c93 32%, #5c5f9f 50%, #b9aec9 54%, #f2f1f6 60%, #f4f8fc 78%); }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  [data-id="skiclub"] { --arrive: linear-gradient(#10275a 0%, #28488d 30%, #505b9c 48%, #7874a8 54%, #dcd1dd 60%, #f2f3f7 66%, #f4f8fc 84%); }
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: #07080a; color: #f4f2ec; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
