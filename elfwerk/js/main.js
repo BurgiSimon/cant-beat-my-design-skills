@@ -1,275 +1,85 @@
-import { paintWorld } from "./scene/world.js";
-import { H, W, WATER, SPOT } from "./scene/geometry.js";
-import { DAY, NIGHT, River } from "./scene/water.js";
-import { drawBirds, drawBoat, drawFlag, drawRiders, drawStrollers, drawSwans } from "./scene/life.js";
-import { MOON, drawLampWater, drawNightSky, nightWorld } from "./scene/night.js";
-import { eveningParts } from "./scene/evening.js";
-import { Stage } from "./stage.js";
-import { openWindows } from "./windows.js";
-import { dissolve, settle } from "./dissolve.js";
-import { drawFaces } from "./faces.js";
-import { wireForm } from "./form.js";
+// Starts everything. The parts do not know each other: they speak through events on `document`.
+//
+//   elfwerk:stop   {from, to}   the drone is at another stop, 1 to 11
+//   elfwerk:theme  {theme}      "light" or "dark", as soon as the button is pressed (theme.js)
+//   elfwerk:pause  {on}         the picture is to stand still (dial.js); it is also <html data-paused>
+//   elfwerk:rule   {id}         the rule that is open or under the pointer, 0 for none (rules.js)
+//   elfwerk:drone  {on}         there is a drone to fly (show.js), or no longer
+//   elfwerk:fly    {on}         somebody takes the controls, or lands; it is also <html data-flying> (flight/index.js)
+//   elfwerk:found  {id, n}      a fountain is found; id null when they are forgotten
+//
+// On <html>: data-theme, data-layout ("wide", "tall"), data-stop, data-picture ("poster" until something is drawn, then "live" or
+// "still"). Buttons that need the drone carry data-fly and stay hidden until somebody can fly.
 
-// The hero shows a window of the world by day, or by night in the dark theme; the footer shows the same world at
-// another hour. Each window is magnified by a whole number of device pixels so every pixel of the picture stays a
-// crisp square. Landscape screens put the cathedral right of centre with clear sky above the spire and the river
-// below for the copy; tall screens give more room to the sky and the river.
+import { drawPictures } from "./faces.js";
+import { drawIcons } from "./icons.js";
+import { startDial } from "./dial.js";
+import { startFlight } from "./flight/index.js";
+import { startForm } from "./form.js";
+import { startList } from "./list.js";
+import { startNumbers } from "./numbers.js";
+import { startRiver } from "./river.js";
+import { startRules } from "./rules.js";
+import { startShow } from "./show.js";
+import { startTheme } from "./theme.js";
+import { headroom } from "./picture/camera.js";
 
-const FOCUS_X = SPOT.cathedral.x;
-const SPIRE = 266; // the top of St. Ursen's cross, in world rows
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const html = document.documentElement;
+const words = JSON.parse(document.getElementById("words").textContent);
 
-/** The window for a box: `head` is the room (CSS px) kept clear above the spire, `foot` the river kept below. */
-function framer({ head, headTall, foot, focus = 0.58, focusTall = 0.62, waterAt = 0.62, waterAtTall = 0.6 }) {
-  return (box, dpr) => {
-    const dw = Math.round(box.width * dpr);
-    const dh = Math.round(box.height * dpr);
-    const portrait = box.height > box.width * 1.1;
-    // device pixels per picture pixel: about 340 rows on a landscape screen, about 200 columns (or 400 rows) on a tall one
-    const scale = Math.max(1, Math.round(portrait ? Math.min(dw / 200, dh / 400) : Math.min(dh / 340, dw / 520)));
-    const cols = Math.min(W, Math.ceil(dw / scale));
-    const rows = Math.min(H, Math.ceil(dh / scale));
-    const px = scale / dpr;
-    const headroom = Math.ceil((portrait ? headTall : head) / px);
-    const waterRow = Math.min(rows - Math.ceil(foot / px), Math.max(Math.round(rows * (portrait ? waterAtTall : waterAt)), WATER - SPIRE + headroom));
-    const left = clamp(Math.round(FOCUS_X - cols * (portrait ? focusTall : focus)), 0, W - cols);
-    const top = clamp(WATER - waterRow, 0, H - rows);
-    return { left, top, cols, rows, scale };
-  };
-}
+html.dataset.picture = "poster";
+drawIcons();
+drawPictures();
+startTheme();
+const dial = startDial(words);
+startList(words);
+startRules();
+startForm(words);
+startNumbers();
 
-const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const day = paintWorld();
-const spots = day.spots;
+// What shows where we are: the links in the bar, and the language links, which lead to the same place on the other page.
+const goto = [...document.querySelectorAll(".nav [data-stops]")], langs = [...document.querySelectorAll(".lang a, .stops__lang a")];
+document.addEventListener("elfwerk:stop", ({ detail: { to } }) => {
+  html.dataset.stop = to;
+  for (const a of goto) a.dataset.stops.split(" ").includes(String(to)) ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current");
+  const at = document.querySelector(`#stops [data-to="${to}"]`).hash;
+  for (const a of langs) a.hash = to > 1 ? at : "";
+});
 
-// ── the world by day, and by night (made from the day's layers when first wanted: at load in the dark theme, else
-// once the page is idle, so the first press of the button has nothing left to build)
-const daytime = {
-  ...day,
-  river: new River(DAY),
-  still: 14,
-  onLand(f, t) {
-    drawStrollers(f, t);
-    drawFlag(f, t, spots.flag);
-    drawBirds(f, t);
-  },
-  onWater(f, t) {
-    drawSwans(f, t);
-    drawBoat(f, t);
-  },
-  onTop(f, t) {
-    drawRiders(f, t, spots.bridge);
-  },
+// What the picture shows, for those who hear the page. The last stop has its own light and is the same by day and by night.
+const view = document.querySelector(".view");
+const describe = (theme) => {
+  const at = +html.dataset.stop;
+  view.setAttribute("aria-label", words.views[at - 1] + (theme === "dark" && at < 11 ? words.night : ""));
 };
-let night = null;
-function nighttime() {
-  if (night) return night;
-  const n = nightWorld(day);
-  night = {
-    sky: n.sky,
-    clouds: n.clouds,
-    land: n.land,
-    over: n.over,
-    river: new River(NIGHT),
-    path: { x: MOON.x, w: 5 },
-    still: 30,
-    onLand(f, t) {
-      drawNightSky(f, t, n, spots.mast);
-      drawStrollers(f, t, true);
-      drawFlag(f, t, spots.flag, true);
-    },
-    onWater(f, t) {
-      drawLampWater(f, t, day.lamps);
-    },
-    onTop(f, t) {
-      drawRiders(f, t, spots.bridge, true);
-    },
-  };
-  return night;
-}
+document.addEventListener("elfwerk:stop", () => describe(html.dataset.theme));
+document.addEventListener("elfwerk:theme", ({ detail }) => describe(detail.theme));
 
-// ── the theme: what the visitor chose, or else what their system prefers; the page's <head> has already set it
-const root = document.documentElement;
-const KEY = "elfwerk-theme";
-const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
-const chosen = () => {
-  try {
-    const t = localStorage.getItem(KEY);
-    return t === "light" || t === "dark" ? t : null;
-  } catch {
-    return null;
-  }
+// The first and the last picture keep still water free for their words, about the lower third, on a phone the lower two fifths. In a
+// low window or with large type they need more than that and get a plate. The last one, when it is live, makes room by itself.
+const calm = document.querySelectorAll("[data-calm]");
+let grid = null, show = null, live = false;
+const plate = (el) => {
+  const screen = el.closest("[data-stop]").querySelector(".end__screen") ?? el.closest("[data-stop]"), stop = +el.closest("[data-stop]").dataset.stop;
+  const high = screen.getBoundingClientRect().bottom - el.firstElementChild.getBoundingClientRect().top + grid.short;
+  el.toggleAttribute("data-plate", high > headroom(grid, stop) * grid.px + 6 && !(live && stop === 11));
 };
-let picked = null; // the visitor's choice on this page, kept here too in case storage is closed to us
-let theme = root.dataset.theme === "dark" ? "dark" : "light";
-const worldFor = (t) => (t === "dark" ? nighttime() : daytime);
-
-// ── the hero
-const heroCanvas = document.querySelector("[data-scene='hero']");
-const hero = new Stage(heroCanvas, {
-  ...worldFor(theme),
-  framing: framer({ head: 100, headTall: 236, foot: 150 }),
-  onLayout(v, px) {
-    const el = heroCanvas.closest(".hero");
-    el.style.setProperty("--px", `${px}px`);
-    el.style.setProperty("--water", `${(WATER - v.top) * px}px`);
-  },
+const river = startRiver((next) => {
+  grid = next;
+  calm.forEach(plate);
+  show?.resize(grid); // the picture keeps the same grid
 });
-hero.layout();
-root.classList.add("is-drawn");
+document.addEventListener("elfwerk:drone", ({ detail }) => { live = detail.on; calm.forEach(plate); });
+const watch = new ResizeObserver((list) => list.forEach((e) => plate(e.target)));
+for (const el of calm) watch.observe(el);
 
-// ── windows into the same world further down: stills, except the river, which flows
-// a stage of its own, never shown, for pictures of the whole world, so the hero is never disturbed
-const offstage = (parts) => new Stage(document.createElement("canvas"), { ...parts, framing: null });
-const stills = {};
-const stillFor = (t) => (stills[t] ??= offstage(worldFor(t)).still(worldFor(t).still));
-const live = [];
-const windows = openWindows(
-  () => stillFor(theme),
-  (canvas, framing) => {
-    const stage = new Stage(canvas, { ...worldFor(theme), framing });
-    stage.layout();
-    watch(stage, canvas);
-    live.push(stage);
-  }
-);
-drawFaces();
-wireForm();
+// Links and small print stand below the last picture. How far they have come up: show.js and the style sheet make room for them.
+const footer = document.getElementById("end");
+const lift = () => html.style.setProperty("--lift", `${Math.max(0, Math.round(-footer.getBoundingClientRect().top))}px`);
+addEventListener("scroll", lift, { passive: true });
+addEventListener("resize", lift);
+lift();
 
-// ── the footer: the same world at golden hour in both themes, made from the day's layers once the page is idle or
-// the footer comes near
-const footCanvas = document.querySelector("[data-scene='foot']");
-let footer = null;
-function buildFooter() {
-  if (footer || !footCanvas) return footer;
-  const el = footCanvas.closest(".foot");
-  const copy = el.querySelector(".foot__copy");
-  footer = new Stage(footCanvas, {
-    ...eveningParts(day),
-    // on a tall screen the sun sets below the copy, however many lines the copy takes on a narrow phone
-    framing: (box, dpr) =>
-      framer({
-        head: 180,
-        headTall: Math.max(330, copy.offsetTop + copy.offsetHeight + 20),
-        foot: 60,
-        focus: 0.54,
-        focusTall: 0.55,
-        waterAt: 0.66,
-        waterAtTall: 0.62,
-      })(box, dpr),
-    onLayout(v, px) {
-      el.style.setProperty("--px", `${px}px`);
-      el.style.setProperty("--water", `${(WATER - v.top) * px}px`);
-    },
-  });
-  footer.layout();
-  el.classList.add("is-drawn");
-  watch(footer, footCanvas);
-  return footer;
-}
-
-// ── run each stage only while it is on screen and motion is welcome
-function watch(stage, canvas) {
-  const io = new IntersectionObserver(([e]) => {
-    stage.visible = e.isIntersecting;
-    stage.setActive(stage.visible && !motion.matches);
-  });
-  io.observe(canvas.parentElement);
-}
-watch(hero, heroCanvas);
-motion.addEventListener("change", () => {
-  for (const s of [hero, footer, ...live]) if (s) s.setActive(s.visible && !motion.matches);
-});
-
-if (footCanvas) {
-  const near = new IntersectionObserver(
-    ([e]) => {
-      if (e.isIntersecting) {
-        buildFooter();
-        near.disconnect();
-      }
-    },
-    { rootMargin: "100% 0px" }
-  );
-  near.observe(footCanvas.parentElement);
-  // the copy's height sets the footer's framing on a phone, so frame it again once the fonts are in
-  document.fonts?.ready.then(() => footer?.layout());
-}
-// Once the page is idle: the footer, and then, in an idle moment of its own, the other hour and its still, so the first
-// press of the theme button has nothing left to build.
-const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
-idle(
-  () => {
-    buildFooter();
-    idle(() => stillFor(theme === "dark" ? "light" : "dark"), { timeout: 6000 });
-  },
-  { timeout: 4000 }
-);
-
-// ── turning day to night and back: the hero and the windows dissolve into the other hour; the footer keeps its sunset
-const toggle = document.querySelector("[data-theme-toggle]");
-const themeColor = document.querySelector('meta[name="theme-color"]');
-function setTheme(t, save = false) {
-  if (save) {
-    picked = t;
-    try {
-      localStorage.setItem(KEY, t);
-    } catch {
-      /* private mode: the choice lasts as long as the page */
-    }
-  }
-  toggle?.setAttribute("aria-pressed", String(t === "dark"));
-  if (t === theme) return;
-  theme = t;
-  root.dataset.theme = t;
-  themeColor?.setAttribute("content", t === "dark" ? "#0b1533" : "#2b5aa3");
-  const parts = worldFor(t);
-  const still = motion.matches;
-  dissolve(heroCanvas, hero.view?.scale ?? 1, () => hero.use(parts), still || !onScreen(heroCanvas));
-  for (const s of live) dissolve(s.canvas, s.view?.scale ?? 1, () => s.use(parts), still || !onScreen(s.canvas));
-  for (const w of windows.flat) dissolve(w.c, w.scale ?? 1, w.redraw, still || !onScreen(w.c));
-}
-function onScreen(el) {
-  const r = el.parentElement.getBoundingClientRect();
-  return r.bottom > 0 && r.top < innerHeight && r.width > 0;
-}
-toggle?.setAttribute("aria-pressed", String(theme === "dark"));
-toggle?.addEventListener("click", () => setTheme(theme === "dark" ? "light" : "dark", true));
-systemDark.addEventListener("change", (e) => {
-  if (!picked && !chosen()) setTheme(e.matches ? "dark" : "light");
-});
-// back from the back/forward cache, the page shows what it showed when it was left: catch up with a choice made on
-// the other language's page in the meantime, or with the system's scheme
-addEventListener("pageshow", (e) => {
-  if (!e.persisted) return;
-  const want = chosen() ?? picked ?? (systemDark.matches ? "dark" : "light");
-  if (want !== theme) setTheme(want);
-});
-
-// ── the other language keeps the #section in the address: the same sections carry the same ids on both pages
-for (const a of document.querySelectorAll(".lang a:not([aria-current])")) {
-  a.addEventListener("click", () => {
-    if (location.hash) a.hash = location.hash;
-  });
-}
-
-let pending = 0;
-window.addEventListener("resize", () => {
-  cancelAnimationFrame(pending);
-  pending = requestAnimationFrame(() => {
-    settle();
-    hero.layout();
-    footer?.layout();
-    for (const s of live) s.layout();
-    windows.redraw();
-  });
-});
-
-// for tools/shoot.mjs: the whole world at 1:1 at a given moment, by day, by night, or at the footer's golden hour
-window.__elfwerk = {
-  world: (t) => offstage(daytime).snapshot(t),
-  night: (t) => offstage(nighttime()).snapshot(t),
-  footer: (t) => buildFooter()?.snapshot(t),
-  theme: (t) => setTheme(t),
-  stages: { hero, get footer() { return footer; } },
-};
+// The picture and its flight along the page, and the controls for those who want to fly it themselves.
+show = startShow(words, dial, river);
+startFlight(show, words, dial);

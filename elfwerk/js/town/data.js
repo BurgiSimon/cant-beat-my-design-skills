@@ -1,7 +1,6 @@
 /* Solothurn, unpacked: assets/solothurn.bin.gz into typed arrays that go straight into vertex buffers.
 
-     import { loadTown } from "./town/data.js";
-     const town = await loadTown(new URL("../assets/solothurn.bin.gz", import.meta.url));
+     const town = await loadTown(url);      // where assets/solothurn.bin.gz lies
 
    Runs in a page, in a worker and in Node (a path, a file: URL or the bytes themselves). tools/map/ makes the file.
 
