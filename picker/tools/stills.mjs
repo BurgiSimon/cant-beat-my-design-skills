@@ -25,6 +25,7 @@
  * day in autumn, the village from above the Rain without the bar, the copy or the almanac, cut likewise round the
  * church, the pitch and the hill of houses, and kept as sharp. Mausplatte's is its hero on a winter morning, the sun
  * on the Matterhorn's east face and the barn on its stone plates in front, framed for the still and kept as sharp.
+ * The Skiclub's is its hero's mountain in the first light, without the type, the board or the fog they stand on.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
 import { promises as fs } from "node:fs";
@@ -262,7 +263,17 @@ const mausplatte = async (page, viewport) => {
   await page.waitForTimeout(1200);
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave, elfwerk, chestene, mausplatte })) {
+// The Skiclub: its 3D mountain at first light (under reduced motion the sun is up and the picture is drawn once), the
+// bar, the type, the board and the fog they stand on taken off.
+const skiclub = async (page) => {
+  await page.goto(`${site}/skiclub/`, { waitUntil: "load" });
+  await page.addStyleTag({ content: "header, .rail, .hero__title, .hero__scribble, .hero__foot { display: none !important; } .hero { min-height: 100vh !important; padding: 0 !important; }" });
+  await page.evaluate(() => dispatchEvent(new Event("resize")));
+  await page.waitForFunction(() => document.querySelector(".hero")?.classList.contains("is-ready"), null, { timeout: 40000 });
+  await page.waitForTimeout(2500);
+};
+
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave, elfwerk, chestene, mausplatte, skiclub })) {
   if (only.length && !only.includes(name)) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go, SHARP[name]);
   await shoot(TALL, `stills/${name}-tall.jpg`, go, SHARP[name]);

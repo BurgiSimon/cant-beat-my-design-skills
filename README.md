@@ -23,6 +23,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **Elfwerk**, a software studio in Solothurn under a pixel-art drone view of the town, painted in code and set moving, with the same view at sunset as its footer, a night hero in dark mode and a German page | [`/elfwerk/`](https://burgisimon.github.io/cant-beat-my-design-skills/elfwerk/) |
 | **Chestene**, a software-care studio in a barn above Kestenholz under a pixel-art drone view of the village, painted in code in any of the four seasons and weathers and set moving, with a sea of fog below the Alps as its footer, a night in dark mode and a German page | [`/chestene/`](https://burgisimon.github.io/cant-beat-my-design-skills/chestene/) |
 | **Mausplatte**, a firm for the security of control systems in a barn above Zermatt, under a pixel-art view to the Matterhorn that is lit by the real sun for any minute of the day in four seasons, with a control desk to run it from, a graphic timetable, a cut-open barn, a night shift and a German page | [`/mausplatte/`](https://burgisimon.github.io/cant-beat-my-design-skills/mausplatte/) |
+| **Skiclub Kestenholz**, a redesign of a real village ski club's site as one descent, from a 3D summit at dawn (2255 m) to the village at night (450 m), with the season as a piste map, a ski race to play and a ski pass to print your name on, in German | [`/skiclub/`](https://burgisimon.github.io/cant-beat-my-design-skills/skiclub/) |
 
 ## The picker
 
@@ -48,14 +49,17 @@ and [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/).
   where they are looking, and close in on it and lock when it rests, naming the landmark they hold. On Chestene
   the pointer is a chestnut burr that steps after it the same way and, held still, splits and drops a nut that rolls.
   On Mausplatte a barn's leg with its stone plate stands on the card's name up to the pointer, and a mouse runs in,
-  climbs it, meets the stone, falls off and runs home.
+  climbs it, meets the stone, falls off and runs home. On the Skiclub the pointer goes skiing: the club's skier carves
+  after it, throws snow in the turns and leaves two tracks, an LED altimeter counts the metres from the summit to the
+  village, and the way back up is by drag lift.
 - **Choose one** and the card grows to fill the screen, its still giving way to the colour that site paints
   first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of UnoRouter,
   OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog, Meridian's white paper,
   the dark field Fieldnote's cover is first typed on, the Klein blue of Loggia's threshold sky,
   the orange of Shortwave's desert sunset, the sky, haze and river under Elfwerk's town (by night in dark mode, or
   when the visitor has chosen the night there), the Alps, the hill of houses and the meadows of Chestene's
-  Kestenholz (by night too), and the sky, the Matterhorn and the dark valley of Mausplatte's Zermatt (by night too).
+  Kestenholz (by night too), the sky, the Matterhorn and the dark valley of Mausplatte's Zermatt (by night too), and
+  the dawn over the Skiclub's summit.
   The site's own entrance then plays from there, so the move from picker to site has no seam.
 - While the cards fit the screen they stand in the middle. With more sites than fit, the line becomes
   endless: it drifts when left alone, and the wheel, a drag or the arrow keys move it.
@@ -81,7 +85,7 @@ until the picker took that place; its old addresses (`/signup.html` and so on) n
 | `index.html` | Hero · customer logos · platform mockup with live run log · how it works · features bento · use-case tabs · impact numbers · testimonials · pricing with billing toggle and comparison table · FAQ · final CTA |
 | `signin.html`, `signup.html` | Split-screen auth with SSO disclosure, password reveal, reset flow, plan-aware sign-up (`?plan=starter\|team\|enterprise`) and a password strength meter |
 | `privacy.html`, `terms.html` | Long-form legal pages with a sticky, scroll-aware table of contents |
-| `404.html` | "Lost in the fog" — works at any URL depth on GitHub Pages, and answers for the whole site (a lost address under `/fieldnote/` goes on to Fieldnote's own) |
+| `404.html` | "Lost in the fog" — works at any URL depth on GitHub Pages, and answers for the whole site (a lost address under `/fieldnote/` or `/skiclub/` goes on to that site's own) |
 
 All forms validate on the client and show success states; there is no backend.
 
@@ -410,6 +414,26 @@ The page is in English and, at
 `?season=winter&at=08:20` links to a season and a minute. No build step to publish: plain HTML, CSS and ES modules,
 copied into `dist/mausplatte/` by `build.mjs`. See [`mausplatte/README.md`](mausplatte/README.md).
 
+## Skiclub Kestenholz
+
+The eighteenth project, in [`skiclub/`](skiclub/), is the one that is not made up: a redesign of the site of the
+**Skiclub Kestenholz**, a ski club in a village without a ski lift. The page is one descent, «Die Abfahrt». It starts
+on the summit at dawn, at 2255 m, and ends in the village at night, at 450 m, with an altimeter in its bar that counts
+down on the way, and the village presents itself with everything a ski resort has.
+
+| Part | What it is |
+| --- | --- |
+| The mountain | A 3D ski area in plain WebGL2, with its firs, its skiers and its lift: in the first light at the top of the page, and by day as the piste map of the agenda |
+| The season | The club's agenda on that map: every event is a run on the mountain, and those with a date can be saved to the visitor's calendar |
+| The race | A ski race to play, with a new course every day |
+| The pass | A ski pass that takes the visitor's name and saves as a picture |
+| The club | The day it snowed at home in the village, its founders, its photos as a wall and a slide show, and how to join |
+
+This is a look at the redesign, not the club's site, which stays where it is: it asks search engines to stay away and
+is not in the sitemap. It is also the only site here whose source is elsewhere. It is built with Vue and Vite in
+[`BurgiSimon/skiclubWOW`](https://github.com/BurgiSimon/skiclubWOW), and `skiclub/` holds the finished build. See
+[`skiclub/README.md`](skiclub/README.md) for how to bring in a newer one.
+
 ## Develop
 
 Requires Node 20+. No dependencies to install.
@@ -459,6 +483,7 @@ wend/                  separate project, published under /wend/ without a picker
 elfwerk/               separate project, published under /elfwerk/ (its README and tools/ stay behind)
 chestene/              separate project, published under /chestene/ (its README and tools/ stay behind)
 mausplatte/            separate project, published under /mausplatte/ (its README and tools/ stay behind)
+skiclub/               a build brought in from BurgiSimon/skiclubWOW, published under /skiclub/ (its README and tools/ stay behind)
 ```
 
 ## Deploy
@@ -542,6 +567,10 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   Buildings and Dwellings GWR) and NASA's SRTM beyond the border; [B612](https://github.com/polarsys/b612) and B612 Mono
   (SIL Open Font License, licences in `mausplatte/assets/fonts/`); its two pixel faces, Platte Display and Platte Label,
   are drawn for it.
+- Skiclub Kestenholz: the club and its people are real, and the photos and videos of them belong to the club. It is
+  built with [Vue](https://github.com/vuejs/core) (MIT, licence in `skiclub/LICENSE-Vue.txt`); its type is
+  [Archivo](https://github.com/Omnibus-Type/Archivo), [Doto](https://github.com/oliverlalan/Doto) and Gochi Hand (SIL
+  Open Font License, licences in `skiclub/fonts/`); its mountain is made in code.
 - Mist, its customers, people, quotes and numbers are fictional, and its footer says so. The hero's backers are
   two of the other fictional sites here, UnoRouter and AsterPay, linked to theirs. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are

@@ -1,0 +1,1 @@
+function n(){const t=document.createElement("canvas");t.width=t.height=48;const e=t.getContext("2d"),a=e.createRadialGradient(24,24,0,24,24,24);return a.addColorStop(0,"rgba(214,229,246,1)"),a.addColorStop(.5,"rgba(208,225,244,0.96)"),a.addColorStop(1,"rgba(196,216,240,0)"),e.fillStyle=a,e.fillRect(0,0,48,48),t}export{n as f};

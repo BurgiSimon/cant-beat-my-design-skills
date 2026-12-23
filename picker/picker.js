@@ -4,8 +4,8 @@
 // and gets a trace in its site's own manner: mist that drifts and parts, a hole torn through the clouds onto a night
 // of ASCII, an orbit of light with a streak along its horizon, a halo of coloured cells, a vault dial over rippling
 // water, a fan of light streaming back, a drone's viewfinder that steps after the pointer and locks onto it, a
-// chestnut burr that follows it in steps and, held still, splits and drops its nut. A chosen
-// card opens into its site: it grows to fill the screen and gives way to the colour the site paints first, so the
+// chestnut burr that follows it in steps and, held still, splits and drops its nut, a skier who follows it down the
+// mountain. A chosen card opens into its site: it grows to fill the screen and gives way to the colour the site paints first, so the
 // site's own entrance carries on from there. On a phone the cards are a strip that a swipe moves from one to the next.
 // Without this script the page is still a row of links.
 
@@ -1173,6 +1173,149 @@ TRACES.mausplatte = (() => {
       for (const grow of [1, 0]) for (let i = 0; i < stone.length; i += 3) {
         g.fillStyle = grow ? C.k : C[stone[i + 2]];
         g.fillRect(X + (stone[i] - 7.5 - grow) * P, Y + (stone[i + 1] - 1 - grow) * P, (1 + 2 * grow) * P, (1 + 2 * grow) * P);
+      }
+      g.restore();
+      return true;
+    },
+  };
+})();
+
+TRACES.skiclub = (() => {
+  // The pointer goes skiing, as in the club's own game: the club's skier follows it down the card, throws snow in the
+  // turns and leaves two tracks that the wind fills in, and an LED altimeter beside it counts the page's descent, from
+  // the summit at the card's top (2255 m) to the village at its foot (450 m). Going up again it hangs on a drag lift.
+  // Held still it swings round and stands. With no pointer to follow it skis a run of its own, top to bottom.
+  const TOP = 2255; const FOOT = 450; const FADE = 3.4;             // metres; the seconds a track lasts
+  const C = { ski: '#e1231a', tip: '#fff', boot: '#12151c', pants: '#b98552', shade: '#946642', jacket: '#202a44', light: '#38466b', yoke: '#a9b2c6', pole: '#5f6a85', goggles: '#ff6a2b', glass: '#ffcf1a' };
+  // a figure of the altimeter is 5 × 7 lamps, a row to a number, its first lamp the highest bit
+  const LED = { 0: [14, 17, 17, 17, 17, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 2, 4, 8, 31], 3: [14, 17, 1, 6, 1, 17, 14], 4: [2, 6, 10, 18, 31, 2, 2], 5: [31, 16, 30, 1, 1, 17, 14], 6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8], 8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 2, 12], M: [17, 27, 21, 21, 17, 17, 17], ' ': [0, 0, 0, 0, 0, 0, 0] };
+  // x, y: where the skis are, from the card's corner (the line of cards may be moving); a: where they point (0 is
+  // straight down); turn: how hard they turn; side: the way it stands when it stops; up: how much it is on the lift
+  const at = { on: false, x: 0, y: 0, a: 0, turn: 0, side: 1, up: 0, run: 0, tracks: [], snow: [], n: 0 };
+  const reset = () => { at.on = false; at.run = 0; at.tracks.length = 0; at.snow.length = 0; };
+  // how far the card's label reaches down from its top, and where its name begins: the altimeter keeps between the two
+  const card = { w: 0, h: 0, top: 0, foot: 0 };
+  const name = document.createRange();
+  document.fonts?.ready.then(() => { card.w = 0; });
+  const measure = (r) => {
+    if (r.width === card.w && r.height === card.h) return;
+    const a = spot[ids.indexOf('skiclub')]; name.selectNode(a.firstChild);
+    card.w = r.width; card.h = r.height;
+    card.top = a.lastElementChild.getBoundingClientRect().bottom - r.top; card.foot = name.getBoundingClientRect().top - r.top;
+  };
+  const seg = (colour, w, x1, y1, x2, y2) => { g.strokeStyle = colour; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+  const dot = (colour, x, y, rx, ry = rx) => { g.fillStyle = colour; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.2832); g.fill(); };
+
+  // The skier, 52 units tall. f is the way the skis point and s the way across them; P puts a point that is `f` ahead,
+  // `s` to the side and `h` above the snow on the card, seen from above the slope.
+  const skier = (a, turn, up) => {
+    const fx = Math.sin(a); const fy = Math.cos(a); const lean = turn * 14; const low = Math.abs(turn) * 5;
+    const P = (f, s, h) => [f * fx + s * fy, (f * fy - s * fx) * 0.62 - h];
+    const near = fx > 0 ? -1 : 1;                                   // the side nearer to us, lower on the card, is drawn last
+    const back = fy < -0.2;                                         // seen from behind, both hands are in front of the body
+    for (const s of [-near, near]) { seg(C.ski, 4.8, ...P(-19, s * 6.5, 0), ...P(27, s * 6.5, 0)); seg(C.tip, 4.8, ...P(24, s * 6.5, 0), ...P(27.5, s * 6.5, 0)); }
+    const hip = P(-3, lean * 0.55, 20 - low * 0.5); const chest = P(4, lean, 33 - low); const head = P(6, lean * 1.15, 44.5 - low * 1.3);
+    for (const s of [-near, near]) {
+      const cloth = s === near ? C.pants : C.shade; const knee = P(5, s * 6.5 + lean * 0.3, 12);
+      seg(C.boot, 7, ...P(0, s * 6.5, 2), ...P(1, s * 6.5, 6)); seg(cloth, 7, ...P(1, s * 6.5, 7), ...knee); seg(cloth, 7.4, ...knee, hip[0] + fy * s * 3, hip[1] - fx * s * 2);
+    }
+    const arm = (s) => {
+      const hand = up > 0.5 ? P(12, s * 5, 27) : P(13, s * 14 + lean * 0.7, 23 - low * 0.8);
+      seg(C.pole, 1.8, ...hand, ...(up > 0.5 ? P(-10, s * 13, 14) : P(-6, s * 19, 0)));
+      seg(s === near ? C.light : C.jacket, 5.6, chest[0] + fy * s * 7.6, chest[1] - fx * s * 4.6 - 1, ...hand); dot(C.boot, ...hand, 3.2);
+    };
+    arm(-near); if (back) arm(near);
+    seg(C.jacket, 16, hip[0], hip[1] - 3, ...chest); seg(C.light, 6, hip[0] - 4.6, hip[1] - 3, chest[0] - 4.6, chest[1]);
+    seg(C.yoke, 16.4, chest[0] - (chest[0] - hip[0]) * 0.14, chest[1] + 2, chest[0], chest[1] - 1);
+    if (!back) arm(near);
+    dot(C.boot, ...head, 7.6, 7.4); dot('#454f6b', head[0] - 2.6, head[1] - 3, 3.4, 2.6);
+    if (fy > -0.15) { const w = 5.6 * Math.max(0.35, fy * 0.5 + 0.5); dot(C.goggles, head[0] + fx * 4.2, head[1] + 1.6, w, 3); dot(C.glass, head[0] + fx * 4.2 - w * 0.35, head[1] + 0.9, w * 0.4, 1.4); }
+  };
+
+  return {
+    reset,
+    draw(r, o, on, dt) {
+      if (o < 0.01) { reset(); return false; }                       // the next run starts on fresh snow
+      measure(r);
+      const follow = on && inside(r, ptr);
+      let tx = at.x; let ty = at.y;
+      if (follow) { tx = ptr.x - r.left; ty = ptr.y - r.top; at.run = 0; } else if (on) {
+        // its own run: seven turns down, out at the foot, and from the top again
+        at.run += dt / 7;
+        if (at.run > 1) { at.run = 0; at.on = false; at.tracks.push(null); }
+        tx = r.width * (0.5 + 0.27 * Math.sin(at.run * 22)); ty = 24 + (r.height + 40) * at.run;
+      }
+      if (!at.on) { Object.assign(at, { on: true, x: tx, y: ty, a: 0, turn: 0, up: 0 }); }
+      const k = 1 - Math.exp(-dt * 10); const ox = at.x; const oy = at.y;
+      at.x += (tx - at.x) * k; at.y += (ty - at.y) * k;
+      const vx = (at.x - ox) / (dt || 1); const vy = (at.y - oy) / (dt || 1); const speed = Math.hypot(vx, vy);
+      if (speed > 24 && Math.abs(vx) > 6) at.side = Math.sign(vx);
+      const wish = speed > 24 ? Math.atan2(vx, vy) : at.side * 1.2;
+      const off = mod(wish - at.a + Math.PI, 2 * Math.PI) - Math.PI; const bend = off * (1 - Math.exp(-dt * 9));
+      at.a = mod(at.a + bend + Math.PI, 2 * Math.PI) - Math.PI;
+      at.turn += (clamp(off * 1.1, -1, 1) - at.turn) * (1 - Math.exp(-dt * 8));
+      at.up += ((vy < -40 && -vy > Math.abs(vx) * 0.7 ? 1 : 0) - at.up) * (1 - Math.exp(-dt * 7));
+
+      // the tracks: a point every few pixels, with the way across them there
+      const last_ = at.tracks[at.tracks.length - 1];
+      if (speed > 8 && (!last_ || Math.hypot(at.x - last_.x, at.y - last_.y) > 4)) {
+        const nx = -vy / speed; const ny = (vx / speed) * 0.62;
+        if (last_ && nx * last_.nx + ny * last_.ny < 0) at.tracks.push(null);   // turned straight back: left is right now, a new pair
+        at.tracks.push({ x: at.x, y: at.y, nx, ny, t: clock });
+      }
+      while (at.tracks.length && (!at.tracks[0] || clock - at.tracks[0].t > FADE)) at.tracks.shift();
+      // the snow a hard turn throws, away from the turn
+      if (Math.abs(at.turn) > 0.25 && speed > 90 && at.up < 0.3) for (let i = 0; i < 2 && at.snow.length < 70; i++) {
+        const q = at.n++; const across = -Math.sign(at.turn); const f = speed * (0.12 + 0.3 * rnd(q));
+        at.snow.push({ x: at.x + Math.sin(at.a) * 12 * (rnd(q + 900) - 0.3), y: at.y + 3, vx: Math.cos(at.a) * across * f + vx * 0.3, vy: -Math.sin(at.a) * across * f * 0.6 - 40 - 50 * rnd(q + 300), t: 0, s: 0.8 + 1.9 * rnd(q + 600) ** 2 });
+      }
+      for (const p of at.snow) { p.t += dt; p.vy += 320 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+      at.snow = at.snow.filter((p) => p.t < 0.6);
+
+      within(r);
+      g.translate(r.left, r.top);
+      // both tracks, in bands of age: the shaded edge of the groove first, then the lit one
+      g.lineCap = 'butt';
+      const BANDS = 8;
+      for (let b = 0; b < BANDS; b++) {
+        const alpha = ((b + 0.6) / BANDS) * o;
+        g.beginPath();
+        for (const s of [-3.6, 3.6]) {
+          let pen = false;
+          for (let i = 1; i < at.tracks.length; i++) {
+            const p = at.tracks[i - 1]; const q = at.tracks[i];
+            if (!p || !q || Math.floor((1 - (clock - q.t) / FADE) * BANDS) !== b) { pen = false; continue; }
+            if (!pen) g.moveTo(p.x + p.nx * s, p.y + p.ny * s);
+            g.lineTo(q.x + q.nx * s, q.y + q.ny * s); pen = true;
+          }
+        }
+        g.save(); g.translate(0.8, 1.2); g.strokeStyle = `rgb(16 39 90 / ${0.75 * alpha})`; g.lineWidth = 2.6; g.stroke(); g.restore();
+        g.strokeStyle = `rgb(244 248 252 / ${0.95 * alpha})`; g.lineWidth = 1.7; g.stroke();
+      }
+      g.lineCap = 'round';
+      g.fillStyle = `rgb(244 248 252 / ${0.95 * o})`; g.beginPath();
+      for (const p of at.snow) { const s = p.s * Math.min(1, (0.6 - p.t) * 5); g.moveTo(p.x + s, p.y); g.arc(p.x, p.y, s, 0, 6.2832); }
+      g.fill();
+
+      g.globalAlpha = Math.min(1, o * 1.2);
+      const S = clamp(r.width / 620, 0.58, 0.8);                     // the skier's units on the card
+      if (at.up > 0.02) {                                            // the lift: its rope from above, its bar behind the legs
+        g.save(); g.globalAlpha *= at.up; seg('#0d0f13', 3, at.x, -4, at.x, at.y - 18 * S); seg('#f4f8fc', 1.2, at.x, -4, at.x, at.y - 18 * S);
+        seg('#ffcf1a', 3.4, at.x - 11 * S, at.y - 17 * S, at.x + 11 * S, at.y - 17 * S); g.restore();
+      }
+      g.save(); g.translate(at.x, at.y); g.scale(S, S); skier(at.a, at.turn, at.up); g.restore();
+
+      // the altimeter: the metres to the nearest ten and never above the summit, as the site's own board shows them,
+      // counted from where the skier stands whole on the card; on the side with room for it, clear of the card's type
+      const dpr = Math.min(devicePixelRatio || 1, 2); const Q = Math.max(2, Math.round(r.width / 230 * dpr) / dpr); const snap = (v) => Math.round(v * dpr) / dpr;
+      const down = clamp((at.y - 52 * S) / (r.height - 52 * S), 0, 1); const metres = Math.min(TOP, Math.round((TOP - (TOP - FOOT) * down) / 10) * 10); const text = `${String(metres).padStart(4)} M`;
+      const w = (text.length * 6 - 1) * Q + 5 * Q; const h = 12 * Q; const gap = 34 * S;
+      const X = snap(at.x + gap + w > r.width - 10 ? at.x - gap - w : at.x + gap); const Y = snap(clamp(at.y - 24 * S - h / 2, card.top + 8, Math.max(card.top + 8, card.foot - h - 6)));
+      g.fillStyle = 'rgb(13 15 19 / 0.94)'; g.beginPath(); g.roundRect(X, Y, w, h, 2 * Q); g.fill();
+      for (const lit_ of [false, true]) {
+        g.fillStyle = lit_ ? '#ffb52e' : 'rgb(255 181 46 / 0.14)'; g.beginPath();
+        [...text].forEach((ch, i) => LED[ch].forEach((row, y) => { for (let x = 0; x < 5; x++) if (!!(row >> (4 - x) & 1) === lit_) { const cx = X + (3 + i * 6 + x) * Q; const cy = Y + (3 + y) * Q; g.moveTo(cx + Q * 0.5, cy); g.arc(cx, cy, Q * 0.5, 0, 6.2832); } }));
+        g.fill();
       }
       g.restore();
       return true;
