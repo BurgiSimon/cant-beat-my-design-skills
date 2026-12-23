@@ -31,7 +31,8 @@
  *   shortwave/   →  /shortwave/   Shortwave, an illustrated synthesizer radio, the same way
  *   wend/        →  /wend/        Wend, an airship line whose one route runs through seven layered paintings, the same way
  *                 (its src/ is what wend/tools/assemble.mjs assembles)
- *   elfwerk/     →  /elfwerk/    Elfwerk, a software studio in Solothurn under a live pixel view of the town, the same way
+ *   elfwerk/     →  /elfwerk/    Elfwerk, a software studio in Solothurn: a flight over a real 3D model of the town, drawn as
+ *                 pixel art, the same way, with versioned imports (see versionImports) and modulepreload links (see preloads)
  *                 (its de/ is the same page in German)
  *   chestene/    →  /chestene/   Chestene, a software-care studio in a barn above Kestenholz under a pixel view of the
  *                 village in four seasons, the same way, except that the relative imports in its JavaScript modules get
@@ -122,7 +123,7 @@ const PLAIN_SITES = [
   { dir: LOGGIA, name: "loggia", private: LOGGIA_PRIVATE },
   { dir: SHORTWAVE, name: "shortwave", private: SHORTWAVE_PRIVATE },
   { dir: WEND, name: "wend", private: WEND_PRIVATE },
-  { dir: ELFWERK, name: "elfwerk", private: ELFWERK_PRIVATE },
+  { dir: ELFWERK, name: "elfwerk", private: ELFWERK_PRIVATE, versionImports: true, preload: true },
   { dir: CHESTENE, name: "chestene", private: CHESTENE_PRIVATE, versionImports: true },
   { dir: MAUSPLATTE, name: "mausplatte", private: MAUSPLATTE_PRIVATE, versionImports: true, preload: true },
 ];

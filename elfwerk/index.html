@@ -2,14 +2,24 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Elfwerk — Software from Solothurn</title>
-  <meta name="description" content="Elfwerk is a software studio of eleven in Solothurn's old town. We design, build and run custom software for Swiss companies." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Elfwerk: software from Solothurn, by eleven people</title>
+  <meta name="description" content="Eleven people in Solothurn design, build and look after software for Swiss companies. Scroll to fly over the old town, stop by stop." />
   <link rel="canonical" href="{{SITE_URL}}/" />
-  <meta name="theme-color" content="#2b5aa3" />
   <link rel="alternate" hreflang="en" href="{{SITE_URL}}/" />
   <link rel="alternate" hreflang="de" href="{{SITE_URL}}/de/" />
   <link rel="alternate" hreflang="x-default" href="{{SITE_URL}}/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{{SITE_URL}}/" />
+  <meta property="og:locale" content="en_GB" />
+  <meta property="og:title" content="Down there, eleven people build software." />
+  <meta property="og:description" content="Eleven people in Solothurn design, build and look after software for Swiss companies. Scroll to fly over the old town, stop by stop." />
+  <meta property="og:image" content="{{SITE_URL}}/assets/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Pixel drawing of Solothurn from the air, with the Aare, St. Ursen and the Jura." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#4283cd" />
   <script>
     // Day or night before the first paint: the visitor's own choice if they made one here, else their system's.
     (() => {
@@ -17,280 +27,588 @@
       try { t = localStorage.getItem("elfwerk-theme"); } catch {}
       if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       document.documentElement.dataset.theme = t;
-      if (t === "dark") document.querySelector('meta[name="theme-color"]').content = "#0b1533";
+      document.documentElement.classList.add("js");
+      if (t === "dark") document.querySelector('meta[name="theme-color"]').content = "#0a1638";
+      // The first picture, as the style sheet will ask for it
+      const still = `assets/stills/${matchMedia("(orientation: landscape) and (min-width: 640px)").matches ? "wide" : "tall"}-01-${t === "dark" ? "night" : "day"}.png`;
+      document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "image", href: still }));
     })();
   </script>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-  <link rel="preload" href="assets/fonts/pixelify-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="assets/fonts/silkscreen-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/elfer.woff" as="font" type="font/woff" crossorigin />
+  <link rel="preload" href="assets/fonts/alegreya-sans-500.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/elfwerk.css?v={{VERSION}}" />
   <script type="module" src="js/main.js?v={{VERSION}}"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main">Skip to the text</a>
+
   <header class="bar">
-    <a class="brand" href="./" aria-label="Elfwerk, home">
-      <svg class="brand__mark" viewBox="0 0 11 11" aria-hidden="true" shape-rendering="crispEdges">
-        <rect x="0" y="0" width="11" height="11" fill="#fbf8f1" />
-        <rect x="2" y="2" width="2" height="7" fill="#1d5059" />
-        <rect x="1" y="3" width="1" height="1" fill="#1d5059" />
-        <rect x="7" y="2" width="2" height="7" fill="#1d5059" />
-        <rect x="6" y="3" width="1" height="1" fill="#1d5059" />
-      </svg>
-      <span class="brand__name">Elfwerk</span>
+    <a class="brand plate" href="#top" aria-label="Elfwerk, back to the start">
+      <svg class="brand__mark" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M5 3h2v10H5zM4 5h1v1H4zM10 3h2v10h-2zM9 5h1v1H9z" /></svg>
+      <span>Elfwerk</span>
     </a>
-    <p class="bar__tag">Software studio <span aria-hidden="true">·</span> Solothurn</p>
-    <nav class="nav" aria-label="Main">
-      <a href="#services">Services</a>
-      <a href="#work">Work</a>
-      <a href="#studio">Studio</a>
-      <a class="nav__cta" href="#contact">Start a project</a>
+    <nav class="nav" aria-label="Main menu">
+      <ul class="nav__stops plate">
+        <li><a href="#design" data-stops="2 3 4">Services</a></li>
+        <li><a href="#work" data-stops="5 6 7 8">Work</a></li>
+        <li><a href="#rules" data-stops="9">Rules</a></li>
+        <li><a href="#people" data-stops="10">People</a></li>
+      </ul>
+      <a class="nav__talk plate" href="#contact">Talk to us</a>
     </nav>
-    <div class="tools">
-      <nav class="lang" aria-label="Language">
-        <a href="./" hreflang="en" lang="en" aria-label="EN, English" aria-current="page">EN</a>
-        <a href="de/" hreflang="de" lang="de" aria-label="DE, Deutsch">DE</a>
-      </nav>
-      <button class="mode" type="button" data-theme-toggle aria-pressed="false" aria-label="Dark mode">
-        <svg class="mode__moon" viewBox="0 0 11 11" aria-hidden="true" shape-rendering="crispEdges"><path d="M4 0h1v1h-1zM2 1h2v1h-2zM1 2h3v1h-3zM1 3h3v1h-3zM0 4h4v1h-4zM0 5h4v1h-4zM0 6h5v1h-5zM1 7h5v1h-5zM9 7h1v1h-1zM1 8h9v1h-9zM2 9h7v1h-7zM4 10h3v1h-3z" /></svg>
-        <svg class="mode__sun" viewBox="0 0 11 11" aria-hidden="true" shape-rendering="crispEdges"><path d="M5 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM9 1h1v1h-1zM2 2h1v1h-1zM8 2h1v1h-1zM4 3h3v1h-3zM3 4h5v1h-5zM0 5h2v1h-2zM3 5h5v1h-5zM9 5h2v1h-2zM3 6h5v1h-5zM4 7h3v1h-3zM2 8h1v1h-1zM8 8h1v1h-1zM1 9h1v1h-1zM5 9h1v1h-1zM9 9h1v1h-1zM5 10h1v1h-1z" /></svg>
-      </button>
-    </div>
+    <nav class="lang plate" aria-label="Language">
+      <a href="./" hreflang="en" lang="en" aria-label="EN, English" aria-current="page">EN</a>
+      <a href="de/" hreflang="de" lang="de" aria-label="DE, Deutsch">DE</a>
+    </nav>
+    <button class="tool plate" type="button" data-theme-toggle aria-pressed="false" aria-label="Night over the town" hidden><i class="for-day" data-icon="moon"></i><i class="for-night" data-icon="sun"></i></button>
+    <button class="menu plate" type="button" data-list aria-haspopup="dialog" hidden>Menu</button>
+    <a class="menu menu--plain plate" href="#links">Menu</a>
   </header>
 
-  <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero__view" aria-hidden="true">
-        <canvas class="hero__scene" data-scene="hero"></canvas>
-      </div>
-      <div class="hero__copy">
-        <h1 id="hero-title" class="hero__title">Software that runs like the&nbsp;Aare.</h1>
-        <div class="hero__foot">
-          <p class="hero__lede">Eleven engineers in Solothurn’s old town. We design, build and run the software Swiss companies depend on: calm, clear and never down.</p>
-          <div class="hero__actions">
-            <a class="btn btn--primary" href="#contact">Start a project</a>
-            <a class="btn btn--ghost" href="#work">See our work</a>
-          </div>
-        </div>
-      </div>
-      <dl class="hud" aria-label="Where this view is taken from">
-        <div><dt>Pos</dt><dd>47.2063 N · 7.5371 E</dd></div>
-        <div><dt>Alt</dt><dd>64 m</dd></div>
-        <div><dt>Hdg</dt><dd>012°</dd></div>
-        <div><dt>Aare</dt><dd>19 °C</dd></div>
-      </dl>
-    </section>
+  <!-- The picture. It stands still behind the page while the page moves over it. -->
+  <div class="view" role="img" aria-label="Pixel drawing of Solothurn from the air: the Aare, the quay with the Landhaus, the old town with St. Ursen, the Jura behind"><canvas></canvas></div>
+  <div class="signs" aria-hidden="true"></div>
 
-    <section class="intro" aria-labelledby="intro-title">
-      <div class="wrap intro__grid">
-        <h2 id="intro-title" class="intro__title">Solothurn counts in&nbsp;elevens. So do&nbsp;we.</h2>
-        <div class="intro__text">
-          <p>The town has eleven fountains, eleven churches and chapels, and eleven bells in the tower of St.&nbsp;Ursen. We kept the habit: eleven people on one floor of an old house near the Zytglogge, building software for companies that can’t afford for it to stop.</p>
-          <p>We take on few projects, and we stay with them. The engineers who build your system are the ones who answer when it needs help, years later.</p>
-        </div>
-      </div>
-      <ul class="wrap facts">
-        <li><strong>11</strong><span>designers and engineers</span></li>
-        <li><strong>2013</strong><span>the year we started</span></li>
-        <li><strong>38</strong><span>systems we run today</span></li>
-        <li><strong>99.98&nbsp;%</strong><span>uptime over the last twelve months</span></li>
-      </ul>
-    </section>
-
-    <section class="services" id="services" aria-labelledby="services-title">
-      <div class="wrap">
-        <header class="head">
-          <h2 id="services-title" class="head__title">Design, build, run.</h2>
-          <p class="head__lede">One team from the first sketch to the night shift. Take all three, or bring us in where you need us.</p>
-        </header>
-        <div class="services__grid">
-          <article class="service">
-            <div class="window" aria-hidden="true"><canvas data-window="556,322,150"></canvas></div>
-            <h3 class="service__title"><span class="service__tag">Design</span>Plan it like Pisoni</h3>
-            <p>Gaetano Matteo Pisoni drew St. Ursen down to its last step before a stone was laid. We start the same way: workshops in your office or ours, a clickable prototype within two weeks, and a plan you can put a price on.</p>
-            <ul class="ticks">
-              <li>Product discovery and workshops</li>
-              <li>Interface and service design</li>
-              <li>Architecture and estimates</li>
-            </ul>
-          </article>
-          <article class="service">
-            <div class="window" aria-hidden="true"><canvas data-window="425,352,150"></canvas></div>
-            <h3 class="service__title"><span class="service__tag">Build</span>Make it like clockwork</h3>
-            <p>Small teams of two to four, shipping every week. Web and mobile apps and the systems behind them, in proven, well-supported technology, with tests that run on every change.</p>
-            <ul class="ticks">
-              <li>Web, mobile and internal tools</li>
-              <li>APIs, ERP and accounting integrations</li>
-              <li>Migrations off ageing systems</li>
-            </ul>
-          </article>
-          <article class="service">
-            <div class="window" aria-hidden="true"><canvas data-window="716,470,150" data-live></canvas></div>
-            <h3 class="service__title"><span class="service__tag">Run</span>Keep it flowing</h3>
-            <p>We host, watch and maintain what we build, in Swiss data centres. Updates and security patches go out every month, and a phone number answers at three in the morning.</p>
-            <ul class="ticks">
-              <li>Hosting in Switzerland</li>
-              <li>Monitoring and on-call, all year</li>
-              <li>Updates, patches and reports</li>
-            </ul>
-          </article>
+  <main id="main" tabindex="-1">
+    <!-- 1 · Take-off -->
+    <section class="hero" id="top" data-stop="1" aria-labelledby="top-title">
+      <div class="hero__text" data-calm>
+        <h1 id="top-title">Down there, eleven people build software.</h1>
+        <div class="hero__row">
+          <p class="lede">We design, build and look after software for Swiss companies that would notice if it stopped.</p>
+          <p class="acts">
+            <a class="btn btn--main" href="#contact">Talk to us</a>
+            <button class="btn" type="button" data-fly hidden><i data-icon="drone"></i><span class="for-wide">Take the controls</span><span class="for-tall">Fly it</span></button>
+          </p>
+          <p class="cue" aria-hidden="true">Scroll to fly<i data-icon="down"></i></p>
         </div>
       </div>
     </section>
 
-    <section class="work" id="work" aria-labelledby="work-title">
-      <div class="wrap">
-        <header class="head">
-          <h2 id="work-title" class="head__title">Selected work</h2>
-          <p class="head__lede">Most of our clients are a train ride from Solothurn. Their names stay with them; what we built for them is below.</p>
-        </header>
-        <ol class="cases">
-          <li class="case">
-            <p class="case__who">A watch-parts maker <span>Grenchen</span></p>
-            <h3 class="case__what">An order portal that follows every part from quote to courier</h3>
-            <p class="case__result"><strong>−64&nbsp;%</strong> calls asking “where is my order?”</p>
-            <p class="case__meta">Build · Run <span>2022–</span></p>
-          </li>
-          <li class="case">
-            <p class="case__who">A hospital group <span>three sites</span></p>
-            <h3 class="case__what">Bed planning that all three sites see and change in real time</h3>
-            <p class="case__result"><strong>15 min</strong> morning planning, down from fifty</p>
-            <p class="case__meta">Design · Build · Run <span>2020–</span></p>
-          </li>
-          <li class="case">
-            <p class="case__who">A regional bus company <span>Mittelland</span></p>
-            <h3 class="case__what">Live departures for 140 stops, on the displays and in an app</h3>
-            <p class="case__result"><strong>4 s</strong> from the bus’s position to the screen</p>
-            <p class="case__meta">Design · Build <span>2023</span></p>
-          </li>
-          <li class="case">
-            <p class="case__who">A family brewery <span>Thal</span></p>
-            <h3 class="case__what">Ordering and delivery rounds for 300 restaurants and shops</h3>
-            <p class="case__result"><strong>1 day</strong> a week back for the sales team</p>
-            <p class="case__meta">Design · Build · Run <span>2021–</span></p>
-          </li>
-        </ol>
-      </div>
-    </section>
+    <div class="gap" data-river="open right"></div>
 
-    <section class="rules" id="rules" aria-labelledby="rules-title">
-      <div class="wrap">
-        <header class="head head--light">
-          <h2 id="rules-title" class="head__title">Eleven rules</h2>
-          <p class="head__lede">How we work, written down so you can hold us to it.</p>
-        </header>
-        <ol class="rules__grid">
-          <li><h3>Who builds it, runs it</h3><p>We carry the pager for everything we ship.</p></li>
-          <li><h3>Fixed price per phase</h3><p>You know what a phase costs before it starts, not after.</p></li>
-          <li><h3>A demo every Friday</h3><p>Working software on your own devices, every week.</p></li>
-          <li><h3>Boring technology</h3><p>Tools that will still be supported in ten years.</p></li>
-          <li><h3>Your code, your servers</h3><p>You own the repository and the accounts from day one.</p></li>
-          <li><h3>Hosted in Switzerland</h3><p>Your data stays in Swiss data centres unless you decide otherwise.</p></li>
-          <li><h3>Small teams</h3><p>Two to four people, the same ones from start to finish.</p></li>
-          <li><h3>Write it down</h3><p>Decisions, runbooks and handovers live next to the code.</p></li>
-          <li><h3>Accessible by default</h3><p>Every interface meets WCAG 2.2 AA before it ships.</p></li>
-          <li><h3>Measure what matters</h3><p>Two or three numbers we agree on, reported every month.</p></li>
-          <li><h3>Leave on time</h3><p>Tired engineers write bugs. We work forty hours, not sixty.</p></li>
-          <li class="rules__twelve" aria-hidden="true"><h3>There is no rule twelve</h3><p>In Solothurn, twelve is just eleven and one more.</p></li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="studio" id="studio" aria-labelledby="studio-title">
-      <div class="wrap studio__grid">
-        <div class="studio__text">
-          <h2 id="studio-title" class="head__title">Two minutes from the&nbsp;Aare</h2>
-          <p>We work on the second floor of a sixteenth-century house a few steps from the Zytglogge. Clients come by for workshops, the coffee is from the roaster round the corner, and on summer days lunch is a swim downstream to the next bridge.</p>
-          <p>Eleven people is the size we like: small enough that everyone knows every system, big enough that someone is always awake.</p>
-          <div class="window window--studio" aria-hidden="true"><canvas data-window="432,366,170" data-pin="438,346"></canvas></div>
-        </div>
-        <ul class="team" aria-label="The team">
-          <li><canvas class="face" data-face="1"></canvas><strong>Sabine</strong><span>Founder, engineering</span></li>
-          <li><canvas class="face" data-face="2"></canvas><strong>Marco</strong><span>Founder, infrastructure</span></li>
-          <li><canvas class="face" data-face="3"></canvas><strong>Lea</strong><span>Design lead</span></li>
-          <li><canvas class="face" data-face="4"></canvas><strong>Jonas</strong><span>Backend</span></li>
-          <li><canvas class="face" data-face="5"></canvas><strong>Nadia</strong><span>Frontend</span></li>
-          <li><canvas class="face" data-face="6"></canvas><strong>Reto</strong><span>Operations</span></li>
-          <li><canvas class="face" data-face="7"></canvas><strong>Chiara</strong><span>Product design</span></li>
-          <li><canvas class="face" data-face="8"></canvas><strong>Luca</strong><span>Mobile</span></li>
-          <li><canvas class="face" data-face="9"></canvas><strong>Mirjam</strong><span>Project lead</span></li>
-          <li><canvas class="face" data-face="10"></canvas><strong>Samuel</strong><span>Data</span></li>
-          <li><canvas class="face" data-face="11"></canvas><strong>Ursula</strong><span>Security</span></li>
+    <!-- 2 · Design -->
+    <section class="stop stop--right" id="design" data-stop="2" data-river="right" aria-labelledby="design-title">
+      <div class="river"></div>
+      <div class="text">
+        <p class="label">2 · Design</p>
+        <h2 id="design-title">Draw it while it is still cheap.</h2>
+        <p>We sit down with the people who will use the thing, in your office or ours. Two weeks later you click through a prototype. After that you get a plan, with a price for every phase.</p>
+        <ul class="dots">
+          <li>Workshops and interviews</li>
+          <li>Interface and service design</li>
+          <li>Architecture, phases, and a price for each</li>
         </ul>
+        <aside class="story plate">
+          <span class="story__pic" data-pic="stone"></span>
+          <p class="label">True story</p>
+          <p>The foundation stone of St.&nbsp;Ursen was laid in August 1762. The architect whose plans it follows took over in 1763. Eleven years after the stone, the church was consecrated. We like to do the drawing first.</p>
+        </aside>
       </div>
     </section>
 
-    <section class="contact" id="contact" aria-labelledby="contact-title">
-      <div class="wrap contact__grid">
-        <div class="contact__text">
-          <h2 id="contact-title" class="head__title">Start a project</h2>
-          <p>Tell us what you need and when. One of the founders reads every message and answers within a working day, with questions, a rough budget, or an honest “we’re not the right people for this”.</p>
-          <dl class="reach">
-            <div><dt>Write</dt><dd><a href="mailto:hello@elfwerk.example">hello@elfwerk.example</a></dd></div>
-            <div><dt>Call</dt><dd><a href="tel:+41320001111">+41 32 000 11 11</a></dd></div>
-            <div><dt>Visit</dt><dd>Old town, 4500 Solothurn</dd></div>
+    <div class="gap" data-river="right left"></div>
+
+    <!-- 3 · Build -->
+    <section class="stop stop--left" id="build" data-stop="3" data-river="left" aria-labelledby="build-title">
+      <div class="river"></div>
+      <div class="text">
+        <p class="label">3 · Build</p>
+        <h2 id="build-title">Something lands every Friday.</h2>
+        <p>Two to four of us build your system, the same people from the first week to the last. Every Friday a new version is on your own devices, and you tell us what is wrong with it.</p>
+        <ul class="dots">
+          <li>Web and mobile apps, and the tools your staff use all day</li>
+          <li>Links to your ERP, your accounting and your stock</li>
+          <li>Moves off the system nobody dares to touch</li>
+        </ul>
+        <aside class="story plate">
+          <span class="story__pic" data-pic="boat"></span>
+          <p class="label">True story</p>
+          <p>The smallest tour boat on this stretch of the Aare takes eleven people at most. All of Elfwerk fits in, if nobody brings a laptop.</p>
+        </aside>
+      </div>
+    </section>
+
+    <div class="gap" data-river="left right"></div>
+
+    <!-- 4 · Run -->
+    <section class="stop stop--right" id="run" data-stop="4" data-river="right" aria-labelledby="run-title">
+      <div class="river"></div>
+      <div class="text">
+        <p class="label">4 · Run</p>
+        <h2 id="run-title">Old clocks run because someone looks after them.</h2>
+        <p>We host and watch what we build, in Swiss data centres. Updates go in every month. At three in the morning a person picks up the phone, and it is one of the eleven.</p>
+        <div class="pair">
+          <p class="big"><strong data-count>38</strong> <span>systems in our care</span></p>
+          <p class="big"><strong data-count>99.98&nbsp;%</strong> <span>uptime over the last twelve months</span></p>
+        </div>
+        <aside class="story plate">
+          <span class="story__pic" data-pic="gear"></span>
+          <p class="label">True story</p>
+          <p>The clockwork in this tower dates from 1545 and still runs. Half of that would make us very proud.</p>
+        </aside>
+        <div class="brake plate" data-fly hidden>
+          <span class="brake__pic"><span data-pic="brake"></span><b>4&nbsp;m</b></span>
+          <h3>Try to crash it.</h3>
+          <p>Steer this drone at any wall you like. It stops four metres short, every time. We build software the same way.</p>
+          <p class="brake__row"><button class="btn" type="button" data-fly>Take the controls</button> <span class="label" role="status" data-tries-said></span></p>
+        </div>
+      </div>
+    </section>
+
+    <div class="gap" data-river="right left"></div>
+
+    <!-- 5 to 8 · Work: one spot over the roofs, four directions -->
+    <section class="work" id="work" aria-labelledby="work-heading">
+      <h2 class="unseen" id="work-heading">Work</h2>
+      <article class="stop stop--left stop--work" data-stop="5" data-river="left" aria-labelledby="work-title">
+        <div class="river"></div>
+        <div class="text">
+          <p class="label">5 · Work, looking west</p>
+          <h3 id="work-title">Nobody rings to ask where the order is.</h3>
+          <p>A maker of watch parts in Grenchen had an order book in five places and one telephone. Now a portal follows every part from the quote to the courier, and customers look for themselves.</p>
+          <p class="big"><strong data-count>−64&nbsp;%</strong> <span>calls asking “where is my order?”</span></p>
+          <p class="meta">Built and run by us since 2022.</p>
+          <nav class="compass" aria-label="Turn the drone">
+            <a class="plate" href="#work" aria-current="true"><b>West</b> <span>Watch parts</span></a>
+            <a class="plate" href="#work-north"><b>North</b> <span>Brewery</span></a>
+            <a class="plate" href="#work-east"><b>East</b> <span>Buses</span></a>
+            <a class="plate" href="#work-south"><b>South</b> <span>Hospitals</span></a>
+          </nav>
+          <p class="small">The clients are as invented as we are. The view is real.</p>
+        </div>
+      </article>
+  
+    <div class="gap gap--short" data-river="left right"></div>
+      <article class="stop stop--right stop--work" id="work-north" data-stop="6" data-river="right" aria-labelledby="work-north-title">
+        <div class="river"></div>
+        <div class="text">
+          <p class="label">6 · Work, looking north</p>
+          <h3 id="work-north-title">The van leaves with the right beer.</h3>
+          <p>A family brewery behind the first ridge took orders by phone, by fax and on the back of beer mats. Now 300 restaurants and shops order until midnight, and the drivers have their round by five.</p>
+          <p class="big"><strong data-count>1&nbsp;day</strong> <span>a week back for the sales team</span></p>
+          <p class="meta">Designed, built and run by us since 2021.</p>
+          <nav class="compass" aria-label="Turn the drone">
+            <a class="plate" href="#work"><b>West</b> <span>Watch parts</span></a>
+            <a class="plate" href="#work-north" aria-current="true"><b>North</b> <span>Brewery</span></a>
+            <a class="plate" href="#work-east"><b>East</b> <span>Buses</span></a>
+            <a class="plate" href="#work-south"><b>South</b> <span>Hospitals</span></a>
+          </nav>
+        </div>
+      </article>
+  
+    <div class="gap gap--short" data-river="right left"></div>
+      <article class="stop stop--left stop--work" id="work-east" data-stop="7" data-river="left" aria-labelledby="work-east-title">
+        <div class="river"></div>
+        <div class="text">
+          <p class="label">7 · Work, looking east</p>
+          <h3 id="work-east-title">The sign knows what the bus knows.</h3>
+          <p>A regional bus company had 140 stops and a printed timetable at each. Now the signs and the app show the bus that is really coming.</p>
+          <p class="big"><strong data-count>4&nbsp;s</strong> <span>from the bus to the sign</span></p>
+          <p class="meta">Designed and built by us in 2023.</p>
+          <nav class="compass" aria-label="Turn the drone">
+            <a class="plate" href="#work"><b>West</b> <span>Watch parts</span></a>
+            <a class="plate" href="#work-north"><b>North</b> <span>Brewery</span></a>
+            <a class="plate" href="#work-east" aria-current="true"><b>East</b> <span>Buses</span></a>
+            <a class="plate" href="#work-south"><b>South</b> <span>Hospitals</span></a>
+          </nav>
+        </div>
+      </article>
+  
+    <div class="gap gap--short" data-river="left right"></div>
+      <article class="stop stop--right stop--work" id="work-south" data-stop="8" data-river="right" aria-labelledby="work-south-title">
+        <div class="river"></div>
+        <div class="text">
+          <p class="label">8 · Work, looking south</p>
+          <h3 id="work-south-title">Fifteen minutes, then breakfast.</h3>
+          <p>A hospital group with three sites planned its beds every morning with three lists and a conference call. Now all three look at one plan and change it together.</p>
+          <p class="big"><strong data-count>15&nbsp;min</strong> <span>instead of fifty, every morning</span></p>
+          <p class="meta">Designed, built and run by us since 2020.</p>
+          <nav class="compass" aria-label="Turn the drone">
+            <a class="plate" href="#work"><b>West</b> <span>Watch parts</span></a>
+            <a class="plate" href="#work-north"><b>North</b> <span>Brewery</span></a>
+            <a class="plate" href="#work-east"><b>East</b> <span>Buses</span></a>
+            <a class="plate" href="#work-south" aria-current="true"><b>South</b> <span>Hospitals</span></a>
+          </nav>
+        </div>
+      </article>
+    </section>
+
+    <div class="gap" data-river="right left"></div>
+
+    <!-- 9 · Rules -->
+    <section class="stop stop--left" id="rules" data-stop="9" data-river="left" aria-labelledby="rules-title">
+      <div class="river"></div>
+      <div class="text">
+        <p class="label">9 · Rules</p>
+        <h2 id="rules-title">Eleven fountains, eleven rules.</h2>
+        <p>Solothurn counts eleven historic fountains. It has many more; these are the famous ones. We work by one rule from each.</p>
+        <ol class="rules plate">
+          <li>
+            <details class="rule" data-rule="1">
+              <summary><span class="rule__no">1</span> <strong>Call things by their name.</strong> <span class="rule__why">In the code, in the contract and on the invoice.</span> <span class="rule__name">Fischbrunnen</span></summary>
+              <div class="rule__story">
+                <span class="rule__pic" data-fountain-picture></span>
+                <p>The man in gilt armour is often taken for Saint Ursus. He is the standard-bearer. The column dates from 1587.</p>
+                <p class="rule__go"><button class="btn btn--stone" type="button" data-fly="1" hidden>Fly there</button> <span class="rule__found" data-found-mark hidden>found</span></p>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details class="rule" data-rule="2">
+              <summary><span class="rule__no">2</span> <strong>One price, whoever asks.</strong> <span class="rule__why">Fixed per phase, and you know it before the phase starts.</span> <span class="rule__name">Justice</span></summary>
+              <div class="rule__story">
+                <span class="rule__pic" data-fountain-picture></span>
+                <p>She wears a blindfold. At her feet: an emperor, a pope, a sultan and the mayor. From 1561.</p>
+                <p class="rule__go"><button class="btn btn--stone" type="button" data-fly="2" hidden>Fly there</button> <span class="rule__found" data-found-mark hidden>found</span></p>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details class="rule" data-rule="3">
+              <summary><span class="rule__no">3</span> <strong>Two to four people per lion.</strong> <span class="rule__why">The same ones from start to finish.</span> <span class="rule__name">Samson</span></summary>
+              <div class="rule__story">
+                <span class="rule__pic" data-fountain-picture></span>
+                <p>He sits astride the lion and has nobody to help him. From 1548.</p>
+                <p class="rule__go"><button class="btn btn--stone" type="button" data-fly="3" hidden>Fly there</button> <span class="rule__found" data-found-mark hidden>found</span></p>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details class="rule" data-rule="4">
+              <summary><span class="rule__no">4</span> <strong>Armour goes on first.</strong> <span class="rule__why">Security is part of the first version.</span> <span class="rule__name">St. Mauritius</span></summary>
+              <div class="rule__story">
+                <span class="rule__pic" data-fountain-picture></span>
+                <p>A knight in silver armour with a red and white flag, from 1556.</p>
+                <p class="rule__go"><button class="btn btn--stone" type="button" data-fly="4" hidden>Fly there</button> <span class="rule__found" data-found-mark hidden>found</span></p>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details class="rule" data-rule="5">
+              <summary><span class="rule__no">5</span> <strong>Everything can move.</strong> <span class="rule__why">Code, data and accounts are yours from day one.</span> <span class="rule__name">St. George</span></summary>
+              <div class="rule__story">
+                <span class="rule__pic" data-fountain-picture></span>
+                <p>The saint, the dragon and the princess, from 1548. All three moved to this square in the late 18th century.</p>
+                <p class="rule__go"><button class="btn btn--stone" type="button" data-fly="5" hidden>Fly there</button> <span class="rule__found" data-found-mark hidden>found</span></p>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details class="rule" data-rule="6">
+              <summary><span class="rule__no">6</span> <strong>Every Friday, something new.</strong> <span class="rule__why">A working demo, on your own devices.</span> <span class="rule__name">Dornach</span></summary>
+              <div class="rule__story">
+                <span class="rule__pic" data-fountain-picture></span>
+                <p>The youngest of the eleven, from 1930, and the only one south of the river.</p>
+                <p class="rule__go"><button class="btn btn--stone" type="button" data-fly="6" hidden>Fly there</button> <span class="rule__found" data-found-mark hidden>found</span></p>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details class="rule" data-rule="7">
+              <summary><span class="rule__no">7</span> <strong>Old is fine if it holds water.</strong> <span class="rule__why">We pick tools that will still be looked after in ten years.</span> <span class="rule__name">Klosterplatz</span></summary>
+              <div class="rule__story">
+                <span class="rule__pic" data-fountain-picture></span>
+                <p>The basin dates from 1589 and is the largest octagon of the eleven. On top stands a vase.</p>
+                <p class="rule__go"><button class="btn btn--stone" type="button" data-fly="7" hidden>Fly there</button> <span class="rule__found" data-found-mark hidden>found</span></p>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details class="rule" data-rule="8">
+              <summary><span class="rule__no">8</span> <strong>Write it down.</strong> <span class="rule__why">Decisions and handovers live next to the code.</span> <span class="rule__name">Gideon</span></summary>
+              <div class="rule__story">
+                <span class="rule__pic" data-fountain-picture></span>
+                <p>The tourist office calls him Gideon, the art inventory Samson. A note would have helped.</p>
+                <p class="rule__go"><button class="btn btn--stone" type="button" data-fly="8" hidden>Fly there</button> <span class="rule__found" data-found-mark hidden>found</span></p>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details class="rule" data-rule="9">
+              <summary><span class="rule__no">9</span> <strong>Everyone can use it.</strong> <span class="rule__why">Plain words, and WCAG&nbsp;2.2&nbsp;AA before it ships.</span> <span class="rule__name">Moses</span></summary>
+              <div class="rule__story">
+                <span class="rule__pic" data-fountain-picture></span>
+                <p>He stands left of the stairs of St.&nbsp;Ursen, made in 1773/74 by a sculptor called Babel. Everybody understands him all the same.</p>
+                <p class="rule__go"><button class="btn btn--stone" type="button" data-fly="9" hidden>Fly there</button> <span class="rule__found" data-found-mark hidden>found</span></p>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details class="rule" data-rule="10">
+              <summary><span class="rule__no">10</span> <strong>Who builds it, runs it.</strong> <span class="rule__why">Whoever wrote it answers the phone.</span> <span class="rule__name">St.-Urbangasse</span></summary>
+              <div class="rule__story">
+                <span class="rule__pic" data-fountain-picture></span>
+                <p>The basin, from 1792, rests on stone balls. It has not rolled away.</p>
+                <p class="rule__go"><button class="btn btn--stone" type="button" data-fly="10" hidden>Fly there</button> <span class="rule__found" data-found-mark hidden>found</span></p>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details class="rule" data-rule="11">
+              <summary><span class="rule__no">11</span> <strong>Stop when it is done.</strong> <span class="rule__why">The cheapest feature is the one we leave out.</span> <span class="rule__name">Franciscan gate</span></summary>
+              <div class="rule__story">
+                <span class="rule__pic" data-fountain-picture></span>
+                <p>A column with a capital, from 1628, and nobody on top.</p>
+                <p class="rule__go"><button class="btn btn--stone" type="button" data-fly="11" hidden>Fly there</button> <span class="rule__found" data-found-mark hidden>found</span></p>
+              </div>
+            </details>
+          </li>
+        </ol>
+        <p class="after">There is no rule twelve.</p>
+        <p data-fly hidden><button class="btn btn--main" type="button" data-fly>Fly and find them</button></p>
+      </div>
+    </section>
+
+    <div class="gap" data-river="left under"></div>
+
+    <!-- 10 · Our house: eleven windows and a door, and the ground floor under them -->
+    <section class="house" id="people" data-stop="10" aria-labelledby="people-title">
+      <div class="roof" aria-hidden="true"><span class="roof__flag" data-pic="flag"></span><span class="roof__chimney" data-pic="chimney"></span><span class="roof__cat" data-pic="cat"></span></div>
+      <div class="front">
+        <div class="front__head">
+          <div>
+            <p class="label">10 · Our roof</p>
+            <h2 id="people-title">Eleven people, one roof.</h2>
+          </div>
+          <p>Small enough that everyone knows every system, big enough that somebody is always awake. We work in an old house a few steps from the Zeitglockenturm. Come by for a workshop. In summer, bring swimming things: lunch is a drift down to the next bridge.</p>
+        </div>
+        <div class="windows">
+          <ul aria-label="The eleven">
+            <li class="window"><span class="window__hole"><i class="shutter"></i><span class="pane" data-pic="sabine"></span><i class="shutter"></i></span><span class="sill" data-pic="box"></span><h3>Sabine</h3><p>Founder. Reads the contracts.</p></li>
+            <li class="window is-lit"><span class="window__hole"><i class="shutter"></i><span class="pane" data-pic="marco"></span><i class="shutter"></i></span><span class="sill"></span><h3>Marco</h3><p>Founder. Reads the logs.</p></li>
+            <li class="window"><span class="window__hole"><i class="shutter"></i><span class="pane" data-pic="lea"></span><i class="shutter"></i></span><span class="sill" data-pic="box"></span><h3>Lea</h3><p>Design. Draws it first.</p></li>
+            <li class="window"><span class="window__hole"><i class="shutter"></i><span class="pane" data-pic="jonas"></span><i class="shutter"></i></span><span class="sill"></span><h3>Jonas</h3><p>Back end. Likes it dull.</p></li>
+            <li class="window is-lit"><span class="window__hole"><i class="shutter"></i><span class="pane" data-pic="nadia"></span><i class="shutter"></i></span><span class="sill"></span><h3>Nadia</h3><p>Front end. Counts pixels.</p></li>
+            <li class="window is-lit"><span class="window__hole"><i class="shutter"></i><span class="pane" data-pic="reto"></span><i class="shutter"></i></span><span class="sill" data-pic="box"></span><h3>Reto</h3><p>Operations. Owns the thermos.</p></li>
+            <li class="window is-lit"><span class="window__hole"><i class="shutter"></i><span class="pane" data-pic="chiara"></span><i class="shutter"></i></span><span class="sill"></span><h3>Chiara</h3><p>Product. Asks why, twice.</p></li>
+            <li class="window"><span class="window__hole"><i class="shutter"></i><span class="pane" data-pic="luca"></span><i class="shutter"></i></span><span class="sill" data-pic="box"></span><h3>Luca</h3><p>Mobile. Tests on the bus.</p></li>
+            <li class="window is-lit"><span class="window__hole"><i class="shutter"></i><span class="pane" data-pic="mirjam"></span><i class="shutter"></i></span><span class="sill"></span><h3>Mirjam</h3><p>Projects. Knows the date.</p></li>
+            <li class="window is-lit"><span class="window__hole"><i class="shutter"></i><span class="pane" data-pic="samuel"></span><i class="shutter"></i></span><span class="sill"></span><h3>Samuel</h3><p>Data. Counts to eleven.</p></li>
+            <li class="window"><span class="window__hole"><i class="shutter"></i><span class="pane" data-pic="ursula"></span><i class="shutter"></i></span><span class="sill" data-pic="box"></span><h3>Ursula</h3><p>Security. Says no, kindly.</p></li>
+          </ul>
+          <a class="door" href="#contact"><span class="door__lamp" data-pic="lantern"></span><span class="door__pic" data-pic="door"></span><span class="door__no" data-pic="number"></span><span class="btn btn--main">Come in</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="ground" id="contact" data-stop="10" aria-labelledby="contact-title">
+      <div class="ground__in">
+        <div class="ground__say">
+          <p class="label">10 · Ground floor</p>
+          <h2 id="contact-title">Tell us what it should do.</h2>
+          <p>Sabine or Marco reads every message and answers within a working day: with questions, a rough budget, or an honest “we are not the right people for this”.</p>
+          <dl class="ways">
+            <div><dt>Email</dt><dd><a href="mailto:hello@elfwerk.example">hello@elfwerk.example</a></dd></div>
+            <div><dt>Phone</dt><dd><a href="tel:+41320001111">+41&nbsp;32&nbsp;000&nbsp;11&nbsp;11</a></dd></div>
+            <div><dt>Address</dt><dd>Old town, 4500&nbsp;Solothurn</dd></div>
           </dl>
         </div>
-        <form class="form" data-form novalidate
-          data-missing="Please fill in your name, a working email address and a few words about the project."
-          data-sent="Thank you, {name}. Elfwerk is a fictional studio, so this message went nowhere, but this is where we would answer within a working day.">
-          <fieldset class="chips">
+        <form class="form plate" data-form action="mailto:hello@elfwerk.example" method="post" enctype="text/plain">
+          <fieldset>
             <legend>What do you need?</legend>
-            <label><input type="checkbox" name="need" value="design" /><span>Design</span></label>
-            <label><input type="checkbox" name="need" value="build" checked /><span>Build</span></label>
-            <label><input type="checkbox" name="need" value="run" /><span>Run</span></label>
+            <div class="picks">
+              <label class="pick"><input type="checkbox" name="need" value="Design" /><span class="plate"><i data-icon="tick"></i>Design</span></label>
+              <label class="pick"><input type="checkbox" name="need" value="Build" checked /><span class="plate"><i data-icon="tick"></i>Build</span></label>
+              <label class="pick"><input type="checkbox" name="need" value="Run" /><span class="plate"><i data-icon="tick"></i>Run</span></label>
+            </div>
           </fieldset>
-          <div class="form__row">
-            <label class="field"><span>Name</span><input id="f-name" name="name" autocomplete="name" required /></label>
-            <label class="field"><span>Email</span><input id="f-email" name="email" type="email" autocomplete="email" required /></label>
-          </div>
-          <label class="field"><span>Company</span><input id="f-company" name="company" autocomplete="organization" /></label>
-          <label class="field"><span>Budget</span>
-            <select id="f-budget" name="budget">
-              <option>Not sure yet</option>
-              <option>Under CHF 50,000</option>
-              <option>CHF 50,000 – 150,000</option>
-              <option>CHF 150,000 – 500,000</option>
-              <option>More than CHF 500,000</option>
-            </select>
-          </label>
-          <label class="field"><span>What should it do?</span><textarea id="f-message" name="message" rows="5" required></textarea></label>
-          <button class="btn btn--primary btn--ink" type="submit">Send</button>
-          <p class="form__note" data-form-note role="status" hidden></p>
+          <p class="field"><label for="f-name">Name</label><input id="f-name" name="name" type="text" autocomplete="name" required aria-describedby="f-name-error" data-check="text" /><span class="error" id="f-name-error" hidden></span></p>
+          <p class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required aria-describedby="f-email-error" data-check="email" /><span class="error" id="f-email-error" hidden></span></p>
+          <p class="field"><label for="f-firm">Company (optional)</label><input id="f-firm" name="company" type="text" autocomplete="organization" /></p>
+          <p class="field"><label for="f-budget">Budget</label><span class="choose"><select id="f-budget" name="budget">
+            <option>Not sure yet</option>
+            <option>Under CHF&nbsp;50,000</option>
+            <option>CHF&nbsp;50,000 to 150,000</option>
+            <option>CHF&nbsp;150,000 to 500,000</option>
+            <option>More than CHF&nbsp;500,000</option>
+          </select><i data-icon="down"></i></span></p>
+          <p class="field field--wide"><label for="f-message">Your project, in a few words</label><textarea id="f-message" name="message" rows="4" required aria-describedby="f-message-error" data-check="text"></textarea><span class="error" id="f-message-error" hidden></span></p>
+          <p class="form__end"><button class="btn btn--main" type="submit">Send</button><span class="small">This form sends nothing. Elfwerk is invented.</span></p>
         </form>
+        <div class="sent plate" data-sent role="status" tabindex="-1" hidden><span data-pic="pigeon"></span><p data-sent-text></p></div>
       </div>
+      <div class="quay" aria-hidden="true"></div>
     </section>
+
+    <div class="gap gap--last" data-river="full none"></div>
   </main>
 
-  <footer class="foot" aria-labelledby="foot-title">
-    <div class="foot__view" aria-hidden="true">
-      <canvas class="foot__scene" data-scene="foot"></canvas>
-    </div>
-    <div class="foot__copy">
-      <h2 id="foot-title" class="foot__title">Still running after&nbsp;<span lang="de">Feier&shy;abend</span>.</h2>
-      <p class="foot__lede">When the old town walks down to the Aare after work, one of us stays on call. Every system we run has a person behind it, not a ticket queue.</p>
-      <a class="btn btn--primary" href="#contact">Start a project</a>
-    </div>
-    <div class="foot__bar">
-      <a class="brand brand--small" href="./" aria-label="Elfwerk, home">
-        <svg class="brand__mark" viewBox="0 0 11 11" aria-hidden="true" shape-rendering="crispEdges">
-          <rect x="0" y="0" width="11" height="11" fill="#fbf8f1" />
-          <rect x="2" y="2" width="2" height="7" fill="#0f2733" />
-          <rect x="1" y="3" width="1" height="1" fill="#0f2733" />
-          <rect x="7" y="2" width="2" height="7" fill="#0f2733" />
-          <rect x="6" y="3" width="1" height="1" fill="#0f2733" />
-        </svg>
-        <span class="brand__name">Elfwerk</span>
-      </a>
-      <nav class="foot__nav" aria-label="Footer">
-        <a href="#services">Services</a>
-        <a href="#work">Work</a>
-        <a href="#rules">Rules</a>
-        <a href="#studio">Studio</a>
-        <a href="#contact">Contact</a>
-      </nav>
-      <p class="foot__small">© {{YEAR}} Elfwerk AG, Solothurn. Elfwerk, its people, clients and numbers are fictional; the town is real.</p>
+  <!-- 11 · Dusk, from the other end of the flight -->
+  <footer class="end dusk" id="end" data-stop="11">
+    <section class="end__screen" aria-labelledby="end-title">
+      <div class="end__text" data-calm>
+        <h2 id="end-title">Still running after Feierabend.</h2>
+        <div class="hero__row">
+          <p class="lede">Eleven stops later the town has gone home. One of these windows is still at work.</p>
+          <p class="acts">
+            <a class="btn btn--main" href="#contact">Talk to us</a>
+            <a class="btn for-wide" href="mailto:hello@elfwerk.example">hello@elfwerk.example</a>
+            <button class="btn for-tall" type="button" data-fly hidden><i data-icon="drone"></i>Fly it</button>
+          </p>
+        </div>
+      </div>
+    </section>
+    <div class="end__foot">
+      <ul class="end__links" id="links">
+        <li><a href="#design">Services</a></li>
+        <li><a href="#work">Work</a></li>
+        <li><a href="#rules">Rules</a></li>
+        <li><a href="#people">People</a></li>
+        <li data-fly hidden><button type="button" data-fly>Take the controls</button></li>
+        <li><a href="#top">Back to the start</a></li>
+      </ul>
+      <p class="small">© {{YEAR}} Elfwerk. The firm, its people, clients and numbers are invented. The town is real.</p>
+      <p class="small" lang="de-CH">Geodaten: Bundesamt für Landestopografie swisstopo; Bundesamt für Statistik (GWR); Amtliche Vermessung, Kanton Solothurn</p>
+      <details class="small sources">
+        <summary>Where the true stories come from</summary>
+        <p>Dates and names of <a href="https://so.ch/fileadmin/internet/bjd/bjd-ada/pdf/ADSO2019/13_de_solothurn_stadtbrunnen_adso_2019.pdf" hreflang="de">the fountains</a>, <a href="https://so.ch/fileadmin/internet/bjd/bjd-ada/pdf/ADSO2023/20_de_solothurn_uhrwerk_adso_2023.pdf" hreflang="de">the clock</a> and the church: monument office of the canton of Solothurn and the canton’s <a href="https://www.gsk.ch/sites/default/files/kds-134d-so-iv-die-stadt-solothurn-iii-sakralbauten.pdf" hreflang="de">art inventory</a> (<cite lang="de-CH">Die Kunstdenkmäler des Kantons Solothurn&nbsp;IV</cite>, 2017). The choice of <a href="https://www.solothurn-city.ch/en/discover-solothurn/why-solothurn/stories-about-solothurn/the-magic-number">eleven fountains</a>, the clock with eleven hours and the boats: Solothurn’s tourist office.</p>
+      </details>
     </div>
   </footer>
+
+  <div class="hud">
+    <button class="tool plate" type="button" data-pause hidden></button>
+    <button class="dial" type="button" data-dial data-list aria-haspopup="dialog" hidden></button>
+  </div>
+
+  <!-- The list of stops -->
+  <dialog class="stops" id="stops" aria-labelledby="stops-title">
+    <div class="stops__in">
+      <h2 id="stops-title">Eleven stops</h2>
+      <button class="tool tool--stone plate" type="button" data-close aria-label="Close"><i data-icon="close"></i></button>
+      <div class="stops__clock">
+        <span class="stops__dial" data-big-dial></span>
+        <p>On the Amthausplatz there is a clock with eleven hours. The twelve is missing on purpose. This is its little sister.</p>
+      </div>
+      <ol class="stops__list">
+        <li><a href="#top" data-to="1"><b>1</b> Take-off</a></li>
+        <li><a href="#design" data-to="2"><b>2</b> Design</a></li>
+        <li><a href="#build" data-to="3"><b>3</b> Build</a></li>
+        <li><a href="#run" data-to="4"><b>4</b> Run</a></li>
+        <li><a href="#work" data-to="5"><b>5</b> Watch parts</a></li>
+        <li><a href="#work-north" data-to="6"><b>6</b> Brewery</a></li>
+        <li><a href="#work-east" data-to="7"><b>7</b> Buses</a></li>
+        <li><a href="#work-south" data-to="8"><b>8</b> Hospitals</a></li>
+        <li><a href="#rules" data-to="9"><b>9</b> Rules</a></li>
+        <li><a href="#people" data-to="10"><b>10</b> People</a></li>
+        <li><a href="#end" data-to="11"><b>11</b> Feierabend</a></li>
+      </ol>
+      <div class="stops__end">
+        <p class="stops__found"><span data-found>Fountains found: 0 of 11</span> <button class="plain" type="button" data-forget hidden>Forget them</button></p>
+        <p class="acts"><a class="btn btn--main" href="#contact">Talk to us</a><button class="btn btn--stone" type="button" data-fly hidden><i data-icon="drone"></i>Take the controls</button></p>
+        <p class="stops__lang"><a href="./" hreflang="en" lang="en" aria-current="page">English</a> <a href="de/" hreflang="de" lang="de">Deutsch</a></p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- At the controls -->
+  <dialog class="flight" id="flight" aria-label="You are flying the drone">
+    <div class="flight__top">
+      <button class="btn btn--main" type="button" data-land>Land <kbd>Esc</kbd></button>
+      <p class="tally plate">Fountains <b data-fountains-found>0</b> of&nbsp;11</p>
+      <p class="tally plate">Tries <b data-tries>0</b> Crashes <b>0</b></p>
+    </div>
+    <p class="flight__tell plate" role="status" data-tell hidden></p>
+    <div class="flight__foot">
+      <p class="flight__hint plate" data-hint><span class="for-mouse">Click a place and the drone goes there. Or use the keys.</span><span class="for-touch">Tap a place and the drone goes there.</span></p>
+      <ul class="flight__keys">
+        <li class="plate"><kbd>W A S D</kbd> fly</li>
+        <li class="plate"><kbd>← →</kbd> turn</li>
+        <li class="plate"><kbd>E Q</kbd> up, down</li>
+        <li><button class="plate" type="button" data-next><kbd>F</kbd> next fountain</button></li>
+      </ul>
+      <div class="flight__pad" data-pad role="group" aria-label="Fly"><i></i></div>
+      <div class="flight__touch">
+        <button class="tool plate" type="button" data-up aria-label="Up"><i data-icon="up"></i></button>
+        <button class="tool plate" type="button" data-down aria-label="Down"><i data-icon="down"></i></button>
+        <button class="tool plate" type="button" data-next aria-label="Next fountain"><i data-icon="dry"></i></button>
+      </div>
+      <button class="tool plate flight__pause" type="button" data-pause></button>
+    </div>
+    <section class="find plate" data-find aria-labelledby="find-title" hidden>
+      <div class="find__text">
+        <p class="label" data-find-label></p>
+        <h2 id="find-title" data-find-name></h2>
+        <span class="find__pic" data-find-picture></span>
+        <p data-find-story></p>
+        <p class="find__rule"><strong data-find-rule></strong> <span data-find-why></span></p>
+      </div>
+      <p class="acts"><button class="btn btn--main" type="button" data-fly-on>Fly on</button></p>
+    </section>
+    <section class="find find--all plate" data-find-all aria-labelledby="all-title" tabindex="-1" hidden>
+      <div class="find__text">
+        <h2 id="all-title">Eleven of eleven.</h2>
+        <p>The town has many more. We stopped counting, like everybody here.</p>
+      </div>
+      <p class="acts"><button class="btn btn--main" type="button" data-fly-on>Keep flying</button><button class="btn btn--stone" type="button" data-land>Land</button></p>
+    </section>
+    <p class="unseen" aria-live="polite" data-say></p>
+  </dialog>
+
+  <!-- What the script says, in the language of the page -->
+  <script type="application/json" id="words">
+  {
+    "stops": [
+      "Take-off",
+      "Design",
+      "Build",
+      "Run",
+      "Watch parts",
+      "Brewery",
+      "Buses",
+      "Hospitals",
+      "Rules",
+      "People",
+      "Feierabend"
+    ],
+    "dial": "Stop {n} of 11, {name}. Show all stops",
+    "pause": "Pause the picture",
+    "play": "Play the picture",
+    "found": "Fountains found: {n} of 11",
+    "views": [
+      "Pixel drawing of Solothurn from the air: the Aare, the quay with the Landhaus, the old town with St. Ursen, the Jura behind",
+      "The west front of St. Ursen with its stairs",
+      "The Landhaus and its reflection in the Aare",
+      "The Zeitglockenturm above the roofs",
+      "Roofs of the old town, looking west up the Aare",
+      "The northern old town, the Riedholzturm and the Weissenstein",
+      "The Aare flowing east under the Rötibrücke",
+      "The Aare, the suburb on the south bank and the Alps on the horizon",
+      "The whole old town from the south, with the eleven fountains numbered",
+      "Roofs beside the Zeitglockenturm, one with a gold flag",
+      "Solothurn at dusk: the sun goes down behind the Jura, lamps are lit along the Aare"
+    ],
+    "night": ", at night",
+    "signs": {
+      "ursen": "St. Ursen",
+      "roof": "Our roof",
+      "steps": "3 × 11 steps",
+      "landhaus": "Landhaus",
+      "clock": "Clockwork of 1545",
+      "biel": "Biel, 22 km",
+      "weissenstein": "Weissenstein, 5.4 km",
+      "roeti": "Rötibrücke",
+      "eiger": "Eiger, 79 km",
+      "reto": "Reto, on call"
+    },
+    "errors": {
+      "name": "Please tell us your name.",
+      "email": "We need an email address, such as name@firm.example.",
+      "message": "A few words are enough."
+    },
+    "sent": "Thank you, {name}. Elfwerk is invented, so this message went nowhere. If we existed, you would have an answer within a working day.",
+    "flight": {
+      "tries": "Tries {n}, crashes 0",
+      "brake": "Stopped 4 m short.",
+      "brake3": "Still 4 m. Try a bigger wall.",
+      "brake11": "Eleven tries, no crashes. We do this for a living.",
+      "edge": "The model ends here. The town goes on.",
+      "fountain": "Fountain {no}",
+      "found": "{name} found. {n} of eleven."
+    }
+  }
+  </script>
 </body>
 </html>

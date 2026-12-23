@@ -1,128 +1,99 @@
 # Elfwerk
 
-The site of **Elfwerk**, a (fictional) software studio of eleven engineers in Solothurn's old town. The name comes
-from the town's number: Solothurn was the eleventh canton to join the Confederation, and the town counts eleven of
-nearly everything, from its churches and chapels and its fountains to the bells and altars of its cathedral.
+The site of **Elfwerk**, a (fictional) software studio of eleven people in Solothurn's old town. The name comes from the town's
+number: Solothurn was the eleventh canton to join the Confederation, and the town counts eleven of nearly everything, from its
+churches and its fountains to the bells and altars of its cathedral.
 
-The hero is a full-screen pixel-art view of Solothurn as seen from a drone hovering over the Aare: the river and the
-quay in front, the Landhaus, Palais Besenval and the roofs of the old town behind, with St. Ursen's dome and bell
-tower, the Zytglogge and the Franciscan church rising above them. Beyond lie the Aare plain and the Weissenstein
-ridge of the Jura. Nothing in it is a bitmap: the whole picture is painted in code, pixel by pixel, when the page
-loads.
+The page is one flight. A drone hovers over the Aare, and as the page is scrolled it goes from the cathedral steps to the
+Landhaus, round the clock tower, over the roofs in all four directions and back to the river at sunset: eleven stops, one for
+each part of the page. The town it flies over is real. Its houses, trees, bridges and mountains come from open survey data, and the
+picture is drawn from that model as pixel art, live, in the visitor's browser. The text stands on a river that runs down the page and
+swings from bank to bank. Anybody who wants to can take the controls, fly the drone by hand and look for the eleven
+fountains.
 
-The hero is live. The Aare flows past the quay and carries the town's reflection, clouds drift over the Jura, swans
-and a Weidling boat ride the current, people walk the quay and cross the footbridge, the Solothurn flag flies on the
-Landhaus and now and then a flock of birds crosses the sky. Below it, the page shows the studio in small windows onto
-the same world, and the footer is the same view at sunset: the sun going down on the Weissenstein, the town lit amber,
-the first windows and lamps coming on and a violet Aare carrying the sun's path. In dark mode the hero and the windows
-turn to night: floodlit cathedral, lit windows, lamps along the quay and a moon on the water.
-
-**Status:** the static hero was approved; the animation, the rest of the site, the dark mode, the German page and the
-sunset footer are up for review.
+**Status:** second version, up for review. It replaces the first one, whose town was painted from one side only.
 
 ## The page
 
-| Section | What it is |
-| --- | --- |
-| Hero | The live drone view, a headline on the water and a small drone HUD (position, heading, altitude, the Aare's temperature) |
-| Intro | Why eleven, and four figures: eleven people, the year they started, the systems they run, the uptime |
-| Services | Design, build and run, each under a window onto a part of the town; the third window is live and shows the river flowing under the footbridge |
-| Work | Four case studies for (fictional) Swiss clients, each with one result |
-| Rules | Eleven rules the studio works by, on the colour of the Aare |
-| Studio | A pinned window onto the old town and the eleven people, each a 12 × 12 pixel portrait drawn in code |
-| Contact | Address, phone and mail, and a form that checks what it needs and then explains that it sends nothing |
-| Footer | The same view at sunset, live, with the links and the small print over the water |
+| Stop | Section | What it is |
+| --- | --- | --- |
+| 1 | Take-off | The town from the river, a headline on the water |
+| 2, 3, 4 | Design, Build, Run | The three services, over St. Ursen, the Landhaus and the clock tower, each with a true story about the place |
+| 5 to 8 | Work | Four cases for (fictional) Swiss clients, seen from one spot over the roofs: west, north, east and south |
+| 9 | Rules | Eleven rules, each tied to one of the eleven fountains, with a picture and a story when it is opened |
+| 10 | People, contact | The house itself: eleven people at eleven windows, and a form that checks what it needs and then says that it sends nothing |
+| 11 | Feierabend | The town at sunset, with the lamps coming on |
+
+The dial in the corner has eleven hours, like the clock on the Amthausplatz. It shows the stop and opens the list of all of them;
+in flight its marks count the fountains.
 
 ## English and German, day and night
 
-The page is in English at `/elfwerk/` and in Swiss Standard German at [`de/`](de/index.html): the same markup with
-every text translated, in Swiss spelling (no ß). Each names the other as its alternate. The selector in the top bar
-links the two and carries the address's #section across, so a reader who followed a section link lands on the same
-section in the other language.
+The page is in English at `/elfwerk/` and in Swiss Standard German at [`de/`](de/index.html): the same markup with every text
+translated, in Swiss spelling (no ß). The language links lead to the same section of the other page.
 
-The page follows the system's colour scheme until the visitor chooses with the button beside the selector, and the
-choice is kept in `localStorage` (`elfwerk-theme`). A small script in the page's head sets the theme before the first
-paint, so a dark page never flashes light. In dark mode the hero and the windows show the town at night and the
-sections take a deep blue palette from the same CSS tokens. Switching dissolves the hero and the windows into the
-other hour through a 4 × 4 Bayer pattern, in eight steps at the picture's 15 frames a second
-([dissolve.js](js/dissolve.js)); with reduced motion the picture simply changes. The footer keeps its sunset in both.
+The page follows the system's colour scheme until the visitor chooses with the button in the bar. By night the church is floodlit,
+the windows are lit and the lamps stand in the water. The last stop has its own light and is the same in both.
 
-## How the picture is made
+## How it works
 
-The town is one world, 1024 × 640 pixels, painted on the CPU into a `Uint32Array` and then shown through a window
-that fits the screen. The window is magnified by a whole number of device pixels with smoothing switched off, so
-every pixel stays square and crisp at any size.
+Plain HTML, CSS and ES modules, no libraries, nothing from another host. [main.js](js/main.js) starts the parts, which speak to each
+other through events on `document`; the list of them is at the top of that file.
 
-- **The camera** ([geometry.js](js/scene/geometry.js)) is a simple perspective. Each row of the town has a depth `z`,
-  and `sx`/`sy` project ground points towards one vanishing point on the horizon. The camera sits a little above the
-  roofs, far enough back to see the river and high enough to look over the quay.
-- **The painter** paints back to front: the sky and clouds ([sky.js](js/scene/sky.js)), the Jura
-  ([jura.js](js/scene/jura.js)), the plain ([plain.js](js/scene/plain.js)), the town's rows of houses
-  ([town.js](js/scene/town.js), [buildings.js](js/scene/buildings.js)) with the landmarks drawn by hand around
-  their projected anchors ([landmarks.js](js/scene/landmarks.js)), then the quay with its plane trees and lamps
-  ([quay.js](js/scene/quay.js)). [world.js](js/scene/world.js) sets the order and returns the picture in layers:
-  the sky, each cloud on its own, the land, and the footbridge, which passes in front of the water. While it paints,
-  the landmarks and houses note where their windows, lamps, flagpole and bridge are ([marks.js](js/scene/marks.js)),
-  for the night and for the life on the scene.
-- **The river** ([water.js](js/scene/water.js)) mirrors whatever is above the waterline in the current frame, then
-  sways, streaks and darkens the reflection with depth. Each row of water has a ripple table that loops seamlessly
-  and slides with the current, faster near the camera, so the river is drawn by shifting tables, not by noise
-  computed every frame.
-- **The look**: one palette ([color.js](js/scene/color.js)) with light from the south-west, warm in the sun and cool
-  in the shade; seeded noise and 4 × 4 Bayer dithering ([noise.js](js/scene/noise.js)); and a small raster library
-  for lines, polygons and ellipses ([layer.js](js/scene/layer.js)). The same seed gives the same town every time.
-- **The framing** ([main.js](js/main.js)) picks the magnification and the window for the screen. Wide screens keep
-  the cathedral a little right of centre, with clear sky above the spire for the navigation and the river below
-  for the headline. Tall screens put the headline in the sky, the town in the middle and the buttons on the water.
+**The town** is [one file](assets/solothurn.bin.gz) of 755 KB: about 3,900 houses with their real roofs, 15,000 more as plain bodies,
+14,500 trees, 16 bridges, the ground, the Jura and the Alps. [data.js](js/town/data.js) explains and unpacks it, in a
+[worker](js/town/worker.js), so that the page never waits. The scripts in [tools/map](tools/map/README.md) make it from open geodata; that
+file also says what is measured and what is made up.
 
-The world takes about 100 ms to paint in headless Chromium. It is painted once and then only cropped on resize.
+**The picture** ([js/picture](js/picture/index.js)) is a small WebGL2 renderer of its own. The town is drawn two or three times finer
+than the picture. No colours yet: every sample says which ramp of the [palette](js/picture/ramps.js) it wears and how much light it gets. Then the
+samples of one pixel vote, so a window stays a window and every pixel on the screen has a colour of the palette, never an average.
+[shaders.js](js/picture/shaders.js) has the four steps. The walls everybody in town knows are drawn by hand
+([fronts.js](js/picture/fronts.js)), and so is everything that moves ([life.js](js/picture/life.js), [sprites.js](js/picture/sprites.js)).
+One pixel of the picture is always a whole number of the screen's pixels. It takes 15 steps a second, 20 in flight, and none while it
+is paused, out of sight or behind the house.
 
-## How it moves
+**The way** along the page is one number from 1 to 11 ([stops.js](js/stops.js)); [camera.js](js/picture/camera.js) knows where the drone is
+and where it looks at every value of it, and how the first and the last picture stand in windows of any shape. The page is only read, never
+scrolled. [show.js](js/show.js) keeps the clock and decides what has to be drawn.
 
-[stage.js](js/stage.js) turns the layers into frames. Each frame copies the sky with the clouds at their places, lays
-the land over them, draws the walkers, then the river (whose reflection is read from what is already in the frame,
-so moving clouds and walkers are mirrored too), then the swans and the boat, and last the bridge with the people and bikes crossing it. Only the
-part of the world on screen is drawn, then magnified in whole pixels.
+**Flying by hand** ([js/flight](js/flight/index.js)): point at a place, or use keys, mouse or thumbs. The drone brakes four metres in front of
+every wall, and [drone.js](js/flight/drone.js) keeps that promise by making only steps that hold afterwards. Fountains that are found are
+remembered in the browser.
 
-- **Everything is a function of time.** The walkers, cyclists, swans, the Weidling, the birds and the flag
-  ([life.js](js/scene/life.js)) take `t` and return a place and a pose, with nothing stored between frames, so any
-  moment can be drawn directly.
-- **Game pace.** The picture steps at 15 frames a second, like an old game, and a frame takes about 3 ms. It stops
-  while it is off screen. With reduced motion it shows one still moment and never moves.
-- **Night** ([night.js](js/scene/night.js)) is made from the day's layers, not painted again: a dusk grade, stone
-  landmarks lit by floodlights, lamps glowing along the quay and on the bridge, villages on the plain and the inn on
-  the Weissenstein lit up, a field of stars that twinkles, a moon with its glitter path on the water and a red light
-  blinking on the mast. It is the hero in dark mode, built in about 25 ms once the page is idle, so the first press of the button has
-  nothing left to build.
-- **Evening** ([evening.js](js/scene/evening.js)) is the footer in both themes, also made from the day's layers:
-  dithered sunset bands, the sun on the Weissenstein with a gold rim along the dark Jura, the town lit amber on its
-  sunlit sides and violet in shade with its copper staying cool, a few windows and the quay lamps on, a violet Aare
-  with the sun's path, more people on the quay and swifts in the sky. It is built when the page is idle or the footer
-  comes near, in about 20 ms once warm.
-- **Windows** ([windows.js](js/windows.js)) frame parts of the world further down the page, at whole-pixel
-  scales. They are crops of one still frame of the hero's world, by day or by night with the theme; a window marked
-  live gets a stage of its own.
-- **Portraits** ([faces.js](js/faces.js)) are 12 × 12 pixels each, drawn from a short description: skin, hair and
-  style, glasses, beard, shirt.
+**The river** behind the text ([river.js](js/river.js)) is drawn on the same grid of pixels as the picture.
 
-The scene follows photographs of the view across the Aare to the Landhaus, Palais Besenval and St. Ursen, but it is
-a picture of the town, not a survey: distances are shortened, and houses are generated from a seed.
+## Without all that
+
+The page shows a finished picture first, which lies pixel on pixel where the live one will be, and the live one takes over within a
+dissolve. Without WebGL2, on a very slow machine, with data saving or when the graphics chip is lost twice, the finished pictures stay:
+one for every stop, by day and by night, wide and tall. With reduced motion nothing moves by itself and the views change with a cut. Without
+scripts all text is there, on plain water.
 
 ## Type
 
-[Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) for headlines, [Silkscreen](https://github.com/googlefonts/silkscreen)
-for labels and buttons and [Inter Tight](https://github.com/rsms/inter-tight) for body text, all self-hosted under the
-SIL Open Font License (licences in [assets/fonts](assets/fonts/)).
+Two pixel faces drawn for this site, Elfer for headlines and Elfwerk Seven for labels and buttons ([tools/type](tools/type/build.py) makes them
+from their glyph sheets), and Alegreya Sans for reading. All under the SIL Open Font License, with the licences in
+[assets/fonts](assets/fonts/).
+
+## Sources
+
+> Geodaten: Bundesamt für Landestopografie swisstopo; Bundesamt für Statistik (GWR); Amtliche Vermessung, Kanton Solothurn
+
+This line has to stay on both pages. The footer also links to where the true stories come from. The firm, its people, its clients and
+its numbers are invented.
 
 ## Development
 
-From the repository root, run `node build.mjs --serve` and open [Elfwerk](http://localhost:4321/elfwerk/). The build
-copies the site into `dist/elfwerk/` as it is; this README and `tools/` stay behind.
+From the repository root, `node build.mjs --serve` and open [Elfwerk](http://localhost:4321/elfwerk/). The build copies the site into
+`dist/elfwerk/`; this README and `tools/` stay behind. On localhost the address takes `?q=1`, `2` or `3` for one fineness of the picture,
+`?shot=4` for one still view of a stop and `?hour=day` or `night`.
 
-To check the picture, take screenshots at a few screen sizes: the hero by day and in dark mode, the footer, and at
-the first size the German page's hero. This also writes the whole world at 1:1 by day, by night and at the footer's
-hour, as `world.png`, `world-night.png` and `world-footer.png`. It needs Playwright with Chromium.
+Two tools need Playwright with its Chromium. After a change to the town, a camera, a drawn wall or a colour, make the finished pictures
+again, and then check the built site:
 
 ```sh
-node elfwerk/tools/shoot.mjs /tmp/elfwerk 1440x900 1920x1080 390x844@3
+node elfwerk/tools/stills.mjs                      # assets/stills and assets/share.png
+node build.mjs
+node elfwerk/tools/check.mjs dist                  # everything, or name the parts: files flight clock ...
 ```
