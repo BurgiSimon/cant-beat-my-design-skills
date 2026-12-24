@@ -1,0 +1,234 @@
+/* Skiclub Kestenholz, «Dört!»
+   Two grounds, taken from two photos: the snow of a morning on the slope and the dusk by the fire.
+   One typeface, drawn after road signs. Colour is for pistes. */
+
+@font-face {
+  font-family: 'Overpass';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/overpass.woff2') format('woff2');
+}
+
+:root {
+  --ink: #12171d;
+  --muted: #55606b;
+  --line: #dde3e8;
+  --quiet: #e9eef2;
+
+  --sky-top: #2f5279;
+  --sky: #446a95;
+  --dusk: #17100c;
+  --dusk-text: #d5cbc4;
+
+  /* the colours of the markers along the slope */
+  --piste-blue: #0b5fc0;
+  --piste-red: #d9211a;
+  --piste-black: #14181c;
+  --piste-yellow: #ffcb1f;
+
+  --font: 'Overpass', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* or, on a phone held sideways, what its camera needs */
+  --gutter: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --container: 1240px;
+  /* left edge of the content, for parts that are wider than it */
+  --edge: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
+  --nav-h: 52px;
+}
+
+@media (min-width: 760px) {
+  :root {
+    --gutter: max(40px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --nav-h: 60px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: var(--nav-h);
+  /* shows when the page is pulled down on the phone: more sky */
+  background: var(--sky-top);
+}
+
+html.is-dusk {
+  background: var(--dusk);
+}
+
+/* the page stays where it is behind an open photo */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.is-ready {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+p,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+
+h2 {
+  font-size: 2.25rem;
+  line-height: 1.04;
+}
+
+h2 + p {
+  margin-top: 10px;
+}
+
+h3 {
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+strong {
+  font-weight: 700;
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--piste-blue);
+  outline-offset: 3px;
+}
+
+.section {
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: 40px var(--gutter) 48px;
+}
+
+@media (min-width: 760px) {
+  body {
+    font-size: 1.125rem;
+  }
+
+  h2 {
+    font-size: clamp(2.5rem, 4.4vw, 3.75rem);
+  }
+
+  .section {
+    padding-block: clamp(56px, 7vw, 104px);
+  }
+
+  .btn:hover {
+    opacity: 0.85;
+  }
+}
+
+.btn {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 4px 18px 1px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active {
+  opacity: 0.75;
+}
+
+.btn--quiet {
+  background: var(--quiet);
+  color: var(--ink);
+}
+
+.btn--light {
+  background: #fff;
+  color: var(--ink);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--gutter);
+  z-index: 20;
+  padding: 12px 16px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.skip-link:focus {
+  top: 8px;
+}

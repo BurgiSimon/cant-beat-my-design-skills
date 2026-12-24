@@ -44,6 +44,8 @@
  *   skiclub/     →  /skiclub/    the redesign of the Skiclub Kestenholz site, prebuilt from its own repository (see
  *                 skiclub/tools/import.mjs), the same way; it asks search engines to stay away and is not in the sitemap,
  *                 for the club has a live site of its own
+ *   skiclub-doert/ → /skiclub-doert/ the calmer version of it, made for the phone, the same way; its source is next to
+ *                 the build, in skiclub-doert/source/
  * Mist used to live at the root, so each of its old page URLs gets a small redirect into /mist/.
  *
  * Mist pages live in src/pages/*.html and may include partials from src/partials with
@@ -58,7 +60,7 @@
  *                 + /meridian-refined for the refined Meridian, + /meridian-impeccable for the Impeccable Meridian,
  *                 + /fieldnote for Fieldnote, + /loggia for Loggia, + /shortwave for Shortwave, + /wend for Wend,
  *                 + /elfwerk for Elfwerk, + /chestene for Chestene,
- *                 + /mausplatte for Mausplatte, + /skiclub for the Skiclub)
+ *                 + /mausplatte for Mausplatte, + /skiclub for the Skiclub, + /skiclub-doert for its calmer version)
  *   {{BASE}}      URL path that site is served under, with trailing slash (env BASE_PATH, + mist/ for Mist)
  *   {{VERSION}}   content hash of that site's CSS + JS, for cache-busting
  *   {{YEAR}}      current year
@@ -112,6 +114,8 @@ const MAUSPLATTE = path.join(ROOT, "mausplatte");
 const MAUSPLATTE_PRIVATE = new Set(["README.md", "tools"]); // kept in the repo, not published
 const SKICLUB = path.join(ROOT, "skiclub");
 const SKICLUB_PRIVATE = new Set(["README.md", "tools"]); // kept in the repo, not published
+const SKICLUB_DOERT = path.join(ROOT, "skiclub-doert");
+const SKICLUB_DOERT_PRIVATE = new Set(["README.md", "source"]); // kept in the repo, not published
 // Sites with no build step, published as written under /<name>/ (their README and tools stay behind).
 const PLAIN_SITES = [
   { dir: ASTERPAY, name: "asterpay", private: ASTERPAY_PRIVATE },
@@ -132,6 +136,7 @@ const PLAIN_SITES = [
   { dir: CHESTENE, name: "chestene", private: CHESTENE_PRIVATE, versionImports: true },
   { dir: MAUSPLATTE, name: "mausplatte", private: MAUSPLATTE_PRIVATE, versionImports: true, preload: true },
   { dir: SKICLUB, name: "skiclub", private: SKICLUB_PRIVATE },
+  { dir: SKICLUB_DOERT, name: "skiclub-doert", private: SKICLUB_DOERT_PRIVATE },
 ];
 
 // For a site of ES modules (versionImports: true): every relative module specifier in its .js files, static
@@ -344,7 +349,7 @@ async function build() {
     }
   }
 
-  // ── AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk, Chestene, Mausplatte and the Skiclub, each under /<name>/ ──
+  // ── AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk, Chestene, Mausplatte and both of the Skiclub, each under /<name>/ ──
   // Plain files, published as they are; their pages get the tokens, with a version hash of their own CSS and JS.
   for (const site of PLAIN_SITES) {
     const files = (await listFiles(site.dir)).filter((f) => !site.private.has(path.relative(site.dir, f).split(path.sep)[0]));
@@ -400,7 +405,7 @@ async function build() {
     `${SITE_URL}/chestene/de/`,
     `${SITE_URL}/mausplatte/`,
     `${SITE_URL}/mausplatte/de/`,
-    // not /skiclub/: it asks search engines to stay away (see skiclub/README.md)
+    // not /skiclub/ and /skiclub-doert/: they ask search engines to stay away (see skiclub/README.md)
   ];
   const sitemap =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
@@ -411,7 +416,7 @@ async function build() {
   await fs.writeFile(path.join(OUT, ".nojekyll"), "");
 
   for (const w of warnings) console.warn(`  ⚠ ${w}`);
-  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian, the Impeccable Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk, Chestene, Mausplatte and the Skiclub → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
+  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian, the Impeccable Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk, Chestene, Mausplatte, the Skiclub and its calmer version → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
 }
 
 const MIME = {

@@ -28,7 +28,8 @@
  * from above the Rain without the bar, the copy or the almanac, cut from larger renders round the church, the pitch and
  * the hill of houses, and kept as sharp. Mausplatte's is its hero on a winter morning, the sun on the Matterhorn's east
  * face and the barn on its stone plates in front, framed for the still and kept as sharp.
- * The Skiclub's is its hero's mountain in the first light, without the type, the board or the fog they stand on.
+ * The Skiclub's is its hero's mountain in the first light, without the type, the board or the fog they stand on; its
+ * calmer version's is the photo on its first screen, without the type.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
 import { promises as fs } from "node:fs";
@@ -281,7 +282,23 @@ const skiclub = async (page) => {
   await page.waitForTimeout(2500);
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave, elfwerk: elfwerk("day"), "elfwerk-night": elfwerk("night"), chestene, mausplatte, skiclub })) {
+// The calmer Skiclub: its first screen without the type. Upright it is the photo with its sky drawn on upwards, as on the
+// phone; on its side the photo fills the picture.
+const skiclubDoert = async (page, { width, height }) => {
+  await page.goto(`${site}/skiclub-doert/`, { waitUntil: "load" });
+  const upright = height > width;
+  await page.addStyleTag({
+    content: `.hero__top, .hero__text, .hero__shout, .nav { display: none !important; }
+      .hero { position: relative; display: block !important; height: 100vh !important; max-height: none !important; background: linear-gradient(#2f5279, #446a95 38%) !important; }
+      .hero__photo { position: absolute !important; inset: ${upright ? "auto 0 -40px" : "0"} !important; height: ${upright ? "133.34vw" : "auto"} !important; margin: 0 !important; }
+      .hero__photo .rimg { position: absolute !important; inset: 0; background: none; ${upright ? "-webkit-mask-image: linear-gradient(transparent 14%, #000 42%) !important; mask-image: linear-gradient(transparent 14%, #000 42%) !important;" : ""} }
+      .hero__photo img { height: 100% !important; object-position: 50% 56% !important; }`,
+  });
+  await page.waitForFunction(() => document.querySelector(".hero__photo img").complete);
+  await page.waitForTimeout(600);
+};
+
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave, elfwerk: elfwerk("day"), "elfwerk-night": elfwerk("night"), chestene, mausplatte, skiclub, "skiclub-doert": skiclubDoert })) {
   if (only.length && !only.includes(name.replace("-night", ""))) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go, SHARP[name]);
   await shoot(TALL, `stills/${name}-tall.jpg`, go, SHARP[name]);
