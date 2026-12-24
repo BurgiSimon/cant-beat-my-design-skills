@@ -5,20 +5,24 @@
    The layer is a modal dialog, so the page behind is out of reach by itself and keeps its place. It has a pilot (see show.js) for the
    picture's clock: every step either follows a route (`trip`) or what is held down at the moment. */
 
-import { viewAt, axesOf, lens } from "../picture/camera.js";
+import { arrival, viewAt, axesOf, lens } from "../picture/camera.js";
 import { BOUNDS, FAST, camera, field, floorAt, hop, hover, land, round, route, sight, step } from "./drone.js";
 import { overview, startFountains } from "./fountains.js";
 
 const html = document.documentElement, rad = Math.PI / 180;
 const LENS = { wide: 54, tall: 78 };              // degrees, over the height of the picture
 const LOOK = { mouse: 0.15, touch: 0.2 };         // degrees a pixel
+const NOD = 40, NODS = 0.25;                      // degrees a second with the keys; without motion one press is so many seconds of it
 const SLOP = { mouse: 6, touch: 12 };             // pixels until a tap is a drag
-const TELL = 2500;                                // milliseconds a message stays
+const TELL = 3000;                                // milliseconds a message stays
 const HOME = 0.9, FAR = 150;                      // seconds the glide back takes; metres from which it does not fly there first
 const LAST = { wide: [-80, -430, 180], tall: [-80, -420, 180] }, RISE = 5, BEAT = 900; // the view of all eleven, seconds to get there, a moment before
 const TWELFTH = 11000;                            // milliseconds the dial has a twelfth mark
 
-const KEYS = { KeyW: "on", ArrowUp: "on", KeyS: "back", ArrowDown: "back", KeyA: "left", KeyD: "right", ArrowLeft: "turnLeft", ArrowRight: "turnRight", KeyE: "up", KeyQ: "down" };
+const KEYS = { KeyW: "on", ArrowUp: "on", KeyS: "back", ArrowDown: "back", KeyA: "left", KeyD: "right", ArrowLeft: "turnLeft", ArrowRight: "turnRight", KeyE: "up", KeyQ: "down", KeyR: "lookUp", KeyV: "lookDown" };
+
+/* Safari has checkVisibility() only since 17.4 */
+const visible = (el) => (el?.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : !!el?.getClientRects().length && getComputedStyle(el).visibility === "visible");
 
 /** A stop as somebody sees it who flies by hand: the same picture, but with the place in its middle straight ahead. */
 function poseAt(s, frame) {
@@ -41,8 +45,8 @@ export function startFlight(show, words, dial) {
 
   // ---------------------------------------------------------------- the pilot
 
-  const input = () => {
-    const on = (a, b) => (held.has(a) ? 1 : 0) - (held.has(b) ? 1 : 0), now = look;
+  const input = (dt = 0) => {
+    const on = (a, b) => (held.has(a) ? 1 : 0) - (held.has(b) ? 1 : 0), now = [look[0], look[1] + on("lookUp", "lookDown") * NOD * dt];
     look = [0, 0];
     return { ahead: on("on", "back") - thumb[1], side: on("right", "left") + thumb[0], turn: on("turnRight", "turnLeft"), up: on("up", "down"), fast, look: now };
   };
@@ -51,7 +55,7 @@ export function startFlight(show, words, dial) {
 
   const pilot = {
     get busy() {
-      return !!trip || steering() || Math.hypot(...drone.speed) > 0.02 || Math.abs(drone.spin) > 0.5 || drone.nose > 0 || level !== null || lensNow !== lensGoal() || hunt.waiting;
+      return !!trip || steering() || Math.hypot(...drone.speed) > 0.02 || Math.abs(drone.spin) > 0.5 || drone.nose > 0 || !!drone.drift || level !== null || lensNow !== lensGoal() || hunt.waiting;
     },
     step(dt) {
       if (trip) {
@@ -65,7 +69,7 @@ export function startFlight(show, words, dial) {
           if (!open) return null;
         }
       } else {
-        const now = input();
+        const now = input(dt);
         drone = busy ? step(drone, { ahead: 0, side: 0, up: 0, turn: 0 }, dt, heightAt) : step(drone, now, dt, heightAt);
         if (now.look[1]) level = null;
         report(drone);
@@ -99,9 +103,10 @@ export function startFlight(show, words, dial) {
 
   // ---------------------------------------------------------------- what it says
 
-  function tell(text) {
+  function tell(text, brake = false) {
     clearTimeout(timer);
-    message.textContent = text;
+    part("tell-text").textContent = text;
+    part("tell-brake").hidden = !brake;
     message.hidden = false;
     timer = setTimeout(() => { message.hidden = true; }, TELL);
   }
@@ -110,7 +115,8 @@ export function startFlight(show, words, dial) {
       tries++;
       part("tries").textContent = tries;
       if (said) said.textContent = words.flight.tries.replace("{n}", tries);
-      tell(words.flight[`brake${tries}`] ?? words.flight.brake);
+      tell(words.flight[`brake${tries}`] ?? words.flight.brake, true);
+      held.clear(); // whoever wants to go there again presses again
       show.picture.once("pigeons");
     }
     if (edge && !warned) {
@@ -141,13 +147,13 @@ export function startFlight(show, words, dial) {
     go(land(at, drone, heightAt), {});
     if (!inside(place)) report({ edge: true });
   }
-  /** To a fountain, and a little past it with the look, so that it stands beside its plate and not behind. */
+  /** To a fountain, and a little past it with the look, so that it stands beside its plate, or on a phone over it and under the counters. */
   function visit(no) {
     if (busy || trip?.no === no) return;
     hunt.close();
     const { grid } = show, T = lens(LENS[grid.layout], grid), wide = grid.layout === "wide";
-    const aside = wide ? [Math.atan(Math.min(0.5, 440 / grid.width) * T * grid.width / grid.height) / rad, 0] : [0, -Math.atan(0.45 * T) / rad];
-    go(land(hunt.place(no), drone, heightAt), { aside }, () => hunt.find(no));
+    const aside = wide ? [Math.atan(Math.min(0.5, 440 / grid.width) * T * grid.width / grid.height) / rad, 0] : [0, -Math.atan(0.3 * T) / rad];
+    go(arrival(no, hunt.place(no)), { aside }, () => hunt.find(no));
     if (trip) trip.no = no;
   }
   /** To the next one, unless it is on the way there already: the nearest would be another one by now. */
@@ -168,12 +174,16 @@ export function startFlight(show, words, dial) {
     letGo();
     clearTimeout(later);
     later = setTimeout(() => {
-      const { grid } = show, wide = grid.layout === "wide";
-      const { fov, ...view } = overview(hunt.places, LAST[grid.layout], grid, wide ? [-0.85, -0.7, 0.96 - 920 / grid.width, 0.75] : [-0.86, 0.06, 0.86, 0.7]);
+      const { grid } = show, { layout, width, height } = grid;
+      // on a wide screen the plate stands at the lower left: the town finds room beside it or over it, whichever shows more of it; on an
+      // upright one it lies between that plate and those at the top, with the signs of the far fountains under them
+      const rooms = layout === "wide" ? [[-1 + 2 * 480 / width, -0.72, 0.93, 0.68], [-0.88, -1 + 2 * 320 / height, 0.88, 0.68]] : [[-0.86, -1 + 2 * 240 / height, 0.86, 1 - 2 * 190 / height]];
+      const { fov, ...view } = rooms.map((room) => overview(hunt.places, LAST[layout], grid, room)).sort((a, b) => a.fov - b.fov)[0];
       go(view, { time: RISE }, () => {
         busy = "";
         level = null;
         show.picture.once("eleven");
+        hunt.jump();
         dial.twelve(true);
         clearTimeout(twelfth);
         twelfth = setTimeout(() => dial.twelve(false), TWELFTH);
@@ -207,10 +217,10 @@ export function startFlight(show, words, dial) {
     if (!on) held.delete(name);
     else if (show.still) {
       held = new Set([name]);
-      const now = input();
+      const now = input(NODS);
       held.clear();
       takeOver();
-      if (now.up || now.ahead || now.side || now.turn) drone = hop(drone, now, heightAt);
+      if (now.up || now.ahead || now.side || now.turn || now.look[1]) drone = hop(drone, now, heightAt);
       report(drone);
     } else {
       takeOver();
@@ -225,13 +235,15 @@ export function startFlight(show, words, dial) {
       if (!e.repeat) back();
       return;
     }
+    if (e.key === "Meta") letGo(); // a Mac does not tell which keys are let go while this one is down
     if (e.ctrlKey || e.metaKey || e.altKey || busy) return;
+    if (e.key.startsWith("Arrow") && e.target.closest("[data-find]")) return; // they scroll its text
     fast = e.shiftKey;
     if (KEYS[e.code]) {
       e.preventDefault();
       if (!e.repeat || show.still) hold(KEYS[e.code], true);
     } else if (e.code === "KeyF" && !e.repeat) onward();
-    else if (e.key === "Enter" && e.target === layer) point(show.grid.width / 2, innerHeight / 2);
+    else if (e.key === "Enter" && e.target === layer) reading() ? shut() : point(show.grid.width / 2, innerHeight / 2);
     else return;
     layer.toggleAttribute("data-keys", true); // the place Enter means is marked
   });
@@ -326,7 +338,7 @@ export function startFlight(show, words, dial) {
     const { grid } = show, { fov, ...pose } = poseAt(show.s, show.picture.frame), no = +button.dataset.fly;
     // from the list of stops, which closes now, the way back leads to what opened it
     const within = button.closest("dialog");
-    opener = within ? [...document.querySelectorAll("[data-list]")].find((el) => el.checkVisibility({ visibilityProperty: true })) : button;
+    opener = within ? [...document.querySelectorAll("[data-list]")].find(visible) : button;
     within?.close();
     heightAt ??= field(show.town);
     hunt ??= startFountains({ show, words, layer, heightAt, last });
@@ -353,10 +365,11 @@ export function startFlight(show, words, dial) {
     if (no) visit(no);
   }
 
+  const reading = () => !plate.hidden || !all.hidden;
   /** Escape: first the plate, then the ground. */
   function back() {
-    if (plate.hidden && all.hidden) leave();
-    else shut();
+    if (reading()) shut();
+    else leave();
   }
   function shut() {
     if (all.contains(document.activeElement)) layer.focus();
@@ -398,7 +411,7 @@ export function startFlight(show, words, dial) {
     html.toggleAttribute("data-flying", false);
     if (layer.open) layer.close();
     document.dispatchEvent(new CustomEvent("elfwerk:fly", { detail: { on: false } }));
-    const to = opener?.checkVisibility() ? opener : document.querySelector("#main");
+    const to = visible(opener) ? opener : document.querySelector("#main");
     to.focus({ preventScroll: true });
   }
   layer.addEventListener("cancel", (e) => { e.preventDefault(); back(); }); // the back gesture of a phone
@@ -407,7 +420,10 @@ export function startFlight(show, words, dial) {
   for (const button of document.querySelectorAll("button[data-fly]")) button.addEventListener("click", () => takeOff(button));
   document.addEventListener("elfwerk:drone", ({ detail }) => {
     ready = detail.on;
-    for (const el of document.querySelectorAll("[data-fly]")) el.hidden = !ready;
+    // Taken away while the page is there or past it, a plate leaves its room: whatever stands under it would jump otherwise.
+    const parts = [...document.querySelectorAll("[data-fly]")];
+    const stays = parts.map((el) => !ready && visible(el) && el.getBoundingClientRect().top < innerHeight);
+    parts.forEach((el, i) => { el.hidden = !ready && !stays[i]; el.style.visibility = stays[i] ? "hidden" : ""; });
     if (!ready) done();
   });
 }

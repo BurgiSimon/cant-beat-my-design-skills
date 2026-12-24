@@ -3,6 +3,7 @@
      const life = createLife(town);
      life.once("pigeons");
      life.things({ t, s, hour, fountains, eye, bearing }) -> [{ sprite, frame, at, to, wet }, ...]
+     life.dim(t) -> how many steps darker the town is at that moment, 0 to 2
 
    t             seconds; stands still while the picture is paused, so everything here follows from it
    s             the stop, 1 to 11, or 0 while somebody flies by hand
@@ -11,7 +12,7 @@
    eye, bearing  where the drone is and which way it looks
    sprite        a name in sprites.js;  frame  which of its pictures;  at  [x, y, z] of the middle of its foot, in the town's metres
    to            a place it is heading for: the picture turns it so that it looks there;  wet  it lies on the water and gets a mirror
-                 image, of three rows or of as many as the number says
+                 image, of three rows or of as many as the number says;  lit  it stands in the light of the lamps by night
 
    once("arrive")   the drone has reached a stop: what waits for it begins
    once("pigeons")  the drone has braked in front of something: birds go up there
@@ -72,7 +73,12 @@ const HALL = [-66.8, 181, 39.3], OURS = [-124.2, 77.8, 26]; // the pole on the o
 const LEDGE = [-154.4, 72.3, 26.2];                  // under the dial of the Zeitglockenturm
 const RIDGE = way([[-142.4, 68.1, 27.7], [-132.2, 72.5, 27.7]]);
 const CHIMNEYS = [[-222.5, 50, 29], [-146.4, 50.2, 31], [-182.5, 11.2, 28]];
+/* The tables and awnings on the north side of the Gurzelngasse */
+const TABLES = [[-176, 114], [-190, 116], [-197, 117], [-214, 119], [-232, 121], [-239, 122], [-256, 124]];
 const FLAP = [0, 1, 2, 1];
+
+/* The fountains with geraniums on them */
+const FLOWERS = ["fischbrunnen", "gerechtigkeitsbrunnen", "simsonbrunnen", "mauritiusbrunnen", "georgsbrunnen", "st-urbangass-brunnen"];
 
 export function createLife(town) {
   const ground = (x, y) => town.deckAt(x, y) ?? town.groundAt(x, y);
@@ -193,13 +199,19 @@ export function createLife(town) {
       if (scared && t >= scared.t && t - scared.t < 9) flock(9, (i) => [scared.at[0] + 5 * luck(i) - 2.5, scared.at[1] + 5 * luck(i + 0.4) - 2.5, scared.at[2]], t - scared.t + 0.8);
 
       // ---------------------------------------------------------------- the town
-      if (near(4) && !late) for (const [sprite, x, y] of [["stallRed", -156.5, 86], ["stallGreen", -161.5, 91.5], ["stallRed", -150, 82.5], ["stallGreen", -165, 97.5]]) {
+      if ((near(4) || near(5)) && !late) for (const [sprite, x, y] of [["stallRed", -156.5, 86], ["stallGreen", -161.5, 91.5], ["stallRed", -150, 82.5], ["stallGreen", -165, 97.5]]) {
         put(sprite, stand([x, y]));
         put("walker7", stand([x + 0.8, y + 1.6]));
       }
-      if (near(5)) for (const [x, y, z] of CHIMNEYS) for (let i = 0; i < 5; i++) {
-        const a = (t * 0.16 + i / 5 - x) % 1;
-        put("smoke", [x + a * a * 8, y - a * 2, z + 0.3 + a * 11], Math.floor(a * 5));
+      if (near(5)) {
+        for (const [x, y, z] of CHIMNEYS) for (let i = 0; i < 5; i++) { // one puff after the other, further and further apart
+          const a = (t * 0.12 + i / 5 - x) % 1;
+          put("smoke", [x + a * a * 6, y - a * 2, z + 0.4 + a * 14], Math.floor(a * 5));
+        }
+        if (!late) TABLES.forEach(([x, y], i) => {
+          put(["stallGreen", "parasol", "parasol", "stallRed", "parasol", "parasol"][i % 6], stand([x, y]));
+          put(["sitter1", "sitter2", "sitter3"][i % 3], stand([x + 1.8, y]), 0, { to: stand([x, y]) });
+        });
       }
       { // a train every minute; at the stop above the railway bridge it comes when the drone has come
         const d = 130 + ((s && near(5) ? since : t + 20) % 60) * 26;
@@ -209,18 +221,32 @@ export function createLife(town) {
       if (near(10)) { const [d, dir] = thereAndBack(Math.max(0, since - 1) * 0.8, RIDGE.length); put("cat", RIDGE.along(d), Math.floor(t * 4) % 2, { to: RIDGE.along(d + dir * 2) }); }
 
       // ---------------------------------------------------------------- fountains
-      town.fountains.forEach(({ id, x, y, z, a, rot = 0, foot }, i) => {
-        const go = spring === null ? -1 : t - spring - i * 0.15, high = go > 0 && go < 9, frame = Math.floor(t * 8 + i) % 3;
+      town.fountains.forEach(({ id, x, y, z, a, b, rot, kind }, i) => {
+        const go = spring === null ? -1 : t - spring - i * 0.15, high = go > 0 && go < 9, frame = Math.floor(t * 8 + i), lit = late ? 3 : 0;
         if (high) {
-          put(go < 0.2 || go > 8.7 ? "jetHigh" : "jetTop", [x, y, z + 1], frame);
-          const ring = go % 3 / 1.5; // three rings of gold, one after the other
-          if (ring < 1) for (let k = 0; k < 16; k++) put("spark", [x + Math.cos(k * Math.PI / 8) * (1 + ring * 12), y + Math.sin(k * Math.PI / 8) * (1 + ring * 12), z + 25 + ring * 3 - ring * ring * 14], +(ring > 0.75));
+          put(go < 0.2 || go > 8.7 ? "jetHigh" : "jetTop", [x, y, z + 1], frame % 3 + lit);
+          const ring = go % 3 / 1.5; // three rings of gold, one after the other: they open round the top and sink over the roofs
+          if (ring < 1) put("ring", [x, y, z + 20 - ring * ring * 9], Math.floor(ring * 6));
           return;
         }
-        const turn = rot * Math.PI / 180, reach = a * 0.55;
-        for (const side of [-1, 1]) put(fountains.has(id) ? "jetHigh" : "jet", [x + Math.cos(turn) * reach * side, y + Math.sin(turn) * reach * side, z + Math.min(1, foot)], (frame + (side > 0)) % 3);
+        const far = Math.hypot(x - eye[0], y - eye[1]), aside = [(y - eye[1]) / far, (eye[0] - x) / far]; // to the right, as one sees it from here
+        const has = fountains.has(id), spout = kind === 1 ? 0.8 : 0.4, reach = has ? 1.8 : 1;
+        put(id, [x, y, z + 1], 0, { lit: true });
+        if (far < 60 && FLOWERS.includes(id)) for (let k = 0; k < 8; k++) { // on the corners of the basin
+          const q = (k + 0.5) * Math.PI / 4, u = Math.cos(q) * a, v = Math.sin(q) * b, turn = rot * Math.PI / 180;
+          put("geranium", [x + u * Math.cos(turn) - v * Math.sin(turn), y + u * Math.sin(turn) + v * Math.cos(turn), z + 0.8], 0, { lit: true });
+        }
+        for (const side of [-1, 1]) {
+          const on = (d) => [x + aside[0] * d * side, y + aside[1] * d * side, z + 0.65];
+          put(has ? "bowHigh" : "bow", on(spout + reach / 2), (frame + (side > 0)) % 3 + lit, { to: on(99) });
+        }
       });
       return out;
+    },
+
+    dim(t) {
+      const since = spring === null ? -1 : t - spring;
+      return since <= 0 || since > 4.6 ? 0 : since < 0.3 || since > 4.3 ? 1 : 2;
     },
   };
 

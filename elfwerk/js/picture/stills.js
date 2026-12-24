@@ -9,7 +9,7 @@
    pixels. From one stop to the next there is a cut half way. Only what is needed is fetched: this stop, and the next one as soon as the
    page moves towards it. */
 
-import { MASTER, standing, viewAt, axesOf, sceneMatrix, lensMatrix, mul } from "./camera.js";
+import { MASTER, cells, standing, viewAt, axesOf, sceneMatrix, lensMatrix, mul } from "./camera.js";
 
 const FOLDER = new URL("../../assets/stills/", import.meta.url), VERSION = new URL(import.meta.url).search;
 /* The window a still was made for */
@@ -26,6 +26,7 @@ export function createStills({ canvas }) {
       const picture = new Image();
       images.set(name, picture);
       picture.onload = () => { shown = ""; draw(); };
+      picture.onerror = () => setTimeout(() => images.delete(name), 2000); // then it is asked for again
       picture.src = new URL(`${name}.png${VERSION}`, FOLDER).href;
     }
     return images.get(name);
@@ -52,10 +53,10 @@ export function createStills({ canvas }) {
   return {
     resize({ width, height, dpr, layout, short = 0 }) {
       let k = Math.max(1, Math.round((layout === "tall" ? height / 420 : Math.min(width / 480, height / 290)) * dpr));
-      while (Math.ceil(width * dpr / k) > 700) k++;
+      while (cells(width, k / dpr) > 700) k++;
       const px = k / dpr;
       kind = layout;
-      size = { k, px, w: Math.ceil(width * dpr / k), h: Math.ceil(height * dpr / k) };
+      size = { k, px, w: cells(width, px), h: cells(height, px) };
       low = short / px;
       canvas.width = size.w * k; canvas.height = size.h * k;
       canvas.style.width = `${canvas.width / dpr}px`; canvas.style.height = `${canvas.height / dpr}px`;

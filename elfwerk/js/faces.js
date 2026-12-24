@@ -2,6 +2,7 @@
 // rows of characters, one character a pixel, a space where the wall shows through. drawPictures() puts them into the page as SVG.
 
 import { trace } from "./icons.js";
+import { SCENES } from "./scenes.js";
 
 const PAINT = {
   "1": "#fff0cf", "2": "#f5d19c", "3": "#db9d7a", "4": "#9b6761", "5": "#a5642f", "6": "#6e3a2c", "7": "#ee9c7c", "8": "#c98a63", // skin
@@ -492,6 +493,7 @@ wwkwwwwkwww mnnnnnnnnnnN
 /* The eleven historic fountains, 28 x 46, in the order of the rules. */
 const FOUNTAINS = [
   `
+
        K rrrwrrr
        K rrrwrrr
        K wwwwwww
@@ -536,8 +538,7 @@ const FOUNTAINS = [
 PPPtttttStttttttttttSssssPPP
 pSSSSSSSSSSSSSSSSSSSSzzzzzzp
 pppppppppPppppppppppPppppppp
-PppppppppppPppppppppppPppppp
-ppPppppppppppPppppppppppPppp`,
+PppppppppppPppppppppppPppppp`,
   `
 
        t    yy
@@ -586,6 +587,7 @@ pppppppppPppppppppppPppppppp
 PppppppppppPppppppppppPppppp
 ppPppppppppppPppppppppppPppp`,
   `
+
             nnn
            nnnnN
            n223N
@@ -630,9 +632,9 @@ ppPppppppppppPppppppppppPppp`,
 ssssssssssssssssssssssssssss
 tttttttttttttttttttttttttttt
 SSSSSSSSSSSSSSSSSSSSSSSSSSSS
-PppppppppppPppppppppppPppppp
-ppPppppppppppPppppppppppPppp`,
+PppppppppppPppppppppppPppppp`,
   `
+
         K
         Kww
         Kwwrr
@@ -677,9 +679,9 @@ ppPppppppppppPppppppppppPppp`,
 PPPtttttStttttttttttSssssPPP
 pSSSSSSSSSSSSSSSSSSSSzzzzzzp
 pppppppppPppppppppppPppppppp
-PppppppppppPppppppppppPppppp
-ppPppppppppppPppppppppppPppp`,
+PppppppppppPppppppppppPppppp`,
   `
+
              r
       K     kjj
       K     j23
@@ -724,28 +726,29 @@ ppPppppppppppPppppppppppPppp`,
 PPPtttttStttttttttttSssssPPP
 pSSSSSSSSSSSSSSSSSSSSzzzzzzp
 pppppppppPppppppppppPppppppp
-PppppppppppPppppppppppPppppp
-ppPppppppppppPppppppppppPppp`,
+PppppppppppPppppppppppPppppp`,
   `
-      j jj    j jj
-    jjjjkkjjjkkkjjjKK
-    kjjkkKjjkkkKkkkKK
-     jk KKkjkKK  K k
-      jj  jjk   jk
-      jk  jkK   kK
-       jj jkK  jk
-        jjkkKkkk
-         jjkkkK
-         jjkkkK
-         jjkkkK
-         kkKKKK
-         jjkkkK
-        jjjkkkKK
-        jj   kkK
-        jj   kkK
-        jk    kK
-        jk    kK
-       jjk    kkK
+
+
+      S Sj    S Sj
+    SjjjkkjjjkkkjjjKK
+    SjjkkKjjkkkKkkkKK
+     jk SKkjkKK  K k
+      Sj  Sjk   Sk
+      Sk  SkK   SK
+       Sj SkK  Sk
+        SjkkKkkk
+         SjkkkK
+         SjkkkK
+         SjkkkK
+         SkKKKK
+         SjkkkK
+        SjjkkkKK
+        Sj   SkK
+        Sj   SkK
+        Sk    SK
+        Sk    SK
+       Sjk    SkK
        wwwwwwwwwwwtts
        tttttttttttsss
         tttttttttsss
@@ -770,9 +773,7 @@ ppPppppppppppPppppppppppPppp`,
    tttttStttttttttttSssss
 PPPtttttStttttttttttSssssPPP
 pSSSSSSSSSSSSSSSSSSSSzzzzzzp
-pppppppppPppppppppppPppppppp
-PppppppppppPppppppppppPppppp
-ppPppppppppppPppppppppppPppp`,
+pppppppppPppppppppppPppppppp`,
   `
 
 
@@ -1285,12 +1286,12 @@ ggwwwEwwwwttttsssssssSSSS
     ssswwwwwttttsss
        ssssssssss
           y  y
-      wwwwwwwwwwwww
-      wSwwwwwwwwwSw
-      wwSwwwwwwwSww
-      wwwSwwwwwSwww
-      wwwwSSrSSwwww
-      wwwwwrrrwwwww
+      sssssssssssss
+      sSwwwwwwwwwSs
+      swSwwwwwwwSws
+      swwSwwwwwSwws
+      swwwSSrSSwwws
+      swwwwrrrwwwws
       sssssssssssss`,
 };
 
@@ -1302,23 +1303,35 @@ const BEHIND = {
   sky: (x, y, b) => y / 46 + (b - 0.5) * 0.22 > 0.42,
 };
 
-/** One picture as SVG. `behind` is "room", "sky" or nothing; the colours of the first two come from the style sheet. */
-export function picture(text, behind) {
-  const rows = text.slice(1).split("\n"), h = rows.length, w = behind === "room" ? 36 : behind === "sky" ? 28 : Math.max(...rows.map((r) => r.length));
-  const at = (x, y) => rows[y][x] ?? " ";
+/** Rows of characters as paths, one for every colour. */
+function paths(rows, w) {
+  let out = "";
+  for (const c of new Set(rows.join("").replaceAll(" ", ""))) out += `<path fill="${PAINT[c]}" d="${trace(w, rows.length, (x, y) => rows[y][x] === c)}"/>`;
+  return out;
+}
+const rowsOf = (text) => text.slice(1).split("\n"), widest = (rows) => Math.max(...rows.map((r) => r.length));
+
+/** One picture as SVG. `behind` is "room", "sky" or nothing; the colours of the first two come from the style sheet. more: scenes.js */
+export function picture(text, behind, more = []) {
+  const rows = rowsOf(text), h = rows.length, w = behind === "room" ? 36 : behind === "sky" ? 28 : widest(rows);
   let out = "";
   if (behind) out += `<path class="behind" d="M0 0h${w}v${h}H0z"/><path class="behind behind--lit" d="${trace(w, h, (x, y) => BEHIND[behind](x, y, BAYER[(y & 3) * 4 + (x & 3)]))}"/>`;
-  for (const c of new Set(rows.join("").replaceAll(" ", ""))) out += `<path fill="${PAINT[c]}" d="${trace(w, h, (x, y) => at(x, y) === c)}"/>`;
+  out += paths(rows, w);
+  for (const { name, x, y, text: own, w: wide, h: high } of more) {
+    const r = rowsOf(own);
+    out += `<svg x="${x}" y="${y}" width="${wide ?? widest(r)}" height="${high ?? r.length}" overflow="${wide ? "hidden" : "visible"}"><g class="moves-${name}">${paths(r, widest(r))}</g></svg>`;
+  }
   return `<svg viewBox="0 0 ${w} ${h}" style="--w:${w};--h:${h}" aria-hidden="true" focusable="false" shape-rendering="crispEdges">${out}</svg>`;
 }
 
 export const fountain = (no) => picture(FOUNTAINS[no - 1], "sky");
 
-/** Fills every [data-pic] under `root`: the name of a person or a thing, or "fountain-3". */
+/** Fills every [data-pic] under `root`: the name of a person, a thing or a scene, or "fountain-3". */
 export function drawPictures(root = document) {
   for (const el of root.querySelectorAll("[data-pic]")) {
     const name = el.dataset.pic, no = name.startsWith("fountain-") && +name.slice(9);
-    el.innerHTML = no ? fountain(no) : FACES[name] ? picture(FACES[name], "room") : picture(THINGS[name]);
+    const { text, more } = SCENES[name]?.() ?? { text: FACES[name] ?? THINGS[name] };
+    el.innerHTML = no ? fountain(no) : picture(text, FACES[name] && "room", more);
     el.classList.add("is-drawn");
   }
 }

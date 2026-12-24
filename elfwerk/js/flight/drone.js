@@ -2,7 +2,7 @@
 
      let drone = hover([x, y, z], bearing, pitch);
      drone = step(drone, { ahead: 1, side: 0, up: 0, turn: 0, fast: false, look: [0, 0] }, dt, heightAt);
-     if (drone.tried) …            // somebody flew at a wall, and this is the moment it stood still
+     if (drone.tried) …            // somebody flew at a wall, and this is the moment it stood still; it drifts back by itself then
      const way = route(drone, land(place, drone, heightAt), heightAt);   way.at(t) -> { eye, bearing, pitch }, way.time
 
    heightAt(x, y) is the highest thing on that square metre, houses and trees included: field(town).
@@ -23,6 +23,7 @@ const TRY = 8, AGAIN = 10;                                   // metres a second 
 const MOMENT = 1 / 60;
 const PITCH = [-60, 15];
 const NOSE = 0.4;                                            // seconds it stays up after a try
+const BACK = { after: 0.5, far: 5, speed: 7, most: 2.2 };    // then it drifts back, or one could not see what it stopped at: seconds, metres
 
 const rad = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -63,6 +64,7 @@ export function free(from, to, heightAt, spare = 5) {
 export const hover = (eye, bearing, pitch) => ({
   eye: [...eye], bearing, pitch: clamp(pitch, ...PITCH), speed: [0, 0, 0], spin: 0,
   rush: 0, mark: null, nose: 0, back: false, // how fast it came at the wall; where the last try was; seconds the nose stays up; turning back
+  drift: null, // after a try: the way back from the wall, where it began, and for how long already
   tried: false, stopped: false, edge: false,
 });
 
@@ -91,8 +93,14 @@ function ahead([x, y, z], dir, speed, heightAt) {
 function moment(d, input, dt, heightAt) {
   const a = d.bearing * rad, sin = Math.sin(a), cos = Math.cos(a), top = input.fast ? FAST : SPEED;
   let push = [sin * input.ahead + cos * input.side, cos * input.ahead - sin * input.side];
-  const l = Math.hypot(...push);
+  let l = Math.hypot(...push);
   push = push.map((v) => v * top / Math.max(1, l));
+  if (d.drift) {
+    const { way, from, time } = d.drift, stands = time < BACK.after, gone = stands ? 0 : Math.hypot(d.eye[0] - from[0], d.eye[1] - from[1]);
+    push = way.map((v) => (stands ? 0 : v * BACK.speed * Math.min(1, (time - BACK.after) / 0.4, (BACK.far - gone) / 2 + 0.1)));
+    l = Math.hypot(...push);
+    d.drift = gone < BACK.far && time < BACK.most ? { way, from: stands ? [...d.eye] : from, time: time + dt } : null;
+  }
 
   // what it would like to do: full speed after half a second, stop after .4
   let [vx, vy, vz] = d.speed;
@@ -130,15 +138,19 @@ function moment(d, input, dt, heightAt) {
     const left = vx * wall.n[0] + vy * wall.n[1];
     vx = lerp(wall.n[0] * left, vx, along);
     vy = lerp(wall.n[1] * left, vy, along);
-    if (Math.max(d.rush, straight) - may > TRY && wall.solid && !d.mark) { d.tried = true; d.nose = NOSE; }
+    if (Math.max(d.rush, straight) - may > TRY && wall.solid && !d.mark) {
+      d.tried = true;
+      d.nose = NOSE;
+      d.drift = { way: wall.n.map((v) => -v), from: d.eye, time: 0 };
+    }
     if (d.tried || d.mark) d.mark = [...d.eye];
   }
   if (!braking) d.rush = 0;
   if (d.mark && Math.hypot(...d.eye.map((v, i) => v - d.mark[i])) > AGAIN) d.mark = null;
 
   // up and down; over roofs in its way it rises by itself
-  const wish = input.up * CLIMB * (input.fast ? 1.6 : 1);
-  vz = towards(vz, Math.max(wish, Math.min(climb, 14)), (climb > wish ? 60 : 30) * dt);
+  const wish = input.up * CLIMB * (input.fast ? 1.6 : 1), rise = climb > Math.max(wish, 0);
+  vz = towards(vz, rise ? Math.max(wish, Math.min(climb, 14)) : wish, (rise ? 60 : 30) * dt);
   let [x, y, z] = d.eye;
   const low = floorAt(x, y, heightAt);
   vz = clamp(vz, -Math.sqrt(2 * BRAKE * Math.max(0, z - low)), Math.sqrt(2 * BRAKE * Math.max(0, CEILING - z)));
@@ -172,9 +184,9 @@ export function camera({ eye, bearing, pitch, speed, nose }) {
   return { eye, bearing, pitch: clamp(pitch - 2 * on / SPEED + 9 * Math.sin(Math.PI * nose / NOSE), -75, 25) };
 }
 
-/** For those who want no motion: six metres or fifteen degrees at once, with the same brake. */
+/** For those who want no motion: six metres, fifteen degrees or a look up or down at once, with the same brake. */
 export function hop(drone, input, heightAt) {
-  const d = { ...hover(drone.eye, drone.bearing + input.turn * 15, drone.pitch), mark: drone.mark }, a = d.bearing * rad;
+  const d = { ...hover(drone.eye, drone.bearing + input.turn * 15, drone.pitch + input.look[1]), mark: drone.mark }, a = d.bearing * rad;
   if (d.mark && Math.hypot(...d.eye.map((v, i) => v - d.mark[i])) > AGAIN) d.mark = null;
   d.bearing = (d.bearing + 360) % 360;
   const way = [Math.sin(a) * input.ahead + Math.cos(a) * input.side, Math.cos(a) * input.ahead - Math.sin(a) * input.side, input.up], l = Math.hypot(...way);

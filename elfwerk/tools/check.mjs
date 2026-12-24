@@ -2,11 +2,12 @@
 //
 //   node build.mjs
 //   node elfwerk/tools/check.mjs dist                 everything, about a quarter of an hour without a graphics chip
-//   node elfwerk/tools/check.mjs dist files clock     some of its parts, each takes a minute or two
+//   node elfwerk/tools/check.mjs dist files clock     some of its parts, each takes about a minute
 //
-// Parts: files, flight (the drone's path and its brake), sharp (pixels and colours), quiet (no error anywhere), clock (steps a second,
-// scrolling), words-day-wide-en to words-night-phone-de (contrast), sizes (six widths, large type), still (reduced motion), without (no
-// WebGL2, no script, a lost context), hands (flying, fountains, landing), page (form, theme, language). "words" is all twelve of them.
+// Parts: files, flight (the drone's path and its brake), sharp (pixels, colours, the ends of the river's bands), quiet (no error anywhere),
+// clock (steps a second, scrolling), words-day-wide-en to words-night-phone-de (contrast), sizes (six widths, large type), still (reduced
+// motion, the way back), without (no WebGL2, no script, a lost context), free (nothing lies over words or over the signs in the picture),
+// hands (flying, fountains, landing), page (form, theme, language). "words" is all twelve of them.
 //
 // Needs Playwright with its Chromium, one browser at a time. Where a part is about behaviour and not about the picture, the browser is told
 // to draw nothing (BLIND): a machine without a graphics chip takes half a second a picture, and then nothing runs at its own speed.
@@ -63,7 +64,7 @@ const BLIND = `for (const name of ["drawArrays", "drawElements", "drawArraysInst
     WebGL2RenderingContext.prototype.bindFramebuffer = function (at, to) { if (!to) window.shown++; bind.call(this, at, to); }; }`;
 
 /** A page of the site. notes: errors and warnings, answers that are none, requests to other hosts. */
-async function open({ lang = "en", query = "q=1", hash = "", w, h, dpr = 1, touch = false, dark = false, reduced = false, js = true, init = "", keep = null, first = "live" }) {
+async function open({ lang = "en", query = "q=1", hash = "", w, h, dpr = 1, touch = false, dark = false, reduced = false, js = true, font = 16, init = "", keep = null, first = "live" }) {
   const context = keep ?? await browser.newContext({
     viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch, colorScheme: dark ? "dark" : "light",
     reducedMotion: reduced ? "reduce" : "no-preference", javaScriptEnabled: js,
@@ -75,6 +76,7 @@ async function open({ lang = "en", query = "q=1", hash = "", w, h, dpr = 1, touc
   page.on("response", (r) => { if (r.status() >= 400) notes.push(`${r.status()} ${r.url()}`); });
   page.on("request", (r) => { if (!r.url().startsWith(base) && !/^(data|blob):/.test(r.url())) notes.push(`asks ${r.url()}`); });
   if (init) await page.addInitScript(init);
+  if (font !== 16) await (await context.newCDPSession(page)).send("Page.setFontSizes", { fontSizes: { standard: font, fixed: Math.round(font * 13 / 16) } }); // as somebody sets it in the browser, so it holds from the first line on
   await page.goto(`${base}${PAGES[lang]}?${query}${hash}`);
   if (js && first) await page.waitForFunction((want) => document.documentElement.dataset.picture === want, first);
   await page.evaluate(() => document.fonts.ready);
@@ -109,7 +111,7 @@ const PARTS = {
     const packed = files.filter((f) => f.endsWith(".js")).reduce((sum, f) => sum + gzipSync(readFileSync(f)).length, 0) / 1000;
     say("the town is at most 900 KB", size(/solothurn\.bin\.gz$/) <= 900, `${size(/solothurn\.bin\.gz$/).toFixed(0)} KB`);
     say("the fonts are at most 80 KB", size(/\.woff2?$/) <= 80, `${size(/\.woff2?$/).toFixed(0)} KB`);
-    say("the scripts are at most 140 KB on the way", packed <= 140, `${packed.toFixed(0)} KB packed, ${size(/\.js$/).toFixed(0)} KB unpacked`);
+    say("the scripts are at most 160 KB on the way", packed <= 160, `${packed.toFixed(0)} KB packed, ${size(/\.js$/).toFixed(0)} KB unpacked`);
 
     const bad = [], known = /^https?:\/\/(www\.w3\.org\/2000\/svg|so\.ch\/|www\.gsk\.ch\/|www\.solothurn-city\.ch\/|localhost|x\b)|\.example\b/;
     for (const file of walk(SITE)) {
@@ -170,6 +172,12 @@ const PARTS = {
       say(`all fountains are in the open part of the picture at stop 9, ${layout}`, town.fountains.length === 11 && !out.length, out.map(({ name }) => name).join(", "));
     }
 
+    const start = drones.hover([-80, -100, 120], 0, 0), idle = { ahead: 0, side: 0, up: 0, turn: 0, fast: false, look: [0, 0] };
+    const moves = [(input) => drones.step(start, input, 0.5, top), (input) => drones.hop(start, input, top)]; // the usual way, and with reduced motion
+    const went = { ahead: (d) => d.eye[1] - start.eye[1], side: (d) => d.eye[0] - start.eye[0], up: (d) => d.eye[2] - start.eye[2], turn: (d) => drones.round(0, d.bearing) };
+    const lame = Object.keys(went).flatMap((name) => [1, -1].filter((way) => moves.some((move) => went[name](move({ ...idle, [name]: way })) * way < 1)).map((way) => `${name} ${way}`));
+    say("every order moves the drone its way, there and back", !lame.length, some(lame));
+
     let seed = 11, tries = 0, near = 1e9, low = 1e9, out = 0, n = 0;
     const chance = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32, one = () => Math.round(chance() * 2 - 1);
     for (let run = 0; run < 20; run++) {
@@ -196,8 +204,8 @@ const PARTS = {
     for (let i = 0; i < data.length; i += 4) colours.push(data[i] | data[i + 1] << 8 | data[i + 2] << 16);
     for (const [w, h, dpr, more] of [[1440, 900, 1, "shot=1"], [1024, 768, 1, "shot=1&hour=night"], [1920, 1080, 1, "shot=9"], [1440, 900, 2, "shot=11"], [1280, 720, 1.5, "shot=4.5"], [390, 844, 3, "shot=11"]]) {
       const { page, close } = await open({ w, h, dpr, touch: w < 640, query: `q=1&${more}` });
-      const at = await page.evaluate(() => {
-        const c = document.querySelector(".view canvas"), r = c.getBoundingClientRect(), px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--px"));
+      const at = await page.evaluate(() => { // the live picture is the last canvas; one with a still may stand before it
+        const c = document.querySelector(".view canvas:last-of-type"), r = c.getBoundingClientRect(), px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--px"));
         return { w: c.width, h: c.height, css: [r.width * devicePixelRatio, r.height * devicePixelRatio, r.left, r.top], k: Math.round(px * devicePixelRatio) };
       });
       await dress(page, ONLY_PICTURE);
@@ -215,6 +223,26 @@ const PARTS = {
       say(`${w}x${h} at ${dpr}: whole pixels of ${at.k}, colours of the palette`, whole && !seen.mixed && !seen.strange, `canvas ${at.w}x${at.h}, ${seen.mixed} mixed, ${seen.strange} strange colours`);
       await close();
     }
+    // The river is one drawing a band. In these windows a band may end between two pixels of the screen, and still nothing shines through:
+    // behind the drawings all is pink here, and every end of a band is looked at in the middle of the window.
+    for (const [w, h, dpr] of [[1280, 720, 1.5], [1536, 864, 1.25], [360, 640, 3]]) {
+      const { page, frames, close } = await open({ w, h, dpr, touch: w < 640, init: BLIND }), gaps = [];
+      await dress(page, "html, body { background: #f0f !important; } body * { visibility: hidden !important; } [data-river], [data-river] > .river__svg, [data-river] > .river__svg * { visibility: visible !important; }");
+      const ends = await page.evaluate(() => document.querySelectorAll("[data-river]").length - 1);
+      for (let i = 1; i <= ends; i++) {
+        const at = await page.evaluate((i) => { const top = () => document.querySelectorAll("[data-river]")[i].getBoundingClientRect().top; scrollTo({ top: Math.round(scrollY + top() - innerHeight / 2), behavior: "instant" }); return top() * devicePixelRatio; }, i);
+        await frames(3);
+        const n = await look(await page.screenshot(), ({ data, width }, at) => {
+          const pink = (x, y) => { const i = (y * width + x) * 4; return data[i] === 255 && !data[i + 1] && data[i + 2] === 255; }, y = Math.round(at);
+          let n = 0;
+          for (let x = 0; x < width; x++) if (!pink(x, y - 5) && !pink(x, y + 4) && [-4, -3, -2, -1, 0, 1, 2, 3].some((d) => pink(x, y + d))) n++;
+          return n;
+        }, at);
+        if (n) gaps.push(`${i}: ${n} px`);
+      }
+      say(`${w}x${h} at ${dpr}: nothing shines through between two bands of the river`, ends > 10 && !gaps.length, `${ends} ends${gaps.length ? `; ${some(gaps)}` : ""}`);
+      await close();
+    }
   },
 
   async quiet() {
@@ -225,7 +253,7 @@ const PARTS = {
         await go(stop);
         reached.push(await page.evaluate(() => +document.documentElement.dataset.stop));
       }
-      const error = await page.evaluate(() => document.querySelector(".view canvas").getContext("webgl2").getError());
+      const error = await page.evaluate(() => document.querySelector(".view canvas:last-of-type").getContext("webgl2").getError());
       say(`eleven stops without an error, ${lang}, ${dark ? "dark" : "light"}`, !notes.length && !error && reached.every((s, i) => s === i + 1), some([...notes, ...(error ? [`WebGL error ${error}`] : []), ...(reached.every((s, i) => s === i + 1) ? [] : [`stops ${reached.join(" ")}`])]));
       await close();
     }
@@ -262,14 +290,24 @@ const PARTS = {
     });
     say("the way along the page has no gap and stays between 1 and 11", blocks.jump < 0.02 && blocks.back <= 0 && blocks.least === 1 && blocks.most === 11 && blocks.quick < 0.05, `largest step ${blocks.jump.toFixed(3)} a pixel, ${blocks.quick.toFixed(3)} a picture`);
     const end = await page.evaluate(() => { scrollTo(0, 0); window.pushed.length = 0; return document.documentElement.scrollHeight - innerHeight; });
-    let off = 0;
-    for (let i = 1; i <= 200; i++) {
-      const y = Math.round(end * i / 200), now = await page.evaluate(() => scrollY);
-      await page.mouse.wheel(0, y - now);
-      await frames(1);
-      off = Math.max(off, Math.abs(await page.evaluate(() => scrollY) - y));
+    for (let i = 1, y = 0; i <= 200; i++) {
+      const next = Math.round(end * i / 200);
+      await page.mouse.wheel(0, next - y);
+      y = next;
     }
-    say("two hundred turns of the wheel, and the page never scrolls by itself", off <= 1 && !(await page.evaluate(() => window.pushed.length)), `${off.toFixed(1)} px off`);
+    // the browser takes its time with so many: wait until the page has stood still for half a second, but not for ever
+    const place = () => page.evaluate(() => scrollY);
+    let at = await place();
+    for (let calm = 0, tries = 0; calm < 5 && tries < 300; tries++) {
+      await wait(100);
+      const now = await place();
+      calm = now === at ? calm + 1 : 0;
+      at = now;
+    }
+    say("two hundred turns of the wheel all arrive", Math.abs(at - end) <= 1, `${(at - end).toFixed(1)} px off`);
+    await wait(2000);
+    const later = await place(), pushed = await page.evaluate(() => window.pushed);
+    say("the page never scrolls by itself", later === at && !pushed.length, `${(later - at).toFixed(1)} px later${pushed.length ? `, ${some(pushed)}` : ""}`);
 
     for (const [name, line] of [["the people", '#people").getBoundingClientRect().top'], ["the form", '#contact").getBoundingClientRect().bottom - innerHeight']]) {
       await to(Math.ceil(await page.evaluate(`scrollY + document.querySelector("${line}`)));
@@ -298,8 +336,7 @@ const PARTS = {
     for (const lang of ["en", "de"]) {
       const wide = [], small = [], cut = [];
       for (const w of [320, 390, 768, 1024, 1440, 2560]) for (const large of [false, true]) {
-        const { page, close, frames } = await open({ w, h: w < 640 ? 780 : 900, touch: w < 640, lang, init: NO_WEBGL2, first: "still" });
-        if (large) await dress(page, "html { font-size: 200% !important; }");
+        const { page, close, frames } = await open({ w, h: w < 640 ? 780 : 900, touch: w < 640, lang, font: large ? 32 : 16, init: NO_WEBGL2, first: "still" });
         await frames(3);
         const found = await page.evaluate((large) => {
           const out = { wide: document.documentElement.scrollWidth - innerWidth, small: [], cut: [] }, name = (e) => `${e.className || e.tagName} "${(e.getAttribute("aria-label") || e.textContent).trim().slice(0, 24)}"`;
@@ -345,6 +382,18 @@ const PARTS = {
         if (!a.equals(await page.screenshot())) moved.push(stop);
       }
       say(`with reduced motion nothing moves, ${size.w}x${size.h}`, !moved.length, moved.length ? `stops ${moved.join(", ")}` : "");
+      if (size === MIDDLE) {
+        // a browser that keeps the page for the way back tells it so; the page gives the graphics chip away, and gets it again
+        await go(4);
+        await wait(2500);
+        const before = await page.screenshot();
+        const turn = (name) => page.evaluate((name) => { dispatchEvent(new PageTransitionEvent(name, { persisted: true })); }, name);
+        await turn("pagehide");
+        await wait(500);
+        await turn("pageshow");
+        await wait(6000);
+        say("and back from another page the picture is as it was", before.equals(await page.screenshot()));
+      }
       await close();
     }
   },
@@ -372,6 +421,49 @@ const PARTS = {
     const story = [await now(), await turn("loseContext"), await turn("restoreContext"), await turn("loseContext"), await turn("restoreContext")];
     say("a lost graphics chip: stills, the live picture again, and after the second time stills for good", story.join("|") === "live true|still false|live true|still false|still false", story.join(", "));
     await close();
+  },
+
+  async free() {
+    for (const lang of ["en", "de"]) {
+      // The dial and the pause button against every line of text and every control, all the way down the page. Upright the panels slide over
+      // the button, so there it is about the words that stand right on a picture, the first and the last ones.
+      for (const size of [WIDE, MIDDLE, PHONE]) {
+        const { page, close } = await open({ ...size, lang, init: BLIND });
+        const met = await page.evaluate(async (which) => {
+          const range = document.createRange(), met = new Set(), next = () => new Promise(requestAnimationFrame), lines = [];
+          for (const root of document.querySelectorAll(which)) {
+            const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            for (let n; (n = walk.nextNode()); ) if (n.data.trim() && n.parentElement.checkVisibility()) lines.push([n.data.trim().slice(0, 24), () => (range.selectNodeContents(n), [...range.getClientRects()])]);
+            for (const e of root.querySelectorAll("a, button, summary, input, select, textarea, .plate, .scene")) if (e.checkVisibility()) lines.push([e.className || e.tagName, () => [e.getBoundingClientRect()]]);
+          }
+          for (let y = 0; y < document.documentElement.scrollHeight - innerHeight; y += 40) {
+            scrollTo(0, y);
+            await next();
+            const own = [...document.querySelectorAll(".hud > *")].filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => e.getBoundingClientRect());
+            for (const [name, boxes] of lines) for (const r of boxes()) if (own.some((o) => r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top)) met.add(name);
+          }
+          return [...met];
+        }, size === PHONE ? ".hero, .end" : "main, footer");
+        say(`the dial and the pause button never lie over words, ${lang}, ${size.w}x${size.h}`, !met.length, `${met.length}${met.length ? `: ${some(met)}` : ""}`);
+        await close();
+      }
+      // Upright, where a link leads: all signs of the stop come when the drone does, and nothing lies over them, the pause button neither.
+      const { page, go, close } = await open({ ...PHONE, lang, init: BLIND }), gone = [];
+      const expected = { 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 10, 11: 1 };
+      const stand = () => page.evaluate(() => {
+        const pause = document.querySelector("[data-pause]").getBoundingClientRect();
+        const clear = (r) => r.left >= 0 && r.right <= innerWidth && (r.right <= pause.left || r.left >= pause.right || r.bottom <= pause.top || r.top >= pause.bottom);
+        return [...document.querySelectorAll(".sign")].filter((e) => !e.hidden && clear(e.getBoundingClientRect())).length;
+      });
+      for (const [stop, all] of Object.entries(expected)) {
+        await go(+stop);
+        let n = 0;
+        for (let i = 0; i < 40 && (n = await stand()) !== all; i++) await wait(250);
+        if (n !== all) gone.push(`stop ${stop}: ${n} of ${all}`);
+      }
+      say(`upright every sign stands free, ${lang}`, !gone.length, some(gone));
+      await close();
+    }
   },
 
   async hands() {

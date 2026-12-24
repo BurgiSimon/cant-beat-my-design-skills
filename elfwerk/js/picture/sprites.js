@@ -8,11 +8,17 @@
 
    Everything looks to the right. */
 
+import { figures } from "./figures.js";
+
 export const KEY = {
   "#": ["ink", 1], "k": ["ink", 0], "w": ["cream", 4], "W": ["lime", 5], "r": ["shutRed", 3], "b": ["timber", 3], "B": ["timber", 1],
   "f": ["terra", 5], "t": ["terra", 3], "o": ["tile", 5], "s": ["slate", 3], "S": ["slate", 1], "e": ["sage", 3], "g": ["shutGreen", 3], "l": ["leaf", 4],
   "y": ["gold", 4], "Y": ["gold", 3], "d": ["slate", 4], "D": ["slate", 2], "p": ["pane", 2], "a": ["aare", 5], "A": ["aare", 4], "u": ["cloud", 4], "U": ["cloud", 3],
   "q": ["glow", 2], "*": ["glow", 4], "+": ["glow", 5],
+  // the figures on the fountains: painted red and blue, gold, stone, bronze, hair and faces
+  "m": ["shutRed", 4], "R": ["shutRed", 2], "v": ["shutRed", 1], "J": ["pane", 3], "G": ["gold", 2], "O": ["gold", 1],
+  "T": ["stone", 4], "Z": ["stone", 2], "z": ["stone", 1], "E": ["copper", 4], "Q": ["copper", 3], "C": ["copper", 1],
+  "x": ["cloud", 4], "X": ["cloud", 3], "j": ["ink", 2], "h": ["ink", 4], "N": ["timber", 0], "3": ["terra", 4],
 };
 
 // ---------------------------------------------------------------- people: two frames of walking, seven, five, three and two pixels high
@@ -133,17 +139,51 @@ const redWhite = (wide, half) => [..."rW"].flatMap((c) => Array(half).fill(c.rep
 
 // ---------------------------------------------------------------- water that jumps
 
-/* Three frames of a jet, h pixels high: a white core, and drops that fall beside it, first near and further down also far */
-const jet = (h) => [0, 1, 2].map((f) => {
-  if (h < 5) return Array.from({ length: h }, (_, y) => (y + f) % 3 ? "a" : "W").join("\n");
-  const drop = (y, i) => "aa.A.."[(y - f * 2 + i + 6) % 6];
+/* Three frames of a jet, h pixels high: a white core, and drops that fall beside it, first near and further down also far. Then the
+   same three in the light of the lamps. */
+const jet = (h) => [["W", "a", "A"], ["+", "*", "q"]].flatMap(([core, bright, dim]) => [0, 1, 2].map((f) => {
+  if (h < 5) return Array.from({ length: h }, (_, y) => (y + f) % 3 ? bright : core).join("\n");
+  const drop = (y, i) => [bright, bright, ".", dim, ".", "."][(y - f * 2 + i + 6) % 6];
   const rows = Array.from({ length: h - 1 }, (_, y) => {
     const near = y > h * 0.1, far = y > h * 0.45;
-    return [far ? drop(y, 0) : ".", near ? drop(y, 2) : ".", "W", near ? drop(y, 5) : ".", far ? drop(y, 3) : "."].join("");
+    return [far ? drop(y, 0) : ".", near ? drop(y, 2) : ".", core, near ? drop(y, 5) : ".", far ? drop(y, 3) : "."].join("");
   });
-  return [...rows, "aaWaa"].join("\n");
-});
+  return [...rows, `${bright}${bright}${core}${bright}${bright}`].join("\n");
+}));
 const JETS = [44, 30, 20, 13, 8, 5, 3, 2].map(jet);
+
+/* The jet over the roofs: a core of three pixels, and a crown that opens at the top and falls back on both sides */
+const spring = (h) => [["W", "a", "A"], ["+", "*", "q"]].flatMap(([core, bright, dim]) => [0, 1, 2].map((f) => {
+  const half = Math.max(2, Math.round(h * 0.24)), wide = half * 2 + 3, rows = Array.from({ length: h }, () => Array(wide).fill("."));
+  for (let x = 1; x <= half; x++) {
+    const top = Math.round((x / half) ** 2 * h * 0.34), long = Math.round(h * (0.34 - 0.2 * x / half));
+    for (let y = top; y < Math.min(h, top + long); y++) {
+      const drop = (y - top < 2 ? core : [bright, bright, ".", dim, ".", "."][(y - f * 2 + x * 4 + 12) % 6]);
+      rows[y][half + 1 + x] = rows[y][half + 1 - x] = drop;
+    }
+  }
+  rows.forEach((row, y) => { row[half + 1] = core; row[half] = row[half + 2] = (y + f) % 5 ? core : bright; });
+  return rows.map((row) => row.join("")).join("\n");
+}));
+
+/* Six frames of a ring that lies on the air and grows: closed, two pixels thick */
+const ring = (h) => [1, 2, 3, 4, 5, 6].map((f) => {
+  const b = h / 2, a = b * 2.3, r = (x, y, cut) => Math.hypot((x + 0.5 - a) / (a * f / 6 - cut), (y + 0.5 - b) / Math.max(0.5, b * f / 6 - cut * 0.75));
+  return Array.from({ length: h }, (_, y) => Array.from({ length: Math.round(a * 2) }, (_, x) => r(x, y, 0) <= 1 && r(x, y, 2) > 1 ? (y < b ? "Y" : "y") : ".").join("")).join("\n");
+});
+
+/* What runs from a spout into the basin: a bow, h pixels high and a little wider, three frames by day and three in the light of the lamps */
+const bow = (h) => [["W", "a"], ["+", "*"]].flatMap(([core, bright]) => [0, 1, 2].map((f) => {
+  const wide = Math.round(h * 1.3), rows = Array.from({ length: h }, () => Array(wide).fill("."));
+  for (let x = 0, last = 0; x < wide; x++) {
+    const to = Math.round((x / (wide - 1)) ** 2 * (h - 1));
+    for (let y = Math.min(last + 1, to); y <= to; y++) rows[y][x] = (x + y - f + 3) % 3 ? core : bright;
+    last = to;
+  }
+  if (h > 6) rows[h - 1][wide - 2 - f % 2 * 2] = core; // and a drop that jumps back
+  return rows.map((row) => row.join("")).join("\n");
+}));
+const BOWS = [24, 16, 11, 8, 5, 3, 2].map(bow);
 
 const PIGEON = [
   [`
@@ -174,6 +214,7 @@ d.d`],
 // ---------------------------------------------------------------- everything
 
 export const SPRITES = {
+  ...figures,
   walker1: { tall: 2.3, sizes: wear(WALKER, "B", "r", "S") },
   walker2: { tall: 2.3, sizes: wear(WALKER, "b", "p", "w") },
   walker3: { tall: 2.3, sizes: wear(WALKER, "k", "s", "B") },
@@ -687,46 +728,58 @@ WWWWWWW`],
   ] },
 
   /* Smoke grows old in five frames */
-  smoke: { tall: 1.5, sizes: [
+  smoke: { tall: 1.6, sizes: [
     [`
-uu.
-uuU
-.UU`, `
-.uuu.
-uuuuU
-uuuUU
-.UUU.`, `
-..uuu..
-.uuuuu.
-uuuuuUU
-uuuUUU.
-..UUU..`, `
-..uuu...
-.uuuu.U.
-uuu..UU.
-.uuUU...`, `
-..uu....
-.....uU.
-.uU.....
-....U...`],
-    ["uU", `
-uuU
-uUU`, `
-.uuu
-uuUU
-.UU.`, `
-.uu.
-u.UU`, "u..U"],
-    ["u", "uu", "uU", "u.U", "U"],
+.xx.
+xxX.
+.X..`, `
+.xx..
+xxxX.
+xxXX.
+.XX..`, `
+..xx..
+.xxxx.
+xxxxXX
+.xxXX.
+..XX..`, `
+..xx..
+.xx.X.
+xx..XX
+..XX..`, `
+.xx...
+....X.
+x..X..`],
+    ["xx\nX.", `
+.xx
+xxX
+.X.`, `
+.xx.
+xxxX
+xXX.
+.X..`, `
+.xx.
+x.XX
+.X..`, `
+.x.
+X.X`],
+    ["x", "xx", "xX", "x.X", "X"],
   ] },
-  jet: { tall: 2.4, sizes: JETS },
+  geranium: { tall: 0.6, sizes: [[`
+...r.m...
+.mrrrmr..
+rrmlrrmr.
+lrlrmlrll
+.lglrlgl.
+..l.gl.l.`], [`
+.rm.r
+mrrmr
+lrlrl
+.gl.g`], [`
+rm.
+lrl`], ["r"]] },
+  bow: { tall: 0.75, sizes: BOWS },
+  bowHigh: { tall: 1.4, sizes: BOWS },
   jetHigh: { tall: 4.8, sizes: JETS },
-  jetTop: { tall: 25, sizes: JETS },
-  spark: { tall: 1.6, sizes: [[`
-.y.
-yWy
-.y.`, `
-...
-.y.
-...`], ["yy", ".y"], ["y", "W"]] },
+  jetTop: { tall: 25, sizes: [54, 36, 26, 18, 12].map(spring) },
+  ring: { tall: 21, sizes: [28, 20, 14, 10, 7].map(ring) },
 };

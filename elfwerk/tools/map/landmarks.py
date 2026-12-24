@@ -127,7 +127,7 @@ TIP = lambda z, h, r=0.35: [(0.12, z, GOLD), (r, z + r, GOLD), (0.12, z + 2 * r,
 LATHES = [
     ("jesuitenkirche", -79.3, 100.3, 4, 18, [(1.0, 34.8, LIME), (1.0, 38.0, LIME), (1.3, 38.1, LIME), (1.3, 38.4, LIME), (0.6, 38.9, LIME)]),  # the Immaculata on her gable
     ("jesuitenkirche", -79.3, 100.3, 6, 18, [(0.35, 38.8, STONE), (0.55, 40.0, STONE), (0.3, 40.9, STONE), (0.25, 41.5, STONE), (0.0, 41.7, STONE)]),
-    ("jesuitenkirche", -68.5, 66.5, 8, 18, [(1.55, 35.0, TIMBER), (1.55, 39.2, TIMBER)] + ONION(1.9, 39.3, 5.0) + TIP(43.3, 2.6, 0.25)),
+    ("jesuitenkirche", -68.5, 66.5, 8, 18, [(1.55, 29.0, COPPER), (1.55, 35.0, TIMBER), (1.55, 39.2, TIMBER)] + ONION(1.9, 39.3, 5.0) + TIP(43.3, 2.6, 0.25)),
     ("st-peterskapelle", 81.4, 67.1, 6, 9, [(0.95, 20.0, TIMBER), (0.95, 23.2, TIMBER), (1.25, 23.3, COPPER), (0.7, 24.6, COPPER), (0.35, 27.0, COPPER)] + TIP(29.6, 1.8, 0.22)),
     ("franziskanerkirche", -76.4, 231.4, 6, 11.5, [(1.15, 39.5, TIMBER), (1.15, 44.0, TIMBER), (1.5, 44.2, SLATE), (1.2, 45.4, SLATE), (0.4, 46.4, SLATE), (0.12, 48.0, GOLD), (0.1, 50.8, GOLD)]),
     ("rathaus", -66.7, 181.0, 4, 4.5, [(3.45, 14.0, STONE), (3.45, 37.2, STONE), (3.8, 37.4, DARK), (3.8, 38.3, GREY), (0.0, 38.5, GREY)]),

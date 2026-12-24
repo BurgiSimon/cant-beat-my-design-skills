@@ -1,8 +1,8 @@
 # Elfwerk
 
 The site of **Elfwerk**, a (fictional) software studio of eleven people in Solothurn's old town. The name comes from the town's
-number: Solothurn was the eleventh canton to join the Confederation, and the town counts eleven of nearly everything, from its
-churches and its fountains to the bells and altars of its cathedral.
+number: Solothurn stands eleventh in the list of cantons in the Federal Constitution, and the town counts eleven of nearly everything,
+from its fountains to the bells and altars of its cathedral.
 
 The page is one flight. A drone hovers over the Aare, and as the page is scrolled it goes from the cathedral steps to the
 Landhaus, round the clock tower, over the roofs in all four directions and back to the river at sunset: eleven stops, one for
@@ -11,7 +11,7 @@ picture is drawn from that model as pixel art, live, in the visitor's browser. T
 swings from bank to bank. Anybody who wants to can take the controls, fly the drone by hand and look for the eleven
 fountains.
 
-**Status:** second version, up for review. It replaces the first one, whose town was painted from one side only.
+**Status:** second version. It replaces the first one, whose town was painted from one side only.
 
 ## The page
 
@@ -49,7 +49,8 @@ file also says what is measured and what is made up.
 than the picture. No colours yet: every sample says which ramp of the [palette](js/picture/ramps.js) it wears and how much light it gets. Then the
 samples of one pixel vote, so a window stays a window and every pixel on the screen has a colour of the palette, never an average.
 [shaders.js](js/picture/shaders.js) has the four steps. The walls everybody in town knows are drawn by hand
-([fronts.js](js/picture/fronts.js)), and so is everything that moves ([life.js](js/picture/life.js), [sprites.js](js/picture/sprites.js)).
+([fronts.js](js/picture/fronts.js)), so are the figures on the fountains ([figures.js](js/picture/figures.js)) and everything that moves
+([life.js](js/picture/life.js), [sprites.js](js/picture/sprites.js)).
 One pixel of the picture is always a whole number of the screen's pixels. It takes 15 steps a second, 20 in flight, and none while it
 is paused, out of sight or behind the house.
 
@@ -58,15 +59,26 @@ and where it looks at every value of it, and how the first and the last picture 
 scrolled. [show.js](js/show.js) keeps the clock and decides what has to be drawn.
 
 **Flying by hand** ([js/flight](js/flight/index.js)): point at a place, or use keys, mouse or thumbs. The drone brakes four metres in front of
-every wall, and [drone.js](js/flight/drone.js) keeps that promise by making only steps that hold afterwards. Fountains that are found are
-remembered in the browser.
+every wall, says so and drifts back a little; [drone.js](js/flight/drone.js) keeps that promise by making only steps that hold afterwards.
+The eleven fountains carry a question mark until they are found and their number in gold after that
+([fountains.js](js/flight/fountains.js)). Which ones are found is remembered in the browser.
 
-**The river** behind the text ([river.js](js/river.js)) is drawn on the same grid of pixels as the picture.
+**The signs** in the picture ([signs.js](js/signs.js)) name a place and keep clear of it, of the words, of the buttons and of each other. What
+finds no room does not show.
+
+**The river** behind the text ([river.js](js/river.js)) is drawn on the same grid of pixels as the picture. On an upright screen the
+picture stands above the words, so the river keeps out of it: between two texts it runs along one side of the window. The dial and the
+pause button ([dial.js](js/dial.js)) stand on the side where there are no words. On an upright screen the button goes when words need its
+place, and the list of stops has a second one.
+
+**The small pictures** on the page are rows of characters, one a pixel: people, fountains and things in [faces.js](js/faces.js), the four
+pictures of the work and the street in front of the house in [scenes.js](js/scenes.js).
 
 ## Without all that
 
 The page shows a finished picture first, which lies pixel on pixel where the live one will be, and the live one takes over within a
-dissolve. Without WebGL2, on a very slow machine, with data saving or when the graphics chip is lost twice, the finished pictures stay:
+dissolve. When the town is long in coming, or somebody scrolls on before it is there, the finished pictures go along from stop to stop
+until it is. Without WebGL2, on a very slow machine, with data saving or when the graphics chip is lost twice, the finished pictures stay:
 one for every stop, by day and by night, wide and tall. With reduced motion nothing moves by itself and the views change with a cut. Without
 scripts all text is there, on plain water.
 

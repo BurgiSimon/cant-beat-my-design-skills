@@ -4,10 +4,14 @@
    It draws 15 pictures a second while the drone hovers and 20 while it flies, and none at all when nobody can see one: behind the house,
    behind the list of stops, in a tab that is not in front. Paused, it draws one for every movement of the page.
 
+   At the first stop the picture is a part of the page: it goes up with its words, which so stay on their water. When the drone takes off,
+   a copy of the last picture stays with them (data-moored on <html> is gone then), and the live one is behind the page from there on.
+
    `elfwerk:drone` {on} goes out when somebody can fly, and when that is over because the graphics chip gave up. Whoever flies takes the
    picture with take(pilot); a pilot is { busy, step(dt) -> view, drawn() }. take(null) gives it back to the page.
 
-   Without WebGL2, or when the browser is asked to save data, there is a finished still for every stop and the same page around it.
+   Without WebGL2, or when the browser is asked to save data, there is a finished still for every stop and the same page around it. The
+   stills also stand in while the town is long in coming, or somebody has gone on before it is there.
    On this machine only, ?shot=4.5 holds the picture at that point of the flight and ?hour=night sets the light. */
 
 import { createPicture, fetchTown } from "./picture/index.js";
@@ -15,6 +19,7 @@ import { createStills } from "./picture/stills.js";
 import { startSigns } from "./signs.js";
 import { startStops, follow, arrive, FAR } from "./stops.js";
 import { found } from "./keep.js";
+import { MOUTH } from "./river.js";
 import { stillWater, waterline } from "./picture/camera.js";
 
 const HOVERING = 15, FLYING = 20;
@@ -23,6 +28,7 @@ const MARGIN = 6;         // pixels of calm water round words that need more tha
 const START = 3;          // seconds: the moment the stills show, and so the first one of the live picture
 const DISSOLVE = 0.8;     // seconds, a little more than the longest one takes
 const EVENING = 9;        // seconds until all lamps are lit at the last stop
+const PATIENCE = 2.5;     // seconds for the town to come before the stills step in
 const LEAST = 0.5;        // of the window: smaller the last picture does not get
 const BRIDGE = 30;        // rows it comes down on the left if the last picture gets no room at all
 const NO_TOWN = { fountains: [], ground: { data: new ArrayBuffer(0), stride: 0, vertices: 0, index: [] } }; // enough for the signs that know their place
@@ -39,35 +45,43 @@ function hasWebGL2() {
 
 export function startShow(words, dial, river) {
   const box = document.querySelector(".view"), canvas = box.querySelector("canvas"), list = document.querySelector("#stops");
+  const copy = document.querySelector(".hero__pic canvas");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let { grid } = river;
   if (query.has("hour")) html.dataset.theme = query.get("hour") === "night" ? "dark" : "light";
 
   let picture = null, live = null, stills = null, other = null, town = null, signs = null, pilot = null;
   let drone = { s: 1, v: 0 }, goal = 1, stop = 0, paused = html.hasAttribute("data-paused"), theme = html.dataset.theme;
-  let frame = 0, before = 0, due = 0, clock = 1000, turning = 0, lit = false, placed = "", room = 1, tight = false;
+  let frame = 0, before = 0, due = 0, clock = 1000, turning = 0, lit = false, placed = "", room = 1, tight = false, moored = false;
 
   const frozen = () => paused || still.matches || shot > 0;
   const cuts = () => still.matches || picture !== live;
-  const target = () => shot || (cuts() ? Math.round(goal) : goal);
+  // The first picture goes up with its words, and right under them the next one has to be there: that cut comes at once, all others half way.
+  const whole = () => (goal > 1.01 ? Math.max(2, Math.round(goal)) : 1);
+  const target = () => shot || (cuts() ? whole() : goal);
 
   // ---------------------------------------------------------------- what lies over the picture
 
   let walls = [], banks = [], calm = [], bar = [];
+  const boxes = (which) => [...document.querySelectorAll(which)].map((el) => el.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left, r.top, r.right, r.bottom]);
   const measure = () => {
     const at = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top + scrollY, r.right, r.bottom + scrollY]; };
-    const tall = grid.layout === "tall", panels = [...document.querySelectorAll(".stop")], mouth = 96;
+    const tall = grid.layout === "tall", panels = [...document.querySelectorAll(".stop")];
     walls = [...document.querySelectorAll(".house, .ground, .end__foot")].map(at).map(([, t, , b]) => [t, b]);
-    if (tall) walls.push(...panels.map(at).map(([, t, , b]) => [t + mouth, b - mouth]));
+    if (tall) walls.push(...panels.map(at).map(([, t, , b]) => [t + MOUTH, b - MOUTH]));
     walls.sort((a, b) => a[0] - b[0]);
-    banks = [...panels.map((el) => at(tall ? el : el.querySelector(".river"))), ...[...document.querySelectorAll(".house, .ground")].map(at), ...river.banks()];
-    bar = [...document.querySelectorAll(".bar > *")].map((el) => el.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left, r.top, r.right, r.bottom]);
-    calm = [...document.querySelectorAll("[data-calm]")].map((el) => ({ el, box: at(el), stop: +el.closest("[data-stop]").dataset.stop }));
+    banks = [...panels.map((el) => at(tall ? el : el.querySelector(".river"))).map(([l, t, r, b]) => (tall ? [l, t + MOUTH, r, b - MOUTH] : [l, t, r, b])), ...[...document.querySelectorAll(".house, .ground")].map(at), ...river.banks()];
+    bar = boxes(".bar > *");
+    calm = [...document.querySelectorAll("[data-calm]")].map((el) => {
+      const headline = document.createRange();
+      headline.selectNodeContents(el.querySelector("h1, h2"));
+      return { el, box: at(el), end: headline.getBoundingClientRect().right, stop: +el.closest("[data-stop]").dataset.stop };
+    });
   };
   /* The links and the small print come up under the last picture. The live one makes room for them: the drone draws back until the town
      has its place above the words again. A still can only go up with the page. */
   const past = () => parseFloat(html.style.getPropertyValue("--lift")) || 0;
-  const lift = () => (picture === live ? 0 : past());
+  const lift = () => (moored ? scrollY : picture === live ? 0 : past());
   function left() {
     const top = calm.find(({ stop }) => stop === 11).box[1] - (still.matches && past() ? html.scrollHeight - innerHeight : scrollY);
     const down = grid.layout === "wide" ? BRIDGE : 0, need = (top / grid.px - 6 - down) / (grid.rows - waterline(grid, 11) - down);
@@ -93,10 +107,32 @@ export function startShow(words, dial, river) {
     else if (now && (top < now[1] || bottom > now[3])) picture.visible = null;
   }
 
+  // ---------------------------------------------------------------- at the first stop
+
+  function moor() {
+    if (moored === (drone.s === 1)) return;
+    moored = !moored;
+    html.toggleAttribute("data-moored", moored);
+    placed = "";
+  }
+  /* A finished picture lies behind the copy (style sheet). It is there while a copy would be of another light or another window. */
+  const blank = () => { copy.width = copy.height = 0; };
+  function takeOff() {
+    blank();
+    if (picture !== live || turning) return;
+    picture.visible = null;
+    picture.step(clock); // what is on the screen can no longer be read, so once more the same
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    copy.style.cssText = canvas.style.cssText;
+    copy.getContext("2d").drawImage(canvas, 0, 0);
+  }
+
   // ---------------------------------------------------------------- one step
 
   function fly(dt) {
     const to = target();
+    if (moored && to !== 1) takeOff();
     if (cuts() || shot) drone = { s: to, v: 0 };
     else if (Math.abs(to - drone.s) > FAR) {
       picture.cut();
@@ -107,6 +143,7 @@ export function startShow(words, dial, river) {
     room = cuts() || drone.s < 10 || Math.abs(off) < 0.003 ? goal : room + off * (1 - Math.exp(-dt * 7));
     picture.room = room;
     picture.view = { s: drone.s };
+    moor();
   }
 
   function draw(dt) {
@@ -115,9 +152,11 @@ export function startShow(words, dial, river) {
     turning = Math.max(0, turning - dt);
   }
 
-  /* Words that have left their calm water, or come before it, bring their own (the style sheet draws it). */
+  /* The words of the last picture bring their own water while the drone is still on its way there, or has no more room to give, or where
+     the headline runs on to the quay (the style sheet draws it). */
   function float() {
-    for (const { el, stop } of calm) el.toggleAttribute("data-afloat", Math.abs(drone.s - stop) > NEAR || (stop === 1 ? scrollY > 2 : tight && picture === live));
+    const { el, end } = calm.find(({ stop }) => stop === 11), quay = stillWater({ ...grid, room }, 11)[2] * grid.px;
+    el.toggleAttribute("data-afloat", 11 - drone.s > NEAR || (tight && picture === live) || end > quay);
   }
 
   function mark() {
@@ -138,7 +177,7 @@ export function startShow(words, dial, river) {
     if (key === placed) return;
     placed = key;
     const by = lift() - scrollY, words = calm.map(({ box }) => box);
-    signs.place({ s: drone.s, project: picture.project, layout: grid.layout, width: grid.width, height: grid.height, px: grid.px, cover: [...[...banks, ...words].map((b) => onView(b, by)), ...bar.map((b) => onView(b, lift()))] });
+    signs.place({ s: drone.s, project: picture.project, layout: grid.layout, width: grid.width, height: grid.height, px: grid.px, cover: [...[...banks, ...words].map((b) => onView(b, by)), ...[...bar, ...boxes(".hud > *")].map((b) => onView(b, lift()))] });
   }
 
   const moving = () => (pilot ? pilot.busy : drone.v !== 0 || drone.s !== target() || (drone.s > 10 && picture === live && room !== left()));
@@ -166,6 +205,7 @@ export function startShow(words, dial, river) {
       draw(dt);
     }
     if (still.matches || shot) while (turning) draw(0.2);
+    if (other && picture === live && !turning) other.hidden = true;
     if (html.dataset.picture === "poster" && !turning) html.dataset.picture = picture === live ? "live" : "still";
     pilot ? pilot.drawn() : mark();
   }
@@ -195,8 +235,10 @@ export function startShow(words, dial, river) {
   const stops = startStops((to) => {
     goal = to;
     if (pilot) return;
+    if (!picture && whole() > 1) giveUp(); // the finished picture of the first stop is no answer to other words
     if (!picture || !wanted()) { // nobody sees it: it is simply there
       drone = { s: Math.round(target() * 1000) / 1000, v: 0 };
+      moor();
       signs?.clear();
       placed = "";
       float();
@@ -214,6 +256,7 @@ export function startShow(words, dial, river) {
 
   for (const [name, on] of [["visibilitychange", wake], ["elfwerk:pause", ({ detail }) => { paused = detail.on; if (picture) picture.paused = frozen(); wake(); }], ["elfwerk:theme", ({ detail }) => {
     theme = detail.theme;
+    blank();
     if (!picture) return;
     picture.hour = theme === "dark" ? "night" : "day";
     turning = DISSOLVE;
@@ -227,9 +270,10 @@ export function startShow(words, dial, river) {
   const know = () => { if (live && town) live.fountains = new Set([...found()].map((n) => town.fountains[n - 1].id)); };
 
   function put(next) {
+    blank();
     picture = next;
     canvas.hidden = picture !== live;
-    if (other) other.hidden = picture === live;
+    if (other && picture !== live) other.hidden = false; // the live one comes up over it, and hides it when it covers all of it (step)
     picture.hour = theme === "dark" ? "night" : "day";
     picture.paused = frozen();
     if (picture === live) {
@@ -244,30 +288,39 @@ export function startShow(words, dial, river) {
     wake();
   }
 
+  function hang() {
+    signs?.free();
+    signs = startSigns(words, town ?? NO_TOWN);
+    placed = "";
+    wake();
+  }
+
+  /* The stills, for good or until the live picture is there */
   function giveUp() {
     if (!stills) {
       other = document.createElement("canvas"); // one that has had WebGL cannot be drawn on by hand
-      box.append(other);
+      canvas.before(other);
       stills = createStills({ canvas: other });
-      signs ??= startSigns(words, town ?? NO_TOWN);
     }
-    drone = { s: Math.round(goal), v: 0 };
+    if (!signs) hang();
+    drone = { s: whole(), v: 0 };
     put(stills);
   }
 
   async function begin() {
     if (navigator.connection?.saveData || !hasWebGL2()) return giveUp();
+    const late = setTimeout(() => picture ?? giveUp(), PATIENCE * 1000);
     try {
-      town = await fetchTown();
-      const made = await createPicture({ canvas, town, onQuality: (q) => { if (!q) giveUp(); else if (picture !== live) put(live); } });
-      signs ??= startSigns(words, town);
+      const coming = fetchTown().then((it) => { town = it; hang(); return it; });
+      const made = await createPicture({ canvas, town: coming, onQuality: (q) => { if (!q) giveUp(); else if (picture !== live) put(live); else wake(); } });
       live = made;
       live.time = START;
-      drone = goal > 1.2 && !frozen() ? arrive(goal) : { s: goal, v: 0 };
       put(live);
     } catch (error) {
       console.warn("The town stays a still picture.", error);
       giveUp();
+    } finally {
+      clearTimeout(late);
     }
   }
   begin();
@@ -277,7 +330,10 @@ export function startShow(words, dial, river) {
     resize(next) {
       const same = Object.keys(next).every((name) => next[name] === grid[name]); // a phone's address bar that comes and goes changes nothing here
       grid = next;
-      if (!same) picture?.resize(grid);
+      if (!same) {
+        blank();
+        picture?.resize(grid);
+      }
       measure();
       stops.measure();
       placed = "";
