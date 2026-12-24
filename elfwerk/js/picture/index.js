@@ -43,6 +43,7 @@ import { palette, R, HOURS } from "./ramps.js";
 import { packFronts, packSprites } from "./atlas.js";
 import { FRONTS, KEY as FRONT_KEY, PLASTER } from "./fronts.js";
 import { SPRITES, KEY as SPRITE_KEY } from "./sprites.js";
+import { figures, NEAR } from "./figures.js";
 import { createLife } from "./life.js";
 
 const VERSION = new URL(import.meta.url).search;
@@ -50,13 +51,13 @@ const VERSION = new URL(import.meta.url).search;
 export async function fetchTown() {
   const worker = new Worker(new URL(`../town/worker.js${VERSION}`, import.meta.url), { type: "module" });
   try {
-    const { town, error, heights, lamps, forest, folds } = await new Promise((done, fail) => {
+    const { town, error, heights, lamps, lanes, forest, folds } = await new Promise((done, fail) => {
       worker.onmessage = ({ data }) => done(data);
       worker.onerror = (e) => fail(new Error(e.message || "the worker did not start"));
       worker.postMessage({ url: new URL(`../../assets/solothurn.bin.gz${VERSION}`, import.meta.url).href });
     });
     if (error) throw new Error(error);
-    return Object.assign(town, ask(town), { heights, lampLight: lamps, forest, folds });
+    return Object.assign(town, ask(town), { heights, lampLight: lamps, lanes, forest, folds });
   } finally { worker.terminate(); }
 }
 
@@ -70,8 +71,9 @@ const RAMP_OF = new Int32Array(128).fill(R.grey);
 [[0, ROOFS], [32, FACADES], [64, GROUNDS]].forEach(([first, names]) => names.forEach((name, i) => { RAMP_OF[first + i] = R[name]; }));
 for (const m in SINGLE) RAMP_OF[m] = R[SINGLE[m]];
 
-/* Lit from below at night: the town's own list. The Palais, the theatre and the town hall are not on it. */
-const FLOODLIT = ["st-ursen", "jesuitenkirche", "st-peterskapelle", "landhaus", "krummturm", "zeitglockenturm", "riedholzturm", "baseltor"];
+/* Lit from below at night: the town's own list, where the Palais, the theatre and the town hall are not on it, and the Bieltor, which
+   closes the view down the lane at stop 5 */
+const FLOODLIT = ["st-ursen", "jesuitenkirche", "st-peterskapelle", "landhaus", "krummturm", "zeitglockenturm", "riedholzturm", "baseltor", "bieltor"];
 /* Of these only the face to the north is, and what stands over the roof: the lamps are in the lane before the church */
 const FROM_NORTH = ["jesuitenkirche"];
 /* Shutters flamed in red and white: our house, and the old hospital on the other bank */
@@ -96,6 +98,7 @@ const STEP = 1 / 15;                 // seconds a dissolve needs for one of its 
 const BALLS = 230;                   // metres up to which a tree has a body
 const MIRRORED = 900;                // metres up to which the river mirrors things
 const MOON = [12, 9.6];              // bearing and height
+const SPIRE = [52.8, 164, 60];       // the tower of St. Ursen
 const SHADE = { x: -80, y: 0, reach: 600 }; // the square that has shadows: the old town, both banks
 const LIT = 1e9;                     // all lamps
 const rad = Math.PI / 180;
@@ -174,8 +177,9 @@ async function load(gl, coming, fronts, sheet) {
     fronts: texture(gl, "RGBA32F", fronts.fronts.width, fronts.fronts.height, fronts.fronts.data),
     boxes: texture(gl, "RGBA32F", fronts.boxes.width, fronts.boxes.height, fronts.boxes.data),
     lampLight: texture(gl, "RG8", 1024, 1024, town.lampLight, { smooth: true }),
+    lanes: texture(gl, "RG8", 1024, 1024, town.lanes, { smooth: true }),
     cover0: cover(near), cover1: cover(mid), cover2: cover(far),
-    folds: texture(gl, "RG8", 512, 512, town.folds, { smooth: true }),
+    folds: texture(gl, "RGBA8", 512, 512, town.folds, { smooth: true }),
     colours: texture(gl, "RGBA8", colours.width, colours.height, colours.data),
     sprites: texture(gl, "RG8UI", sheet.width, sheet.height, sheet.data),
   };
@@ -305,6 +309,7 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
     gl.enable(gl.DEPTH_TEST);
     gl.frontFace(flip ? gl.CW : gl.CCW);
     const use = (name, more) => { gl.useProgram(program[name].program); program[name].set({ ...common, view: matrix, flip: +flip, ...more }); };
+    const lamps = (more) => { use("lamp", { size: [to.width / common.S, to.height / common.S], ...more }); gl.bindVertexArray(mesh.lamps.vao); gl.drawArrays(gl.POINTS, 0, town.lamps.length / 5); count.calls++; };
     gl.enable(gl.CULL_FACE);
     use("solid"); chunks(mesh.solid, sides, eye, reach);
     gl.disable(gl.CULL_FACE);
@@ -318,7 +323,8 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
     use("ground"); chunks(mesh.ground, sides, eye, reach);
     gl.disable(gl.CULL_FACE);
     if (!flip) { use("water"); gl.bindVertexArray(mesh.water.vao); gl.drawElements(gl.TRIANGLES, mesh.water.count, gl.UNSIGNED_INT, 0); count.calls++; }
-    if (common.hours[0] > 1 || common.hours[1] > 1) { use("lamp", { size: 1.5 * common.S }); gl.bindVertexArray(mesh.lamps.vao); gl.drawArrays(gl.POINTS, 0, town.lamps.length / 5); count.calls++; }
+    if (!flip) lamps({ post: 1 });
+    if (common.hours[0] > 1 || common.hours[1] > 1) lamps({ post: 0 });
     gl.frontFace(gl.CCW);
     gl.disable(gl.DEPTH_TEST);
   }
@@ -350,19 +356,19 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
     return [a, b, Math.min(width, Math.ceil((x1 + 1) / 2 * width + g)) - a, Math.min(height, Math.ceil((y1 + 1) / 2 * height + g)) - b];
   };
 
-  /* Draws the picture v, w x h pixels, into buffers.now. at: { t, bob, calm (picture pixels from below), shown (-1..1), evening, grain, things } */
-  function draw(v, w, h, { t, bob = [0, 0], calm = [], shown = [-1, -1, 1, 1], evening = LIT, awake = 1, grain = [0, 0], things = [] }) {
+  /* Draws the picture v, w x h pixels, into buffers.now. at: { t, bob, calm (picture pixels from below), shown (-1..1), evening, grain, things, dim, flies } */
+  function draw(v, w, h, { t, bob = [0, 0], calm = [], shown = [-1, -1, 1, 1], evening = LIT, awake = 1, grain = [0, 0], things = [], dim = 0, flies = false }) {
     prepare(w, h);
     const { samples: S, mirror: M } = QUALITY[quality], hours = [HOURS.indexOf(v.hour), HOURS.indexOf(v.next)], { dissolve } = v;
     const axes = axesOf(v), matrix = mul(lensMatrix(v, w / h), sceneMatrix(v.eye, axes)), px = 2 * v.T / h, sunView = shadows(v.sun);
-    const key = [v.eye, v.bearing, v.pitch, v.T, v.shift, v.sun, hours, dissolve, w, h, shown, evening, awake].join();
+    const key = [v.eye, v.bearing, v.pitch, v.T, v.shift, v.sun, hours, dissolve, w, h, shown, evening, awake, flies].join();
     cam = { ...v, matrix, axes, px, w, h, bob };
     if (key !== drawn) {
       drawn = key;
       Object.assign(count, { calls: 0, triangles: 0 });
       const c = town.cover, spot = ({ x0, y1, size, step }) => [x0, y1, size * step];
       const common = {
-        ...bind({ ...chip.tex, shadows: shadow.depth }), hours, dissolve, S, px, sunView, evening, awake, eye: v.eye, sun: directionOf(...v.sun), ramps: RAMP_OF,
+        ...bind({ ...chip.tex, shadows: shadow.depth }), hours, dissolve, S, px, sunView, evening, awake, eye: v.eye, ahead: axes.forward, flies: +flies, sun: directionOf(...v.sun), ramps: RAMP_OF,
         at0: spot(c.near), at1: spot(c.mid), at2: spot(c.far),
       };
       scene(buffers.town, matrix, common, { eye: v.eye, axes, window: shown, flip: false, box: pixels(shown, buffers.town, w, 2) });
@@ -389,13 +395,13 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
       const [x, y, , ahead] = through(matrix, v.eye.map((e, i) => e + directionOf(bearing, height)[i] * 1e5));
       return ahead > 0 ? [Math.round((x + 1) / 2 * w), Math.round((y + 1) / 2 * h), radius] : [0, 0, -1];
     };
-    pass("resolve", buffers.made, { town: buffers.town.color, mirror: buffers.mirror.color, townDepth: buffers.town.depth, mirrorDepth: buffers.mirror.depth }, {
-      hours, dissolve, bob, grain, t, px, S, M, size: [w, h], back: invert(matrix), eye: v.eye, ahead: axes.forward, disc: directionOf(...v.disc), still: cam.wet ? 0 : 1,
-      calm: [0, 1, 2, 3].flatMap((i) => still[i] ?? [-1e4, -1e4, -1e4, -1e4]), discAt: spot(v.disc, 2.6 * rad / px), moonAt: spot(MOON, 5.4),
+    pass("resolve", buffers.made, { town: buffers.town.color, mirror: buffers.mirror.color, townDepth: buffers.town.depth, mirrorDepth: buffers.mirror.depth, lanes: chip.tex.lanes, lampLight: chip.tex.lampLight }, {
+      hours, dissolve, bob, grain, t, px, S, M, evening, size: [w, h], back: invert(matrix), eye: v.eye, ahead: axes.forward, disc: directionOf(...v.disc), still: cam.wet ? 0 : 1,
+      calm: [0, 1, 2, 3].flatMap((i) => still[i] ?? [-1e4, -1e4, -1e4, -1e4]), discAt: spot(v.disc, 2.6 * rad / px), moonAt: spot(MOON, 5.4), spire: ((d, [x, , , ahead]) => ahead > 0 ? [(x + 1) / 2 * w, d * px, d] : [0, 1, 0])(Math.hypot(SPIRE[0] - v.eye[0], SPIRE[1] - v.eye[1]), through(matrix, SPIRE)),
     });
     gl.bindVertexArray(chip.mesh.none.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    pass("clean", buffers.now, { made: buffers.made.color, colours: chip.tex.colours }, {});
+    pass("clean", buffers.now, { made: buffers.made.color, colours: chip.tex.colours }, { dim });
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (things.length) {
       const boxes = lay(things), m = chip.mesh.sprites;
@@ -418,12 +424,12 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
   /* Things of life.js as boxes on whole pixels: ten numbers each, the furthest first */
   function lay(things) {
     const { matrix, px, w, h, eye, bob } = cam, late = HOURS.indexOf(cam.hour) > 1, out = [];
-    for (const { sprite, frame: f = 0, at, to, wet = 0 } of things) {
+    for (const { sprite, frame: f = 0, at, to, wet = 0, lit } of things) {
       const drawing = sprites[sprite], d = Math.hypot(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]);
       const [x, y, , ahead] = through(matrix, at), nearer = through(matrix, at.map((v, i) => v + (eye[i] - v) * Math.min(0.5, 2 / d)));
-      if (ahead < 1.5 || Math.abs(x) > 1.2 || Math.abs(y) > 1.2) continue;
+      if (ahead < 1.5 || Math.abs(x) > 1.2 || Math.abs(y) > 1.2 || sprite in figures && d * px > NEAR) continue;
       const high = drawing.tall / (d * px), frames = drawing.sizes.reduce((a, b) => Math.abs(b[0].h - high) < Math.abs(a[0].h - high) ? b : a), b = frames[f % frames.length];
-      const flip = +(!!to && through(matrix, to)[0] < x), left = Math.round((x + 1) / 2 * w - b.w / 2) - bob[0], foot = Math.round((y + 1) / 2 * h) - bob[1];
+      const flip = +(!!to && through(matrix, to)[0] < x) + (lit ? 2 : 0), left = Math.round((x + 1) / 2 * w - b.w / 2) - bob[0], foot = Math.round((y + 1) / 2 * h) - bob[1];
       const haze = late ? 1 - Math.exp(-Math.max(d - 500, 0) * 0.00025) : 1 - Math.exp(-Math.max(d - 420, 0) * 0.0004), more = [nearer[2] / 2 + 0.5, Math.min(4, Math.floor(haze * 4.4 + 0.5))];
       if (wet) { const rows = Math.min(wet === true ? 3 : wet, b.h); out.push([d + 0.01, left, foot - rows, b.w, rows, b.x, b.y, flip, rows, ...more]); }
       out.push([d, left, foot, b.w, b.h, b.x, b.y, flip, 0, ...more]);
@@ -481,7 +487,7 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
     const shown = visible ? inPicture(visible).map((c, i) => Math.max(-1, Math.min(1, c / (i % 2 ? size.h : size.w) * 2 - 1))) : [-1, -1, 1, 1];
     if (shown[2] <= shown[0] || shown[3] <= shown[1]) return;
     const was = drawn;
-    draw(v, size.w, size.h, { t, bob, calm: calm.map(inPicture), shown, evening, awake, grain: corner(frame), things: life.things({ t, s, hour: v.hour, fountains: found, eye: v.eye, bearing: v.bearing }) });
+    draw(v, size.w, size.h, { t, bob, calm: calm.map(inPicture), shown, evening, awake, grain: corner(frame), things: life.things({ t, s, hour: v.hour, fountains: found, eye: v.eye, bearing: v.bearing }), dim: life.dim(t), flies: !!free });
 
     turned = Math.min(1, turned + dt / STEP / turning);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -549,7 +555,7 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
     frame = { ...frame, layout };
     drawn = "";
     const things = alive ? createLife(town).things({ t: when, s: typeof stop === "number" ? stop : 0, hour: v.hour, fountains: new Set(), eye: v.eye, bearing: v.bearing }) : [];
-    draw(v, w, h, { t: when, calm: calm.map(([l, a, r, b]) => [l, h - b, r, h - a]), grain: [left, below], things });
+    draw(v, w, h, { t: when, calm: calm.map(([l, a, r, b]) => [l, h - b, r, h - a]), grain: [left, below], things, flies: typeof stop !== "number" });
     const data = new Uint8ClampedArray(w * h * 4), row = w * 4, out = new Uint8ClampedArray(data.length);
     gl.bindFramebuffer(gl.FRAMEBUFFER, buffers.now.f);
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data);

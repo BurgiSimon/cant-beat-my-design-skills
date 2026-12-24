@@ -103,10 +103,13 @@
 @media (orientation: landscape) and (min-width: 900px) {
   :root { --h1: var(--f4); --h2: var(--f3); --h2-big: var(--f3); --number: var(--f6); --house: var(--g3); --lede: 1.25rem; --lede-line: 1.3; --side: 36px; }
 }
+@media (orientation: landscape) and (min-width: 78em) { :root { --lede: 1.5rem; --lede-line: 1.3334; } }
 @media (orientation: landscape) and (min-width: 1200px) and (min-height: 760px) {
-  :root { --h1: var(--f5); --h2-big: var(--f4); --number: var(--f8); --text: 1.25rem; --text-line: 1.4; --lede: 1.3125rem; --lede-line: 1.286; --side: 48px; }
+  :root { --h2-big: var(--f4); --number: var(--f8); --text: 1.25rem; --text-line: 1.4; --side: 48px; }
 }
-@media (orientation: landscape) and (min-width: 1200px) and (min-height: 840px) { :root { --h1: var(--f6); } }
+@media (orientation: landscape) and (min-width: 78em) and (min-height: 760px) { :root { --h1: var(--f5); } }
+@media (orientation: landscape) and (min-width: 85em) and (min-height: 850px) { :root { --h1: var(--f6); } }
+@media (orientation: landscape) and (min-width: 1760px) and (min-height: 1050px) { :root { --h1: var(--f8); } }
 @media (orientation: landscape) and (min-width: 1880px) and (min-height: 1000px) { :root { --house: var(--g4); --half: 860px; } }
 /* The steps js/river.js takes too, so nothing jumps when it starts */
 @media (orientation: landscape) and (min-width: 1200px) and (min-height: 725px), (orientation: landscape) and (min-width: 1401px) { :root { --px: 3px; } }
@@ -133,9 +136,8 @@
 *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: var(--water); scroll-padding-top: 96px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { min-width: 300px; color: var(--cream); font: 500 var(--text) / var(--text-line) "Alegreya Sans", "Gill Sans", "Trebuchet MS", sans-serif; font-synthesis: none; -webkit-font-smoothing: antialiased; }
-html:has(dialog:modal) { overflow: hidden; scrollbar-gutter: stable; }
 /* In flight the picture has the whole window. The page behind it keeps its width, so it is where it was after landing. */
-html:has(#flight:modal) { scrollbar-gutter: auto; }
+html:has(#flight:modal) { overflow: hidden; }
 html:has(#flight:modal) body { padding-right: var(--beyond, 0px); }
 html:has(#flight:modal) main, html:has(#flight:modal) :is(footer, .bar, .skip) { visibility: hidden; }
 [hidden] { display: none !important; }
@@ -205,8 +207,8 @@ kbd { display: inline-block; padding: 0 7px; background: var(--cream); color: #0
 .lang a { min-width: var(--bar-high); padding: 0 12px; }
 .lang [aria-current] { display: none; color: var(--gold); }
 :is(.lang, .nav__stops) a::after, .nav__talk::after { content: ""; position: absolute; bottom: 9px; left: 12px; right: 12px; height: var(--px); }
-:is(.lang, .nav__stops) [aria-current]::after { background: var(--gold); }
-:is(.lang, .nav__stops) a:not([aria-current]):hover::after, .nav__talk:hover::after { background: var(--foam); }
+:is(.lang, .nav) [aria-current]::after { background: var(--gold); }
+:is(.lang, .nav__stops) a:not([aria-current]):hover::after, .nav__talk:not([aria-current]):hover::after { background: var(--foam); }
 .tool { display: grid; place-items: center; width: var(--bar-high); height: var(--bar-high); color: var(--cream); flex: none; }
 .tool:hover, .menu:hover { color: var(--gold); }
 .tool:active, .menu:active { transform: translateY(var(--px)); }
@@ -237,6 +239,8 @@ kbd { display: inline-block; padding: 0 7px; background: var(--cream); color: #0
   .nav__talk::after { left: 18px; right: 18px; }
   .bar .menu { display: none; }
 }
+/* At the last stop the same four links stand under the picture, and St. Ursen's spire has the room */
+[data-stop="11"] .nav__stops:not(:focus-within) { visibility: hidden; }
 @media (max-width: 379px) {
   .bar .lang { display: none; }
   .brand { padding-right: 8px; }
@@ -244,7 +248,7 @@ kbd { display: inline-block; padding: 0 7px; background: var(--cream); color: #0
   .menu { padding: 0 8px; }
 }
 
-/* Upright, the pause button hangs under the bar and belongs to the picture: panels slide over it. */
+/* Upright, the pause button hangs under the bar and belongs to the picture: panels slide over it. data-dock: js/dial.js. */
 .hud { position: fixed; z-index: 1; right: 12px; top: 62px; display: flex; align-items: flex-end; gap: 9px; }
 .hud:focus-within { z-index: 9; }
 .hud .dial { display: none; }
@@ -253,37 +257,69 @@ kbd { display: inline-block; padding: 0 7px; background: var(--cream); color: #0
 .dial:hover .d-light { fill: var(--gold); }
 .d-ink { fill: var(--ink); } .d-stone { fill: #dccfb2; } .d-light { fill: #fdf8e8; } .d-shade { fill: #8a7f74; }
 .d-gold { fill: #ffcb52; } .d-dim { fill: #7f9aa0; } .d-hand { fill: #fdf8e8; } .d-pin { fill: #d8343a; }
-[data-stop="10"] .hud { visibility: hidden; }
+.hud[data-dock="left"] { right: 60px; } /* left of the stream, which is at the right then: the signs hang on the other side */
+.hud[data-dock="none"] { visibility: hidden; }
 @media (orientation: landscape) and (min-width: 640px) {
   .hud { z-index: 9; right: 24px; top: auto; bottom: 24px; }
   .hud .dial { display: block; }
+  .hud[data-dock="left"] { left: 24px; right: auto; flex-direction: row-reverse; }
+  [data-flying] .hud[data-dock] { left: auto; right: 24px; flex-direction: row; }
 }
+@media (orientation: landscape) and (min-width: 640px) and (prefers-reduced-motion: no-preference) { /* on the other side they come up from below */
+  :root:not([data-flying]) .hud[data-dock="left"] { animation: dock-left 0.24s steps(4); }
+  :root:not([data-flying]) .hud[data-dock="right"] { animation: dock-right 0.24s steps(4); }
+}
+@keyframes dock-left { from { translate: 0 calc(100% + 24px); } }
+@keyframes dock-right { from { translate: 0 calc(100% + 24px); } }
 
 .signs { position: fixed; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
 .sign { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; }
 .sign b { display: block; padding: 3px 9px; font-weight: 400; background: var(--ink); color: var(--cream); }
-.sign i { position: absolute; top: 100%; left: calc(var(--foot) - var(--px) / 2); width: var(--px); height: var(--stem); background: var(--ink); animation: stem 0.24s steps(4); transform-origin: top; }
+.sign i { position: absolute; top: 100%; left: var(--foot); width: var(--px); height: var(--stem); background: var(--ink); animation: stem 0.24s steps(4); transform-origin: top; }
+.sign--under i { top: auto; bottom: 100%; }
 .sign--ours b { background: var(--gold); color: var(--on-gold); }
 .sign--ours i { background: var(--gold); }
+/* The place lies outside the picture: an arrow instead of a stem */
+.sign--beyond i { display: none; }
+.sign--beyond b::before { content: ""; display: inline-block; vertical-align: -1px; width: calc(4 * var(--px)); height: calc(7 * var(--px)); margin-right: 9px; background: currentColor; clip-path: polygon(100% 0, 75% 0, 75% 14.3%, 50% 14.3%, 50% 28.6%, 25% 28.6%, 25% 42.9%, 0 42.9%, 0 57.1%, 25% 57.1%, 25% 71.4%, 50% 71.4%, 50% 85.7%, 75% 85.7%, 75% 100%, 100% 100%); }
+/* Reto's window: the brightest thing in the town, and he gets up once */
+[data-sign="reto"] i::before, [data-sign="reto"] i::after { content: ""; position: absolute; }
+[data-sign="reto"] i::before { left: calc(-2 * var(--px)); top: calc(100% + 7 * var(--px)); width: calc(5 * var(--px)); height: var(--px); background: #e8a92e; box-shadow: 0 var(--px) 0 var(--px) #a85a3c; }
+[data-sign="reto"] i::after { left: calc(-1 * var(--px)); top: calc(100% + var(--px)); width: calc(3 * var(--px)); height: calc(4 * var(--px)); background: #fff0a0; box-shadow: 0 0 0 var(--px) var(--gold), 0 0 0 calc(2 * var(--px)) var(--deep); animation: reto 2.4s 1.4s step-end; }
+@keyframes reto {
+  0% { background: #382b6a; }
+  18% { background: #fff0a0; }
+  45% { background: linear-gradient(90deg, #6e3a2c 33.4%, #fff0a0 0); }
+  55% { background: linear-gradient(90deg, #fff0a0 33.3%, #6e3a2c 0 66.7%, #fff0a0 0); }
+  65% { background: linear-gradient(90deg, #fff0a0 66.6%, #6e3a2c 0); }
+  75% { background: #fff0a0; }
+}
 .sign--found b { box-shadow: inset 0 calc(-1 * var(--px)) var(--gold); }
 .sign[data-fountain] { pointer-events: auto; cursor: pointer; }
 @keyframes stem { from { transform: scaleY(0); } }
 
 /* ── 6 picture, hero, footer ── */
 .view { position: fixed; z-index: 0; inset: 0 0 auto; height: 100lvh; overflow: hidden; background: var(--water) var(--still) var(--still-at) / var(--still-size) no-repeat; image-rendering: pixelated; }
-.view canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.view canvas, .hero__pic canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 [data-picture="live"] .view, [data-picture="still"] .view { background-image: none; }
 /* The end of the page takes a still up with it, so the last words stay on calm water. The live picture makes room by itself (js/show.js). */
 :root:not([data-picture="live"]) :is(.view, .signs) { transform: translateY(calc(-1 * var(--lift, 0px))); }
+/* At the first stop the picture goes up with the page, so the words stay on their water. When the drone has left (js/show.js), a copy of it
+   stays with them, on the finished picture that is the same. */
+[data-moored]:not([data-flying]) :is(.view, .signs) { position: absolute; }
+[data-moored] .signs { height: 100lvh; }
+.hero__pic { position: absolute; z-index: -2; inset: 0 0 auto; height: 100lvh; overflow: hidden; background: var(--water) var(--still) var(--still-at) / var(--still-size) no-repeat; image-rendering: pixelated; }
+[data-moored] .hero__pic { display: none; }
 main, footer { position: relative; z-index: 2; }
 main { overflow-x: clip; }
 /* Where the page is open, clicks go through to the signs and the pause button behind it. */
 main, footer, .stop, .gap, .hero, .end__screen { pointer-events: none; }
 .river, .text, .hero__text, .end__text, .end__foot, .house, .ground { pointer-events: auto; }
 
+.hero { position: relative; }
 .hero, .end__screen { display: flex; align-items: flex-end; min-height: 100svh; padding: 96px var(--side) calc(20px + env(safe-area-inset-bottom)); }
 .hero__text, .end__text { width: fit-content; }
-.end__text h2 { font-size: calc(16 * var(--h1)); line-height: 1; }
+.end__text h2 { font-size: calc(16 * var(--h1)); line-height: 1; } /* a g stands over a b */
 /* Words that reach above the calm water bring their own (js/main.js). */
 [data-calm][data-plate] { position: relative; isolation: isolate; padding: 15px; margin: 0 -9px -9px; }
 [data-calm][data-plate]::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--water); clip-path: var(--notch); box-shadow: inset 0 0 0 var(--px) var(--rim); }
@@ -303,7 +339,7 @@ cite { font-style: normal; }
 .sources[open] { flex-basis: 100%; }
 .end__links { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .end__links :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; }
-.sources summary { display: inline-flex; align-items: center; min-height: 44px; list-style: none; }
+.sources summary { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text); line-height: var(--text-line); list-style: none; }
 .sources summary::-webkit-details-marker { display: none; }
 .sources[open] summary { margin-bottom: 3px; }
 
@@ -325,8 +361,18 @@ cite { font-style: normal; }
   h1 { max-width: 12.5em; }
   .end__text h2 { max-width: 10em; }
 }
-@media (orientation: landscape) and (min-width: 1400px) and (min-height: 760px) {
-  .js .cue { display: flex; }
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 700px) {
+  .hero .hero__row { margin-top: calc(24px + var(--h1)); } /* so much that the descenders above reach out of their line */
+}
+/* A wide window: the lede beside the headline, on the open water */
+@media (orientation: landscape) and (min-width: 78em) and (min-height: 700px) {
+  .hero__text { display: grid; align-items: start; grid-template-columns: max-content minmax(0, 27rem); gap: calc(24px + var(--h1)) 48px; width: 100%; }
+  .hero h1 { width: 10.2em; }
+  :lang(de) .hero h1 { width: 8.9em; }
+  .hero .hero__row { display: contents; }
+  .hero .btn { flex: none; }
+  .hero .lede { text-wrap: pretty; }
+  .js .cue { display: flex; align-self: center; }
 }
 
 /* ── 7 the river of text ── */
@@ -340,6 +386,7 @@ cite { font-style: normal; }
 .gap { height: calc(45svh + var(--snap, 0px)); overflow: clip; }
 .gap--last { height: calc(60svh + var(--snap, 0px)); }
 .work { position: relative; scroll-margin-top: calc(45svh - 192px); }
+#rules { scroll-margin-top: calc(50svh - 192px); } /* the southernmost fountain stands low in the picture */
 
 .text { position: relative; }
 .text > * + * { margin-top: 15px; }
@@ -355,13 +402,31 @@ cite { font-style: normal; }
 .story__pic { grid-column: 2; grid-row: 1 / 3; align-self: end; }
 .story__pic svg { width: calc(var(--w) * var(--g2)); height: calc(var(--h) * var(--g2)); }
 
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 15px 24px; }
+.pair { display: grid; gap: 15px 36px; }
 .big strong { position: relative; display: block; font-size: calc(16 * var(--number)); line-height: 1.02; margin-left: calc(-1 * var(--f2)); white-space: nowrap; }
 .pair .big strong { font-size: calc(16 * var(--f4)); line-height: 1; }
 .big .is-counting { color: transparent; }
 .count { position: absolute; inset: 0; color: var(--cream); }
 .text > .meta { color: var(--foam); margin-top: 9px; }
 .text > .meta + * { margin-top: 21px; }
+
+/* A picture of the work and its number: together, in an order of their own at each of the four stops */
+.scene { display: block; overflow: hidden; width: calc(168 * var(--scene, var(--g2))); max-width: 100%; box-shadow: 0 0 0 var(--px) var(--ink); }
+.scene svg { width: calc(var(--w) * var(--scene, var(--g2))); height: calc(var(--h) * var(--scene, var(--g2))); margin-left: calc((100% - var(--w) * var(--scene, var(--g2))) / 2); }
+@supports (width: round(1px, 1px)) { .scene svg { margin-left: round(down, (100% - var(--w) * var(--scene, var(--g2))) / 2, 1px); } }
+.scene:not(.is-drawn) { display: none; }
+[data-theme="dark"] .scene { filter: brightness(0.86); }
+.stop--work .big { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 18px; }
+.stop--work .big strong { font-size: calc(16 * var(--f5)); }
+.stop--work .big > span { flex: 1 1 8.5rem; padding-bottom: 10px; line-height: 1.25; }
+.text > .scene, .text > .scene + *, .stop--work .text > .big + p { margin-top: 18px; }
+/* The bus comes as the minutes go, for as long as there is a button that can hold it */
+[data-picture="live"] .moves-minutes { animation: minutes 15s steps(5, jump-none) infinite; }
+[data-picture="live"] .moves-bus { animation: bus 15s steps(5, jump-none) infinite; }
+@keyframes minutes { to { transform: translateY(-48px); } }
+@keyframes bus { from { transform: translateX(48px); } }
+[data-paused] .scene :is(.moves-minutes, .moves-bus) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .scene :is(.moves-minutes, .moves-bus) { animation: none; } }
 
 .brake { padding: 18px 21px 21px; }
 .brake h3 { font-size: calc(16 * var(--f2)); line-height: 1.0625; margin: 15px 0 6px; }
@@ -383,6 +448,7 @@ cite { font-style: normal; }
 
 @media (orientation: landscape) and (min-width: 640px) {
   .stop { display: flex; flex-direction: column; justify-content: center; min-height: calc(100svh + var(--snap, 0px)); padding-block: max(12svh, 84px) calc(12svh + var(--snap, 0px)); scroll-margin-top: -96px; }
+  #rules { scroll-margin-top: -96px; }
   .stop--work { min-height: calc(72svh + var(--snap, 0px)); padding-block: max(8svh, 48px) calc(8svh + var(--snap, 0px)); scroll-margin-top: calc(max(12svh, 84px) - max(8svh, 48px) - 96px); }
   .work { scroll-margin-top: calc(max(12svh, 84px) - max(8svh, 48px) - 96px); }
   .gap--short { height: calc(28svh + var(--snap, 0px)); }
@@ -392,12 +458,27 @@ cite { font-style: normal; }
   .stop--right .text { margin-left: auto; margin-right: calc(var(--strip) + 48px - var(--side)); }
   .stop--left .text { margin-left: calc(var(--strip) + 48px - var(--side)); }
   .brake__pic { width: calc(132 * var(--g3)); height: calc(27 * var(--g3)); }
-  .brake p { padding-right: 51px; } /* the dial passes here */
   .brake__pic b { width: calc(19 * var(--g3)); margin-left: calc(60 * var(--g3)); }
   .brake__pic svg { width: calc(132 * var(--g3)); height: calc(27 * var(--g3)); }
 }
-@media (orientation: landscape) and (min-width: 1100px) {
-  .compass { grid-template-columns: repeat(4, 1fr); }
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1199px), (orientation: landscape) and (min-width: 1200px) and (max-height: 759px) {
+  :is(h2, h3).is-long { font-size: calc(16 * var(--f2)); line-height: 1.0625; }
+}
+@media (orientation: landscape) and (min-width: 56.25em) {
+  .compass { grid-template-columns: repeat(auto-fit, minmax(max(4.6rem, 22%), 1fr)); gap: 6px; } /* four, and two when the type is large */
+  .compass a { padding-inline: 7px; }
+}
+@media (orientation: landscape) and (min-width: 78em) {
+  .compass { gap: 9px; }
+  .compass a { padding-inline: 12px; }
+}
+@media (orientation: landscape) and (min-width: 1200px) {
+  .pair { grid-template-columns: auto auto; justify-content: space-between; }
+}
+@media (orientation: landscape) and (min-width: 1400px) and (min-height: 760px) {
+  .text { --scene: var(--g3); }
+  .stop--work .big strong { font-size: calc(16 * var(--f6)); }
+  .stop--work .big > span { padding-bottom: 14px; }
 }
 
 /* ── 8 rules ── */
@@ -454,7 +535,8 @@ cite { font-style: normal; }
 .sill { position: relative; z-index: 1; width: calc(42 * var(--house)); height: calc(3 * var(--house)); margin-bottom: calc(6 * var(--house)); background: linear-gradient(light-dark(#fdf8ea, #5563a0) 33.3%, light-dark(#d8ccb8, #404f8c) 0 66.6%, light-dark(#a8946f, #1a2050) 0); }
 .sill svg { position: absolute; left: calc(2 * var(--house)); bottom: calc(2 * var(--house)); width: calc(var(--w) * var(--house)); height: calc(var(--h) * var(--house)); }
 .window h3 { font-size: calc(16 * var(--f2)); line-height: 1.0625; }
-.window p { font-size: 1.125rem; line-height: 1.28; max-width: 15ch; hyphens: manual; text-wrap: balance; }
+.window p { font-size: 1.125rem; line-height: 1.28; hyphens: manual; text-wrap: balance; }
+.window p > * { display: block; }
 .door { position: relative; display: grid; justify-items: center; align-content: end; color: inherit; text-decoration: none; }
 .door__pic svg { width: calc(48 * var(--house)); height: calc(62 * var(--house)); }
 .door .btn { margin-top: 9px; }
@@ -466,28 +548,38 @@ cite { font-style: normal; }
 
 @media (orientation: portrait) and (min-width: 620px) {
   .windows, .windows ul { grid-template-columns: repeat(3, 1fr); }
+  .text { --scene: var(--g3); }
   .hero__row .acts { max-width: 30rem; }
 }
 @media (orientation: landscape) and (min-width: 640px) {
   .front { padding-inline: max(calc(16 * var(--house) + 12px), calc(50% - var(--half))); background: var(--quoin) left calc(4 * var(--house)) / calc(16 * var(--house)) calc(18 * var(--house)) repeat-y, var(--quoin-r) right calc(4 * var(--house)) / calc(16 * var(--house)) calc(18 * var(--house)) repeat-y, var(--plaster); }
   .front__head { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; align-items: end; }
   .windows, .windows ul { grid-template-columns: repeat(4, 1fr); }
-  .window p { max-width: 17ch; }
 }
 @media (orientation: landscape) and (min-width: 1380px) {
   .windows, .windows ul { grid-template-columns: repeat(6, 1fr); }
 }
 
 /* ── 10 the ground floor and the form ── */
-.ground { color: var(--on-stone); background: var(--ashlar) center top / calc(96 * var(--px)) calc(32 * var(--px)); border-top: calc(3 * var(--px)) solid var(--stone-2); box-shadow: inset 0 var(--px) var(--stone-3); scroll-margin-top: -96px; }
-.ground__in { display: grid; gap: 30px; padding: 42px max(var(--side), calc(50% - var(--half))) 60px; }
+.ground { --card: light-dark(#fffdf4, #344580); color: var(--on-stone); background: var(--ashlar) center top / calc(96 * var(--px)) calc(32 * var(--px)); border-top: calc(3 * var(--px)) solid var(--stone-2); box-shadow: inset 0 var(--px) var(--stone-3); scroll-margin-top: -96px; }
+.ground__in { display: grid; gap: 30px; padding: 42px max(var(--side), calc(50% - var(--half))) 0; }
 .ground__say, .form, .sent { padding: 21px 18px 24px; }
 .ground__say { position: relative; isolation: isolate; }
-.ground__say::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--stone); clip-path: var(--notch); box-shadow: inset 0 0 0 var(--px) var(--stone-3); }
-.form::before, .sent::before { background: var(--stone); box-shadow: inset 0 0 0 var(--px) var(--stone-3); }
+.ground__say::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--card); clip-path: var(--notch); box-shadow: inset 0 0 0 var(--px) var(--stone-3); }
+.form::before, .sent::before { background: var(--card); }
+/* The shop: a dark opening in the wall down to the pavement, an awning over it, the form in its light */
+.shop { position: relative; display: grid; padding: calc(18 * var(--px)) calc(4 * var(--px)) calc(5 * var(--px)); background: light-dark(#0b2438, #070f2e); box-shadow: 0 0 0 calc(2 * var(--px)) var(--stone-2), 0 0 0 calc(3 * var(--px)) var(--stone-3); }
+.shop::before {
+  --one: light-dark(#d8343a, #6a2a58); --two: light-dark(#fdf8e8, #5563a0); --one-low: light-dark(#a51432, #4a1f44); --two-low: light-dark(#dccfb2, #404f8c); --wide: calc(12 * var(--px));
+  content: ""; position: absolute; z-index: 1; left: calc(-6 * var(--px)); right: calc(-6 * var(--px)); top: calc(-3 * var(--px)); height: calc(16 * var(--px));
+  background: repeating-linear-gradient(90deg, var(--one-low) 0 var(--wide), var(--two-low) 0 calc(2 * var(--wide))) bottom / 100% calc(5 * var(--px)) no-repeat, repeating-linear-gradient(90deg, var(--one) 0 var(--wide), var(--two) 0 calc(2 * var(--wide)));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h12v14h-1v1h-2v1H3v-1H1v-1H0z'/%3E%3C/svg%3E") left top / var(--wide) 100% repeat-x;
+}
+.street { order: 1; align-self: end; }
+.street svg { width: calc(var(--w) * var(--px)); height: calc(var(--h) * var(--px)); }
 .ground__say > p:not(.label) { margin-top: 12px; }
-.ways { margin-top: 18px; border-top: var(--px) solid var(--stone-2); }
-.ways div { display: grid; grid-template-columns: 6rem 1fr; align-items: baseline; border-bottom: var(--px) solid var(--stone-2); padding: 9px 0; }
+.ways { margin-top: 18px; border-top: var(--px) solid var(--stone-3); }
+.ways div { display: grid; grid-template-columns: 6rem 1fr; align-items: baseline; border-bottom: var(--px) solid var(--stone-3); padding: 9px 0; }
 .ways dt { color: var(--on-stone-soft); }
 .ways dd { font-weight: 700; overflow-wrap: anywhere; }
 @media (max-width: 359px) { .ways div { grid-template-columns: 1fr; } }
@@ -518,17 +610,31 @@ cite { font-style: normal; }
 .error { display: flex; align-items: center; gap: 9px; margin-top: 6px; color: var(--error); font-weight: 700; }
 .form__end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 21px; max-width: none; }
 .form__end .small { color: var(--on-stone-soft); }
-.sent { display: grid; justify-items: start; align-content: center; gap: 18px; font-size: 1.25rem; line-height: 1.4; }
-.sent svg { width: calc(var(--w) * var(--g6)); height: calc(var(--h) * var(--g6)); }
+.sent { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 18px 24px; font-size: 1.25rem; line-height: 1.4; }
+.sent > p:not(:last-child) { grid-column: 1 / -1; }
+.sent > p:last-child { grid-column: 1; grid-row: 3; align-self: end; }
+.sent__thanks { font: 400 calc(16 * var(--h2)) / 1.0625 "Elfer", Georgia, "Times New Roman", serif; -webkit-font-smoothing: none; font-smooth: never; overflow-wrap: anywhere; }
+.sent > span { grid-column: 2; grid-row: 3; }
+.sent svg { width: calc(var(--w) * var(--g3)); height: calc(var(--h) * var(--g3)); }
 .quay { height: calc(30 * var(--px)); margin-top: calc(4 * var(--px)); background: var(--quay) center bottom / calc(72 * var(--px)) calc(30 * var(--px)); box-shadow: 0 calc(-4 * var(--px)) var(--stone-2), 0 calc(-5 * var(--px)) var(--stone-3); }
 
 @media (orientation: landscape) and (min-width: 900px) {
-  .ground__in { grid-template-columns: 5fr 7fr; align-items: start; gap: 36px; padding-block: 60px 75px; }
+  .ground__in { grid-template: "say shop" auto "street shop" 1fr / 5fr 7fr; gap: 36px calc(36px + 6 * var(--px)); padding-top: 66px; }
+  .ground__say { grid-area: say; }
+  .shop { grid-area: shop; }
+  .street { grid-area: street; }
   .ground__say, .form, .sent { padding: 27px 30px 30px; }
   .form { grid-template-columns: 1fr 1fr; }
-  .sent { align-self: stretch; padding-inline: 60px; }
+  .sent { font-size: 1.5rem; line-height: 1.3334; }
+  .sent > p:not(:last-child) { grid-column: 1; }
+  .sent > span { grid-row: 1 / 4; align-self: center; }
+  .sent svg { width: calc(var(--w) * var(--g4)); height: calc(var(--h) * var(--g4)); }
   .form fieldset, .field--wide, .form__end { grid-column: 1 / -1; }
   .ground { scroll-margin-top: -72px; }
+}
+
+@media (orientation: landscape) and (min-width: 1200px) {
+  .sent svg { width: calc(var(--w) * var(--g6)); height: calc(var(--h) * var(--g6)); }
 }
 
 /* ── 11 the list of stops ── */
@@ -624,7 +730,7 @@ html:has(#flight:modal) .hud [data-pause] { visibility: hidden; } /* the layer h
 @keyframes appear {
   0% { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM2 0h1v1h-1zM2 2h1v1h-1z'/%3E%3C/svg%3E"); } 17% { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM2 0h1v1h-1zM1 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 3h1v1h-1z'/%3E%3C/svg%3E"); } 34% { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM2 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1z'/%3E%3C/svg%3E"); } 51% { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1z'/%3E%3C/svg%3E"); } 68% { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1z'/%3E%3C/svg%3E"); } 85%, 100% { mask-image: none; }
 }
-@media (prefers-reduced-motion: reduce) { .sign i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sign i, .sign i::after { animation: none; } }
 
 /* ── 13 without script, high contrast, print ── */
 /* The first picture stays behind the page; the river has straight walls. */
@@ -655,7 +761,7 @@ html:not(.js) .pick :checked + .plate { gap: 0; }
   :root, :root[data-theme] { color-scheme: light; --cream: #000; --foam: #000; --gold: #000; --on-stone: #000; --on-plaster: #000; --mark: #000; --link: #000; }
   html, body, .stop, .front, .ground, .end__foot { background: none; }
   body { font-size: 11pt; line-height: 1.4; }
-  .skip, .bar, .hud, .signs, .view, .gap, .river, .river__svg, .roof, .window__hole, .sill, .rule__pic, .rule__go, .door, .quay, .form, .sent, .btn, .acts, .cue, .compass, .brake, dialog, .story__pic, .end__links { display: none !important; }
+  .skip, .bar, .hud, .signs, .view, .hero__pic, .gap, .river, .river__svg, .roof, .window__hole, .sill, .rule__pic, .rule__go, .door, .quay, .btn, .acts, .cue, .compass, .brake, .scene, .street, .shop, dialog, .story__pic, .end__links { display: none !important; }
   .hero { display: block; min-height: 0; padding: 0; }
   .hero::before { content: ""; display: block; width: 12cm; height: 7.5cm; margin-bottom: 8mm; background: url("../assets/stills/wide-01-day.png") center bottom / 16cm no-repeat; image-rendering: pixelated; print-color-adjust: exact; }
   .stop, .front, .ground__in, .ground__say, .end__screen, .end__foot { display: block; min-height: 0; padding: 0; width: auto; }
@@ -669,6 +775,8 @@ html:not(.js) .pick :checked + .plate { gap: 0; }
   .window { display: block; text-align: left; }
   .window h3, .window p { display: inline; font-size: 11pt; }
   .window h3 { margin-right: 2mm; }
+  .window p > * { display: inline; }
+  .window strong::after { content: "."; }
   .ground { border: 0; box-shadow: none; }
   .story, .rule__story { font-size: 11pt; line-height: 1.4; }
   .rule__no { background: none; color: #000; }
@@ -678,7 +786,7 @@ html:not(.js) .pick :checked + .plate { gap: 0; }
 
 /* ── 14 the flight ── */
 @media screen {
-  /* Words of the first and last picture that are not over their calm water, while the page moves on or the drone is still on its way */
+  /* Words of the last picture that are not over their calm water, while the drone is still on its way */
   [data-calm][data-afloat]:not([data-plate]) { position: relative; isolation: isolate; }
   [data-calm][data-afloat]:not([data-plate])::before { content: ""; position: absolute; inset: -15px; z-index: -1; background: var(--water); clip-path: var(--notch); box-shadow: inset 0 0 0 var(--px) var(--rim); }
 

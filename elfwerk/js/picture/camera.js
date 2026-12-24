@@ -12,6 +12,7 @@
              town at the same size as their stills do, with more of everything around it where the window has room (see MASTER).
    ROOM      frame.room, 1 or less: the upper part of the window that the last picture has for itself once the page's last lines
              have come up. The drone draws back so far that all of it finds room there.
+   ARRIVALS  arrival(no, place) -> { eye, at }: where somebody stands who has the drone fly to one of the eleven fountains.
    HOURS     "day", "late", "dusk", "night". A picture between two hours shows `next` in `dissolve` (0 to 1) of its pixels. */
 
 const rad = Math.PI / 180;
@@ -22,22 +23,22 @@ const lerp = (a, b, t) => a + (b - a) * t;
    In a tall window only the first and the last stop fill the whole height; for the others fov is that of the free part at the top.
    back: where the eye moves while the last picture draws back (ROOM), out over the river, or the near bank would come up under the words. */
 export const STOPS = [
-  { id: "top", eye: [-52, -130, 28], at: [5.7, 58.2, -13], fov: 47, side: "water", sun: [196, 46], hour: "day",
+  { id: "top", eye: [-52, -130, 28], at: [5.7, 58.2, -12.8], fov: 54, side: "water", sun: [196, 46], hour: "day",
     tall: { at: [3.2, 58.4, -9.6], fov: 56 } },
-  { id: "design", eye: [-92, 96, 50], at: [20, 136, 26], fov: 48, side: "right", sun: [212, 46], hour: "day",
-    tall: { at: [20, 136, 30], fov: 50 } },
+  { id: "design", eye: [-96, 106, 54], at: [16, 144, 30.5], fov: 48, side: "right", sun: [212, 46], hour: "day",
+    tall: { at: [16, 144, 31], fov: 50 } },
   { id: "build", eye: [-70, -124, 27], at: [-106, -40, 12], fov: 56, side: "left", sun: [214, 46], hour: "day",
     tall: { at: [-98, -40, 16], fov: 50 } },
-  { id: "run", eye: [-138, 120, 40], at: [-160, 69, 34], fov: 56, side: "right", sun: [216, 45], hour: "day" },
+  { id: "run", eye: [-136, 125, 47], at: [-160, 69, 35.4], fov: 56, side: "right", sun: [216, 45], hour: "day" },
   { id: "work", eye: [-50, 90, 92], at: [-400, 20, 14], fov: 50, side: "left", sun: [218, 44], hour: "day",
     tall: { at: [-300, 40, 20], fov: 52 } },
   { id: "work-north", eye: [-50, 90, 92], at: [-96, 440, 40], fov: 50, side: "right", sun: [222, 42], hour: "day",
     tall: { fov: 46 } },
   { id: "work-east", eye: [-50, 90, 92], at: [300, 40, 14], fov: 50, side: "left", sun: [230, 40], hour: "day",
     tall: { at: [300, 0, 14] } },
-  { id: "work-south", eye: [-50, 90, 92], at: [-4, -260, 14], fov: 50, side: "right", sun: [238, 37], hour: "day",
+  { id: "work-south", eye: [-50, 90, 92], at: [-4, -260, 14], fov: 50, side: "right", sun: [250, 36], hour: "day",
     tall: { fov: 48 } },
-  { id: "rules", eye: [-80, -460, 180], at: [-150, -40, 0], fov: 46, side: "left", sun: [246, 33], hour: "late",
+  { id: "rules", eye: [-80, -460, 180], at: [-150, -40, 0], fov: 46, side: "left", sun: [256, 32], hour: "late",
     tall: { eye: [-80, -420, 180] } },
   { id: "people", eye: [-166, 122, 52], at: [-112, 60, 30], fov: 54, side: "house", sun: [262, 22], hour: "late",
     tall: { at: [-118, 66, 32], fov: 58 } },
@@ -61,7 +62,7 @@ export const LEGS = [
 ];
 
 /* The sun's disc as the last stop sees it, just over the Jura */
-export const DISC = [298, 7.4];
+export const DISC = [299.5, 7.4];
 
 /* The part of a tall window that shows the town at the stops between the first and the last */
 const STRIP = 0.45;
@@ -93,11 +94,12 @@ export function lens(fov, { width, height, layout }) {
    the first and at the last stop, over the columns up to `words`. Where a window has more rows, some of them are more water under the
    picture, up to `below`, and the others more sky. `spare` rows of sky may be missing; in a window lower than that the same picture gets
    smaller. More columns come to the right, up to `aside`, and only then to both sides: on the left the quay runs down to the words.
+   `drop` rows are what the last picture comes down while it gets smaller (ROOM), or its sky would end up behind the bar.
    A still is the picture for a window of w x h pixels, which holds all that is needed for this, and css/elfwerk.css does the same sum for
    the first of them. */
 export const MASTER = {
-  wide: { cols: 480, rows: 300, spare: 10, below: 40, water: [90, 90], words: 372, aside: 152, w: 704, h: 400 },
-  tall: { cols: 195, rows: 422, spare: 30, below: 70, water: [164, 160], words: 999, aside: 0, w: 312, h: 480 },
+  wide: { cols: 480, rows: 300, spare: 10, below: 40, water: [90, 90], words: 372, aside: 152, drop: 0, w: 704, h: 400 },
+  tall: { cols: 195, rows: 422, spare: 30, below: 70, water: [164, 160], words: 999, aside: 0, drop: 44, w: 312, h: 480 },
 };
 
 /** How the picture stands in a window: `below` rows of water under it, its left edge at column `left`, one of its pixels `scale` pixels large.
@@ -138,7 +140,7 @@ export function corner(frame) {
 function overWater(fov, frame) {
   const { layout, cols = MASTER[layout].cols, rows = MASTER[layout].rows, room = 1 } = frame, m = MASTER[layout], { below, scale, left } = standing(frame);
   const shown = rows / scale / m.rows;
-  return { T: Math.tan(fov / 2 * rad) * shown / room, shift: [1 - (2 * left + m.cols * scale) / cols, room * (2 - 1 / shown - 2 * below / rows) - 1] };
+  return { T: Math.tan(fov / 2 * rad) * shown / room, shift: [1 - (2 * left + m.cols * scale) / cols, room * (2 - 1 / shown - 2 * below / rows) - 1 + 2 * m.drop * (1 - room) / rows] };
 }
 
 /* Stop i (1 to 11) in a window: where the eye is, where it looks, through what */
@@ -210,4 +212,15 @@ export function sceneMatrix(eye, { right: r, up: u, forward: f }) {
 export function lensMatrix({ T, shift }, aspect) {
   const n = NEAR, f = FAR;
   return new Float32Array([1 / T / aspect, 0, 0, 0, 0, 1 / T, 0, 0, shift[0], shift[1], (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]);
+}
+
+/* Where somebody stands who has flown to one of the eleven fountains, in their order: the bearing of the look, metres away, metres above
+   its foot, and how far over the foot it goes where there is no way back and the figure would run out at the top. Each was looked for by
+   hand: nothing stands in between, and something that belongs to the place stands behind it. */
+const ARRIVALS = [[80, 18, 8], [230, 20, 15], [10, 16, 15], [100, 18, 7], [120, 12, 8, 1.8], [50, 20, 8], [350, 18, 7], [40, 10, 7, 1.5], [40, 18, 8], [90, 16, 15], [290, 12, 8, 1.8]];
+
+/** { eye, at } for fountain `no`, 1 to 11, whose foot is at [x, y, z]. */
+export function arrival(no, [x, y, z]) {
+  const [bearing, away, above, aim = 0] = ARRIVALS[no - 1], a = bearing * rad;
+  return { eye: [x - Math.sin(a) * away, y - Math.cos(a) * away, z + above], at: [x, y, z + aim] };
 }

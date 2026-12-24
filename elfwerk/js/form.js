@@ -26,7 +26,8 @@ export function startForm(words) {
     const first = fields.filter((el) => !check(el))[0];
     if (first) return first.focus();
     const name = form.elements.name.value.trim();
-    done.querySelector("[data-sent-text]").textContent = words.sent.replace("{name}", () => name);
+    done.querySelector("[data-sent-thanks]").textContent = words.thanks.replace("{name}", () => name);
+    done.querySelector("[data-sent-text]").textContent = words.sent;
     form.hidden = true;
     done.hidden = false;
     done.focus();

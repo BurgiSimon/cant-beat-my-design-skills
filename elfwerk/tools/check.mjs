@@ -2,11 +2,12 @@
 //
 //   node build.mjs
 //   node elfwerk/tools/check.mjs dist                 everything, about a quarter of an hour without a graphics chip
-//   node elfwerk/tools/check.mjs dist files clock     some of its parts, each takes a minute or two
+//   node elfwerk/tools/check.mjs dist files clock     some of its parts, each takes about a minute
 //
 // Parts: files, flight (the drone's path and its brake), sharp (pixels and colours), quiet (no error anywhere), clock (steps a second,
 // scrolling), words-day-wide-en to words-night-phone-de (contrast), sizes (six widths, large type), still (reduced motion), without (no
-// WebGL2, no script, a lost context), hands (flying, fountains, landing), page (form, theme, language). "words" is all twelve of them.
+// WebGL2, no script, a lost context), free (nothing lies over words or over the signs in the picture), hands (flying, fountains, landing),
+// page (form, theme, language). "words" is all twelve of them.
 //
 // Needs Playwright with its Chromium, one browser at a time. Where a part is about behaviour and not about the picture, the browser is told
 // to draw nothing (BLIND): a machine without a graphics chip takes half a second a picture, and then nothing runs at its own speed.
@@ -372,6 +373,49 @@ const PARTS = {
     const story = [await now(), await turn("loseContext"), await turn("restoreContext"), await turn("loseContext"), await turn("restoreContext")];
     say("a lost graphics chip: stills, the live picture again, and after the second time stills for good", story.join("|") === "live true|still false|live true|still false|still false", story.join(", "));
     await close();
+  },
+
+  async free() {
+    for (const lang of ["en", "de"]) {
+      // The dial and the pause button against every line of text and every control, all the way down the page. Upright the panels slide over
+      // the button, so there it is about the words that stand right on a picture, the first and the last ones.
+      for (const size of [WIDE, MIDDLE, PHONE]) {
+        const { page, close } = await open({ ...size, lang, init: BLIND });
+        const met = await page.evaluate(async (which) => {
+          const range = document.createRange(), met = new Set(), next = () => new Promise(requestAnimationFrame), lines = [];
+          for (const root of document.querySelectorAll(which)) {
+            const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            for (let n; (n = walk.nextNode()); ) if (n.data.trim() && n.parentElement.checkVisibility()) lines.push([n.data.trim().slice(0, 24), () => (range.selectNodeContents(n), [...range.getClientRects()])]);
+            for (const e of root.querySelectorAll("a, button, summary, input, select, textarea, .plate, .scene")) if (e.checkVisibility()) lines.push([e.className || e.tagName, () => [e.getBoundingClientRect()]]);
+          }
+          for (let y = 0; y < document.documentElement.scrollHeight - innerHeight; y += 40) {
+            scrollTo(0, y);
+            await next();
+            const own = [...document.querySelectorAll(".hud > *")].filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => e.getBoundingClientRect());
+            for (const [name, boxes] of lines) for (const r of boxes()) if (own.some((o) => r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top)) met.add(name);
+          }
+          return [...met];
+        }, size === PHONE ? ".hero, .end" : "main, footer");
+        say(`the dial and the pause button never lie over words, ${lang}, ${size.w}x${size.h}`, !met.length, `${met.length}${met.length ? `: ${some(met)}` : ""}`);
+        await close();
+      }
+      // Upright, where a link leads: all signs of the stop come when the drone does, and nothing lies over them, the pause button neither.
+      const { page, go, close } = await open({ ...PHONE, lang, init: BLIND }), gone = [];
+      const expected = { 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 10, 11: 1 };
+      const stand = () => page.evaluate(() => {
+        const pause = document.querySelector("[data-pause]").getBoundingClientRect();
+        const clear = (r) => r.left >= 0 && r.right <= innerWidth && (r.right <= pause.left || r.left >= pause.right || r.bottom <= pause.top || r.top >= pause.bottom);
+        return [...document.querySelectorAll(".sign")].filter((e) => !e.hidden && clear(e.getBoundingClientRect())).length;
+      });
+      for (const [stop, all] of Object.entries(expected)) {
+        await go(+stop);
+        let n = 0;
+        for (let i = 0; i < 40 && (n = await stand()) !== all; i++) await wait(250);
+        if (n !== all) gone.push(`stop ${stop}: ${n} of ${all}`);
+      }
+      say(`upright every sign stands free, ${lang}`, !gone.length, some(gone));
+      await close();
+    }
   },
 
   async hands() {

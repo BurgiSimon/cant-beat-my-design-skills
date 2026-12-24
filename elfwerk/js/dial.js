@@ -1,11 +1,13 @@
-// The dial at the bottom right: eleven marks, one hand, no twelve. On the page it shows the stop and opens the list of all stops,
-// while the drone is flown by hand its marks count the fountains. Beside it stands the button that holds the picture.
+// The dial in the corner: eleven marks, one hand, no twelve. On the page it shows the stop and opens the list of all stops, while the
+// drone is flown by hand its marks count the fountains. Beside it stands the button that holds the picture. Both keep to the side where
+// the picture is: they never stand on words.
 
 import { icon, trace } from "./icons.js";
 import { found, read, write } from "./keep.js";
 
 const html = document.documentElement;
 const SIZE = 33, MID = 16;
+const ROOM = 12; // CSS px
 const disc = (from, to) => trace(SIZE, SIZE, (x, y) => { const d = Math.hypot(x - MID, y - MID); return d <= to && d > from; });
 const spot = (hour, far) => { const a = (hour / 11) * Math.PI * 2 - Math.PI / 2; return [Math.round(MID + Math.cos(a) * far), Math.round(MID + Math.sin(a) * far)]; };
 
@@ -82,6 +84,28 @@ export function startDial(words) {
       document.dispatchEvent(new CustomEvent("elfwerk:pause", { detail: { on: paused } }));
     });
   }
+
+  // ── data-dock says where they stand: "left", "right", or "none" while the house covers the window or words pass ──
+  const hud = document.querySelector(".hud"), house = [document.querySelector(".house"), document.querySelector(".ground")];
+  const texts = [...document.querySelectorAll(".hero, .stop .text, .end")], gaps = [...document.querySelectorAll(".gap")];
+  const bare = [...document.querySelectorAll(".hero__text, .end__text")]; // upright they fill the width, and no panel lies between them and the button
+  const dock = () => {
+    const box = hud.getBoundingClientRect(), at = (box.top + box.bottom) / 2, rect = (el) => el.getBoundingClientRect();
+    const passes = (from, to = from) => rect(from).top < box.bottom + ROOM && rect(to).bottom > box.top - ROOM, tall = html.dataset.layout === "tall";
+    let side;
+    if (passes(...house) || (tall && bare.some((el) => passes(el)))) side = "none";
+    else if (tall && rect(texts.at(-1)).top < at) side = "right"; // no stream beside the last picture
+    else if (tall) { // beside the stream that is nearest
+      const far = (r) => Math.max(0, r.top - at, at - r.bottom);
+      side = gaps.map((el) => [far(rect(el)), el]).reduce((a, b) => (b[0] < a[0] ? b : a))[1].dataset.stream === "left" ? "right" : "left";
+    } else { // half way between two texts they change over
+      const next = texts.findIndex((el, i) => i && (rect(texts[i - 1]).bottom + rect(el).top) / 2 > at), here = texts.at(next < 0 ? -1 : next - 1);
+      side = here.closest(".stop--right") ? "left" : "right";
+    }
+    if (hud.dataset.dock !== side && (hud.dataset.dock || side !== "right")) hud.dataset.dock = side;
+  };
+  addEventListener("scroll", dock, { passive: true });
+  new ResizeObserver(dock).observe(document.querySelector("main"));
 
   hold();
   name();
