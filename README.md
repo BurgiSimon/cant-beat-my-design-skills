@@ -20,7 +20,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **Loggia**, an online gallery built from a folder of layered wallpapers: five paintings already cut into their planes, hung in depth in raw WebGL2, a room each | [`/loggia/`](https://burgisimon.github.io/cant-beat-my-design-skills/loggia/) |
 | **Shortwave**, an illustrated radio with five original scores performed in the browser | [`/shortwave/`](https://burgisimon.github.io/cant-beat-my-design-skills/shortwave/) |
 | **Wend**, an airship line whose one route runs through seven layered paintings: the page is its timetable, and scrolling it is the flight | [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/) |
-| **Elfwerk**, a software studio in Solothurn under a pixel-art drone view of the town, painted in code and set moving, with the same view at sunset as its footer, a night hero in dark mode and a German page | [`/elfwerk/`](https://burgisimon.github.io/cant-beat-my-design-skills/elfwerk/) |
+| **Elfwerk**, a software studio in Solothurn whose page is a drone flight over the real town: a 3D model made from open survey data, drawn live as pixel art in raw WebGL2, with the controls for anybody who wants to fly by hand, a night in dark mode and a German page | [`/elfwerk/`](https://burgisimon.github.io/cant-beat-my-design-skills/elfwerk/) |
 | **Chestene**, a software-care studio in a barn above Kestenholz under a pixel-art drone view of the village, painted in code in any of the four seasons and weathers and set moving, with a sea of fog below the Alps as its footer, a night in dark mode and a German page | [`/chestene/`](https://burgisimon.github.io/cant-beat-my-design-skills/chestene/) |
 | **Mausplatte**, a firm for the security of control systems in a barn above Zermatt, under a pixel-art view to the Matterhorn that is lit by the real sun for any minute of the day in four seasons, with a control desk to run it from, a graphic timetable, a cut-open barn, a night shift and a German page | [`/mausplatte/`](https://burgisimon.github.io/cant-beat-my-design-skills/mausplatte/) |
 | **Skiclub Kestenholz**, a redesign of a real village ski club's site as one descent, from a 3D summit at dawn (2255 m) to the village at night (450 m), with the season as a piste map, a ski race to play and a ski pass to print your name on, in German | [`/skiclub/`](https://burgisimon.github.io/cant-beat-my-design-skills/skiclub/) |
@@ -44,22 +44,23 @@ and [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/).
   sows grass that springs up in its wake and leans with the wind, a flower now and then, and thistledown blows off it;
   on Loggia, an enfilade of doorways in the shape of its arch's opening recedes at the pointer, five rooms deep, the
   far ones lagging behind a move as far planes do, and the lights are on in the last.
-  On Shortwave a pulse travels out from the pointer on every beat of the opening station. On Elfwerk the pointer
-  is in the drone's viewfinder: pixel brackets step after it at the hero's 15 frames a second, with a readout of
-  where they are looking, and close in on it and lock when it rests, naming the landmark they hold. On Chestene
-  the pointer is a chestnut burr that steps after it the same way and, held still, splits and drops a nut that rolls.
-  On Mausplatte a barn's leg with its stone plate stands on the card's name up to the pointer, and a mouse runs in,
-  climbs it, meets the stone, falls off and runs home. On the Skiclub the pointer goes skiing: the club's skier carves
-  after it, throws snow in the turns and leaves two tracks, an LED altimeter counts the metres from the summit to the
-  village, and the way back up is by drag lift.
+  On Shortwave a pulse travels out from the pointer on every beat of the opening station. On Elfwerk a drone
+  flies after the pointer, 15 steps a second as on the site, and in a disc under it the town by day turns to night,
+  pixel on pixel: lit windows, St. Ursen in its floodlight, lamps in the Aare. Held still, the disc opens wider; in
+  dark mode the card shows the night and the disc the day. On Chestene the pointer is a chestnut burr that steps
+  after it the same way and, held still, splits and drops a nut that rolls. On Mausplatte a barn's leg with its stone
+  plate stands on the card's name up to the pointer, and a mouse runs in, climbs it, meets the stone, falls off and
+  runs home. On the Skiclub the pointer goes skiing: the club's skier carves after it, throws snow in the turns and
+  leaves two tracks, an LED altimeter counts the metres from the summit to the village, and the way back up is by
+  drag lift.
 - **Choose one** and the card grows to fill the screen, its still giving way to the colour that site paints
   first: Mist's bare violet sky, Nelson's white preloader, AsterPay's dark one, the black of UnoRouter,
   OFFFORM's orange, OQURO's pale grey, Crestora's black, Lansen's white fog, Meridian's white paper,
   the dark field Fieldnote's cover is first typed on, the Klein blue of Loggia's threshold sky,
-  the orange of Shortwave's desert sunset, the sky, haze and river under Elfwerk's town (by night in dark mode, or
-  when the visitor has chosen the night there), the Alps, the hill of houses and the meadows of Chestene's
-  Kestenholz (by night too), the sky, the Matterhorn and the dark valley of Mausplatte's Zermatt (by night too), and
-  the dawn over the Skiclub's summit.
+  the orange of Shortwave's desert sunset, the sky, the Jura, the roofs and the river of Elfwerk's first view (by
+  night in dark mode, or when the visitor has chosen the night there), the Alps, the hill of houses and the meadows
+  of Chestene's Kestenholz (by night too), the sky, the Matterhorn and the dark valley of Mausplatte's Zermatt (by
+  night too), and the dawn over the Skiclub's summit.
   The site's own entrance then plays from there, so the move from picker to site has no seam.
 - While the cards fit the screen they stand in the middle. With more sites than fit, the line becomes
   endless: it drifts when left alone, and the wheel, a drag or the arrow keys move it.
@@ -324,36 +325,37 @@ assembled from `wend/src/` by `wend/tools/assemble.mjs`. See [`wend/README.md`](
 ## Elfwerk
 
 The fifteenth project, in [`elfwerk/`](elfwerk/), is the site of **Elfwerk**, a (fictional) software studio of eleven
-engineers in Solothurn's old town. Its hero is the town in pixel art, seen from a drone over the Aare: the quay, the
-Landhaus and Palais Besenval, the old town's roofs with St. Ursen, the Zytglogge and the Franciscan church above
-them, and the Jura behind. There is no bitmap in it: one 1024 × 640 world is painted in code, row by row in
-perspective, and then cropped and magnified in whole pixels to fit the screen.
+people in Solothurn's old town, which counts eleven of nearly everything. The page is one flight: a drone hovers over
+the Aare, and as the page is scrolled it goes from the stairs of St. Ursen to the Landhaus, round the clock tower, over
+the roofs in all four directions and back to the river at sunset. The text stands on a river that runs down the page
+and swings from bank to bank.
 
-The picture runs like a game, stepping at 15 frames a second: the Aare flows and mirrors the town, clouds drift,
-swans, a Weidling boat, walkers and cyclists go about their day and the flag flies on the Landhaus. Below it the page
-looks into the same world through small windows, one of them live, and the footer is the view at sunset. In dark mode
-the hero and the windows turn to night, made from the day's layers: floodlit stone, lit windows, lamps on the quay,
-stars and a moon on the water. The page is in English and, at
-[`/elfwerk/de/`](https://burgisimon.github.io/cant-beat-my-design-skills/elfwerk/de/), in Swiss Standard German, with a
-language selector and a day and night button in the top bar.
+The town is real. Its houses with their own roofs, its trees, its bridges and the mountains behind come from open survey
+data, packed into one file of 755 KB, and a small WebGL2 renderer draws that model live as pixel art. The walls
+everybody in town knows are drawn by hand, and so is what moves: people on the bridge, a rowing boat, swans, the flag.
+Anybody who wants to can take the controls, fly by hand with keys, mouse or thumbs, and look for the eleven fountains;
+the drone stops four metres short of every wall. In dark mode it is night, with the church floodlit, the windows lit and
+the lamps standing in the water. The page is in English and, at
+[`/elfwerk/de/`](https://burgisimon.github.io/cant-beat-my-design-skills/elfwerk/de/), in Swiss Standard German.
 
 | Part | What it is |
 | --- | --- |
-| The world | One 1024 × 640 pixel picture painted in code, in layers (sky, clouds, land, the footbridge in front), with the places of its windows, lamps and flagpole noted as it is painted |
-| The page | The live hero; why eleven, in four figures; three services under windows onto the town; four case studies; eleven rules; the studio and its eleven people as 12 × 12 portraits; a contact form that sends nothing; the sunset footer |
-| Day and night | The visitor's choice, or else the system's; set before the first paint, kept between visits; the hero and the windows on screen dissolve into the other hour through a Bayer dither, and the sunset footer stays as it is |
-| Quality | Whole-pixel scaling at any size; the picture stops off screen and holds one still frame with reduced motion; the other hour and the evening are built once the page is idle (or the footer comes near), so the first press of the button has nothing left to build; phones and tall screens get their own framing |
+| The town | About 3,900 houses with their real roofs, 15,000 more as plain bodies, 14,500 trees, 16 bridges, the ground, the Jura and the Alps; made from the geodata by the scripts in [`elfwerk/tools/map/`](elfwerk/tools/map/README.md) and unpacked in a worker, so that the page never waits |
+| The picture | Drawn two or three times finer than it is shown; then the samples of one pixel vote, so every pixel has a colour of the palette and never an average. A pixel of the picture is always a whole number of the screen's. 15 steps a second, 20 in flight, none while it is paused or out of sight |
+| The page | Eleven stops: the take-off; three services, each with a true story about the place below; four case studies, one in each direction; eleven rules, one for each fountain; the eleven people at the windows of their house, with a contact form that sends nothing; and the sunset. A dial with eleven hours, like the clock on the Amthausplatz, shows the stop |
+| Quality | A finished picture first, pixel on pixel where the live one will be; without WebGL2, on a very slow machine or with data saving the finished pictures stay, one for every stop, by day and by night, wide and tall. With reduced motion nothing moves by itself and the views change with a cut. Without scripts all the text is there, on plain water |
 
-The static hero was approved; the animation, the rest of the site, the dark mode, the German page and the footer are
-up for review. No build step to publish: plain HTML, CSS and ES modules, copied into `dist/elfwerk/` by `build.mjs`.
-See [`elfwerk/README.md`](elfwerk/README.md).
+This is the second version; it replaces the first, whose town was painted from one side only. No build
+step to publish: plain HTML, CSS and ES modules, copied into `dist/elfwerk/` by `build.mjs`. See
+[`elfwerk/README.md`](elfwerk/README.md).
 
 ## Chestene
 
 The sixteenth project, in [`chestene/`](chestene/), is the site of **Chestene**, a (fictional) studio of five that
 takes on the software a firm already runs, hosts it in Switzerland and tends it through the year, from an old barn on
-the Rain above Kestenholz in the canton of Solothurn. It follows Elfwerk's idea, a pixel-art drone view painted in
-code, with new touches: the view is of a village rather than a town, and it can be painted in any season.
+the Rain above Kestenholz in the canton of Solothurn. It follows the idea of Elfwerk's first version, a pixel-art
+drone view painted in code, with new touches: the view is of a village rather than a town, and it can be painted in
+any season.
 
 The hero looks south-south-east over Kestenholz from above the Eigenmatten fields, down the length of the football
 pitch (its lines, goals, nets and floodlights, an evening training under way, the clubhouse and the training field) to
@@ -554,9 +556,13 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   [Brygada 1918](https://github.com/kosmynkab/Brygada-1918) and [Martian Mono](https://github.com/evilmartians/mono)
   (SIL Open Font License, licences in `wend/assets/fonts/`); [three.js](https://threejs.org) (MIT), GSAP (its standard
   no-charge licence) and Lenis (MIT), vendored in `wend/vendor/`.
-- Elfwerk: its view of Solothurn is painted in code from reference photographs, with no images; [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans),
-  [Silkscreen](https://github.com/googlefonts/silkscreen) and [Inter Tight](https://github.com/rsms/inter-tight) (SIL
-  Open Font License, licences in `elfwerk/assets/fonts/`).
+- Elfwerk: its town is a model made from open data: buildings, terrain, surface, aerial photographs and the base map of
+  the Federal Office of Topography swisstopo, the Federal Statistical Office's Register of Buildings and Dwellings (GWR)
+  and the official survey of the canton of Solothurn, with the landmarks finished by hand after photographs. The source
+  line has to stay on both of its pages as it is: "Geodaten: Bundesamt für Landestopografie swisstopo; Bundesamt für
+  Statistik (GWR); Amtliche Vermessung, Kanton Solothurn".
+  [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans) for reading; its two pixel faces, Elfer and
+  Elfwerk Seven, are drawn for it (all SIL Open Font License, licences in `elfwerk/assets/fonts/`).
 - Chestene: its view of Kestenholz is painted in code from reference photographs, maps and descriptions, with no
   images; its houses, terrain and skyline follow federal open data (source: Federal Office of Topography swisstopo,
   VECTOR25, swissALTI3D and SWISSIMAGE; Federal Statistical Office, Register of Buildings and Dwellings GWR); [Jacquard 24](https://github.com/scfried/soft-type-jacquard), [VT323](https://github.com/phoikoi/VT323) and
@@ -579,7 +585,7 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   its products and its numbers, Meridian, its crews, people, quotes, prices and numbers, Fieldnote, its
   people, issues and prices (the weather, the sky and the science in it are real), and Loggia, its curator, conservator
   and edition (the planes, and the share of each never seen from the front, are measured from the files). Wend, its
-  ship, crew, timetable, fares and passengers are fictional too, and so are Elfwerk, its engineers and its clients (Solothurn
-  is real), Chestene, its five people, its barn and the systems in its care (Kestenholz, its church, chapel, inn and
-  chestnut trees are real), and Mausplatte, its seven people, its cat and its prices (Zermatt, its mountains, its houses
+  ship, crew, timetable, fares and passengers are fictional too, and so are Elfwerk, its people, its clients and its
+  numbers (Solothurn, its eleven fountains and the stories told about them are real), Chestene, its five people, its
+  barn and the systems in its care (Kestenholz, its church, chapel, inn and chestnut trees are real), and Mausplatte, its seven people, its cat and its prices (Zermatt, its mountains, its houses
   and its sun are real).

@@ -8,6 +8,9 @@
  *   node picker/tools/stills.mjs                    every site's stills, then og.jpg
  *   node picker/tools/stills.mjs oquro unorouter    only the named sites' stills (og.jpg is always rendered)
  *
+ * Elfwerk has a second pair, elfwerk-night-wide.jpg and -tall.jpg: the same view by night, for its trace and for
+ * screens in dark mode. Naming elfwerk makes all four; to be run again when its town, its colours or its light change.
+ *
  * A still is the site's hero art with no type on it: the card sets its own name over it. Mist's is its own hero,
  * built and photographed with the header and the copy hidden; Nelson's is cut from its hero picture around the eye;
  * AsterPay's is its hero's light, rings and phones, the tall one cut from a wide render around the phones;
@@ -19,12 +22,12 @@
  * viaduct, train and steam as they rest, without the type, cut from wider renders round the engine (its one card
  * opens all three versions of the page); Fieldnote's is its cover's meadow without the steel word, the poster its
  * cover shows until the WebGL field is drawn; Loggia's is its first work, The Threshold, flattened from its planes.
- * Shortwave’s is Desert Drift, the broadcast tower against the setting sun. Elfwerk's is its hero by day, the town
- * from the drone over the Aare without the bar, the copy or the readouts, from larger renders cut round St. Ursen and
- * Palais Besenval, and kept at a higher quality than the rest so its pixels stay hard-edged. Chestene's is its hero by
- * day in autumn, the village from above the Rain without the bar, the copy or the almanac, cut likewise round the
- * church, the pitch and the hill of houses, and kept as sharp. Mausplatte's is its hero on a winter morning, the sun
- * on the Matterhorn's east face and the barn on its stone plates in front, framed for the still and kept as sharp.
+ * Shortwave’s is Desert Drift, the broadcast tower against the setting sun. Elfwerk's is its town from a place over
+ * the Aare that was looked for with the card in mind, by day and by night, drawn by the site's own renderer and kept
+ * at a higher quality than the rest so its pixels stay hard-edged. Chestene's is its hero by day in autumn, the village
+ * from above the Rain without the bar, the copy or the almanac, cut from larger renders round the church, the pitch and
+ * the hill of houses, and kept as sharp. Mausplatte's is its hero on a winter morning, the sun on the Matterhorn's east
+ * face and the barn on its stone plates in front, framed for the still and kept as sharp.
  * The Skiclub's is its hero's mountain in the first light, without the type, the board or the fog they stand on.
  * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium); the site itself does not.
  */
@@ -44,8 +47,8 @@ const WIDE = { width: 1600, height: 1000 };
 const TALL = { width: 900, height: 1600 };
 const QUALITY = 80;
 // Pixel art needs less compression to keep its edges: at 80 the JPEG smears Elfwerk's red roofs into the cream
-// stone beside them, at 90 they stay as sharp as the hero draws them.
-const SHARP = { elfwerk: 90, chestene: 90, mausplatte: 90 };
+// stone beside them, at 90 they stay as sharp as the site draws them.
+const SHARP = { elfwerk: 90, "elfwerk-night": 90, chestene: 90, mausplatte: 90 };
 
 // A fresh build, served over http (fonts and module scripts do not load from file://).
 const out = await fs.mkdtemp(path.join(os.tmpdir(), "picker-stills-"));
@@ -204,29 +207,34 @@ const shortwave = async (page) => {
   await page.locator("img").evaluate((image) => image.decode());
 };
 
-// Elfwerk: its hero by day, the bar, the copy and the drone's readouts taken off, and the next section's pixel steps
-// too, which rise into the hero's foot. The site keeps a visitor's choice of day or night in its storage, so the day
-// is chosen there before it loads, whatever the system's colour scheme; under reduced motion the picture holds its
-// one still moment. Its framing magnifies the picture by whole screen pixels, so both stills come from larger
-// renders, a step closer (4 and 5 to one), cut round St. Ursen and Palais Besenval with the river below for the
-// card's name, on whole pixels of the picture and clear of the clouds' edges: the wide one on whole 8 px blocks, so
-// that each of the JPEG's blocks holds whole pixels of the picture. The picker's trace for Elfwerk knows these two
-// windows on the picture (its STILL, in the picture's own pixels): a cut that moves has to be told to it there.
-const elfwerk = async (page, viewport) => {
-  const tall = viewport.height > viewport.width;
-  await page.setViewportSize(tall ? { width: 1080, height: 1920 } : { width: 2134, height: 1334 });
-  await page.addInitScript(() => { try { localStorage.setItem("elfwerk-theme", "light"); } catch {} });
-  await page.goto(`${site}/elfwerk/`, { waitUntil: "load" });
-  await page.addStyleTag({ content: ".skip, .bar, .hero__copy, .hud, main > section:not(.hero) { visibility: hidden !important; }" });
-  await page.waitForFunction(() => document.querySelector(".hero__scene")?.dataset.view, null, { timeout: 20000 });
-  await page.evaluate(() => document.fonts.ready);
-  return tall ? { x: 110, y: 240, width: 900, height: 1600 } : { x: 320, y: 104, width: 1600, height: 1000 };
+// Elfwerk: its town, drawn once by the renderer the site flies with (picture.still() in elfwerk/js/picture/index.js),
+// with no page round it, so there is no sign, no plate and no word to take off. The drone hangs over the Aare, a little
+// off the site's first view: St. Ursen stands against the open sky, the Palais Besenval and the quay under it, and there
+// is sky for the card's subtitle and still water for its name. A picture pixel is 4 px of the wide still and 5 of the
+// tall one, so every one is a clean square; the picker's trace for Elfwerk counts in these same pixels. The night is
+// the same view to the pixel, for the trace lays the one over the other. t is the moment, in the picture's own seconds:
+// one at which no cloud lies under the subtitle or behind the tower and the rowing boat is under the Palais.
+const TOWN = { eye: [-46, -119, 33], at: [24, 70, -4] };
+const FRAME = {
+  wide: { layout: "wide", w: 400, h: 250, t: 3197, stop: { ...TOWN, fov: 45, shift: [0, 0.118] }, calm: [[0, 214, 400, 250]] },
+  tall: { layout: "tall", w: 180, h: 320, t: 3463, stop: { ...TOWN, fov: 52, shift: [-0.05, 0.03] }, calm: [[0, 262, 180, 320]] },
+};
+const elfwerk = (hour) => async (page, viewport) => {
+  const still = { ...FRAME[viewport.height > viewport.width ? "tall" : "wide"], hour };
+  await page.goto(`${site}/404.html?q=3`);   // any page of the site will do, for the import; q=3 is the finest picture
+  await page.setContent(`<body style="margin:0"><canvas width="${still.w}" height="${still.h}" style="display:block;width:100vw;image-rendering:pixelated"></canvas></body>`);
+  await page.evaluate(async (still) => {
+    const { createPicture, fetchTown } = await import("/elfwerk/js/picture/index.js");
+    const picture = await createPicture({ canvas: document.createElement("canvas"), town: fetchTown() });
+    document.querySelector("canvas").getContext("2d").putImageData(picture.still(still), 0, 0);
+    picture.free();
+  }, still);
 };
 
 // Chestene: its hero by day in autumn (the season it was drawn in; the site otherwise follows the calendar), the bar,
-// the copy and the almanac taken off. Like Elfwerk's, its framing magnifies by whole screen pixels, so both stills
-// come from larger renders (4 and 5 to one) and are cut from them on whole pixels of the picture: round the church,
-// the pitch and the hill of houses on the Rain with its barn, the wide one on whole 8 px blocks. WIN is the cut in the
+// the copy and the almanac taken off. Its framing magnifies the picture by whole screen pixels, so both stills come
+// from larger renders (4 and 5 to one) and are cut from them on whole pixels of the picture: round the church, the
+// pitch and the hill of houses on the Rain with its barn, the wide one on whole 8 px blocks. WIN is the cut in the
 // picture's own pixels (left, top, width, height); the picker's trace for Chestene knows it as its STILL, so a cut
 // that moves has to be told to it there.
 const chestene = async (page, viewport) => {
@@ -273,8 +281,8 @@ const skiclub = async (page) => {
   await page.waitForTimeout(2500);
 };
 
-for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave, elfwerk, chestene, mausplatte, skiclub })) {
-  if (only.length && !only.includes(name)) continue;
+for (const [name, go] of Object.entries({ mist, nelson, asterpay, unorouter, offform, oquro, crestora, lansen, meridian, fieldnote, loggia, shortwave, elfwerk: elfwerk("day"), "elfwerk-night": elfwerk("night"), chestene, mausplatte, skiclub })) {
+  if (only.length && !only.includes(name.replace("-night", ""))) continue;
   await shoot(WIDE, `stills/${name}-wide.jpg`, go, SHARP[name]);
   await shoot(TALL, `stills/${name}-tall.jpg`, go, SHARP[name]);
 }
