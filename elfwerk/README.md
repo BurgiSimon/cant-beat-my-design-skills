@@ -61,7 +61,12 @@ scrolled. [show.js](js/show.js) keeps the clock and decides what has to be drawn
 every wall, and [drone.js](js/flight/drone.js) keeps that promise by making only steps that hold afterwards. Fountains that are found are
 remembered in the browser.
 
-**The river** behind the text ([river.js](js/river.js)) is drawn on the same grid of pixels as the picture.
+**The river** behind the text ([river.js](js/river.js)) is drawn on the same grid of pixels as the picture. On an upright screen the
+picture stands above the words, so the river keeps out of it: between two texts it runs along one side of the window. The dial and the
+pause button ([dial.js](js/dial.js)) stand on the side where there are no words.
+
+**The small pictures** on the page are rows of characters, one a pixel: people, fountains and things in [faces.js](js/faces.js), the four
+pictures of the work and the street in front of the house in [scenes.js](js/scenes.js).
 
 ## Without all that
 

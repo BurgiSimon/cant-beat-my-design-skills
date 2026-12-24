@@ -407,7 +407,10 @@ export function startFlight(show, words, dial) {
   for (const button of document.querySelectorAll("button[data-fly]")) button.addEventListener("click", () => takeOff(button));
   document.addEventListener("elfwerk:drone", ({ detail }) => {
     ready = detail.on;
-    for (const el of document.querySelectorAll("[data-fly]")) el.hidden = !ready;
+    // Taken away while the page is there or past it, a plate leaves its room: whatever stands under it would jump otherwise.
+    const parts = [...document.querySelectorAll("[data-fly]")];
+    const stays = parts.map((el) => !ready && el.checkVisibility() && el.getBoundingClientRect().top < innerHeight);
+    parts.forEach((el, i) => { el.hidden = !ready && !stays[i]; el.style.visibility = stays[i] ? "hidden" : ""; });
     if (!ready) done();
   });
 }
