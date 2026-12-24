@@ -5,7 +5,7 @@
    The layer is a modal dialog, so the page behind is out of reach by itself and keeps its place. It has a pilot (see show.js) for the
    picture's clock: every step either follows a route (`trip`) or what is held down at the moment. */
 
-import { viewAt, axesOf, lens } from "../picture/camera.js";
+import { arrival, viewAt, axesOf, lens } from "../picture/camera.js";
 import { BOUNDS, FAST, camera, field, floorAt, hop, hover, land, round, route, sight, step } from "./drone.js";
 import { overview, startFountains } from "./fountains.js";
 
@@ -13,7 +13,7 @@ const html = document.documentElement, rad = Math.PI / 180;
 const LENS = { wide: 54, tall: 78 };              // degrees, over the height of the picture
 const LOOK = { mouse: 0.15, touch: 0.2 };         // degrees a pixel
 const SLOP = { mouse: 6, touch: 12 };             // pixels until a tap is a drag
-const TELL = 2500;                                // milliseconds a message stays
+const TELL = 3000;                                // milliseconds a message stays
 const HOME = 0.9, FAR = 150;                      // seconds the glide back takes; metres from which it does not fly there first
 const LAST = { wide: [-80, -430, 180], tall: [-80, -420, 180] }, RISE = 5, BEAT = 900; // the view of all eleven, seconds to get there, a moment before
 const TWELFTH = 11000;                            // milliseconds the dial has a twelfth mark
@@ -51,7 +51,7 @@ export function startFlight(show, words, dial) {
 
   const pilot = {
     get busy() {
-      return !!trip || steering() || Math.hypot(...drone.speed) > 0.02 || Math.abs(drone.spin) > 0.5 || drone.nose > 0 || level !== null || lensNow !== lensGoal() || hunt.waiting;
+      return !!trip || steering() || Math.hypot(...drone.speed) > 0.02 || Math.abs(drone.spin) > 0.5 || drone.nose > 0 || !!drone.drift || level !== null || lensNow !== lensGoal() || hunt.waiting;
     },
     step(dt) {
       if (trip) {
@@ -99,9 +99,10 @@ export function startFlight(show, words, dial) {
 
   // ---------------------------------------------------------------- what it says
 
-  function tell(text) {
+  function tell(text, brake = false) {
     clearTimeout(timer);
-    message.textContent = text;
+    part("tell-text").textContent = text;
+    part("tell-brake").hidden = !brake;
     message.hidden = false;
     timer = setTimeout(() => { message.hidden = true; }, TELL);
   }
@@ -110,7 +111,8 @@ export function startFlight(show, words, dial) {
       tries++;
       part("tries").textContent = tries;
       if (said) said.textContent = words.flight.tries.replace("{n}", tries);
-      tell(words.flight[`brake${tries}`] ?? words.flight.brake);
+      tell(words.flight[`brake${tries}`] ?? words.flight.brake, true);
+      held.clear(); // whoever wants to go there again presses again
       show.picture.once("pigeons");
     }
     if (edge && !warned) {
@@ -141,13 +143,13 @@ export function startFlight(show, words, dial) {
     go(land(at, drone, heightAt), {});
     if (!inside(place)) report({ edge: true });
   }
-  /** To a fountain, and a little past it with the look, so that it stands beside its plate and not behind. */
+  /** To a fountain, and a little past it with the look, so that it stands beside its plate, or on a phone over it and under the counters. */
   function visit(no) {
     if (busy || trip?.no === no) return;
     hunt.close();
     const { grid } = show, T = lens(LENS[grid.layout], grid), wide = grid.layout === "wide";
-    const aside = wide ? [Math.atan(Math.min(0.5, 440 / grid.width) * T * grid.width / grid.height) / rad, 0] : [0, -Math.atan(0.45 * T) / rad];
-    go(land(hunt.place(no), drone, heightAt), { aside }, () => hunt.find(no));
+    const aside = wide ? [Math.atan(Math.min(0.5, 440 / grid.width) * T * grid.width / grid.height) / rad, 0] : [0, -Math.atan(0.3 * T) / rad];
+    go(arrival(no, hunt.place(no)), { aside }, () => hunt.find(no));
     if (trip) trip.no = no;
   }
   /** To the next one, unless it is on the way there already: the nearest would be another one by now. */
@@ -168,8 +170,10 @@ export function startFlight(show, words, dial) {
     letGo();
     clearTimeout(later);
     later = setTimeout(() => {
-      const { grid } = show, wide = grid.layout === "wide";
-      const { fov, ...view } = overview(hunt.places, LAST[grid.layout], grid, wide ? [-0.85, -0.7, 0.96 - 920 / grid.width, 0.75] : [-0.86, 0.06, 0.86, 0.7]);
+      const { grid } = show, { layout, width, height } = grid;
+      // on a wide screen the plate stands at the lower left: the town finds room beside it or over it, whichever shows more of it
+      const rooms = layout === "wide" ? [[-1 + 2 * 480 / width, -0.72, 0.93, 0.68], [-0.88, -1 + 2 * 320 / height, 0.88, 0.68]] : [[-0.86, 0.06, 0.86, 0.6]];
+      const { fov, ...view } = rooms.map((room) => overview(hunt.places, LAST[layout], grid, room)).sort((a, b) => a.fov - b.fov)[0];
       go(view, { time: RISE }, () => {
         busy = "";
         level = null;
@@ -231,7 +235,7 @@ export function startFlight(show, words, dial) {
       e.preventDefault();
       if (!e.repeat || show.still) hold(KEYS[e.code], true);
     } else if (e.code === "KeyF" && !e.repeat) onward();
-    else if (e.key === "Enter" && e.target === layer) point(show.grid.width / 2, innerHeight / 2);
+    else if (e.key === "Enter" && e.target === layer) reading() ? shut() : point(show.grid.width / 2, innerHeight / 2);
     else return;
     layer.toggleAttribute("data-keys", true); // the place Enter means is marked
   });
@@ -353,10 +357,11 @@ export function startFlight(show, words, dial) {
     if (no) visit(no);
   }
 
+  const reading = () => !plate.hidden || !all.hidden;
   /** Escape: first the plate, then the ground. */
   function back() {
-    if (plate.hidden && all.hidden) leave();
-    else shut();
+    if (reading()) shut();
+    else leave();
   }
   function shut() {
     if (all.contains(document.activeElement)) layer.focus();

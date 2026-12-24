@@ -1,13 +1,12 @@
 // The picker: a line of cards, one per site, each with a still of its hero. Where the cards fit the screen they stand
 // in the middle; where they do not, the line is endless: it drifts by itself when the page is left alone, and the
-// wheel, a drag or the arrow keys move it. The card under the pointer (or the one with the keyboard's focus) is lit
-// and gets a trace in its site's own manner: mist that drifts and parts, a hole torn through the clouds onto a night
-// of ASCII, an orbit of light with a streak along its horizon, a halo of coloured cells, a vault dial over rippling
-// water, a fan of light streaming back, a drone's viewfinder that steps after the pointer and locks onto it, a
-// chestnut burr that follows it in steps and, held still, splits and drops its nut. A chosen
-// card opens into its site: it grows to fill the screen and gives way to the colour the site paints first, so the
-// site's own entrance carries on from there. On a phone the cards are a strip that a swipe moves from one to the next.
-// Without this script the page is still a row of links.
+// wheel, a drag or the arrow keys move it. The card under the pointer (or the one with the keyboard's focus) is lit and
+// gets a trace in its site's own manner: mist that drifts and parts, a hole torn through the clouds onto a night of
+// ASCII, an orbit of light with a streak along its horizon, a halo of coloured cells, a vault dial over rippling water,
+// a fan of light streaming back, a drone with the night in a disc under it, a chestnut burr that follows it in steps
+// and, held still, splits and drops its nut. A chosen card opens into its site: it grows to fill the screen and gives
+// way to the colour the site paints first, so the site's own entrance carries on from there. On a phone the cards are a
+// strip that a swipe moves from one to the next. Without this script the page is still a row of links.
 
 const list = document.querySelector('.list');
 const rows = [...list.querySelectorAll('a')];            // one card per site, as the page has them
@@ -73,7 +72,7 @@ function fit() {
   mid = (list.clientWidth - w) / 2;
   while (cards.length < 2 * rows.length || cards.length * step < list.clientWidth + w + step) {
     for (const a of rows) {
-      const c = a.cloneNode(true); c.classList.remove('is-on'); c.classList.add('is-copy'); c.tabIndex = -1; c.setAttribute('aria-hidden', 'true');
+      const c = a.cloneNode(true); c.querySelector('.hour')?.remove(); c.classList.remove('is-on'); c.classList.add('is-copy'); c.tabIndex = -1; c.setAttribute('aria-hidden', 'true');
       c.addEventListener('click', (e) => open(e, c)); list.append(c); cards.push(c);
     }
   }
@@ -794,180 +793,115 @@ TRACES.shortwave = (() => {
   };
 })();
 
-// Elfwerk: the pointer is in the drone's viewfinder. Its corner brackets step after the pointer at the hero's game
-// pace, 15 frames a second, a crosshair at their middle and, beside them, where they are looking in the figures of
-// the hero's readout; a quick move leaves them behind, wider. Let the pointer rest and they close in on it a pixel at
-// a time, blink and lock, in the gold the site marks its focus with, and name what they hold if it is a landmark.
-// The brackets are drawn in the picture's own pixels as the card shows them, outlined a pixel wide in the deep of the
-// Aare; the readout in a finer cell, as the hero's own readouts are set finer than its picture, with their hard shadow
-// and on a plate of that same deep, so that both read on the white of Palais Besenval as well as on the sky; and the
-// readout keeps between the card's two lines of type, never over them.
-// Lit with no pointer on it, the drone looks from one landmark to the next.
+// Elfwerk: night under the drone. A drone flies after the pointer over the town, fifteen steps a second as on the site,
+// and in a disc below it the hour is another: windows lit, St. Ursen in its floodlight, the lamps in the Aare. Held
+// still for a second the disc opens wider. In dark mode the card shows the night and the disc the day. Lit with no
+// pointer on it, the drone goes from one landmark to the next.
+// The other hour is the site's other still, laid under the card's type and shade as a second background (.hour in
+// picker.css) and cut to the disc: the browser draws the two alike, so they lie pixel on pixel at every size, and what
+// is left to do here is the disc's edge, cell by cell on the picture's own pixels.
 TRACES.elfwerk = (() => {
-  const PAPER = 'rgb(251 248 241)'; const GOLD = 'rgb(233 195 91)'; const SHADE = 'rgb(18 59 68 / 0.5)';
-  // the readout's type, 3 × 5 cells (N is 4 wide, W 5), drawn from its rows; each glyph keeps its lit cells as runs
-  // along a row, [x, y, length, ...], so a line of figures is a few dozen rectangles
-  const FONT = {};
-  for (const [ch, rows] of Object.entries({
-    0: '111|101|101|101|111', 1: '010|110|010|010|111', 2: '111|001|111|100|111', 3: '111|001|011|001|111', 4: '101|101|111|001|001',
-    5: '111|100|111|001|111', 6: '111|100|111|101|111', 7: '111|001|001|010|010', 8: '111|101|111|101|111', 9: '111|101|111|001|111',
-    '.': '0|0|0|0|1', ' ': '0|0|0|0|0', A: '010|101|111|101|101', B: '110|101|110|101|110', C: '011|100|100|100|011',
-    E: '111|100|110|100|111', G: '011|100|101|101|011', I: '111|010|010|010|111', K: '101|101|110|101|101', L: '100|100|100|100|111',
-    N: '1001|1101|1011|1001|1001', O: '010|101|101|101|010', R: '110|101|110|101|101', S: '011|100|010|001|110',
-    T: '111|010|010|010|010', U: '101|101|101|101|111', V: '101|101|101|101|010', W: '10001|10001|10101|10101|01010',
-    Y: '101|101|010|010|010', Z: '111|001|010|100|111',
-  })) {
-    const runs = [];
-    rows.split('|').forEach((row, y) => {
-      for (let x = 0; x < row.length; x++) if (row[x] === '1') { let n = 1; while (row[x + n] === '1') n++; runs.push(x, y, n); x += n - 1; }
-    });
-    FONT[ch] = { w: rows.indexOf('|'), runs };
-  }
-  const span = (s) => { let w = -1; for (let i = 0; i < s.length; i++) w += FONT[s[i]].w + 1; return w; };   // in cells
-  const LINE = 7;                                    // a line of the readout, in cells: five for the type, two apart
-  // The card's still as tools/stills.mjs cuts it, a window on the hero's picture, in the picture's own pixels (left,
-  // top, width, height), wide for a screen held sideways and tall for one held upright; and the hero's camera, from
-  // elfwerk/'s geometry: the horizon's row, the quay's, the drone's distance from the quay and the column straight
-  // ahead of it. A pixel below the horizon is ground as far off as the camera puts it; above it is the Jura, some
-  // five kilometres north. M is the metres to a unit of depth.
-  const STILL = { wide: [326, 250, 400, 250], tall: [444, 249, 180, 320] };
-  const HY = 326; const GROUND = 420; const DIST = 300; const VPX = 512; const M = 0.3; const FAR = 5200 / M - DIST;
-  // what the drone knows by name, as boxes in the picture's pixels (left, top, right, bottom) with the depth each
-  // stands at behind the quay: a tower rises far above its ground, which would put it out on the Jura; a swan sits
-  // on the water, where the ground is right (no depth of its own)
-  const NAMES = [
-    ['ST. URSEN', 466, 332, 592, 382, 120], ['ST. URSEN', 528, 288, 558, 332, 120], ['ST. URSEN', 574, 264, 592, 332, 120],
-    ['ZYTGLOGGE', 416, 304, 434, 384, 78], ['BESENVAL', 436, 380, 509, 420, 0], ['WEISSENSTEIN', 488, 280, 516, 298, FAR],
-    ['SWAN', 505, 427, 518, 438, null], ['SWAN', 595, 431, 608, 442, null],
-  ];
-  // and where it looks with no pointer to follow: St. Ursen's dome, Palais Besenval, the inn on the Weissenstein, a
-  // swan, the bell tower, the Zytglogge (whichever of them the card shows: the tall still leaves out the Zytglogge)
-  const TOUR = [[542, 314], [472, 398], [500, 292], [511, 432], [582, 318], [425, 358]];
-  // half the brackets' width, in cells, while they move and once locked (still wide enough round the pointer's arrow)
-  const OPEN = 16; const LOCK = 10;
+  const GOLD = '#ffcb52'; const INKED = '#0b2438';
+  const DRONE = ['###...###', '.#.....#.', '.#.###.#.', '..#####..', '..##.##..', '..#####..', '.#.....#.', '###...###'];
+  // the stills in the picture's own pixels (tools/stills.mjs makes them), and on each what the drone visits by itself:
+  // the Palais Besenval, St. Ursen, the bridge, the boat
+  const STILL = { wide: [400, 250], tall: [180, 320] };
+  const TOUR = { wide: [[180, 144], [178, 74], [252, 158], [167, 192]], tall: [[77, 174], [85, 98], [152, 184], [62, 225]] };
+  // the disc's radius in flight and after a second's rest, and how much of it is its edge, dithered as the site's
+  // skies are (ORDER: which of sixteen cells go first)
+  const NEAR = 20; const FAR = 32; const EDGE = 7;
+  const ORDER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   const upright = matchMedia('(orientation: portrait)');
-  // The card as it stands: which still it shows, how large one of the picture's pixels is on it (s, in CSS px) and
-  // where the picture's corner lies from the card's (ox, oy), and how far its subtitle reaches down from its top and
-  // its name up from its foot. Measured once for each size of card: the line only ever moves it sideways.
-  const card = { w: 0, h: 0, tall: false, win: STILL.wide, s: 1, ox: 0, oy: 0, top: 0, foot: 0 };
+  const hour = document.createElement('i'); hour.className = 'hour';
+  // the other hour's still is fetched when the card is first lit; until it is there, the drone flies alone
+  let ready = false;
+  const load = () => {
+    const still = new Image(); still.src = getComputedStyle(document.documentElement).getPropertyValue('--elfwerk-other').match(/url\("?(.+?)"?\)/)[1];
+    still.decode().then(() => { ready = true; }, () => {});
+  };
+  // The card as it stands: how large a pixel of the picture is on it (s, CSS px), where the picture's corner lies from
+  // the card's (ox, oy), and how far its subtitle reaches down and its name up. Measured once for each size of card.
+  const card = { w: 0, h: 0, tall: false, s: 1, ox: 0, oy: 0, top: 0, foot: 0 };
   const name = document.createRange();
-  document.fonts?.ready.then(() => { card.w = 0; });   // the type's own font takes a little more or less room
-  const measure = (r) => {
+  document.fonts?.ready.then(() => { card.w = 0; });
+  const measure = (a, r) => {
     const tall = upright.matches;
     if (r.width === card.w && r.height === card.h && tall === card.tall) return;
-    const a = spot[ids.indexOf('elfwerk')]; const win = tall ? STILL.tall : STILL.wide;
+    const [w, h] = tall ? STILL.tall : STILL.wide; const s = Math.max(r.width / w, r.height / h);   // the still covers the card
     const [ax, ay] = getComputedStyle(a).backgroundPosition.split(' ').map((v) => parseFloat(v) / 100);
-    const s = Math.max(r.width / win[2], r.height / win[3]);   // the still covers the card
     name.selectNode(a.firstChild);
-    card.w = r.width; card.h = r.height; card.tall = tall; card.win = win; card.s = s;
-    card.ox = (r.width - win[2] * s) * ax; card.oy = (r.height - win[3] * s) * ay;
-    card.top = a.lastElementChild.getBoundingClientRect().bottom - r.top; card.foot = r.bottom - name.getBoundingClientRect().top;
+    Object.assign(card, { w: r.width, h: r.height, tall, s, ox: (r.width - w * s) * ax, oy: (r.height - h * s) * ay,
+      top: a.querySelector('span').getBoundingClientRect().bottom - r.top, foot: r.bottom - name.getBoundingClientRect().top });
   };
-  // cx, cy: the cell in the middle of the brackets; ax, ay: where the pointer came to rest; h: half their width; rest:
-  // steps the pointer has kept still for; lock: the step it locked on (or -1); a: how far it has come out, in steps of
-  // a fifth; lat, lon, what: the readout's lines
-  const at = { on: false, P: 0, tick: 0, cx: 0, cy: 0, ax: 0, ay: 0, h: 0, rest: 0, lock: -1, a: 0, lat: '', lon: '', what: 'LOCK', w: 0 };
-  // the frame being drawn: a cell of the brackets and one of the readout, the brackets' middle and half width (px),
-  // their arms, where the readout starts, and whether the brackets are shown (they blink as they lock)
-  let P = 2; let Q = 2; let X = 0; let Y = 0; let H = 0; let ARM = 0; let RX = 0; let RY = 0; let show = true;
-  const text = (s, x, y) => {
-    for (let i = 0; i < s.length; i++) {
-      const f = FONT[s[i]];
-      for (let k = 0; k < f.runs.length; k += 3) g.rect(x + f.runs[k] * Q, y + f.runs[k + 1] * Q, f.runs[k + 2] * Q, Q);
-      x += (f.w + 1) * Q;
-    }
+  // x, y: the cell under the drone, the middle of the disc; v: cells it flew in this step; ax, ay: where the pointer
+  // came to rest; rest: steps it has kept still; r: the disc's radius; lean: the side it leans to; stop: on its tour
+  const at = { on: false, tick: 0, x: 0, y: 0, v: 0, ax: 0, ay: 0, rest: 0, r: 0, lean: 0, stop: 0 };
+  const seen = ([x, y]) => {
+    const px = card.ox + x * card.s; const py = card.oy + y * card.s;
+    return px > 24 && px < card.w - 24 && py > card.top + 24 && py < card.h - card.foot - 8;
   };
-  // the brackets (while shown) and the crosshair, as rectangles in the current path, each grown by e on every side
-  // (a cell, for their outline)
-  let E = 0; const cell = (x, y, w, h) => g.rect(x - E, y - E, w + 2 * E, h + 2 * E);
-  const sight = (e) => {
-    E = e;
-    if (show) {
-      const l = X - H; const t = Y - H; const rr = X + H; const b = Y + H;   // the cells of the four edges
-      cell(l, t, ARM, P); cell(l, t, P, ARM);
-      cell(rr + P - ARM, t, ARM, P); cell(rr, t, P, ARM);
-      cell(l, b, ARM, P); cell(l, b + P - ARM, P, ARM);
-      cell(rr + P - ARM, b, ARM, P); cell(rr, b + P - ARM, P, ARM);
+  // the disc as one path, a box for every run of cells along a row
+  const disc = () => {
+    const { s, ox, oy } = card; const { x, y, r } = at; let d = '';
+    const px = (v) => v.toFixed(2);
+    for (let j = y - r; j <= y + r; j++) {
+      let from = null;
+      for (let i = x - r; i <= x + r + 1; i++) {
+        const lit = (r - Math.hypot(i - x, j - y)) / EDGE * 16 > ORDER[(j & 3) * 4 + (i & 3)];
+        if (lit && from === null) from = i;
+        if (!lit && from !== null) { d += `M${px(ox + from * s)} ${px(oy + j * s)}H${px(ox + i * s)}V${px(oy + (j + 1) * s)}H${px(ox + from * s)}z`; from = null; }
+      }
     }
-    cell(X - 3 * P, Y, 2 * P, P); cell(X + 2 * P, Y, 2 * P, P); cell(X, Y - 3 * P, P, 2 * P); cell(X, Y + 2 * P, P, 2 * P);
+    return d;
   };
   return {
-    reset() { at.on = false; },
-    draw(r, o, on, dt) {
-      if (o < 0.01) return false;
-      measure(r);
-      const dpr = Math.min(devicePixelRatio || 1, 2);
-      // a cell of the brackets is one of the picture's pixels on the card, to the nearest pixel of the screen and never
-      // under two CSS px; one of the readout's is two CSS px, to the nearest pixel of the screen
-      P = Math.max(Math.round(2 * dpr), Math.round(card.s * dpr)) / dpr; Q = Math.max(1, Math.round(2 * dpr)) / dpr;
-      const left = r.left + card.ox; const top = r.top + card.oy; const wx = card.win[0]; const wy = card.win[1]; const s = card.s;
-      // the drone works in steps, as the hero does: a new frame only fifteen times a second
+    reset() { at.on = false; hour.remove(); if (!ready) load(); },
+    draw(r, o, on) {
+      if (o < 0.01) { if (!on) hour.remove(); return false; }
+      const a = spot[ids.indexOf('elfwerk')];
+      measure(a, r);
+      const { s } = card; const left = r.left + card.ox; const top = r.top + card.oy;
       const tick = Math.floor(clock * 15);
-      if (!at.on || at.P !== P || tick !== at.tick) {
-        let px; let py;
-        if (on && inside(r, ptr)) { px = ptr.x; py = ptr.y; } else {
-          // the next landmark on the card (the clock can start a hair below zero)
-          for (let i = 0, k = Math.floor(clock / 2.4); i < TOUR.length; i++, k++) {
-            const [lx, ly] = TOUR[mod(k, TOUR.length)];
-            px = left + (lx - wx) * s; py = top + (ly - wy) * s;
-            if (px > r.left + 24 && px < r.right - 24 && py > r.top + card.top && py < r.bottom - card.foot) break;
-          }
+      if (!at.on || tick !== at.tick) {
+        let tx = at.x; let ty = at.y;                         // let go: it holds where it is, and the disc closes
+        if (on && inside(r, ptr)) { tx = Math.floor((ptr.x - left) / s); ty = Math.floor((ptr.y - top) / s); } else if (on) {
+          // a rest at each landmark, then on to the next one that is clear of the card's type
+          const tour = card.tall ? TOUR.tall : TOUR.wide; const next = (k) => (k + 1) % tour.length;
+          if (at.rest > 24) at.stop = next(at.stop);
+          for (let i = 0; i < tour.length && !seen(tour[at.stop]); i++) at.stop = next(at.stop);
+          [tx, ty] = tour[at.stop];
         }
-        let tx = Math.round((px - P / 2) / P); let ty = Math.round((py - P / 2) / P);
-        if (!at.on || at.P !== P) { at.on = true; at.P = P; at.cx = at.ax = tx; at.cy = at.ay = ty; at.h = OPEN + 10; at.rest = 0; at.lock = -1; }
-        if (!on) { tx = at.cx; ty = at.cy; }                        // let go: it holds where it is and opens as it fades
-        // a resting hand still trembles by a pixel: the pointer counts as still while it keeps within a cell of where
-        // it came to rest, and the brackets keep to that spot
-        if (Math.abs(tx - at.ax) > 1 || Math.abs(ty - at.ay) > 1) { at.ax = tx; at.ay = ty; at.rest = 0; } else at.rest++;
-        // a step after it, half the way there and never less than a cell
-        const dx = at.ax - at.cx; const dy = at.ay - at.cy;
-        at.cx += Math.sign(dx) * Math.round(Math.abs(dx) / 2 + 0.01); at.cy += Math.sign(dy) * Math.round(Math.abs(dy) / 2 + 0.01);
-        // on it and still for a third of a second, they close in a cell a step and lock; left behind, they open
-        const settled = on && at.rest >= 5 && at.cx === at.ax && at.cy === at.ay;
-        const goal = (settled ? LOCK : OPEN + Math.min(6, Math.floor(Math.hypot(dx, dy) / 6))) + Math.round((1 - o) * 10);
-        at.h += clamp(goal - at.h, -1, 2);
-        if (!settled) at.lock = -1; else if (at.lock < 0 && at.h === goal) at.lock = tick;
-        at.a = Math.round(o * 5) / 5;
-        // what is in the middle of the brackets, in the picture's pixels, and how far off: a landmark's own depth,
-        // the ground's as the camera sees it, or the Jura's
-        const x = wx + ((at.cx + 0.5) * P - left) / s; const y = wy + ((at.cy + 0.5) * P - top) / s;
-        let z = y > HY ? DIST * (GROUND - HY) / (y - HY) - DIST : FAR; at.what = 'LOCK';
-        for (const n of NAMES) if (x >= n[1] && x < n[3] && y >= n[2] && y < n[4]) { at.what = n[0]; z = n[5] ?? z; break; }
-        // in the figures of the hero's readout, from the drone's own place: north straight ahead, east across
-        const d = (DIST + Math.min(z, FAR)) * M;
-        at.lat = `${(47.2063 + d / 111200).toFixed(4)} N`; at.lon = `${(7.5371 + (x - VPX) * d / DIST / 75600).toFixed(4)} E`;
-        at.w = Math.max(span(at.lat), span(at.lon), at.lock >= 0 ? span(at.what) : 0);
+        if (!at.on) Object.assign(at, { on: true, x: tx, y: ty, ax: tx, ay: ty, v: 0, rest: 0, r: 0, lean: 0 });
+        // a resting hand still trembles by a pixel: the pointer counts as still while it keeps within a cell
+        if (Math.abs(tx - at.ax) > 1 || Math.abs(ty - at.ay) > 1) { at.ax = tx; at.ay = ty; }
+        // it picks up speed, eight cells a step at the most, and brakes over the second half of what is left
+        const dx = at.ax - at.x; const dy = at.ay - at.y; const far = Math.hypot(dx, dy);
+        at.v = Math.min(at.v + 2, 8, Math.ceil(far / 2));
+        if (far) { at.x += Math.round(dx / far * at.v); at.y += Math.round(dy / far * at.v); at.rest = 0; } else at.rest++;
+        at.lean = Math.abs(dx) > 1 ? Math.sign(dx) : 0;
+        if (!on) at.r = Math.max(0, at.r - Math.ceil(NEAR / 8));
+        else if (at.r < NEAR) at.r = Math.min(NEAR, at.r + 3);
+        else at.r = clamp(at.r + (at.rest > 15 ? 1 : -1), NEAR, FAR);
+        if (ready && at.r) { hour.style.clipPath = `path("${disc()}")`; if (hour.parentNode !== a) a.append(hour); } else hour.remove();
         at.tick = tick;
       }
-      if (!at.a) return true;
+      // the drone hovers a little above the middle of its disc, clear of the pointer, and its shadow falls below it. A
+      // cell of it is one of the picture's pixels, up to the next whole pixel of the screen and never under two CSS px
+      const dpr = Math.min(devicePixelRatio || 1, 2); const P = Math.max(Math.round(2 * dpr), Math.ceil(s * dpr - 0.05)) / dpr;
+      const X = Math.round((left + (at.x + 0.5) * s - 4.5 * P) * dpr) / dpr; const Y = Math.round((top + at.y * s - 9 * P) * dpr) / dpr;
       within(r);
-      g.globalAlpha = at.a;
-      const since = tick - at.lock; show = at.lock < 0 || since >= 4 || since % 2 === 1;   // it blinks twice as it locks
-      X = at.cx * P; Y = at.cy * P; H = at.h * P; ARM = (3 + Math.floor(at.h / 6)) * P;
-      // the readout beside the brackets, three cells clear of them, on their right where there is room; its plate
-      // reaches two cells round the type and its shadow, and keeps between the subtitle and the name (with room for
-      // the lock's line from the start, so that it does not jump), or is left out where they leave it none
-      const PW = (at.w + 5) * Q; const PH = (3 * LINE + 3) * Q;
-      const high = r.top + card.top + 2 * Q; const low = r.bottom - card.foot - 2 * Q;
-      const read = low - high >= PH;
-      RX = Math.round((X + H + 4 * P + 2 * Q) / Q) * Q;
-      if (RX + PW - 2 * Q > r.right) RX = Math.round((X - H - 3 * P - PW + 2 * Q) / Q) * Q;
-      RY = Math.round(clamp(Y - H, high + 2 * Q, low - PH + 2 * Q) / Q) * Q;
-      const lines = at.lock >= 0 ? 3 : 2;
-      if (read) { g.fillStyle = SHADE; g.fillRect(RX - 2 * Q, RY - 2 * Q, PW, (lines * LINE + 3) * Q); }
-      // the deep of the Aare first (the outline round the brackets, the readout's shadow a cell down and right), then
-      // paper, then gold for what is locked
-      g.fillStyle = SHADE; g.beginPath(); sight(P);
-      if (read) { text(at.lat, RX + Q, RY + Q); text(at.lon, RX + Q, RY + Q + LINE * Q); if (at.lock >= 0 && show) text(at.what, RX + Q, RY + Q + 2 * LINE * Q); }
-      g.fill();
-      g.fillStyle = PAPER; g.beginPath();
-      if (at.lock < 0) sight(0);
-      if (read) { text(at.lat, RX, RY); text(at.lon, RX, RY + LINE * Q); }
-      g.fill();
-      if (at.lock >= 0) {
-        g.fillStyle = GOLD; g.beginPath(); sight(0);
-        if (read && show) text(at.what, RX, RY + 2 * LINE * Q);
-        g.fill();
+      g.globalAlpha = Math.round(o * 5) / 5;
+      g.fillStyle = INKED;
+      g.fillRect(X + 2 * P, Y + 12 * P, 5 * P, P);
+      for (const grow of [1, 0]) {
+        g.fillStyle = grow ? INKED : GOLD;
+        DRONE.forEach((row, y) => {
+          for (let x = 0; x < 9; x++) {
+            if (row[x] !== '#' || (tick & 1 && x % 8 === 0)) continue;   // every other step the rotors are seen from the side
+            const dip = (x - 4) * at.lean > 1 ? 1 : 0;                // the side it flies to hangs a cell lower
+            g.fillRect(X + (x - grow) * P, Y + (y + dip - grow) * P, (1 + 2 * grow) * P, (1 + 2 * grow) * P);
+          }
+        });
       }
       g.restore();
       return true;

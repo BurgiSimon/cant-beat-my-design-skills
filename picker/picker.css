@@ -69,14 +69,26 @@
     --mausplatte: url("assets/stills/mausplatte-tall.jpg");
   }
 }
+/* Elfwerk has its still by day and by night, and in dark mode the card shows the night. --elfwerk-other is the one the
+   card does not show: its trace lays it under the drone. */
+:root { --elfwerk-other: url("assets/stills/elfwerk-night-wide.jpg"); }
+@media (orientation: portrait) {
+  :root { --elfwerk-other: url("assets/stills/elfwerk-night-tall.jpg"); }
+}
+@media (prefers-color-scheme: dark) {
+  :root { --elfwerk: url("assets/stills/elfwerk-night-wide.jpg"); --elfwerk-other: url("assets/stills/elfwerk-wide.jpg"); }
+}
+@media (prefers-color-scheme: dark) and (orientation: portrait) {
+  :root { --elfwerk: url("assets/stills/elfwerk-night-tall.jpg"); --elfwerk-other: url("assets/stills/elfwerk-tall.jpg"); }
+}
 /* Mist opens on its bare sky (the peaks and the copy rise into it); Nelson on the white of its preloader; AsterPay on
    the dark of its preloader, or of its hero before the light rises; UnoRouter on black; OFFFORM on its orange; OQURO
    on the pale grey of its vault-dial preloader; Crestora on the black its night comes up out of; Lansen on the white
    fog its meadow clears out of; Meridian on the white paper its timetable is printed on; Fieldnote on the dark field
    its cover is first typed on; Loggia on the Klein blue of its threshold's sky, where its moon waxes as it loads;
-   Shortwave on the orange of its desert sunset; Elfwerk on the sky, haze and river its hero holds until the town is
-   painted over them, and by night on the night's, as its hero is then the town by night: in dark mode, or whenever
-   the visitor has picked the night there (the site keeps that choice, and the script tells the opener of it). */
+   Shortwave on the orange of its desert sunset; Elfwerk on the bands of its first picture (the sky, the Jura, the
+   roofs, the quay and the river), and by night on the night's: in dark mode, or whenever the visitor has picked the
+   night there (the site keeps that choice, and the script tells the opener of it). */
 [data-id="mist"] {
   --still: var(--mist);
   --arrive: linear-gradient(transparent calc(100% - 72px), #07050d),
@@ -145,14 +157,14 @@
 }
 [data-id="elfwerk"] {
   --still: var(--elfwerk);
-  --arrive: linear-gradient(#2b5aa3 0 45%, #6ea4d8 60%, #1d5059 70% 100%);
-  --at: 41% 12%;
+  --arrive: linear-gradient(#8abde4 0 6%, #a5cbe0 11%, #6d97a6 22%, #b9805c 36%, #a79f86 50%, #4d7476 62%, #0d4352 71% 100%);
+  --at: 46% 28%;
 }
 @media (prefers-color-scheme: dark) {
-  [data-id="elfwerk"] { --arrive: linear-gradient(#0b1533 0 45%, #2a3b69 60%, #0f2733 70% 100%); }
+  [data-id="elfwerk"] { --arrive: linear-gradient(#162c58 0 8%, #1c3260 13%, #1c2d50 22%, #302d5c 38%, #3c3d51 54%, #1f263b 64%, #081634 71% 100%); }
 }
-.opener[data-id="elfwerk"][data-theme="light"] { --arrive: linear-gradient(#2b5aa3 0 45%, #6ea4d8 60%, #1d5059 70% 100%); }
-.opener[data-id="elfwerk"][data-theme="dark"] { --arrive: linear-gradient(#0b1533 0 45%, #2a3b69 60%, #0f2733 70% 100%); }
+.opener[data-id="elfwerk"][data-theme="light"] { --arrive: linear-gradient(#8abde4 0 6%, #a5cbe0 11%, #6d97a6 22%, #b9805c 36%, #a79f86 50%, #4d7476 62%, #0d4352 71% 100%); }
+.opener[data-id="elfwerk"][data-theme="dark"] { --arrive: linear-gradient(#162c58 0 8%, #1c3260 13%, #1c2d50 22%, #302d5c 38%, #3c3d51 54%, #1f263b 64%, #081634 71% 100%); }
 /* Chestene opens on the gradient its hero shows before the village is painted (its sky, the Alps and the hills, the
    Rain, the fields; by night the same in the night's colours), in the season the hero will show: the visitor's own,
    by the date (picker.js sets data-season on the opener; autumn's is the default) */
@@ -229,6 +241,9 @@ h1, p { margin: 0; }
 .list a:focus-visible { outline: 1px solid rgb(244 242 236 / 0.85); outline-offset: 4px; }
 .list.has-on a:not(.is-on) { opacity: 0.5; } /* under the pointer, or with the keyboard's focus */
 .list span { opacity: 0.9; }
+/* Elfwerk's other hour: on the card's own still, under the shade and the type. The script cuts it to the disc under the
+   drone, and takes it away again. */
+.list .hour { position: absolute; z-index: -2; inset: 0; background: var(--elfwerk-other) var(--at) / cover no-repeat; }
 .list a.is-copy { display: none; } /* the endless line's copies, only while it is endless */
 
 /* The endless line: the cards run from one edge of the screen to the other, and the script moves them. */
@@ -278,6 +293,7 @@ h1, p { margin: 0; }
   .list { gap: 12px; padding: 76px 11vw 20px; scroll-snap-type: x mandatory; }
   .list a { flex-basis: 78vw; height: min(64svh, 540px); padding: 18px; font-size: 2.4rem; scroll-snap-align: center; }
   .list.has-on a:not(.is-on) { opacity: 0.55; }
+  .trace, .hour { display: none; }   /* the strip has none: a window made this narrow must not keep the last one */
   .top p { display: none; }
   /* no room left in the foot's one line for the sister project: it takes a quiet line of its own below it */
   .foot { padding-bottom: calc(max(var(--gutter), var(--safe-b)) + 24px); }

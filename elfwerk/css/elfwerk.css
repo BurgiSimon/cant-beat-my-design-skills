@@ -276,16 +276,24 @@ kbd { display: inline-block; padding: 0 7px; background: var(--cream); color: #0
 .sign { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; }
 .sign b { display: block; padding: 3px 9px; font-weight: 400; background: var(--ink); color: var(--cream); }
 .sign i { position: absolute; top: 100%; left: var(--foot); width: var(--px); height: var(--stem); background: var(--ink); animation: stem 0.24s steps(4); transform-origin: top; }
-.sign--under i { top: auto; bottom: 100%; }
+.sign[data-side="under"] i { top: auto; bottom: 100%; transform-origin: bottom; }
+/* Beside its place: the stem lies */
+.sign:is([data-side="left"], [data-side="right"]) i { --none: scaleX(0); top: var(--foot); left: 100%; width: var(--stem); height: var(--px); transform-origin: left; }
+.sign[data-side="right"] i { left: auto; right: 100%; transform-origin: right; }
 .sign--ours b { background: var(--gold); color: var(--on-gold); }
 .sign--ours i { background: var(--gold); }
+/* By night the dark plates get a light edge, or their words would be taken for windows */
+[data-theme="dark"] .sign:not(.sign--ours) b { box-shadow: 0 0 0 var(--px) var(--foam); }
+[data-theme="dark"] .sign:not(.sign--ours) i { background: var(--foam); }
 /* The place lies outside the picture: an arrow instead of a stem */
-.sign--beyond i { display: none; }
-.sign--beyond b::before { content: ""; display: inline-block; vertical-align: -1px; width: calc(4 * var(--px)); height: calc(7 * var(--px)); margin-right: 9px; background: currentColor; clip-path: polygon(100% 0, 75% 0, 75% 14.3%, 50% 14.3%, 50% 28.6%, 25% 28.6%, 25% 42.9%, 0 42.9%, 0 57.1%, 25% 57.1%, 25% 71.4%, 50% 71.4%, 50% 85.7%, 75% 85.7%, 75% 100%, 100% 100%); }
+.sign[data-side="beyond"] i { display: none; }
+.sign[data-side="beyond"] b::before { content: ""; display: inline-block; vertical-align: -1px; width: calc(4 * var(--px)); height: calc(7 * var(--px)); margin-right: 9px; background: currentColor; clip-path: polygon(100% 0, 75% 0, 75% 14.3%, 50% 14.3%, 50% 28.6%, 25% 28.6%, 25% 42.9%, 0 42.9%, 0 57.1%, 25% 57.1%, 25% 71.4%, 50% 71.4%, 50% 85.7%, 75% 85.7%, 75% 100%, 100% 100%); }
 /* Reto's window: the brightest thing in the town, and he gets up once */
 [data-sign="reto"] i::before, [data-sign="reto"] i::after { content: ""; position: absolute; }
 [data-sign="reto"] i::before { left: calc(-2 * var(--px)); top: calc(100% + 7 * var(--px)); width: calc(5 * var(--px)); height: var(--px); background: #e8a92e; box-shadow: 0 var(--px) 0 var(--px) #a85a3c; }
 [data-sign="reto"] i::after { left: calc(-1 * var(--px)); top: calc(100% + var(--px)); width: calc(3 * var(--px)); height: calc(4 * var(--px)); background: #fff0a0; box-shadow: 0 0 0 var(--px) var(--gold), 0 0 0 calc(2 * var(--px)) var(--deep); animation: reto 2.4s 1.4s step-end; }
+[data-sign="reto"][data-side="under"] i::before { top: auto; bottom: 100%; box-shadow: 0 calc(-1 * var(--px)) 0 var(--px) #a85a3c; }
+[data-sign="reto"][data-side="under"] i::after { top: auto; bottom: calc(100% + 3 * var(--px)); }
 @keyframes reto {
   0% { background: #382b6a; }
   18% { background: #fff0a0; }
@@ -295,8 +303,9 @@ kbd { display: inline-block; padding: 0 7px; background: var(--cream); color: #0
   75% { background: #fff0a0; }
 }
 .sign--found b { box-shadow: inset 0 calc(-1 * var(--px)) var(--gold); }
+[data-theme="dark"] .sign--found:not(.sign--ours) b { box-shadow: 0 0 0 var(--px) var(--foam), inset 0 calc(-1 * var(--px)) var(--gold); }
 .sign[data-fountain] { pointer-events: auto; cursor: pointer; }
-@keyframes stem { from { transform: scaleY(0); } }
+@keyframes stem { from { transform: var(--none, scaleY(0)); } }
 
 /* ── 6 picture, hero, footer ── */
 .view { position: fixed; z-index: 0; inset: 0 0 auto; height: 100lvh; overflow: hidden; background: var(--water) var(--still) var(--still-at) / var(--still-size) no-repeat; image-rendering: pixelated; }
@@ -676,7 +685,9 @@ dialog { color: inherit; border: 0; max-width: none; max-height: none; }
 .flight__top { position: absolute; inset: var(--bar) var(--bar) auto; display: flex; flex-wrap: wrap; gap: var(--bar-gap); }
 .tally { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 15px; }
 .tally b { font-size: calc(16 * var(--f2)); line-height: 1; }
-.flight__tell { position: absolute; left: 50%; top: 45%; translate: -50% 0; width: max-content; max-width: calc(100% - 48px); padding: 12px 21px; font-weight: 700; }
+/* Low in the picture, so that one sees what the drone has stopped at */
+.flight__tell { position: absolute; left: 50%; bottom: calc(180px + env(safe-area-inset-bottom)); translate: -50% 0; display: grid; justify-items: center; gap: 12px; width: max-content; max-width: calc(100% - 24px); padding: 15px 18px; text-align: center; }
+.flight__tell p { max-width: 21em; font: 400 calc(16 * var(--f2)) / 1.0625 "Elfer", Georgia, "Times New Roman", serif; text-wrap: balance; -webkit-font-smoothing: none; font-smooth: never; }
 .flight__tell::before { box-shadow: inset 0 0 0 var(--px) var(--gold); }
 .flight__foot { position: absolute; inset: auto var(--bar) calc(var(--bar) + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--bar-gap); }
 html:has(#flight:modal) .hud [data-pause] { visibility: hidden; } /* the layer has its own */
@@ -708,19 +719,26 @@ html:has(#flight:modal) .hud [data-pause] { visibility: hidden; } /* the layer h
 }
 @media (orientation: landscape) and (min-width: 640px) {
   .flight__foot { right: calc(33 * var(--px) + 33px); } /* beside the dial */
+  .flight__tell { bottom: 105px; padding: 21px 24px; }
   .find { inset: 96px 24px auto auto; width: 420px; max-height: calc(100% - 220px); }
+  .find--all { inset: auto auto 81px 24px; } /* over the keys: the river and the south bank, where hardly any fountain is */
   .find__text { padding-inline: 21px; }
   .find .acts { padding: 15px 21px 21px; }
   .find__rule { margin-inline: -21px; padding-inline: 21px; }
   .find__pic svg { width: calc(28 * var(--g3)); height: calc(46 * var(--g3)); }
 }
 @media (orientation: landscape) and (min-width: 640px) and (max-height: 559px) { /* a phone on its side */
+  .flight__tell { bottom: 12px; padding: 12px 18px 15px; }
+  .flight__tell :is(.brake__pic, svg) { width: calc(132 * var(--g2)); height: calc(27 * var(--g2)); }
+  .flight__tell .brake__pic b { width: calc(19 * var(--g2)); margin-left: calc(60 * var(--g2)); }
+  .flight:has([data-tell]:not([hidden])) .flight__keys { visibility: hidden; } /* they stand where it has room */
   .find { inset: 12px 12px 12px auto; width: 316px; max-height: none; font-size: 1rem; }
+  .find--all { inset: auto auto 12px 12px; }
   .find__text { padding: 15px 18px 0; }
   .find .acts { margin-top: auto; padding: 15px 18px 18px; }
   .find__rule { margin-inline: -18px; padding-inline: 18px; }
   .find__pic svg { width: calc(28 * var(--g2)); height: calc(46 * var(--g2)); }
-  .flight:has(.find:not([hidden])) .flight__foot { visibility: hidden; }
+  .flight:has([data-find]:not([hidden])) :is(.flight__foot, .tally + .tally), .flight:has([data-find-all]:not([hidden])) .flight__foot { visibility: hidden; }
 }
 
 /* Panels appear at once, through six steps of the picture's own dither. */
@@ -795,6 +813,7 @@ html:not(.js) .pick :checked + .plate { gap: 0; }
   .flight .find { -webkit-user-select: text; user-select: text; }
   .flight:focus-visible { outline: 0; box-shadow: none; }
   .flight:not([data-aim]) { cursor: default; }
+  .flight:has(.find:not([hidden])) { cursor: default; } /* somebody reads */
   .flight[data-aim="sign"] { cursor: pointer; }
   .flight[data-leaving] :is(.flight__top, .flight__foot) { visibility: hidden; }
   /* for those who fly with the keys, the place that Enter means */
@@ -804,5 +823,5 @@ html:not(.js) .pick :checked + .plate { gap: 0; }
     background: linear-gradient(var(--gold) 0 0) top / var(--down), linear-gradient(var(--gold) 0 0) bottom / var(--down), linear-gradient(var(--gold) 0 0) left / var(--over), linear-gradient(var(--gold) 0 0) right / var(--over);
     background-repeat: no-repeat; filter: drop-shadow(var(--px) var(--px) 0 var(--ink));
   }
-  .flight:is([data-leaving], :has([data-tell]:not([hidden])))::after { display: none; }
+  .flight:is([data-leaving], :has([data-tell]:not([hidden])), :has(.find:not([hidden])))::after { display: none; }
 }

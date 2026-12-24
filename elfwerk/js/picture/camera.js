@@ -217,7 +217,7 @@ export function lensMatrix({ T, shift }, aspect) {
 /* Where somebody stands who has flown to one of the eleven fountains, in their order: the bearing of the look, metres away, metres above
    its foot, and how far over the foot it goes where there is no way back and the figure would run out at the top. Each was looked for by
    hand: nothing stands in between, and something that belongs to the place stands behind it. */
-const ARRIVALS = [[80, 18, 8], [230, 20, 15], [10, 16, 15], [100, 18, 7], [120, 12, 8, 1.8], [50, 20, 8], [350, 18, 7], [40, 10, 7, 1.5], [40, 18, 8], [90, 16, 15], [290, 12, 8, 1.8]];
+const ARRIVALS = [[80, 18, 8], [230, 20, 15], [10, 16, 15], [100, 18, 7], [120, 12, 8, 1.8], [50, 20, 8], [350, 18, 7], [40, 10, 7, 2.2], [40, 18, 8], [90, 16, 15], [290, 12, 8, 1.8]];
 
 /** { eye, at } for fountain `no`, 1 to 11, whose foot is at [x, y, z]. */
 export function arrival(no, [x, y, z]) {
