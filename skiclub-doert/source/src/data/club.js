@@ -44,6 +44,14 @@ export const chronicle = [
   },
 ]
 
+/** The boards on the signpost. Like on a hiking sign the right-hand side says how long it takes. */
+export const disciplines = [
+  { title: 'Skifahre', text: 'Intern, und neu einer für alle', time: '2–3 Tage', piste: 'blue' },
+  { title: 'Feschte', text: 'Season End, Paradisli, eigene Bar', time: 'bis spät', piste: 'red' },
+  { title: 'Jasse', text: 'Der einzige Wettkampf, der zählt', time: 'todernst', piste: 'black' },
+  { title: 'Zäme sii', text: 'Vereinsreise, GV, Höcks', time: 'immer', piste: 'yellow' },
+]
+
 /** What the two in the hero are shouting. A tap makes them say the next one. */
 export const pointingCaptions = [
   'Dört! Neuschnee!',

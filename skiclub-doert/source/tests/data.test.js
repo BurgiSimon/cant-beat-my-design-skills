@@ -47,10 +47,9 @@ describe('gallery (src/data/photos.js)', () => {
     }
   })
 
-  test('the wall has no holes: its tiles fill whole rows of three and of six', () => {
-    const cells = { big: 4, wide: 2 }
-    const sum = gallery.reduce((total, item) => total + (cells[item.size] ?? 1), 0)
-    expect(sum % 6).toBe(0)
+  test('the wall has no holes: its prints fill whole rows of two and of four', () => {
+    const cells = gallery.reduce((total, item) => total + (item.size ? 2 : 1), 0)
+    expect(cells % 4).toBe(0)
   })
 
   test('a typo in a file name is reported', () => {

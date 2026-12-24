@@ -13,7 +13,7 @@ import { parseCalendar } from './parse-ics.mjs'
 const DIST = fileURLToPath(new URL('../dist', import.meta.url))
 
 /** gzip kB a visitor may at most load for the page itself. Raise only with a good reason. */
-const BUDGET = { 'index.html': 40, css: 8, js: 50 }
+const BUDGET = { 'index.html': 40, css: 9, js: 55 }
 
 const problems = []
 const check = (ok, message) => ok || problems.push(message)

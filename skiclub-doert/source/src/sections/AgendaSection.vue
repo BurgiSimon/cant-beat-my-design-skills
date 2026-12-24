@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted } from 'vue'
-import EventEntry from '@/components/EventEntry.vue'
+import EventTicket from '@/components/EventTicket.vue'
 import ResponsiveImage from '@/components/ResponsiveImage.vue'
 import { useNow } from '@/composables/useNow.js'
 import { PISTES, events, pendingEvents } from '@/data/events.js'
@@ -46,129 +46,169 @@ onBeforeUnmount(() => {
 
 <template>
   <section id="agenda" class="section agenda" aria-labelledby="agenda-title">
-    <div class="agenda__head">
-      <h2 id="agenda-title">Agenda</h2>
-      <p>Jeder Anlass hat eine Pistenfarbe.</p>
-      <ul class="agenda__key" role="list">
-        <li v-for="(piste, id) in PISTES" :key="id">
-          <i :class="`is-${id}`" />{{ piste.label }} {{ piste.level }}
-        </li>
-      </ul>
-    </div>
-    <div class="agenda__list">
-      <p v-if="!agenda.upcoming.length" class="agenda__empty">
-        Alles gefahren&nbsp;– die neuen Daten gibt’s nach der nächsten GV. Bis dahin halten wir dich
-        auf
-        <a :href="instagramUrl" target="_blank" rel="noopener">Instagram</a> auf dem Laufenden.
-      </p>
-      <EventEntry
-        v-for="event in list"
-        :key="event.id"
-        :event="event"
-        :now="now"
-        :next="event.id === nextId"
-      >
-        <ResponsiveImage
-          v-if="event.featured && agenda.upcoming.includes(event)"
-          class="agenda__photo"
-          :image="grat"
-          alt="Skiclub-Mitglieder auf einem verschneiten Grat mit Bergpanorama"
-          sizes="(min-width: 760px) 60vw, 100vw"
-          position="50% 70%"
-        />
-      </EventEntry>
-      <p v-if="agenda.upcoming.length" class="agenda__all needs-script">
-        <button
-          type="button"
-          class="btn btn--quiet"
-          @click="downloadCalendar(events, 'skiclub-kestenholz.ics')"
-        >
-          Ganze Agenda in den Kalender
-        </button>
-      </p>
+    <div class="section__in agenda__in">
+      <div class="agenda__head">
+        <h2 id="agenda-title">Agenda</h2>
+        <p>
+          Jeder Anlass hat eine Pistenfarbe, damit du weisst, worauf du dich einlässt. Antippen für
+          mehr.
+        </p>
+        <ul class="agenda__key" role="list">
+          <li v-for="(piste, id) in PISTES" :key="id">
+            <i :class="`is-${id}`" />{{ piste.label }} {{ piste.level }}
+          </li>
+        </ul>
+      </div>
+      <div class="agenda__list">
+        <p v-if="!agenda.upcoming.length" class="agenda__empty">
+          Alles gefahren&nbsp;– die neuen Daten gibt’s nach der nächsten GV. Bis dahin halten wir
+          dich auf
+          <a :href="instagramUrl" target="_blank" rel="noopener">Instagram</a> auf dem Laufenden.
+        </p>
+        <div class="agenda__pile">
+          <EventTicket
+            v-for="event in list"
+            :key="event.id"
+            :event="event"
+            :now="now"
+            :next="event.id === nextId"
+          >
+            <div v-if="event.featured && agenda.upcoming.includes(event)" class="agenda__photo">
+              <ResponsiveImage
+                :image="grat"
+                alt="Skiclub-Mitglieder auf einem verschneiten Grat mit Bergpanorama"
+                sizes="(min-width: 760px) 60vw, 100vw"
+                position="50% 70%"
+              />
+              <span v-if="event.sticker" class="agenda__sticker hand">{{ event.sticker }}</span>
+            </div>
+          </EventTicket>
+        </div>
+        <p v-if="agenda.upcoming.length" class="agenda__all needs-script">
+          <button
+            type="button"
+            class="btn btn--line"
+            @click="downloadCalendar(events, 'skiclub-kestenholz.ics')"
+          >
+            Ganze Agenda in den Kalender
+          </button>
+        </p>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
+.agenda {
+  --ground: var(--snow);
+
+  background: var(--ground);
+}
+
+.agenda__head p {
+  margin-top: 14px;
+}
+
 .agenda__key {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 14px;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 1rem;
+  gap: 4px 16px;
+  margin-top: 12px;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 .agenda__key i {
   display: inline-block;
-  width: 0.72em;
-  height: 0.72em;
-  margin-right: 0.35em;
+  width: 0.78em;
+  height: 0.78em;
+  margin-right: 0.4em;
   border-radius: 50%;
-}
-
-.is-blue {
   background: var(--piste-blue);
 }
 
-.is-red {
+.agenda__key .is-red {
   background: var(--piste-red);
 }
 
-.is-black {
+.agenda__key .is-black {
   background: var(--piste-black);
 }
 
-.is-yellow {
+.agenda__key .is-yellow {
   background: var(--piste-yellow);
 }
 
 .agenda__list {
-  margin-top: 18px;
+  margin: 26px -6px 0;
 }
 
 .agenda__all {
-  margin-top: 24px;
+  margin: 24px 6px 0;
 }
 
 .agenda__empty {
   max-width: 34rem;
-  padding-block: 8px 14px;
+  padding: 0 6px 24px;
 }
 
 .agenda__photo {
-  width: auto;
-  height: auto;
-  margin: 0 calc(var(--gutter) * -1);
+  position: relative;
   aspect-ratio: 16 / 10;
+  margin: -20px -18px 4px;
+}
+
+.agenda__sticker {
+  position: absolute;
+  bottom: -12px;
+  left: 14px;
+  padding: 1px 16px 7px;
+  background: var(--red);
+  color: #fff;
+  font-size: 2rem;
+  rotate: -5deg;
 }
 
 @media (min-width: 760px) {
-  .agenda {
+  .agenda__in {
     display: grid;
-    grid-template-columns: 4fr 7fr;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
     gap: clamp(32px, 6vw, 96px);
   }
 
   .agenda__head {
     position: sticky;
-    top: calc(var(--nav-h) + 40px);
+    top: calc(var(--nav-h) + 48px);
     align-self: start;
   }
 
   .agenda__key {
     display: grid;
-    margin-top: 14px;
+    margin-top: 20px;
+    font-size: 1rem;
   }
 
   .agenda__list {
-    margin-top: -16px;
+    margin: 0;
   }
 
+  .agenda__all {
+    margin: 32px 0 0;
+  }
+
+  .agenda__sticker {
+    font-size: 2.5rem;
+  }
+}
+
+/* together with the padding of the ticket */
+@media (min-width: 900px) {
   .agenda__photo {
-    margin: 0;
-    border-radius: 10px;
+    margin: -28px -26px 6px;
+  }
+
+  .agenda__sticker {
+    left: 26px;
   }
 }
 </style>

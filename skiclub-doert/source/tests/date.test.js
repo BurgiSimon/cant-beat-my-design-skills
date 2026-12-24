@@ -8,7 +8,12 @@ afterEach(() => {
 
 describe('dateParts', () => {
   test('spells out a date the Swiss way', () => {
-    expect(dateParts('2027-03-06')).toEqual({ day: 6, short: 'Sa, 6. März' })
+    expect(dateParts('2027-03-06')).toEqual({
+      day: 6,
+      weekday: 'Sa',
+      month: 'März',
+      short: 'Sa, 6. März',
+    })
   })
 
   test('is the same as Intl for every day of a leap year', () => {

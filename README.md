@@ -24,7 +24,7 @@ Websites built from a single design, each its own project, behind one picker.
 | **Chestene**, a software-care studio in a barn above Kestenholz under a pixel-art drone view of the village, painted in code in any of the four seasons and weathers and set moving, with a sea of fog below the Alps as its footer, a night in dark mode and a German page | [`/chestene/`](https://burgisimon.github.io/cant-beat-my-design-skills/chestene/) |
 | **Mausplatte**, a firm for the security of control systems in a barn above Zermatt, under a pixel-art view to the Matterhorn that is lit by the real sun for any minute of the day in four seasons, with a control desk to run it from, a graphic timetable, a cut-open barn, a night shift and a German page | [`/mausplatte/`](https://burgisimon.github.io/cant-beat-my-design-skills/mausplatte/) |
 | **Skiclub Kestenholz**, a redesign of a real village ski club's site as one descent, from a 3D summit at dawn (2255 m) to the village at night (450 m), with the season as a piste map, a ski race to play and a ski pass to print your name on, in German | [`/skiclub/`](https://burgisimon.github.io/cant-beat-my-design-skills/skiclub/) |
-| **Skiclub Kestenholz, «Dört!»**, the calmer version of it, made for the phone first and led by the club's own photos: six skiers point at the next event, every event is a piste marker, and at the end there is a seat left by the fire, in German | [`/skiclub-doert/`](https://burgisimon.github.io/cant-beat-my-design-skills/skiclub-doert/) |
+| **Skiclub Kestenholz, «Dört!»**, the middle way between it and the club's live site, made for the phone first: six skiers point at the next event, the agenda is a pile of lift tickets, the photos are polaroids, and ticket no. 19 is still without a name, in German | [`/skiclub-doert/`](https://burgisimon.github.io/cant-beat-my-design-skills/skiclub-doert/) |
 
 ## The picker
 
@@ -61,7 +61,7 @@ and [`/wend/`](https://burgisimon.github.io/cant-beat-my-design-skills/wend/).
   the orange of Shortwave's desert sunset, the sky, the Jura, the roofs and the river of Elfwerk's first view (by
   night in dark mode, or when the visitor has chosen the night there), the Alps, the hill of houses and the meadows
   of Chestene's Kestenholz (by night too), the sky, the Matterhorn and the dark valley of Mausplatte's Zermatt (by
-  night too), the dawn over the Skiclub's summit, and the sky, slope and snow of its calmer version's photo.
+  night too), the dawn over the Skiclub's summit, and the sky, slope and snow of the photo on «Dört!».
   The site's own entrance then plays from there, so the move from picker to site has no seam.
 - While the cards fit the screen they stand in the middle. With more sites than fit, the line becomes
   endless: it drifts when left alone, and the wheel, a drag or the arrow keys move it.
@@ -437,12 +437,13 @@ is not in the sitemap. It is also the only site here whose source is elsewhere. 
 [`BurgiSimon/skiclubWOW`](https://github.com/BurgiSimon/skiclubWOW), and `skiclub/` holds the finished build. See
 [`skiclub/README.md`](skiclub/README.md) for how to bring in a newer one.
 
-### «Dört!», the calmer version
+### «Dört!», the middle way
 
-[`skiclub-doert/`](skiclub-doert/) is a second take on the same club, from its live site again and for the phone first: a
-quarter of the length of «Die Abfahrt», one photo as the first screen and white snow from there on. Six skiers point at the
-next event, every event stands under the round marker of a piste with its day as the number, the clips and photos are there to
-swipe, and the last photo has a seat left. It keeps its source next to the build, in `skiclub-doert/source/`. See
+[`skiclub-doert/`](skiclub-doert/) is a second take on the same club, from its live site again and for the phone first. It
+keeps that site's look (black, white and Swiss red, narrow capitals, handwriting, polaroids) in a bit over half of its
+length, and a third of «Die Abfahrt»'s. Six skiers point at the next event, the agenda is a pile of lift tickets in the
+colours of the pistes, and at the end there is a ticket no. 19 to put your name on. It keeps its source next to the build, in
+`skiclub-doert/source/`. See
 [`skiclub-doert/README.md`](skiclub-doert/README.md).
 
 ## Develop
@@ -495,7 +496,7 @@ elfwerk/               separate project, published under /elfwerk/ (its README a
 chestene/              separate project, published under /chestene/ (its README and tools/ stay behind)
 mausplatte/            separate project, published under /mausplatte/ (its README and tools/ stay behind)
 skiclub/               a build brought in from BurgiSimon/skiclubWOW, published under /skiclub/ (its README and tools/ stay behind)
-skiclub-doert/         its calmer version, a build and its source/, published under /skiclub-doert/ (README and source/ stay behind)
+skiclub-doert/         the middle way, a build and its source/, published under /skiclub-doert/ (README and source/ stay behind)
 ```
 
 ## Deploy
@@ -587,7 +588,8 @@ GitHub Pages (Settings → Pages → Source: GitHub Actions).
   built with [Vue](https://github.com/vuejs/core) (MIT, licence in `skiclub/LICENSE-Vue.txt`); its type is
   [Archivo](https://github.com/Omnibus-Type/Archivo), [Doto](https://github.com/oliverlalan/Doto) and Gochi Hand (SIL
   Open Font License, licences in `skiclub/fonts/`); its mountain is made in code. «Dört!» is set in
-  [Overpass](https://github.com/RedHatOfficial/Overpass) (SIL Open Font License, licence in `skiclub-doert/fonts/`).
+  Archivo as well, and [Caveat](https://github.com/googlefonts/caveat) (SIL Open Font License, licences in
+  `skiclub-doert/fonts/`).
 - Mist, its customers, people, quotes and numbers are fictional, and its footer says so. The hero's backers are
   two of the other fictional sites here, UnoRouter and AsterPay, linked to theirs. AsterPay, its people, reviews and figures are fictional too, and so are Vizen and its
   helmets. UnoRouter's hero copy and figures come from its shot; its models list, prices, rankings and routing are

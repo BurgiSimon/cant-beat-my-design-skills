@@ -1,45 +1,66 @@
 /* Skiclub Kestenholz, «Dört!»
-   Two grounds, taken from two photos: the snow of a morning on the slope and the dusk by the fire.
-   One typeface, drawn after road signs. Colour is for pistes. */
+   Black and white like the logo, Swiss red, and the piste colours for everything that has a date.
+   Narrow capitals like on a race bib, handwriting for whatever somebody would say out loud. */
 
 @font-face {
-  font-family: 'Overpass';
-  font-weight: 100 900;
+  font-family: 'Archivo Display';
+  font-weight: 800;
   font-display: swap;
-  src: url('/fonts/overpass.woff2') format('woff2');
+  src: url('/fonts/archivo-display.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Archivo';
+  font-weight: 400 750;
+  font-display: swap;
+  src: url('/fonts/archivo-text.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Caveat';
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/caveat.woff2') format('woff2');
 }
 
 :root {
-  --ink: #12171d;
-  --muted: #55606b;
-  --line: #dde3e8;
-  --quiet: #e9eef2;
+  --ink: #0a0b0d;
+  --ink-2: #1a1d21;
+  --snow: #f4f5f2;
+  --ice: #dfe8ee;
+  --paper: #fff;
+  --red: #d52b1e;
+  --red-dark: #b0221a;
+  --muted: #525a64;
+  --muted-on-dark: #a9b1ba;
+  --line: #d3d9de;
 
   --sky-top: #2f5279;
   --sky: #446a95;
-  --dusk: #17100c;
-  --dusk-text: #d5cbc4;
 
   /* the colours of the markers along the slope */
-  --piste-blue: #0b5fc0;
-  --piste-red: #d9211a;
-  --piste-black: #14181c;
-  --piste-yellow: #ffcb1f;
+  --piste-blue: #1558c4;
+  --piste-red: var(--red);
+  --piste-black: var(--ink);
+  --piste-yellow: #f7b718;
 
-  --font: 'Overpass', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --text: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display:
+    'Archivo Display', 'Arial Narrow', 'Avenir Next Condensed', 'Archivo', system-ui, sans-serif;
+  --hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
 
   /* or, on a phone held sideways, what its camera needs */
-  --gutter: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --gutter: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
   --container: 1240px;
   /* left edge of the content, for parts that are wider than it */
   --edge: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
-  --nav-h: 52px;
+  --nav-h: 56px;
 }
 
 @media (min-width: 760px) {
   :root {
     --gutter: max(40px, env(safe-area-inset-left), env(safe-area-inset-right));
-    --nav-h: 60px;
+    --nav-h: 68px;
   }
 }
 
@@ -57,8 +78,8 @@ html {
   background: var(--sky-top);
 }
 
-html.is-dusk {
-  background: var(--dusk);
+html.is-bottom {
+  background: var(--ink);
 }
 
 /* the page stays where it is behind an open photo */
@@ -74,9 +95,9 @@ html:has(dialog[open]) {
 
 body {
   margin: 0;
-  background: #fff;
+  background: var(--snow);
   color: var(--ink);
-  font: 400 1.0625rem/1.5 var(--font);
+  font: 400 1.0625rem/1.5 var(--text);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -100,9 +121,17 @@ ol {
 
 h1,
 h2,
-h3 {
+h3,
+.display {
+  font-family: var(--display);
+  /* large as it is: when somebody enlarges the text in Safari, the small print grows and this stays */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   font-weight: 800;
-  letter-spacing: -0.025em;
+  letter-spacing: 0;
+  line-height: 0.88;
+  word-spacing: 0.09em;
+  text-transform: uppercase;
   text-wrap: balance;
 }
 
@@ -113,17 +142,14 @@ figcaption {
 }
 
 h2 {
-  font-size: 2.25rem;
-  line-height: 1.04;
+  font-size: min(17vw, 5rem);
 }
 
-h2 + p {
-  margin-top: 10px;
-}
-
-h3 {
-  font-weight: 750;
-  letter-spacing: -0.015em;
+.hand {
+  font-family: var(--hand);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.08;
 }
 
 strong {
@@ -136,9 +162,13 @@ video {
   max-width: 100%;
 }
 
-button {
+button,
+input {
   color: inherit;
   font: inherit;
+}
+
+button {
   cursor: pointer;
 }
 
@@ -153,10 +183,18 @@ a {
   outline-offset: 3px;
 }
 
+.on-dark :focus-visible {
+  outline-color: #fff;
+}
+
 .section {
+  overflow: clip;
+}
+
+.section__in {
   max-width: var(--container);
   margin-inline: auto;
-  padding: 40px var(--gutter) 48px;
+  padding: 56px var(--gutter) 60px;
 }
 
 @media (min-width: 760px) {
@@ -165,15 +203,19 @@ a {
   }
 
   h2 {
-    font-size: clamp(2.5rem, 4.4vw, 3.75rem);
+    font-size: clamp(3.75rem, 7.4vw, 6.5rem);
   }
 
-  .section {
-    padding-block: clamp(56px, 7vw, 104px);
+  .hand {
+    font-size: 1.75rem;
+  }
+
+  .section__in {
+    padding-block: clamp(80px, 9vw, 136px);
   }
 
   .btn:hover {
-    opacity: 0.85;
+    translate: 0 -2px;
   }
 }
 
@@ -183,29 +225,25 @@ a {
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  padding: 4px 18px 1px;
-  border: 0;
-  border-radius: 10px;
+  padding: 8px 20px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
   background: var(--ink);
   color: #fff;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.15;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
+  transition: translate 0.2s;
 }
 
 .btn:active {
-  opacity: 0.75;
+  opacity: 0.8;
 }
 
-.btn--quiet {
-  background: var(--quiet);
-  color: var(--ink);
-}
-
-.btn--light {
-  background: #fff;
+.btn--line {
+  background: none;
   color: var(--ink);
 }
 
@@ -231,4 +269,22 @@ a {
 
 .skip-link:focus {
   top: 8px;
+}
+
+/* Things land on the page as they come into view. Browsers without scroll timelines show them in place. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .lands {
+      animation: land ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+  }
+
+  @keyframes land {
+    from {
+      translate: 0 46px;
+      rotate: var(--land, 5deg);
+    }
+  }
 }
