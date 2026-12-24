@@ -87,6 +87,7 @@ def main():
     T = T[~(wood[i, j] & far)]
     wet = np.array([river.contains(shapely.Point(p)) and river.boundary.distance(shapely.Point(p)) > 1 for p in T[:, :2]])
     T = T[~wet]
+    T = T[np.hypot(T[:, 0] + 164, T[:, 1] - 76) > 1]  # stands in the corner of a house at the market
     for run in aare["shores"]:  # crowns lean over the quays; the trunks stand 2.2 m behind the wall
         p, n, wall = run["p"], run["n"], run["wall"]
         for k in np.flatnonzero(wall[:-1]):

@@ -73,8 +73,7 @@ const calm = document.querySelectorAll("[data-calm]");
 let grid = null, show = null, live = false;
 const plate = (el) => {
   const screen = el.closest("[data-stop]").querySelector(".end__screen") ?? el.closest("[data-stop]"), stop = +el.closest("[data-stop]").dataset.stop;
-  const own = el.hasAttribute("data-plate") ? 6 : 0; // a plate lifts the words a little itself
-  const high = screen.getBoundingClientRect().bottom - el.firstElementChild.getBoundingClientRect().top + grid.short - own;
+  const high = screen.getBoundingClientRect().bottom - el.getBoundingClientRect().top + grid.short;
   el.toggleAttribute("data-plate", high > headroom(grid, stop) * grid.px + 6 && !(live && stop === 11));
 };
 const river = startRiver((next) => {
@@ -85,6 +84,10 @@ const river = startRiver((next) => {
 document.addEventListener("elfwerk:drone", ({ detail }) => { live = detail.on; calm.forEach(plate); });
 const watch = new ResizeObserver((list) => list.forEach((e) => plate(e.target)));
 for (const el of calm) watch.observe(el);
+
+// With large type the bar needs a second row. What hangs under it and what a link leads to stay clear of it.
+const bar = document.querySelector(".bar");
+new ResizeObserver(() => html.style.setProperty("--bar-now", `${bar.offsetHeight}px`)).observe(bar);
 
 // Links and small print stand below the last picture. How far they have come up: show.js and the style sheet make room for them.
 const footer = document.getElementById("end");

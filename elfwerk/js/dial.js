@@ -63,17 +63,25 @@ export function startDial(words) {
   });
   document.addEventListener("elfwerk:found", draw);
 
-  // ── the pause button: `elfwerk:pause` {on}. It is there while something moves that it could hold. ──
+  // ── the pause button: `elfwerk:pause` {on}. It is there while something moves that it could hold. Upright, words cover its place now and
+  // then: the list of stops has another one, with its name written out. ──
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let paused = read("paused") === "1", live = false;
-  const offer = () => { for (const b of holds) b.hidden = !live || still.matches; };
+  const offer = () => {
+    const none = !live || still.matches, at = document.activeElement, lost = none && at.matches("[data-pause]");
+    for (const b of holds) b.hidden = none;
+    // whoever stands on a button that goes is led to its neighbour
+    if (lost) (at.closest(".flight") ?? [...(at.closest("dialog") ?? document).querySelectorAll("[data-list], [data-close]")].find((b) => b.offsetWidth)).focus();
+  };
   document.addEventListener("elfwerk:drone", ({ detail }) => { live = detail.on; offer(); });
   still.addEventListener("change", offer);
   const hold = () => {
     html.toggleAttribute("data-paused", paused);
+    const say = paused ? words.play : words.pause;
     for (const b of holds) {
       b.innerHTML = icon(paused ? "play" : "pause");
-      b.setAttribute("aria-label", paused ? words.play : words.pause);
+      if (b.matches(".btn")) b.append(say);
+      else b.setAttribute("aria-label", say);
     }
   };
   for (const b of holds) {

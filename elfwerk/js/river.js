@@ -19,6 +19,7 @@
 // Colours are classes, so a change of theme needs no new drawing. Without this script .river is a plain panel of water.
 
 import { trace } from "./icons.js";
+import { cells } from "./picture/camera.js";
 
 const html = document.documentElement;
 const wide = matchMedia("(orientation: landscape) and (min-width: 640px)"); // the same words as in the style sheet
@@ -28,7 +29,7 @@ const FULL = 24; // cells beyond the edge of the window: no quay there
 function magnification(width, height, dpr, layout) {
   if (layout === "tall") return Math.max(1, Math.round((height / 420) * dpr));
   let k = Math.max(1, Math.round(Math.min(width / 480, height / 290) * dpr));
-  while (Math.ceil((width * dpr) / k) > 700) k++;
+  while (cells(width, k / dpr) > 700) k++;
   return k;
 }
 
@@ -48,7 +49,7 @@ export function measure() {
     html.style.setProperty(`--f${n}`, whole(n * (n > 2 ? Math.min(text, 1.25) : text)));
     html.style.setProperty(`--g${n}`, whole(n));
   }
-  return { width, height, dpr, layout, k, px, beyond, short, cols: Math.ceil(width / px - 1e-6), rows: Math.ceil(height / px - 1e-6), low: short / px };
+  return { width, height, dpr, layout, k, px, beyond, short, cols: cells(width, px), rows: cells(height, px), low: short / px };
 }
 
 // ── noise ──
@@ -73,14 +74,27 @@ const mix = (a, b, t) => a + (b - a) * t;
 const NARROW = 48; // cells across, where the river is narrowest
 const OPEN = 0.2; // of the window: so soon the water that leaves the first picture is a river
 
-/** From one bank to the other in an S. The stream is equally wide however it lies: where it runs across, a row of it is longer. */
+/** From one bank to the other in an S. The stream is equally wide however it lies: where it runs across, a row of it is longer. Neither bank
+    turns back on the way over: the one in front waits until the river comes, the one behind goes when it has left. */
 function swing(a, b, rows) {
   const mid = ([l, r]) => (l + r) / 2, wide = ([l, r]) => r - l, from = mid(a), way = mid(b) - from, turn = (y) => ease(0.12, 0.88, y / rows);
-  return (y) => {
+  const run = Array.from({ length: rows }, (_, y) => {
     const slope = way * (turn(y + 0.5) - turn(y - 0.5)), thin = ease(0, 0.4, y / rows), thick = ease(0.6, 1, y / rows);
     const half = (y * 2 < rows ? mix(wide(a), NARROW, thin) : mix(NARROW, wide(b), thick)) / 2 * Math.hypot(1, slope), c = from + way * turn(y);
     return [c - half, c + half];
-  };
+  });
+  const [ahead, behind] = way > 0 ? [1, 0] : [0, 1], [far, near] = way > 0 ? [Math.max, Math.min] : [Math.min, Math.max];
+  run[0][ahead] = a[ahead];
+  run[rows - 1][behind] = b[behind];
+  for (let y = 1; y < rows; y++) run[y][ahead] = far(run[y][ahead], run[y - 1][ahead]);
+  for (let y = rows - 2; y >= 0; y--) run[y][behind] = near(run[y][behind], run[y + 1][behind]);
+  // Where the stream is wider here than in the bands above and below, its outer bank leaves their line at a slant and comes back to it at one.
+  const slant = 0.7 * Math.sign(way);
+  run.forEach((at, y) => {
+    at[behind] = far(at[behind], a[behind] - slant * (y + 1));
+    at[ahead] = near(at[ahead], b[ahead] + slant * (rows - y));
+  });
+  return (y) => run[y];
 }
 
 /** Out of the first picture: both banks come in at once, meet nearly, and then the river opens to where it goes. */
@@ -158,9 +172,10 @@ function draw(cols, rows, edges, seed, { quiet = [], steady = 1 } = {}) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) near(y * w + x, x, y);
   for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) near(y * w + x, x, y);
 
-  // what every cell is
-  const is = new Uint8Array(cols * rows);
-  for (let y = 0; y < rows; y++) {
+  // what every cell is, and those of one row more: on a screen whose pixels are no whole number to a CSS px, the edge between two drawings
+  // falls into a pixel, and without it neither of them would paint that one
+  const is = new Uint8Array(cols * (rows + 1));
+  for (let y = 0; y <= rows; y++) {
     for (let x = 0; x < cols; x++) {
       const i = (y + M) * w + x + M, d = far[i];
       let c = DRY;
@@ -187,8 +202,8 @@ function draw(cols, rows, edges, seed, { quiet = [], steady = 1 } = {}) {
     }
   }
 
-  let out = `<path class="r-water" d="${trace(cols, rows, (x, y) => is[y * cols + x] >= WATER)}"/>`;
-  for (let c = 1; c < CLASS.length; c++) if (c !== WATER) out += `<path class="r-${CLASS[c]}" d="${trace(cols, rows, (x, y) => is[y * cols + x] === c)}"/>`;
+  let out = `<path class="r-water" d="${trace(cols, rows + 1, (x, y) => is[y * cols + x] >= WATER)}"/>`;
+  for (let c = 1; c < CLASS.length; c++) if (c !== WATER) out += `<path class="r-${CLASS[c]}" d="${trace(cols, rows + 1, (x, y) => is[y * cols + x] === c)}"/>`;
   return out;
 }
 
@@ -218,13 +233,13 @@ export function startRiver(changed) {
     return box && [Math.round(box.left / grid.px), Math.round(box.right / grid.px)];
   };
   const paint = (el) => {
-    const { px, width, layout } = grid, seed = bands.indexOf(el) * 31 + 1;
+    const { px, cols, layout } = grid, seed = bands.indexOf(el) * 31 + 1;
     // a band ends on a whole cell, so the next one goes on without a seam
     const snap = parseFloat(el.style.getPropertyValue("--snap")) || 0, own = el.getBoundingClientRect().height - snap;
     const rows = Math.ceil(own / px - 0.01), rest = rows * px - own;
     if (Math.abs(rest - snap) > 0.02) el.style.setProperty("--snap", `${rest.toFixed(3)}px`);
     const [from, to] = el.dataset.river.split(" "), i = bands.indexOf(el), tall = layout === "tall", quiet = to ? [] : wordsOf(el);
-    const cols = Math.ceil(width / px), key = `${layout} ${cols} ${rows} ${quiet}`;
+    const key = `${layout} ${cols} ${rows} ${quiet}`;
     if (done.get(el) === key) return;
     done.set(el, key);
     let edges;
@@ -246,8 +261,8 @@ export function startRiver(changed) {
       el.prepend(svg);
       svgs.set(el, svg);
     }
-    svg.setAttribute("viewBox", `0 0 ${cols} ${rows}`);
-    svg.style.cssText = `width:${cols * px}px;height:${rows * px}px`;
+    svg.setAttribute("viewBox", `0 0 ${cols} ${rows + 1}`);
+    svg.style.cssText = `width:${cols * px}px;height:${(rows + 1) * px}px`;
     svg.innerHTML = draw(cols, rows, edges, seed, { quiet, steady: tall ? 0.6 : 1 });
     el.classList.add("has-river");
   };
@@ -259,10 +274,14 @@ export function startRiver(changed) {
     bands.forEach(paint);
   };
   let timer = 0;
-  addEventListener("resize", () => {
+  const later = () => {
     clearTimeout(timer);
     timer = setTimeout(all, 120);
-  });
+  };
+  addEventListener("resize", later);
+  // A window that is moved to a screen of another scale may keep its size, and then nobody says so.
+  const scale = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => { later(); scale(); }, { once: true });
+  scale();
   all();
   for (const el of bands) watch.observe(el);
   return {

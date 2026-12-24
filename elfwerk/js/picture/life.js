@@ -246,7 +246,7 @@ export function createLife(town) {
 
     dim(t) {
       const since = spring === null ? -1 : t - spring;
-      return since < 0 || since > 4.6 ? 0 : since < 0.3 || since > 4.3 ? 1 : 2;
+      return since <= 0 || since > 4.6 ? 0 : since < 0.3 || since > 4.3 ? 1 : 2;
     },
   };
 

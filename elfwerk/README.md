@@ -1,8 +1,8 @@
 # Elfwerk
 
 The site of **Elfwerk**, a (fictional) software studio of eleven people in Solothurn's old town. The name comes from the town's
-number: Solothurn was the eleventh canton to join the Confederation, and the town counts eleven of nearly everything, from its
-churches and its fountains to the bells and altars of its cathedral.
+number: Solothurn stands eleventh in the list of cantons in the Federal Constitution, and the town counts eleven of nearly everything,
+from its fountains to the bells and altars of its cathedral.
 
 The page is one flight. A drone hovers over the Aare, and as the page is scrolled it goes from the cathedral steps to the
 Landhaus, round the clock tower, over the roofs in all four directions and back to the river at sunset: eleven stops, one for
@@ -68,7 +68,8 @@ finds no room does not show.
 
 **The river** behind the text ([river.js](js/river.js)) is drawn on the same grid of pixels as the picture. On an upright screen the
 picture stands above the words, so the river keeps out of it: between two texts it runs along one side of the window. The dial and the
-pause button ([dial.js](js/dial.js)) stand on the side where there are no words.
+pause button ([dial.js](js/dial.js)) stand on the side where there are no words. On an upright screen the button goes when words need its
+place, and the list of stops has a second one.
 
 **The small pictures** on the page are rows of characters, one a pixel: people, fountains and things in [faces.js](js/faces.js), the four
 pictures of the work and the street in front of the house in [scenes.js](js/scenes.js).
@@ -76,7 +77,8 @@ pictures of the work and the street in front of the house in [scenes.js](js/scen
 ## Without all that
 
 The page shows a finished picture first, which lies pixel on pixel where the live one will be, and the live one takes over within a
-dissolve. Without WebGL2, on a very slow machine, with data saving or when the graphics chip is lost twice, the finished pictures stay:
+dissolve. When the town is long in coming, or somebody scrolls on before it is there, the finished pictures go along from stop to stop
+until it is. Without WebGL2, on a very slow machine, with data saving or when the graphics chip is lost twice, the finished pictures stay:
 one for every stop, by day and by night, wide and tall. With reduced motion nothing moves by itself and the views change with a cut. Without
 scripts all text is there, on plain water.
 

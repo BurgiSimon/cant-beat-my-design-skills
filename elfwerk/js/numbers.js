@@ -4,12 +4,12 @@
 const STEPS = 11, LONG = 500;
 
 export function startNumbers() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
   const seen = new IntersectionObserver((list) => {
     for (const { target, isIntersecting } of list) {
       if (!isIntersecting) continue;
       seen.unobserve(target);
-      count(target);
+      if (!still.matches) count(target);
     }
   }, { threshold: 1 });
   for (const el of document.querySelectorAll("[data-count]")) seen.observe(el);

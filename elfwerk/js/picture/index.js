@@ -36,7 +36,7 @@
    whole picture moves by single pixels, and only river, sky and life are made anew. */
 
 import { ask } from "../town/data.js";
-import { viewAt, freeView, lens, lookAt, axesOf, sceneMatrix, lensMatrix, mul, STOPS, MASTER, standing, corner, DISC, directionOf } from "./camera.js";
+import { viewAt, freeView, lens, lookAt, axesOf, sceneMatrix, lensMatrix, mul, STOPS, MASTER, cells, standing, corner, DISC, directionOf } from "./camera.js";
 import { programs, texture, target, vertices } from "./gl.js";
 import { SOURCES } from "./shaders.js";
 import { palette, R, HOURS } from "./ramps.js";
@@ -95,6 +95,7 @@ const QUALITY = {
 };
 const SLOW = 28, TOO_SLOW = 70;      // milliseconds a drawn frame may take
 const STEP = 1 / 15;                 // seconds a dissolve needs for one of its steps
+const HOUR = 11, JUMP = 6;           // steps of a dissolve into another hour, and to another place
 const BALLS = 230;                   // metres up to which a tree has a body
 const MIRRORED = 900;                // metres up to which the river mirrors things
 const MOON = [12, 9.6];              // bearing and height
@@ -160,7 +161,7 @@ async function load(gl, coming, fronts, sheet) {
     water: vertices(gl, [{ data: town.water.data, stride: 32, at: [[0, 3, "FLOAT", 0], [1, 4, "FLOAT", 12], [2, 1, "FLOAT", 28]] }], town.water.index),
     balls: grove(b.points, b.index), discs: grove(disc),
     shades: vertices(gl, [{ data: disc, at: [[0, 3, "FLOAT"]] }, { data: town.trees, stride: 32, each: true, at: treeAt }]),
-    lamps: vertices(gl, [{ data: town.lamps, stride: 20, at: [[0, 4, "FLOAT"]] }]),
+    lamps: vertices(gl, [{ data: town.lamps, stride: 20, each: true, at: [[0, 4, "FLOAT"]] }]),
     sprites: vertices(gl, [{ data: new Float32Array(10 * 256), stride: 40, each: true, at: [[0, 4, "FLOAT", 0], [1, 4, "FLOAT", 16], [2, 2, "FLOAT", 32]], usage: gl.DYNAMIC_DRAW }]),
     none: { vao: gl.createVertexArray() },
   };
@@ -198,7 +199,7 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
   let frame = { width: 0, height: 0, dpr: 1, layout: "wide" }, size = { k: 1, px: 1, w: 0, h: 0 };
   let view = { s: 1 }, hour = "day", light = null, calm = [], visible = null, paused = false, found = new Set();
   let buffers = null, shadow = null, drawn = "", shaded = "", cam = null;
-  let t = 0, before = 0, turned = 0, turning = 11, old = false, sweep = null, lost = 0, dead = false, away = false;
+  let t = 0, before = 0, turned = 0, turning = HOUR, old = false, sweep = null, lost = 0, dead = false, away = false;
 
   // ---------------------------------------------------------------- targets
 
@@ -206,15 +207,15 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
     frame = { ...next, room: frame.room };
     const { width, height, dpr, layout, beyond = 0, short = 0 } = frame;
     let k = layout === "tall" ? Math.max(1, Math.round(height / 420 * dpr)) : Math.max(1, Math.round(Math.min(width / 480, height / 290) * dpr));
-    while (Math.ceil(width * dpr / k) > 700) k++;
-    const cols = Math.ceil(width * dpr / k), w = Math.ceil((width + beyond) * dpr / k), h = Math.ceil(height * dpr / k);
+    while (cells(width, k / dpr) > 700) k++;
+    const px = k / dpr, cols = cells(width, px), w = cells(width + beyond, px), h = cells(height, px);
     if (canvas.width !== w * k || canvas.height !== h * k) {
       canvas.width = w * k; canvas.height = h * k;
       canvas.style.width = `${w * k / dpr}px`; canvas.style.height = `${h * k / dpr}px`;
     }
     if (w !== size.w || h !== size.h) old = false;
-    size = { k, px: k / dpr, w, h };
-    Object.assign(frame, { cols, rows: h, low: short / size.px });
+    size = { k, px, w, h };
+    Object.assign(frame, { cols, rows: h, low: short / px });
     drawn = "";
     return size;
   }
@@ -267,6 +268,7 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
       gl.bindFramebuffer(gl.FRAMEBUFFER, shadow.f);
       gl.viewport(0, 0, map, map);
       gl.disable(gl.SCISSOR_TEST);
+      gl.enable(gl.DEPTH_TEST); // without it nothing is written into the map
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.disable(gl.CULL_FACE);
       const { shadow: solid, treeShadow } = chip.program, sides = planes(matrix);
@@ -275,6 +277,7 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
       gl.useProgram(treeShadow.program); treeShadow.set({ view: matrix, right: axes.right, up: axes.up, toward: d, disc: 1 });
       gl.bindVertexArray(chip.mesh.shades.vao);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, town.trees.length / 8);
+      gl.disable(gl.DEPTH_TEST);
     }
     return matrix;
   }
@@ -309,7 +312,7 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
     gl.enable(gl.DEPTH_TEST);
     gl.frontFace(flip ? gl.CW : gl.CCW);
     const use = (name, more) => { gl.useProgram(program[name].program); program[name].set({ ...common, view: matrix, flip: +flip, ...more }); };
-    const lamps = (more) => { use("lamp", { size: [to.width / common.S, to.height / common.S], ...more }); gl.bindVertexArray(mesh.lamps.vao); gl.drawArrays(gl.POINTS, 0, town.lamps.length / 5); count.calls++; };
+    const lamps = (more) => { use("lamp", { size: [to.width / common.S, to.height / common.S], ...more }); gl.bindVertexArray(mesh.lamps.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, town.lamps.length / 5); count.calls++; };
     gl.enable(gl.CULL_FACE);
     use("solid"); chunks(mesh.solid, sides, eye, reach);
     gl.disable(gl.CULL_FACE);
@@ -501,11 +504,13 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
     if (was !== drawn) measure(from);
   }
 
-  /* The picture on the screen stays and gives way to what comes next, in so many steps */
+  /* The picture on the screen stays and gives way to what comes next, in so many steps. An hour that is changed back while it still turns
+     goes back the same way; into anything else that turns there is a cut. */
   function dissolve(steps) {
-    if (!buffers || !drawn || turned < 1) return;
+    const back = turned < 1 && steps === HOUR && turning === HOUR;
+    if (!buffers || !drawn || turned < 1 && !back) return;
     [buffers.now, buffers.last] = [buffers.last, buffers.now];
-    old = true; turned = 0; turning = steps;
+    old = true; turned = back ? 1 - turned : 0; turning = steps;
   }
 
   // ---------------------------------------------------------------- questions
@@ -581,8 +586,9 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
     const hidden = away;
     away = false;
     chip = null;
-    chip = await load(gl, town, fronts, sheet);
-    if (!hidden) onQuality(quality);
+    try { chip = await load(gl, town, fronts, sheet); } catch { return onQuality(0); }
+    if (hidden) turned = 1; // on the way back to a page everything is as it was
+    onQuality(quality);
   };
   const onHide = () => { away = true; loser?.loseContext(); };
   const onShow = (e) => { if (e.persisted && away) loser?.restoreContext(); };
@@ -593,7 +599,7 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
 
   return {
     resize, step, project, pick, still,
-    cut: () => dissolve(6),
+    cut: () => dissolve(JUMP),
     once: (name) => life.once(name),
     free() {
       dead = true;
@@ -602,7 +608,7 @@ export async function createPicture({ canvas, town: coming, onQuality = () => {}
       if (!gl.isContextLost()) loser?.loseContext();
     },
     get view() { return view; }, set view(v) { view = v; },
-    get hour() { return hour; }, set hour(v) { if (v !== hour) { hour = v; light = null; dissolve(11); } },
+    get hour() { return hour; }, set hour(v) { if (v !== hour) { hour = v; light = null; dissolve(HOUR); } },
     get calm() { return calm; }, set calm(v) { calm = v.slice(0, 4); },
     get room() { return frame.room ?? 1; }, set room(v) { frame.room = v; },
     get frame() { return { ...frame }; },

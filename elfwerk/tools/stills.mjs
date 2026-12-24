@@ -54,11 +54,16 @@ function png(rgba, w, h, k = 1) {
 
 // ---------------------------------------------------------------- the pictures
 
+const LEDE = [190, 76]; // pixels: the room beside the headline of a wide window in which the words under it stand, in every size and both languages
 const jobs = [];
 for (const layout of ["wide", "tall"]) {
   const { w, h, below } = MASTER[layout];
   STOPS.forEach((_, i) => {
     const stop = i + 1, no = String(stop).padStart(2, "0"), calm = stop === 1 || stop === 11 ? [stillWater({ layout, cols: w, rows: h }, stop)] : [];
+    if (layout === "wide" && stop === 1) {
+      const [, top, right] = calm[0];
+      calm.push([right, top, right + LEDE[0], top + LEDE[1]]);
+    }
     for (const hour of stop === 11 ? ["day"] : ["day", "night"]) jobs.push({ name: `${layout}-${no}${stop === 11 ? "" : `-${hour}`}`, kind: layout, still: { stop, hour, layout, w, h, below, calm } });
   });
 }

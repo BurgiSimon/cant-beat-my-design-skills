@@ -493,6 +493,7 @@ wwkwwwwkwww mnnnnnnnnnnN
 /* The eleven historic fountains, 28 x 46, in the order of the rules. */
 const FOUNTAINS = [
   `
+
        K rrrwrrr
        K rrrwrrr
        K wwwwwww
@@ -537,8 +538,7 @@ const FOUNTAINS = [
 PPPtttttStttttttttttSssssPPP
 pSSSSSSSSSSSSSSSSSSSSzzzzzzp
 pppppppppPppppppppppPppppppp
-PppppppppppPppppppppppPppppp
-ppPppppppppppPppppppppppPppp`,
+PppppppppppPppppppppppPppppp`,
   `
 
        t    yy
@@ -587,6 +587,7 @@ pppppppppPppppppppppPppppppp
 PppppppppppPppppppppppPppppp
 ppPppppppppppPppppppppppPppp`,
   `
+
             nnn
            nnnnN
            n223N
@@ -631,9 +632,9 @@ ppPppppppppppPppppppppppPppp`,
 ssssssssssssssssssssssssssss
 tttttttttttttttttttttttttttt
 SSSSSSSSSSSSSSSSSSSSSSSSSSSS
-PppppppppppPppppppppppPppppp
-ppPppppppppppPppppppppppPppp`,
+PppppppppppPppppppppppPppppp`,
   `
+
         K
         Kww
         Kwwrr
@@ -678,9 +679,9 @@ ppPppppppppppPppppppppppPppp`,
 PPPtttttStttttttttttSssssPPP
 pSSSSSSSSSSSSSSSSSSSSzzzzzzp
 pppppppppPppppppppppPppppppp
-PppppppppppPppppppppppPppppp
-ppPppppppppppPppppppppppPppp`,
+PppppppppppPppppppppppPppppp`,
   `
+
              r
       K     kjj
       K     j23
@@ -725,28 +726,29 @@ ppPppppppppppPppppppppppPppp`,
 PPPtttttStttttttttttSssssPPP
 pSSSSSSSSSSSSSSSSSSSSzzzzzzp
 pppppppppPppppppppppPppppppp
-PppppppppppPppppppppppPppppp
-ppPppppppppppPppppppppppPppp`,
+PppppppppppPppppppppppPppppp`,
   `
-      j jj    j jj
-    jjjjkkjjjkkkjjjKK
-    kjjkkKjjkkkKkkkKK
-     jk KKkjkKK  K k
-      jj  jjk   jk
-      jk  jkK   kK
-       jj jkK  jk
-        jjkkKkkk
-         jjkkkK
-         jjkkkK
-         jjkkkK
-         kkKKKK
-         jjkkkK
-        jjjkkkKK
-        jj   kkK
-        jj   kkK
-        jk    kK
-        jk    kK
-       jjk    kkK
+
+
+      S Sj    S Sj
+    SjjjkkjjjkkkjjjKK
+    SjjkkKjjkkkKkkkKK
+     jk SKkjkKK  K k
+      Sj  Sjk   Sk
+      Sk  SkK   SK
+       Sj SkK  Sk
+        SjkkKkkk
+         SjkkkK
+         SjkkkK
+         SjkkkK
+         SkKKKK
+         SjkkkK
+        SjjkkkKK
+        Sj   SkK
+        Sj   SkK
+        Sk    SK
+        Sk    SK
+       Sjk    SkK
        wwwwwwwwwwwtts
        tttttttttttsss
         tttttttttsss
@@ -771,9 +773,7 @@ ppPppppppppppPppppppppppPppp`,
    tttttStttttttttttSssss
 PPPtttttStttttttttttSssssPPP
 pSSSSSSSSSSSSSSSSSSSSzzzzzzp
-pppppppppPppppppppppPppppppp
-PppppppppppPppppppppppPppppp
-ppPppppppppppPppppppppppPppp`,
+pppppppppPppppppppppPppppppp`,
   `
 
 
@@ -1286,12 +1286,12 @@ ggwwwEwwwwttttsssssssSSSS
     ssswwwwwttttsss
        ssssssssss
           y  y
-      wwwwwwwwwwwww
-      wSwwwwwwwwwSw
-      wwSwwwwwwwSww
-      wwwSwwwwwSwww
-      wwwwSSrSSwwww
-      wwwwwrrrwwwww
+      sssssssssssss
+      sSwwwwwwwwwSs
+      swSwwwwwwwSws
+      swwSwwwwwSwws
+      swwwSSrSSwwws
+      swwwwrrrwwwws
       sssssssssssss`,
 };
 

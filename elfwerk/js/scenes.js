@@ -1,8 +1,9 @@
-// The four pictures of our work, 168 x 56 pixels: a portal, an order just before midnight, a sign at a bus stop, a plan of beds. And what
+// The four pictures of our work, 56 pixels high: a portal, an order just before midnight, a sign at a bus stop, a plan of beds. And what
 // stands in front of the house. They are painted with a few rectangles and stamps into the same rows of characters that faces.js turns
-// into SVG (its PAINT has the colours). Outside the 140 columns in the middle nothing matters: a narrow screen cuts it off.
+// into SVG (its PAINT has the colours). All that matters stands in the middle, in the columns 14 to 154; from there wall, sky and road go
+// on to both sides, as far as the widest column of text needs, and a narrow one cuts them off.
 
-const WIDE = 168, HIGH = 56;
+const LEFT = -60, RIGHT = 228, WIDE = RIGHT - LEFT, HIGH = 56;
 
 const DIGIT = { // 3 x 5
   0: "#### ## ## ####", 1: " # ##  #  # ###", 2: "##   # # #  ###", 3: "##   # #   ### ", 4: "# ## ####  #  #", 5: "####  ##   ### ", 8: "#### ##### ####", ":": "    #     #    ",
@@ -140,10 +141,10 @@ HggHgggHgggH
 HgHH    HHgH
  HH      HH`;
 
-/** The sheet to paint on: r a rectangle, two colours for a checkered one; put a stamp; n a number; line and ring what they say. */
-function sheet(ground, wide = WIDE, high = HIGH) {
+/** The sheet to paint on, its first column is `left`: r a rectangle, two colours for a checkered one; put a stamp; n a number; line and ring what they say. */
+function sheet(ground, wide = WIDE, high = HIGH, left = LEFT) {
   const rows = Array.from({ length: high }, () => Array(wide).fill(ground));
-  const dot = (x, y, c) => { if (rows[y] && x >= 0 && x < wide) rows[y][x] = c; };
+  const dot = (x, y, c) => { if (rows[y] && x >= left && x < left + wide) rows[y][x - left] = c; };
   return {
     dot,
     r(x, y, w, h, c, other = c) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) dot(i, j, (i + j) & 1 ? other : c); },
@@ -165,11 +166,11 @@ function sheet(ground, wide = WIDE, high = HIGH) {
 /** West: the portal follows a part past five stations, and the telephone sleeps. */
 function parts() {
   const s = sheet("2");
-  s.r(0, 0, WIDE, 3, "3");
-  s.r(0, 3, WIDE, 2, "3", "2");
-  s.r(0, 45, WIDE, 2, "H");
-  s.r(0, 47, WIDE, 9, "h");
-  for (let x = 6; x < WIDE; x += 34) s.r(x, 50, 21, 1, "d");
+  s.r(LEFT, 0, WIDE, 3, "3");
+  s.r(LEFT, 3, WIDE, 2, "3", "2");
+  s.r(LEFT, 45, WIDE, 2, "H");
+  s.r(LEFT, 47, WIDE, 9, "h");
+  for (let x = -62; x < RIGHT; x += 34) s.r(x, 50, 21, 1, "d");
   s.r(76, 38, 10, 6, "S");
   s.r(70, 43, 22, 2, "z");
   s.r(40, 4, 82, 35, "i");
@@ -199,13 +200,13 @@ function parts() {
 /** North: two minutes before midnight somebody still orders; the van stands ready, and one day of the five is free. */
 function beer() {
   const s = sheet("i");
-  s.r(0, 24, WIDE, 6, "i", "B");
-  s.r(0, 30, WIDE, 18, "B");
-  for (const [x, y] of [[6, 5], [19, 11], [33, 4], [47, 9], [58, 3], [98, 6], [109, 13], [121, 4], [136, 9], [160, 6], [27, 15], [103, 3]]) s.dot(x, y, "Y");
+  s.r(LEFT, 24, WIDE, 6, "i", "B");
+  s.r(LEFT, 30, WIDE, 18, "B");
+  for (const [x, y] of [[6, 5], [19, 11], [33, 4], [47, 9], [58, 3], [98, 6], [109, 13], [121, 4], [136, 9], [160, 6], [27, 15], [103, 3], [-9, 7], [-22, 13], [-36, 4], [-51, 10], [176, 13], [189, 5], [203, 11], [219, 3]]) s.dot(x, y, "Y");
   s.put(142, 4, "\n  YYY\n YYY\nYYY\nYYY\nYYYY  Y\n YYYYY\n  YYY");
-  for (let x = 0; x < WIDE; x++) s.r(x, Math.round(27 - 4 * Math.sin(x / 31 + 0.6) - 1.6 * Math.sin(x / 7)), 1, 30, "k");
-  s.r(0, 48, WIDE, 8, "z");
-  s.r(0, 48, WIDE, 1, "P");
+  for (let x = LEFT; x < RIGHT; x++) s.r(x, Math.round(27 - 4 * Math.sin(x / 31 + 0.6) - 1.6 * Math.sin(x / 7)), 1, 30, "k");
+  s.r(LEFT, 48, WIDE, 8, "z");
+  s.r(LEFT, 48, WIDE, 1, "P");
   // five days, one of them back
   for (let i = 0; i < 5; i++) {
     const x = 15 + i * 9, free = i === 4;
@@ -239,17 +240,17 @@ function beer() {
 /** East: the sign at the stop counts the minutes, and the bus that comes is the one it means. */
 function bus() {
   const s = sheet("o");
-  s.r(0, 14, WIDE, 4, "o", "O");
-  s.r(0, 18, WIDE, 30, "O");
+  s.r(LEFT, 14, WIDE, 4, "o", "O");
+  s.r(LEFT, 18, WIDE, 30, "O");
   s.put(100, 5, "\n     wwwww\n   wwwwwwwww  www\n wwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwww");
-  s.put(16, 10, "\n   www\n wwwwwww\nwwwwwwwwwww");
-  for (let x = 0; x < WIDE; x++) {
+  for (const [x, y] of [[-44, 6], [16, 10], [187, 9]]) s.put(x, y, "\n   www\n wwwwwww\nwwwwwwwwwww");
+  for (let x = LEFT; x < RIGHT; x++) {
     s.r(x, Math.round(28 - 4 * Math.sin(x / 26 + 2) - 1.2 * Math.sin(x / 6)), 1, 20, "e");
     s.r(x, Math.round(34 - 3 * Math.sin(x / 15) - Math.sin(x / 3.3)), 1, 14, "l");
   }
-  s.r(0, 44, WIDE, 12, "P");
-  s.r(0, 44, WIDE, 1, "t");
-  for (let x = 4; x < WIDE; x += 22) s.r(x, 50, 12, 1, "t");
+  s.r(LEFT, 44, WIDE, 12, "P");
+  s.r(LEFT, 44, WIDE, 1, "t");
+  for (let x = -62; x < RIGHT; x += 22) s.r(x, 50, 12, 1, "t");
   // the pole and its sign
   s.r(46, 4, 2, 50, "i");
   s.r(42, 53, 10, 2, "i");
@@ -264,10 +265,10 @@ function bus() {
 /** South: three houses, one plan, a quarter of an hour, and then coffee. */
 function beds() {
   const s = sheet("O");
-  s.r(0, 0, WIDE, 2, "o");
-  s.r(0, 2, WIDE, 2, "o", "O");
-  s.r(0, 46, WIDE, 2, "H");
-  s.r(0, 48, WIDE, 8, "h");
+  s.r(LEFT, 0, WIDE, 2, "o");
+  s.r(LEFT, 2, WIDE, 2, "o", "O");
+  s.r(LEFT, 46, WIDE, 2, "H");
+  s.r(LEFT, 48, WIDE, 8, "h");
   s.r(14, 3, 106, 41, "i");
   s.r(16, 5, 102, 37, "w");
   const roofs = ["x", "B", "L"], blanket = ["a", "b", "e"], change = [[1, 5], [0, 3], [2, 6]];
@@ -303,7 +304,7 @@ function beds() {
 
 /** What stands on the pavement in front of the house: the letter box with the eleven, a bench with its cat, a bicycle. */
 function street() {
-  const s = sheet(" ", 128, 36);
+  const s = sheet(" ", 128, 36, 0);
   // the letter box
   s.r(7, 18, 3, 18, "S");
   s.r(9, 18, 1, 18, "z");
@@ -357,7 +358,7 @@ twwwwwwwwwwsssttt
 
 /** The minutes the sign shows, one under the other, 12 rows each. */
 function minutes() {
-  const s = sheet(" ");
+  const s = sheet(" ", 6, 60, 0);
   [4, 3, 2, 1, 0].forEach((m, i) => s.n(0, i * 12, m, "y", 2));
   return s.text;
 }
@@ -366,7 +367,7 @@ function minutes() {
 export const SCENES = {
   parts: () => ({ text: parts() }),
   beer: () => ({ text: beer() }),
-  bus: () => ({ text: bus(), more: [{ name: "bus", x: 76, y: 32, text: BUS }, { name: "minutes", x: 54, y: 9, w: 6, h: 10, text: minutes() }] }),
+  bus: () => ({ text: bus(), more: [{ name: "bus", x: 76 - LEFT, y: 32, text: BUS }, { name: "minutes", x: 54 - LEFT, y: 9, w: 6, h: 10, text: minutes() }] }),
   beds: () => ({ text: beds() }),
   street: () => ({ text: street() }),
 };

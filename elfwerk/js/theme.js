@@ -36,5 +36,7 @@ export function startTheme() {
     });
   }
   system.addEventListener("change", () => read("theme") || set(system.matches ? "dark" : "light"));
+  // back from the other language, a page the browser has kept does not know what was chosen there
+  addEventListener("pageshow", ({ persisted }) => persisted && set(read("theme") ?? (system.matches ? "dark" : "light")));
   show();
 }

@@ -18,7 +18,7 @@ export const KEY = {
   // the figures on the fountains: painted red and blue, gold, stone, bronze, hair and faces
   "m": ["shutRed", 4], "R": ["shutRed", 2], "v": ["shutRed", 1], "J": ["pane", 3], "G": ["gold", 2], "O": ["gold", 1],
   "T": ["stone", 4], "Z": ["stone", 2], "z": ["stone", 1], "E": ["copper", 4], "Q": ["copper", 3], "C": ["copper", 1],
-  "x": ["cloud", 2], "X": ["cloud", 1], "j": ["ink", 2], "N": ["timber", 0], "3": ["terra", 4],
+  "x": ["cloud", 4], "X": ["cloud", 3], "j": ["ink", 2], "h": ["ink", 4], "N": ["timber", 0], "3": ["terra", 4],
 };
 
 // ---------------------------------------------------------------- people: two frames of walking, seven, five, three and two pixels high

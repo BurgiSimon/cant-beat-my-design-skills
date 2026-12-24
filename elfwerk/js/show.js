@@ -10,7 +10,8 @@
    `elfwerk:drone` {on} goes out when somebody can fly, and when that is over because the graphics chip gave up. Whoever flies takes the
    picture with take(pilot); a pilot is { busy, step(dt) -> view, drawn() }. take(null) gives it back to the page.
 
-   Without WebGL2, or when the browser is asked to save data, there is a finished still for every stop and the same page around it.
+   Without WebGL2, or when the browser is asked to save data, there is a finished still for every stop and the same page around it. The
+   stills also stand in while the town is long in coming, or somebody has gone on before it is there.
    On this machine only, ?shot=4.5 holds the picture at that point of the flight and ?hour=night sets the light. */
 
 import { createPicture, fetchTown } from "./picture/index.js";
@@ -27,6 +28,7 @@ const MARGIN = 6;         // pixels of calm water round words that need more tha
 const START = 3;          // seconds: the moment the stills show, and so the first one of the live picture
 const DISSOLVE = 0.8;     // seconds, a little more than the longest one takes
 const EVENING = 9;        // seconds until all lamps are lit at the last stop
+const PATIENCE = 2.5;     // seconds for the town to come before the stills step in
 const LEAST = 0.5;        // of the window: smaller the last picture does not get
 const BRIDGE = 30;        // rows it comes down on the left if the last picture gets no room at all
 const NO_TOWN = { fountains: [], ground: { data: new ArrayBuffer(0), stride: 0, vertices: 0, index: [] } }; // enough for the signs that know their place
@@ -70,7 +72,11 @@ export function startShow(words, dial, river) {
     walls.sort((a, b) => a[0] - b[0]);
     banks = [...panels.map((el) => at(tall ? el : el.querySelector(".river"))).map(([l, t, r, b]) => (tall ? [l, t + MOUTH, r, b - MOUTH] : [l, t, r, b])), ...[...document.querySelectorAll(".house, .ground")].map(at), ...river.banks()];
     bar = boxes(".bar > *");
-    calm = [...document.querySelectorAll("[data-calm]")].map((el) => ({ el, box: at(el), stop: +el.closest("[data-stop]").dataset.stop }));
+    calm = [...document.querySelectorAll("[data-calm]")].map((el) => {
+      const headline = document.createRange();
+      headline.selectNodeContents(el.querySelector("h1, h2"));
+      return { el, box: at(el), end: headline.getBoundingClientRect().right, stop: +el.closest("[data-stop]").dataset.stop };
+    });
   };
   /* The links and the small print come up under the last picture. The live one makes room for them: the drone draws back until the town
      has its place above the words again. A still can only go up with the page. */
@@ -146,10 +152,11 @@ export function startShow(words, dial, river) {
     turning = Math.max(0, turning - dt);
   }
 
-  /* The words of the last picture bring their own water while the drone is still on its way there, or has no more room to give (the style
-     sheet draws it). */
+  /* The words of the last picture bring their own water while the drone is still on its way there, or has no more room to give, or where
+     the headline runs on to the quay (the style sheet draws it). */
   function float() {
-    for (const { el, stop } of calm) if (stop === 11) el.toggleAttribute("data-afloat", 11 - drone.s > NEAR || (tight && picture === live));
+    const { el, end } = calm.find(({ stop }) => stop === 11), quay = stillWater({ ...grid, room }, 11)[2] * grid.px;
+    el.toggleAttribute("data-afloat", 11 - drone.s > NEAR || (tight && picture === live) || end > quay);
   }
 
   function mark() {
@@ -198,6 +205,7 @@ export function startShow(words, dial, river) {
       draw(dt);
     }
     if (still.matches || shot) while (turning) draw(0.2);
+    if (other && picture === live && !turning) other.hidden = true;
     if (html.dataset.picture === "poster" && !turning) html.dataset.picture = picture === live ? "live" : "still";
     pilot ? pilot.drawn() : mark();
   }
@@ -227,6 +235,7 @@ export function startShow(words, dial, river) {
   const stops = startStops((to) => {
     goal = to;
     if (pilot) return;
+    if (!picture && whole() > 1) giveUp(); // the finished picture of the first stop is no answer to other words
     if (!picture || !wanted()) { // nobody sees it: it is simply there
       drone = { s: Math.round(target() * 1000) / 1000, v: 0 };
       moor();
@@ -264,7 +273,7 @@ export function startShow(words, dial, river) {
     blank();
     picture = next;
     canvas.hidden = picture !== live;
-    if (other) other.hidden = picture === live;
+    if (other && picture !== live) other.hidden = false; // the live one comes up over it, and hides it when it covers all of it (step)
     picture.hour = theme === "dark" ? "night" : "day";
     picture.paused = frozen();
     if (picture === live) {
@@ -279,30 +288,39 @@ export function startShow(words, dial, river) {
     wake();
   }
 
+  function hang() {
+    signs?.free();
+    signs = startSigns(words, town ?? NO_TOWN);
+    placed = "";
+    wake();
+  }
+
+  /* The stills, for good or until the live picture is there */
   function giveUp() {
     if (!stills) {
       other = document.createElement("canvas"); // one that has had WebGL cannot be drawn on by hand
-      box.append(other);
+      canvas.before(other);
       stills = createStills({ canvas: other });
-      signs ??= startSigns(words, town ?? NO_TOWN);
     }
+    if (!signs) hang();
     drone = { s: whole(), v: 0 };
     put(stills);
   }
 
   async function begin() {
     if (navigator.connection?.saveData || !hasWebGL2()) return giveUp();
+    const late = setTimeout(() => picture ?? giveUp(), PATIENCE * 1000);
     try {
-      town = await fetchTown();
-      const made = await createPicture({ canvas, town, onQuality: (q) => { if (!q) giveUp(); else if (picture !== live) put(live); } });
-      signs ??= startSigns(words, town);
+      const coming = fetchTown().then((it) => { town = it; hang(); return it; });
+      const made = await createPicture({ canvas, town: coming, onQuality: (q) => { if (!q) giveUp(); else if (picture !== live) put(live); else wake(); } });
       live = made;
       live.time = START;
-      drone = goal > 1.2 && !frozen() ? arrive(goal) : { s: goal, v: 0 };
       put(live);
     } catch (error) {
       console.warn("The town stays a still picture.", error);
       giveUp();
+    } finally {
+      clearTimeout(late);
     }
   }
   begin();

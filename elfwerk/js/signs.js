@@ -9,12 +9,12 @@ import { DISC, STOPS, directionOf } from "./picture/camera.js";
 
 // at: metres in the model. A place on the horizon has a bearing instead and stands where its ridge meets the sky. What is worth looking at
 // itself has its plate beside it: left and right are the places on its two sides, in the order they are tried. wide: not on a tall screen.
-// deep: rows of the place itself, a plate under it starts below them. A gold sign whose place lies just outside the picture stays at the
-// edge with an arrow.
+// deep: rows of the place itself, a plate under it starts below them. lean: over its place the plate hangs to that side and not in the
+// middle. A gold sign whose place lies just outside the picture stays at the edge with an arrow.
 const SIGNS = [
   { stop: 1, word: "ursen", left: [1.1, 134.7, 53], stem: 10 },
   { stop: 1, word: "roof", at: [-124.2, 77.8, 30], stem: 18, ours: true, wide: true },
-  { stop: 2, word: "steps", left: [-7.4, 140.9, 15.1], stem: 6 },
+  { stop: 2, word: "steps", left: [-7.4, 140.9, 15.1], at: [-6.7, 143.4, 15.1], lean: "left", stem: 6 },
   { stop: 3, word: "landhaus", at: [-98, -50, 24], stem: 12 },
   { stop: 4, word: "clock", right: [-157.1, 70, 29.6], stem: 6 },
   { stop: 5, word: "biel", bearing: 251, stem: 12 },
@@ -76,9 +76,10 @@ function hang(sign, { project, width, height, px, w, h, boxes, plates, stems }, 
     const top = p.y - h - stem;
     return free(EDGE, top) ? { way: "beyond", side: "beyond", left: EDGE, top, stem: 0, foot: 0 } : null;
   }
-  // In the middle over its place if that is free, else a little to the side: the stem has to meet the plate, or nearly. If there is no room at all,
-  // with a shorter stem, under the place (the horizon, what is deep, and who says so), or with a longer stem over the signs there.
-  const wish = Math.min(most, Math.max(EDGE, p.x - (kept ? sign.off : w / 2))), over = p.y - h - stem, below = p.y + (sign.deep ?? 0) * px;
+  // In the middle over its place, or where it leans, if that is free, else a little to the side: the stem has to meet the plate, or
+  // nearly. If there is no room at all, with a shorter stem, under the place (the horizon, what is deep, and who says so), or with a longer
+  // stem over the signs there.
+  const wish = Math.min(most, Math.max(EDGE, p.x - (kept ? sign.off : sign.lean === "left" ? w - 2 * px : sign.lean ? 2 * px : w / 2))), over = p.y - h - stem, below = p.y + (sign.deep ?? 0) * px;
   const tops = [["over", over], ["short", over + stem / 3]];
   if (sign.bearing || sign.deep || sign.under) tops.push(["under", below + stem]);
   for (const top of wide.map(([, t]) => t - h - Math.max(0, spare)).filter((t) => t < over).sort((a, b) => b - a)) tops.push(["high", top]);
@@ -125,17 +126,17 @@ function hangThem(signs, { project, width, height, px, cover = [] }, keep) {
   return signs.every(({ box }) => box);
 }
 
-/** Where a sign points that stands for these fountains: over the middle between them. */
-export const overFountains = (list) => ["x", "y", "z"].map((k) => list.reduce((sum, one) => sum + one[k], 0) / list.length + (k === "z" ? 4 : 0));
+/** Where a sign points that stands for these fountains: over the middle between them, so many metres high. */
+export const overFountains = (list, high = 4) => ["x", "y", "z"].map((k) => list.reduce((sum, one) => sum + one[k], 0) / list.length + (k === "z" ? high : 0));
 
 export function startSigns(words, { fountains, ground }) {
   const root = document.querySelector(".signs");
   const signs = SIGNS.map((sign) => ({
     ...sign, at: sign.bearing ? skyline(ground, sign) : sign.at, el: plate(words.signs[sign.word], sign.ours, sign.word),
   }));
-  // Eight and nine stand side by side at the stairs and share one plate.
+  // Eight and nine stand side by side at the stairs and share one plate. The one of the first leaves the clock tower beside it in sight.
   const numbers = (fountains.length ? [1, 2, 3, 4, 5, 6, 7, 8, 10, 11] : []).map((id) => {
-    const sign = { stop: 9, stem: 5, under: true, ids: id === 8 ? [8, 9] : [id], el: plate(id === 8 ? "8 · 9" : String(id)) };
+    const sign = { stop: 9, stem: 5, under: true, lean: id === 1 ? "right" : "", ids: id === 8 ? [8, 9] : [id], el: plate(id === 8 ? "8 · 9" : String(id)) };
     sign.at = overFountains(sign.ids.map((no) => fountains[no - 1]));
     sign.el.dataset.fountain = id;
     return sign;
@@ -154,7 +155,8 @@ export function startSigns(words, { fountains, ground }) {
   function lit(id) {
     for (const n of numbers) n.el.classList.toggle("sign--ours", n.ids.includes(id));
   }
-  document.addEventListener("elfwerk:rule", ({ detail }) => lit(detail.id));
+  const rule = ({ detail }) => lit(detail.id);
+  document.addEventListener("elfwerk:rule", rule);
 
   /** The sun over the ridge as a box, with a little air under it: no sign hangs in front of it. */
   const ridge = skyline(ground, { stop: 11, bearing: DISC[0] });
@@ -173,5 +175,10 @@ export function startSigns(words, { fountains, ground }) {
     },
     /** Between two stops there are none. */
     clear() { for (const { el } of all) el.hidden = true; },
+    /** Takes them down, when others are to hang there. */
+    free() {
+      document.removeEventListener("elfwerk:rule", rule);
+      for (const { el } of all) el.remove();
+    },
   };
 }

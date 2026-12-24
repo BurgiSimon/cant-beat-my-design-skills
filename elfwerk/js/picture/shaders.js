@@ -85,7 +85,7 @@ float lampAt(vec3 w, bool upright) {
 /* by: how much this kind of surface takes at dusk and at night */
 float lamplit(float l, vec3 w, bool upright, vec2 by) { return dark() ? max(l, min(l + lampAt(w, upright) * (hour == 2 ? by.x : by.y), 4.6)) : l; }
 
-/* What makes a street of a strip of paving by day: a gutter along both sides, and on the side of the sun the shade of its houses, one deep, the
+/* What makes a street of a strip of paving in the sun: a gutter along both sides, and on the side of the sun the shade of its houses, one deep, the
    next not; less and less of it from nearby, where the real one is seen. On a bridge it is the shade of the railing. */
 float street(vec3 w, float l, float pm, bool bridge) {
   vec2 a = (w.xy - vec2(-660., 512.)) / vec2(1024., -1024.);
@@ -97,7 +97,7 @@ float street(vec3 w, float l, float pm, bool bridge) {
   if (!bridge) deep = .6 + 2.6 * hash(vec2(floor(dot(w.xy, vec2(-to.y, to.x)) / max(steep, .01) / 7.), 5.));
   if (steep > .1 && steep < .2 && dot(to, normalize(sun.xy)) > .3 * steep && inside < max(deep * smoothstep(.14, .3, pm), pm) && l > 3.) return 2.4;
   float gutter = bridge ? .25 : .9;
-  if (pm > .22 && inside > gutter && inside < gutter + max(.3, pm)) return l - .9;
+  if (l > 3. && pm > .22 && inside > gutter && inside < gutter + max(.3, pm)) return l - .9;
   return l;
 }
 
@@ -189,8 +189,8 @@ void glass(vec2 id, float up, int tall) {
   ramp = ${R.pane}; look = ${LOOK.detail};
   l = lit ? 1.6 : .6;
   if (tall > 2 && up > .55) l += 1.3;
-  // every second house is awake and has some windows lit, the others are dark
-  if (dark() && (mark.x & 1) == 0 && fract(chance * 57.3) < awake && hash(vec2(float(whose.x), 21.)) > .5 && chance < .44) { ramp = ${R.glow}; look = ${LOOK.glow}; l = 2.6 + chance * 8.; }
+  // every second house is awake and has some windows lit, the others are dark; far away the light is amber
+  if (dark() && (mark.x & 1) == 0 && fract(chance * 57.3) < awake && hash(vec2(float(whose.x), 21.)) > .5 && chance < .44) { ramp = ${R.glow}; look = ${LOOK.glow}; l = distance(w, eye) > 450. ? 1.6 + chance * 7. : 2.6 + chance * 8.; }
 }
 
 /* Somebody flies, and a wall is near: the drone sees its own shadow on it, with four rotors and two feet, the larger the nearer it comes */
@@ -414,7 +414,7 @@ void main() {
     }
     if (material == 4u) copper(m);
   } else if (part == 1u) {                                      // walls
-    if (!lit && !dark()) l = min(2.7, l + .8 * open(vec3(w.xy + m.xy * 4.5, w.z - uv.y + .5), vec3(0, 0, 1))); // a street in the sun throws light back
+    if (!lit && !dark()) l = min(2.7, l + .8); // light the street and the houses across it throw back
     if (mark.x > 255) ramp = (mark.x >> 8) - 1; else l += tone * .16 - .24;
     bool plain = kind == 5u || kind == 4u, church = kind == 1u || kind == 2u;
     if (hewn) courses(m, pm);
@@ -628,15 +628,17 @@ void main() {
   put(r, lamplit(clamp(l, 0., 5.), w, false, vec2(1.2, 2.4)), ${LOOK.tree}, uint(about.w * 250.));
 }`;
 
-/* The lamps, on whole pixels: a head of one to three pixels, and in the second drawing the dark post it stands on */
+/* The lamps, on whole pixels: a head of one to three pixels, and in the second drawing the dark post it stands on. Each is a small sheet of its
+   own and not a point: points may not be as large as a post right in front of the drone. */
 const LAMP_VERTEX = `${HEAD}
 layout(location = 0) in vec4 place;     // foot or bracket, kind
 uniform mat4 view;
 uniform vec2 size;                      // of the picture
 uniform float evening, px;
-uniform int S;
 uniform bool post;
-flat out float wide;
+flat out vec2 wide;                     // pixels across and up
+flat out uint level;
+out vec2 at;                            // pixels from the middle, and from the top
 void main() {
   gl_Position = view * vec4(place.xyz, 1);
   float pm = gl_Position.w * px;                                // metres a pixel
@@ -644,25 +646,29 @@ void main() {
   gl_Position = view * vec4(place.xyz + vec3(0, 0, wall ? -.4 : post ? 2. : near ? 3.8 : 4.2), 1);
   float far = gl_Position.w, many = post ? ceil(4.2 / pm) : near ? max(3., floor(.45 / pm)) : clamp(floor(120. / far + .8), 1., 3.);
   gl_Position.z -= .0004 * far;
-  vec2 at = (gl_Position.xy / far * .5 + .5) * size, even = vec2(post ? 1. : mod(many, 2.)) * .5;
-  gl_Position.xy = ((floor(at - even + .5) + even) / size * 2. - 1.) * far;
-  gl_PointSize = many * float(S);
-  wide = many;
+  wide = vec2(post ? 2. * floor(many * .055) + 5. : many, many);
+  level = far > 450. ? 160u : 245u;                             // far away it is amber, like the windows
+  vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1), even = mod(wide, 2.) * .5;
+  vec2 middle = floor((gl_Position.xy / far * .5 + .5) * size - even + .5) + even;
+  gl_Position.xy = ((middle + (corner - .5) * wide) / size * 2. - 1.) * far;
+  at = vec2(corner.x - .5, 1. - corner.y) * wide;
   if (post ? wall || many < 3. || far > 170. : place.x > evening) gl_Position = vec4(2, 2, 2, 1);
 }`;
 const LAMP = `${HEAD}
 layout(location = 0) out uvec4 sample_;
 uniform bool post;
-flat in float wide;
+flat in vec2 wide;
+flat in uint level;
+in vec2 at;
 void main() {
-  vec2 q = abs(gl_PointCoord - .5) * wide;                      // pixels from the middle
+  float side = abs(at.x), down = at.y;
   if (post) {
-    float down = gl_PointCoord.y * wide, half_ = floor(wide * .055) + .5, glass = wide * .14; // from the top
-    bool lantern = wide > 25. && down < glass;
-    if (q.x > (lantern ? down < 1. ? half_ - 1. : half_ : wide > 50. && down > wide * .94 ? 1.5 : .5)) discard;
-    bool pane = lantern && q.x < half_ - 1. && down > 2. && down < glass - 1.;
+    float half_ = floor(wide.y * .055) + .5, glass = wide.y * .14;
+    bool lantern = wide.y > 25. && down < glass;
+    if (side > (lantern ? down < 1. ? half_ - 1. : half_ : wide.y > 50. && down > wide.y * .94 ? 1.5 : .5)) discard;
+    bool pane = lantern && side < half_ - 1. && down > 2. && down < glass - 1.;
     sample_ = uvec4(pane ? ${R.glass} : ${R.ink}, pane ? 190 : 60, ${LOOK.detail}, 8);
-  } else sample_ = uvec4(${R.glow}, wide > 2. && q.x + q.y > wide * .47 ? 160 : 245, ${LOOK.glow}, 9);
+  } else sample_ = uvec4(${R.glow}, wide.x > 2. && side + abs(down - wide.y * .5) > wide.x * .47 ? 160u : level, ${LOOK.glow}, 9);
 }`;
 
 const SHADOW_VERTEX = `${HEAD}
@@ -724,11 +730,11 @@ const vec4 EVENING[8] = vec4[8](
   vec4(318, 8.6, 13, 2.9), vec4(333, 6.9, 7, 1.2), vec4(287, 10.6, 4.6, 1.1), vec4(346, 10.4, 5, 1.7), vec4(303, 12.6, 6, 1), vec4(276, 7.6, 4, 1), vec4(8, 8, 9, 2.4), vec4(255, 9, 9, 2.2));
 
 /* The Alps as one sees them from here on a clear day, from the Titlis to the Diablerets: bearing and height over the horizon, in degrees, half as
-   high again as they are, because the eye makes them so. Snow in the light from the west, pale blue away from it. */
+   high again as they are, because the eye makes them so. Snow in the light from the west, pale blue away from it; at night in the light of the moon. */
 const vec2 ALPS[23] = vec2[23](vec2(119.5, 1.7), vec2(125.3, 2.3), vec2(129, 2.32), vec2(133, 2.42), vec2(134.7, 2.2), vec2(139.4, 2.05), vec2(142.2, 2.3), vec2(145.1, 3.05), vec2(147.2, 3.3), vec2(149, 3.2), vec2(151.3, 3.1), vec2(153.1, 3.3),
   vec2(154.5, 3.45), vec2(156.7, 3.4), vec2(159.6, 2.7), vec2(162.2, 2.8), vec2(164.2, 2.65), vec2(167.3, 2.85), vec2(169.6, 2.7), vec2(172.2, 2.6), vec2(180.4, 2.15), vec2(188, 1.95), vec2(194.8, 1.75));
 float peak(float az) {
-  float high = 1.1 + 1.25 * exp(-pow((az - 153.) / 14., 2.)) + .35 * line(az * .8, 31.);
+  float off = (az - 153.) / 14., high = 1.1 + 1.25 * exp(-off * off) + .35 * line(az * .8, 31.);
   for (int i = 0; i < 23; i++) { float d = az - ALPS[i].x; high = max(high, ALPS[i].y - abs(d) * (.45 + .45 * hash(vec2(i, d > 0. ? 1. : 2.)))); }
   return high + .3 * (line(az * 2.3, 32.) - .5);
 }
@@ -737,7 +743,7 @@ bool alps(float az, float e) {
   float high = peak(az) - 2.4 * smoothstep(22., 50., abs(az - 158.));
   if (e > high) return false;
   float ridge = az + (high - e) * .45;                          // the edges between light and shade run down slantwise
-  put(${R.cloud}, high - e > 1.5 + .8 * line(az * 1.3, 33.) ? 2 : peak(ridge) > peak(ridge + .35) ? 5 : 3, 0, 1);
+  put(${R.cloud}, high - e > 1.5 + .8 * line(az * 1.3, 33.) ? 2 : peak(ridge) > peak(ridge + .35) ? (hour == 3 ? 4 : 5) : 3, 0, 1);
   return true;
 }
 
@@ -772,17 +778,17 @@ void sky(vec2 q, float b) {
     if (dot(v, v) < discAt.z * discAt.z) { put(${R.glow}, 5, 0, 1); return; }
     halo = dot(v, v) < discAt.z * discAt.z * 2.7;
   }
+  float az = degrees(atan(r.x, r.y));
+  if (alps(az, e)) return;
   if (hour == 3) {
     vec2 v = q - moonAt.xy, u = v - vec2(-2.4, 1.4);
     if (dot(v, v) < moonAt.z * moonAt.z && dot(u, u) > moonAt.z * moonAt.z * .86) { put(${R.glow}, 5, 0, 1); return; }
     // stars stand in cells of the sky, one in some of them, and turn with it
-    vec2 dir = vec2(atan(r.x, r.y) * cos(radians(e)), radians(e)) / px, cell = floor(dir / 13.);
+    vec2 dir = radians(vec2(az * cos(radians(e)), e)) / px, cell = floor(dir / 13.);
     float some = hash(cell + 3.);
     vec2 star = (cell + .15 + .7 * vec2(hash(cell + 11.), hash(cell + 23.))) * 13.;
     if (e > 8. && some > .46 && all(lessThan(abs(dir - star), vec2(.5)))) { put(some > .93 ? ${R.glow} : ${R.cloud}, some > .93 ? 5 : some > .7 ? 5 : 4, 0, 1); return; }
   } else {
-    float az = degrees(atan(r.x, r.y));
-    if (alps(az, e)) return;
     az -= floor(t * .5) * degrees(px);                          // one pixel every two seconds
     if (hour < 2) { for (int i = 0; i < 32; i++) if (cloud(az, e, FAIR[i])) return; }
     else for (int i = 0; i < 8; i++) if (cloud(az, e, EVENING[i])) return;
@@ -796,7 +802,8 @@ void sky(vec2 q, float b) {
 void river(ivec2 p, vec3 w, float dist, float l, float shore, int sheet) {
   vec3 rd = ray(vec2(p) + .5);
   vec2 fw = normalize(ahead.xy), rt = vec2(fw.y, -fw.x), from = eye.xy - vec2(.906, .423) * t * 1.6;
-  float down = max(-rd.z, .02), far = dot(w.xy - eye.xy, fw), pm = far * px;      // how steeply the eye looks into it, metres in a pixel
+  float down = max(-rd.z, .02), far = max(dot(w.xy - eye.xy, fw), .01);           // how steeply the eye looks into it, metres ahead
+  float pm = max(far, dist * .7) * px;                                             // metres in a pixel; straight down nothing lies ahead
   float high = exp2(ceil(log2(pm / down * 1.25))), wide = exp2(ceil(log2(pm))) * 14.;
   float strip = floor((far + dot(from, fw)) / high), middle = (strip + .5) * high - dot(from, fw);
   float x = (dot(w.xy - eye.xy, rt) / far * middle + dot(from, rt)) / wide + hash(vec2(strip, 1.)) * 64.;
@@ -889,8 +896,8 @@ void main() {
   }
   if (a[best].x == 255u) { sky(vec2(p) + .5, bayer(p - grain)); return; }
   // Far away a house is smaller than a pixel, and a suburb would be confetti: there the pixels around vote as well, so that woods and roofs
-  // draw together to patches
-  if (int(a[best].z) != ${LOOK.water} && length(at(p * S + S / 2, d[best]) - eye) > 450.) {
+  // draw together to patches. Only a lit window stays what it is: they are what one sees of a town at night
+  if (int(a[best].z) != ${LOOK.water} && int(a[best].x) != ${R.glow} && length(at(p * S + S / 2, d[best]) - eye) > 450.) {
     uint own = a[best].x;
     int step_ = length(at(p * S + S / 2, d[best]) - eye) > 850. ? 2 : 1;
     for (int i = 0; i < 9; i++) { ivec2 q = clamp((p + step_ * ivec2(i % 3 - 1, i / 3 - 1)) * S + S / 2, ivec2(0), textureSize(townDepth, 0) - 1); a[i] = texelFetch(town, q, 0); d[i] = texelFetch(townDepth, q, 0).r; }
@@ -931,6 +938,7 @@ void main() {
     ivec2 q = clamp((p + ivec2(i < 2 ? i * 4 - 2 : 0, i > 1 ? i * 4 - 10 : 0)) * S + S / 2, ivec2(0), textureSize(townDepth, 0) - 1);
     if (texelFetch(town, q, 0).xw == uvec2(${R.glow}, 9)) { l = max(l + 1., 3.2); break; }
   }
+  if (hour == 3 && l > 2.65 && (r == ${R.pave} || r == ${R.road} || r == ${R.grass})) e = max(e, 0.); // no shade in the light of a lamp: it would fray along every wall
   if (r != ${R.pane} && r != ${R.glow} && dist < 2500.) {
     l += e * (hour == 3 && l < 2.6 ? .5 : 1.);
     if (hour == 2 && e > .9 && dist < 900.) l = max(l, 3.2);   // the last sun on the ridges

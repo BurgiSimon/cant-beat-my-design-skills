@@ -40,7 +40,7 @@ export const STOPS = [
     tall: { fov: 48 } },
   { id: "rules", eye: [-80, -460, 180], at: [-150, -40, 0], fov: 46, side: "left", sun: [256, 32], hour: "late",
     tall: { eye: [-80, -420, 180] } },
-  { id: "people", eye: [-166, 122, 52], at: [-112, 60, 30], fov: 54, side: "house", sun: [262, 22], hour: "late",
+  { id: "people", eye: [-166, 122, 52], at: [-112, 60, 30], fov: 54, side: "house", sun: [262, 30], hour: "late",
     tall: { at: [-118, 66, 32], fov: 58 } },
   { id: "end", eye: [185, -104, 40], at: [0, 60, 2], fov: 45, side: "water", sun: [290, 14], hour: "dusk", back: [-20, 40, 0],
     tall: { eye: [215, -70, 46], at: [66.4, 63.8, -22.9], fov: 70, back: null } },
@@ -66,6 +66,8 @@ export const DISC = [299.5, 7.4];
 
 /* The part of a tall window that shows the town at the stops between the first and the last */
 const STRIP = 0.45;
+/* CSS px that a tower or a ridge comes down there, out from under the bar. The last two look down on the town and have no need of it. */
+const BAR = 23;
 /* How much of the look is spent on the roofs below while the drone crosses them, in degrees */
 const DIP = 5;
 const SUN_STEP = 1.5;
@@ -101,6 +103,9 @@ export const MASTER = {
   wide: { cols: 480, rows: 300, spare: 10, below: 40, water: [90, 90], words: 372, aside: 152, drop: 0, w: 704, h: 400 },
   tall: { cols: 195, rows: 422, spare: 30, below: 70, water: [164, 160], words: 999, aside: 0, drop: 44, w: 312, h: 480 },
 };
+
+/** How many pixels of the picture cover so many CSS px. What a division leaves over makes no pixel more. */
+export const cells = (css, px) => Math.ceil(css / px - 1e-6);
 
 /** How the picture stands in a window: `below` rows of water under it, its left edge at column `left`, one of its pixels `scale` pixels large.
     low: rows at the foot that a phone's address bar takes from the page, but not from the picture behind it. Without a window (rows) it is
@@ -148,7 +153,7 @@ function stopView(i, frame) {
   const tall = frame.layout === "tall", stop = STOPS[i - 1], s = tall ? { ...stop, ...stop.tall } : stop;
   let T = lens(s.fov, frame), shift = [0, 0];
   if (s.side === "water") ({ T, shift } = overWater(s.fov, i === 1 ? { ...frame, room: 1 } : frame));
-  else if (tall) { T /= STRIP; shift = [0, STRIP - 1]; }
+  else if (tall) { T /= STRIP; shift = [0, STRIP - 1 + (i < 9 ? 2 * BAR / frame.height : 0)]; }
   else if (s.side !== "house") shift = [(s.side === "right" ? 1 : -1) * river(frame.width), 0];
   const eye = s.back ? s.eye.map((v, k) => v + s.back[k] * (1 / (frame.room ?? 1) - 1)) : s.eye;
   return { eye, ...lookAt(s.eye, s.at), T, shift, sun: s.sun, hour: s.hour };
