@@ -50,6 +50,7 @@
   --chestene: url("assets/stills/chestene-wide.jpg");
   --mausplatte: url("assets/stills/mausplatte-wide.jpg");
   --skiclub: url("assets/stills/skiclub-wide.jpg");
+  --skiclub-doert: url("assets/stills/skiclub-doert-wide.jpg");
 }
 @media (orientation: portrait) {
   :root {
@@ -69,6 +70,7 @@
     --chestene: url("assets/stills/chestene-tall.jpg");
     --mausplatte: url("assets/stills/mausplatte-tall.jpg");
     --skiclub: url("assets/stills/skiclub-tall.jpg");
+    --skiclub-doert: url("assets/stills/skiclub-doert-tall.jpg");
   }
 }
 /* Mist opens on its bare sky (the peaks and the copy rise into it); Nelson on the white of its preloader; AsterPay on
@@ -210,6 +212,20 @@
 }
 @media (orientation: landscape) and (max-height: 540px) {
   [data-id="skiclub"] { --arrive: linear-gradient(#10275a 0%, #28488d 30%, #505b9c 48%, #7874a8 54%, #dcd1dd 60%, #f2f3f7 66%, #f4f8fc 84%); }
+}
+
+/* The calmer Skiclub opens on its photo before that is sharp: the white half the words stand on, and the sky, the slope
+   and the bare ground on the right. On a phone the sky fills the top and the snow at the bottom runs into the page. */
+[data-id="skiclub-doert"] {
+  --still: var(--skiclub-doert);
+  --arrive: linear-gradient(90deg, #fff 44%, transparent 44%), linear-gradient(#5f84ae 0 12%, #cdd8df 34% 52%, #8f8264 66%, #c9d2d6 82% 92%, #fff 92%);
+  --at: 14% 50%;
+}
+@media (orientation: portrait) {
+  [data-id="skiclub-doert"] { --at: 50% 50%; }
+}
+@media (max-width: 759px) {
+  [data-id="skiclub-doert"] { --arrive: linear-gradient(#2f5279, #446a95 36%, #7f9dbb 46%, #cbd6dc 54%, #a39b86 74%, #e8edf0 86%, #fff 92%); }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
