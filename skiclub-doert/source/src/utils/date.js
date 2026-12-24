@@ -31,12 +31,15 @@ export function toISODate(now) {
   return `${y}-${m}-${d}`
 }
 
-/** `{ day: 6, short: 'Sa, 6. März' }` */
+const abbreviated = (month) => (month.length > 4 ? month.slice(0, 3) : month)
+
+/** `{ day: 6, weekday: 'Sa', month: 'März', short: 'Sa, 6. März' }`, with the month as on a ticket */
 export function dateParts(iso) {
   const date = parseISODate(iso)
   const day = date.getUTCDate()
   const weekday = WEEKDAYS[date.getUTCDay()]
-  return { day, short: `${weekday}, ${day}. ${MONTHS[date.getUTCMonth()]}` }
+  const month = MONTHS[date.getUTCMonth()]
+  return { day, weekday, month: abbreviated(month), short: `${weekday}, ${day}. ${month}` }
 }
 
 /** Whole days from today (local) until the given ISO date. Negative = in the past. */

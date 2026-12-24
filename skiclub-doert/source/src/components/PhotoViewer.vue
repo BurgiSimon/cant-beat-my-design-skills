@@ -105,7 +105,7 @@ defineExpose({ open })
 </script>
 
 <template>
-  <dialog ref="dialog" class="viewer" aria-label="Fotos" @close="onClose" @keydown="onKey">
+  <dialog ref="dialog" class="viewer on-dark" aria-label="Fotos" @close="onClose" @keydown="onKey">
     <template v-if="shown">
       <ul
         ref="strip"

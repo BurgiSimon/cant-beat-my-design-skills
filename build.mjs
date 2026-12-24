@@ -44,7 +44,7 @@
  *   skiclub/     →  /skiclub/    the redesign of the Skiclub Kestenholz site, prebuilt from its own repository (see
  *                 skiclub/tools/import.mjs), the same way; it asks search engines to stay away and is not in the sitemap,
  *                 for the club has a live site of its own
- *   skiclub-doert/ → /skiclub-doert/ the calmer version of it, made for the phone, the same way; its source is next to
+ *   skiclub-doert/ → /skiclub-doert/ the middle way for the same club, made for the phone, the same way; its source is next to
  *                 the build, in skiclub-doert/source/
  * Mist used to live at the root, so each of its old page URLs gets a small redirect into /mist/.
  *
@@ -60,7 +60,7 @@
  *                 + /meridian-refined for the refined Meridian, + /meridian-impeccable for the Impeccable Meridian,
  *                 + /fieldnote for Fieldnote, + /loggia for Loggia, + /shortwave for Shortwave, + /wend for Wend,
  *                 + /elfwerk for Elfwerk, + /chestene for Chestene,
- *                 + /mausplatte for Mausplatte, + /skiclub for the Skiclub, + /skiclub-doert for its calmer version)
+ *                 + /mausplatte for Mausplatte, + /skiclub for the Skiclub, + /skiclub-doert for «Dört!»)
  *   {{BASE}}      URL path that site is served under, with trailing slash (env BASE_PATH, + mist/ for Mist)
  *   {{VERSION}}   content hash of that site's CSS + JS, for cache-busting
  *   {{YEAR}}      current year
@@ -416,7 +416,7 @@ async function build() {
   await fs.writeFile(path.join(OUT, ".nojekyll"), "");
 
   for (const w of warnings) console.warn(`  ⚠ ${w}`);
-  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian, the Impeccable Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk, Chestene, Mausplatte, the Skiclub and its calmer version → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
+  console.log(`✓ built the picker, ${pages.length} Mist pages, Nelson, AsterPay, Vizen, UnoRouter, OFFFORM, OQURO, Crestora, Lansen, Meridian, the refined Meridian, the Impeccable Meridian, Fieldnote, Loggia, Shortwave, Wend, Elfwerk, Chestene, Mausplatte, the Skiclub, «Dört!» → ${path.relative(ROOT, OUT) || OUT} in ${Date.now() - started}ms`);
 }
 
 const MIME = {

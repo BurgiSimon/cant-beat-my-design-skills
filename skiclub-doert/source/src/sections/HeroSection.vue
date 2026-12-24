@@ -1,15 +1,15 @@
 <script setup>
-// The whole first screen is one photo. Its sky goes on upwards behind the headline, its snow goes on
-// downwards as the page, and what the two of them are pointing at is the next event.
+// The whole first screen is one photo. Its sky goes on upwards behind the headline, and what the two
+// of them are pointing at is the next event.
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
-import PisteSign from '@/components/PisteSign.vue'
 import ResponsiveImage from '@/components/ResponsiveImage.vue'
 import BootIcon from '@/components/brand/BootIcon.vue'
 import BrandWordmark from '@/components/brand/BrandWordmark.vue'
 import { useNow } from '@/composables/useNow.js'
-import { club, instagramUrl, pointingCaptions } from '@/data/club.js'
-import { events } from '@/data/events.js'
+import { letItSnow } from '@/composables/useSnow.js'
+import { instagramUrl, pointingCaptions } from '@/data/club.js'
+import { PISTES, events } from '@/data/events.js'
 import { photo } from '@/data/photos.js'
 import { countdownLabel, dateParts, daysUntil, splitByDate } from '@/utils/date.js'
 
@@ -19,17 +19,12 @@ const now = useNow()
 const next = computed(() => {
   const { upcoming } = splitByDate(events, now.value)
   const open = upcoming.find((event) => event.public)
-  return [...new Set([upcoming[0], open])].filter(Boolean).map((event, index) => {
-    const { day, short } = dateParts(event.date)
-    const note = index ? 'für alle' : countdownLabel(daysUntil(event.date, now.value))
-    const title = event.public ? event.title : `${event.title} (intern)`
-    return {
-      ...event,
-      title,
-      day: String(day),
-      when: `${short}, ${note.replaceAll(' ', '\u00a0')}`,
-    }
-  })
+  return [...new Set([upcoming[0], open])].filter(Boolean).map((event) => ({
+    ...event,
+    ...dateParts(event.date),
+    who: event.public ? 'für alle' : 'Mitglieder',
+    left: countdownLabel(daysUntil(event.date, now.value)),
+  }))
 })
 
 const doert = photo('skitag-doert')
@@ -38,36 +33,42 @@ const shout = () => (line.value = (line.value + 1) % pointingCaptions.length)
 </script>
 
 <template>
-  <header class="hero">
+  <header class="hero on-dark">
     <div class="hero__top">
       <span class="hero__brand">
         <BootIcon class="hero__boot" />
         <BrandWordmark class="hero__wordmark" />
       </span>
-      <a
-        v-if="instagramUrl"
-        class="hero__insta"
-        :href="instagramUrl"
-        target="_blank"
-        rel="noopener"
-      >
-        <AppIcon name="instagram" />
-        <span class="visually-hidden">Skiclub Kestenholz auf Instagram (öffnet in neuem Tab)</span>
-      </a>
+      <span class="hero__icons">
+        <button type="button" class="needs-script" @click="letItSnow">
+          <AppIcon name="snowflake" />
+          <span class="visually-hidden">Schneien lassen</span>
+        </button>
+        <a v-if="instagramUrl" :href="instagramUrl" target="_blank" rel="noopener">
+          <AppIcon name="instagram" />
+          <span class="visually-hidden"
+            >Skiclub Kestenholz auf Instagram (öffnet in neuem Tab)</span
+          >
+        </a>
+      </span>
     </div>
 
     <div class="hero__text">
-      <h1 class="hero__title">Mir fahre Ski. <br />Meischtens.</h1>
-      <p class="hero__lead">
-        {{ club.members }} Kollegen aus {{ club.dialectName }}, mit mehr Plausch als Ehrgeiz.
-      </p>
+      <h1 class="hero__title">
+        Mir fahre <br />Ski.
+        <span class="hero__mostly hand">meischtens.</span>
+      </h1>
       <ul class="hero__next" role="list" aria-label="Nächste Anlässe">
         <li v-for="event in next" :key="event.id">
-          <a class="hero__event" :href="`#anlass-${event.id}`">
-            <PisteSign :piste="event.piste" :number="event.day" />
-            <span>
-              <strong>{{ event.title }}</strong>
-              <span>{{ event.when }}</span>
+          <a class="pass" :class="`is-${event.piste}`" :href="`#anlass-${event.id}`">
+            <span class="pass__stub">
+              <span class="pass__day display">{{ event.day }}</span>
+              <span class="pass__month">{{ event.weekday }}<br />{{ event.month }}</span>
+              <span class="visually-hidden">, Piste {{ PISTES[event.piste].label }}:</span>
+            </span>
+            <span class="pass__body">
+              <span class="pass__title display">{{ event.title }}</span>
+              <span class="pass__info">{{ event.who }}, {{ event.left }}</span>
             </span>
           </a>
         </li>
@@ -78,12 +79,12 @@ const shout = () => (line.value = (line.value + 1) % pointingCaptions.length)
       <ResponsiveImage
         :image="doert"
         alt="Sechs Skifahrer am Pistenrand schauen in dieselbe Richtung, zwei davon zeigen dramatisch dorthin"
-        sizes="(min-width: 760px) 56vw, 100vw"
+        sizes="(min-width: 760px) 62vw, 100vw"
         position="50% 60%"
         loading="eager"
         fetchpriority="high"
       />
-      <button type="button" class="hero__shout" @click="shout">
+      <button type="button" class="hero__shout hand" @click="shout">
         <span aria-live="polite">«{{ pointingCaptions[line] }}»</span>
         <span class="visually-hidden"> Nächster Spruch</span>
       </button>
@@ -105,11 +106,18 @@ const shout = () => (line.value = (line.value + 1) % pointingCaptions.length)
   color: #fff;
 }
 
+/* On a short phone the slope gives way, not the navigation */
+@media (max-width: 759px) and (orientation: portrait) {
+  .hero {
+    max-height: max(440px, calc(100svh - var(--nav-h)));
+  }
+}
+
 .hero__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(env(safe-area-inset-top) + 8px) calc(var(--gutter) - 12px) 0 var(--gutter);
+  padding: calc(env(safe-area-inset-top) + 6px) calc(var(--gutter) - 12px) 0 var(--gutter);
 }
 
 .hero__brand {
@@ -126,59 +134,148 @@ const shout = () => (line.value = (line.value + 1) % pointingCaptions.length)
   font-size: 15px;
 }
 
-.hero__insta {
+.hero__icons {
+  display: flex;
+}
+
+.hero__icons > * {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
   font-size: 20px;
 }
 
 .hero__text {
   position: relative;
   z-index: 1;
-  padding: 10px var(--gutter) 0;
+  padding: 6px var(--gutter) 0;
 }
 
 .hero__title {
-  font-size: max(2.4rem, min(14vw, 7.4svh));
-  line-height: 0.98;
+  font-size: min(22.8vw, 12.9svh);
+  white-space: nowrap;
+  line-height: 0.84;
 }
 
-.hero__lead {
-  margin-top: 8px;
-  line-height: 1.35;
-  text-wrap: balance;
+/* written on a strip of red tape, for the sky is no ground for red letters */
+.hero__mostly {
+  display: inline-block;
+  margin-left: 0.05em;
+  padding: 0.02em 0.4em 0.14em;
+  background: var(--red);
+  font-size: 0.46em;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: none;
+  rotate: -4deg;
+  translate: 0 -0.28em;
 }
 
 .hero__next {
-  margin-top: 14px;
+  display: grid;
+  margin-top: 12px;
 }
 
 /* Of two, the one for members only shows where both fit above the slope; the one everybody is invited to
    always does. In svh and not as a media query, or it would come and go with Safari's address bar. */
 .hero__next li:not(:last-child) {
-  max-height: clamp(0px, (100svh - 294px - 111.4vw) * 999, 60px);
+  max-height: clamp(0px, (100svh - 318px - 112vw) * 999, 68px);
   overflow: hidden;
 }
 
-.hero__next li:not(:last-child) .hero__event {
-  padding-bottom: 8px;
+.hero__next li:not(:last-child):has(:focus-visible) {
+  max-height: none;
 }
 
-.hero__event {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  color: inherit;
-  line-height: 1.25;
+.hero__next li:not(:last-child) .pass {
+  margin-bottom: 8px;
+}
+
+/* --- a ticket: the stub has the colour of the piste, two punched notches where it tears off --- */
+
+.pass {
+  --stub: 82px;
+  --hole: radial-gradient(circle 6px at var(--stub) 0, #0000 97%, #000);
+  --hole-2: radial-gradient(circle 6px at var(--stub) 100%, #0000 97%, #000);
+
+  display: grid;
+  grid-template-columns: var(--stub) 1fr;
+  width: min(100%, 330px);
+  min-height: 60px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+  color: var(--ink);
   text-decoration: none;
+  -webkit-mask:
+    var(--hole) top / 100% 51% no-repeat,
+    var(--hole-2) bottom / 100% 51% no-repeat;
+  mask:
+    var(--hole) top / 100% 51% no-repeat,
+    var(--hole-2) bottom / 100% 51% no-repeat;
 }
 
-.hero__event strong {
-  display: block;
-  font-size: 1.125rem;
-  font-weight: 750;
+/* inside, for the mask cuts off what is outside */
+.pass:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -6px;
+}
+
+.pass__stub {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  background: var(--piste-blue);
+  color: #fff;
+}
+
+.is-red .pass__stub {
+  background: var(--piste-red);
+}
+
+.is-black .pass__stub {
+  background: var(--piste-black);
+}
+
+.is-yellow .pass__stub {
+  background: var(--piste-yellow);
+  color: var(--ink);
+}
+
+.pass__day {
+  font-size: 2.5rem;
+}
+
+.pass__month {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.15;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.pass__body {
+  display: grid;
+  gap: 5px;
+  align-content: center;
+  padding-block: 8px;
+  padding-left: 14px;
+  border-left: 2px dashed var(--line);
+}
+
+.pass__title {
+  font-size: min(5.9vw, 1.5rem);
+}
+
+.pass__info {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1;
 }
 
 /* The text ends where the slope begins, a good quarter down the photo */
@@ -195,27 +292,19 @@ const shout = () => (line.value = (line.value + 1) % pointingCaptions.length)
   mask-image: linear-gradient(transparent 14%, #000 42%);
 }
 
-/* the snow in the foreground turns into the page */
-.hero__photo::after {
-  content: '';
-  position: absolute;
-  inset: 78% 0 0;
-  background: linear-gradient(rgb(255 255 255 / 0), #fff 55%);
-  pointer-events: none;
-}
-
 .hero__shout {
   position: absolute;
-  bottom: 62.5%;
-  left: 15%;
-  padding: 9px 14px 7px;
+  bottom: 62.2%;
+  left: 14%;
+  padding: 3px 15px 7px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   background: #fff;
   color: var(--ink);
-  font-size: 1.0625rem;
-  font-weight: 750;
-  line-height: 1.2;
+  font-size: min(7vw, 1.625rem);
+  white-space: nowrap;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 /* a finger needs more than the bubble */
@@ -229,7 +318,7 @@ const shout = () => (line.value = (line.value + 1) % pointingCaptions.length)
   content: '';
   position: absolute;
   top: calc(100% - 1px);
-  left: 26px;
+  left: 28px;
   width: 16px;
   height: 11px;
   background: #fff;
@@ -239,11 +328,15 @@ const shout = () => (line.value = (line.value + 1) % pointingCaptions.length)
 @media (prefers-reduced-motion: no-preference) {
   .hero__shout {
     transform-origin: 34px calc(100% + 11px);
-    animation: shout 0.45s 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+    animation: shout 0.45s 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
   }
 
   .hero__shout:active {
     transform: scale(0.96);
+  }
+
+  .hero__mostly {
+    animation: stick 0.35s 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
   }
 
   @keyframes shout {
@@ -252,75 +345,122 @@ const shout = () => (line.value = (line.value + 1) % pointingCaptions.length)
       transform: scale(0.4);
     }
   }
+
+  @keyframes stick {
+    from {
+      opacity: 0;
+      rotate: 6deg;
+      scale: 1.5;
+    }
+  }
 }
 
-/* From the tablet on, and on a phone held sideways, the photo stands on the right, and they point at the text */
+/* From the tablet on, and on a phone held sideways, the photo stands on the right behind a slanted edge,
+   and they point at the text */
 @media (min-width: 760px), (orientation: landscape) and (max-height: 500px) {
   .hero {
     display: grid;
-    grid-template: auto 1fr / 44fr 56fr;
+    grid-template: auto 1fr / 46fr 54fr;
     min-height: 0;
-    height: min(calc(100svh - var(--nav-h)), 58vw, 900px);
-    background: #fff;
-    color: var(--ink);
+    height: min(calc(100svh - var(--nav-h)), 60vw, 940px);
+    background: var(--ink);
   }
 
   .hero__top {
-    padding: 24px 24px 0 var(--edge);
+    position: relative;
+    z-index: 1;
+    grid-area: 1 / 1 / 2 / -1;
+    padding: 24px calc(var(--edge) - 12px) 0 var(--edge);
   }
 
   .hero__boot {
-    font-size: 44px;
+    font-size: 48px;
   }
 
   .hero__wordmark {
-    font-size: 19px;
+    font-size: 21px;
+  }
+
+  .hero__icons {
+    gap: 4px;
+    padding-inline: 4px;
+    border-radius: 999px;
+    background: rgb(10 11 13 / 0.5);
   }
 
   .hero__text {
+    grid-area: 2 / 1 / 3 / 2;
     align-self: center;
-    padding: 0 24px 24px var(--edge);
+    padding: 0 2vw 24px var(--edge);
   }
 
   .hero__title {
-    font-size: min(5.3vw, 4.55rem);
-  }
-
-  .hero__lead {
-    margin-top: 16px;
-    font-size: clamp(1.0625rem, 1.6vw, 1.375rem);
+    font-size: min(10.4vw, 10rem);
   }
 
   .hero__next {
-    margin-top: clamp(18px, 2.6vw, 40px);
+    margin-top: clamp(18px, 3vw, 48px);
   }
 
   .hero__next li:not(:last-child) {
     max-height: none;
   }
 
+  .pass {
+    --stub: clamp(96px, 9vw, 104px);
+
+    width: min(100%, 400px);
+    min-height: 76px;
+  }
+
+  /* black on black */
+  .is-black .pass__stub {
+    border-radius: 8px 0 0 8px;
+    box-shadow: inset 0 0 0 2px #fff;
+  }
+
+  .pass__day {
+    font-size: clamp(2.5rem, 3.6vw, 3.25rem);
+  }
+
+  .pass__month {
+    font-size: clamp(0.8125rem, 1.1vw, 0.9375rem);
+  }
+
+  .pass__title {
+    font-size: clamp(1.375rem, 2.6vw, 1.875rem);
+  }
+
+  .pass__info {
+    font-size: 1rem;
+  }
+
   .hero__photo {
     grid-area: 1 / 2 / 3 / 3;
     height: auto;
     min-height: 0;
-    margin: 0;
+    margin: 0 0 0 -3vw;
+    clip-path: polygon(5vw 0, 100% 0, 100% 100%, 0 100%);
   }
 
   .hero__photo .rimg {
     position: absolute;
     inset: 0;
+    /* the ski pole in the snow at the very bottom stays outside */
+    height: 108%;
     -webkit-mask-image: none;
     mask-image: none;
   }
 
-  .hero__photo::after {
-    content: none;
+  .hero__photo :deep(img) {
+    object-position: 50% 54% !important;
   }
 
-  /* where the mouth is, with the photo covering its box from 60% down */
+  /* where the mouth is, with the photo covering its box from 54% down */
   .hero__shout {
-    bottom: calc(40% + 16.8vw);
-    font-size: clamp(1.0625rem, 1.5vw, 1.375rem);
+    bottom: calc(41.7% + 13vw);
+    left: 15%;
+    font-size: clamp(1.625rem, 2.4vw, 2.5rem);
   }
 }
 
@@ -348,28 +488,43 @@ const shout = () => (line.value = (line.value + 1) % pointingCaptions.length)
   }
 
   .hero__title {
-    font-size: 4.6vw;
-  }
-
-  .hero__lead {
-    margin-top: 6px;
+    font-size: 8.6vw;
   }
 
   .hero__next {
-    margin-top: 12px;
+    margin-top: 10px;
   }
 
   .hero__next li:not(:last-child) {
     display: none;
   }
 
+  .pass {
+    --stub: 82px;
+
+    min-height: 60px;
+  }
+
+  .pass__day {
+    font-size: 2.5rem;
+  }
+
+  .pass__title {
+    font-size: 1.375rem;
+  }
+
+  .hero__photo .rimg {
+    height: 100%;
+  }
+
   /* leaves room above their heads for the bubble */
   .hero__photo :deep(img) {
-    object-position: 50% 54% !important;
+    object-position: 50% 45% !important;
   }
 
   .hero__shout {
-    bottom: calc(46% + 12.3vw);
+    bottom: calc(55% + 6.2vw);
+    font-size: 1.375rem;
   }
 }
 </style>

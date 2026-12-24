@@ -17,7 +17,7 @@ export const OG_IMAGE = {
   file: 'og-image.jpg',
   width: 1200,
   height: 630,
-  alt: 'Sechs Skifahrer am Pistenrand, zwei zeigen in die Ferne. Darüber steht: Mir fahre Ski. Meischtens.',
+  alt: 'Sechs Skifahrer am Pistenrand, zwei zeigen in die Ferne. Daneben steht: Mir fahre Ski. Meischtens.',
 }
 
 /**

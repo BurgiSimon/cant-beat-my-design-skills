@@ -37,7 +37,7 @@ function dedupe(srcset) {
 
 /**
  * The photo wall in showing order. `focus` ('x% y%') says what a square crop must not lose, `size` makes
- * a tile larger: 'big' is 2 × 2, 'wide' 2 × 1. On the phone the wall is three squares wide.
+ * a print larger: 'wide' takes the room of two. On the phone two of them hang next to each other.
  */
 export const gallery = [
   {
@@ -45,13 +45,6 @@ export const gallery = [
     alt: 'Drei Skifahrer unter einer dichten Wolkendecke im Hochgebirge',
     caption: 'Wolkendecke? Pischte isch Pischte.',
     focus: '35% 58%',
-  },
-  {
-    file: 'skitag-grat',
-    size: 'big',
-    alt: 'Skiclub-Mitglieder auf einem verschneiten Grat mit Bergpanorama',
-    caption: 'Gratwanderung\u00a0– aber mit Ski.',
-    focus: '42% 55%',
   },
   {
     file: 'skibrille',
@@ -65,12 +58,6 @@ export const gallery = [
     alt: 'Gruppenfoto auf der Piste zwischen bunten Zwergen-Figuren',
     caption: 'Sieben Aufnahmegesuche. Leider alle zu klein.',
     focus: '52% 58%',
-  },
-  {
-    file: 'chestehouz-schanzenbau',
-    alt: 'Zwei Mitglieder schaufeln im Neuschnee eine Schanze',
-    caption: 'Schanzenbau, Chestehouzer Art.',
-    focus: '55% 45%',
   },
   {
     file: 'paradisli-aussicht',
@@ -91,23 +78,17 @@ export const gallery = [
     focus: '40% 55%',
   },
   {
-    file: 'skitag-sessellift',
-    alt: 'Skifahrer bei einer Pause neben dem Sessellift, Sonne und Bergpanorama',
-    caption: 'Kurze Lagebesprechung vor der nächsten Abfahrt.',
-    focus: '62% 60%',
-  },
-  {
-    file: 'chestehouz-feuer',
-    size: 'wide',
-    alt: 'Gruppe am Feuer im verschneiten Kestenholz',
-    caption: 'Après-Ski in Chestehouz: Feuer statt Hütte.',
-    focus: '52% 55%',
-  },
-  {
     file: 'flyer-season-end-2025',
     alt: 'Flyer der Season End Party 2025 mit Gondel und Skifahrer',
     caption: 'Flyer Season End Party 2025\u00a0– Karfreitag im Schlachthaus.',
     focus: '50% 5%',
+  },
+  {
+    file: 'skitag-sessellift',
+    size: 'wide',
+    alt: 'Skifahrer bei einer Pause neben dem Sessellift, Sonne und Bergpanorama',
+    caption: 'Kurze Lagebesprechung vor der nächsten Abfahrt.',
+    focus: '62% 60%',
   },
   {
     file: 'paradisli-brunnen',
